@@ -1,0 +1,6 @@
+{
+  "name": "face-photo-restorer-worker",
+  "private": true,
+  "type": "module",
+  "scripts": {"test": "node --test test/*.test.js", "lint": "node --check src/index.js && node --check src/fal-codeformer.js", "build": "node --check src/index.js && node --check src/fal-codeformer.js"}
+}

@@ -1,0 +1,18 @@
+# Names/placeholders only. Never commit real values.
+ENVIRONMENT=development
+SESSION_SECRET=<secret-store>
+IP_HASH_HMAC_SECRET=<secret-store>
+R2_BUCKET_INPUT=<private-bucket>
+R2_BUCKET_OUTPUT=<private-bucket>
+MODERATION_API_KEY=<secret-store>
+RESTORATION_PROVIDER_API_KEY=<secret-store>
+PAYMENT_PROVIDER_SECRET=<disabled-until-owner-activation>
+PAYMENT_WEBHOOK_SECRET=<disabled-until-owner-activation>
+ANALYTICS_WRITE_KEY=<provider-key-or-empty>
+TURNSTILE_SECRET_KEY=<secret-store>
+SIGNED_URL_TTL_SECONDS=900
+MAX_UPLOAD_BYTES=20971520
+MAX_IMAGE_PIXELS=16777216
+MAX_IMAGE_DIMENSION_PX=8192
+IP_HASH_KEY_VERSION=v1
+LOG_REDACTION_MODE=strict

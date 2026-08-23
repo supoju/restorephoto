@@ -1,0 +1,86 @@
+{
+  "stage": "06-asset-r3b-deterministic-hero-pair",
+  "status": "DONE_CANDIDATE",
+  "flags": {
+    "PRIVATE_DESIGN_ASSET": true,
+    "owner_override_not_licensed": true,
+    "NOT_PUBLIC_RELEASE_CLEARED": true
+  },
+  "network_model_calls": {
+    "network_calls": 0,
+    "model_calls": 0,
+    "provider": null
+  },
+  "source": {
+    "path": "/home/projects/face-photo-restorer/assets/private-design/hero-r3/before-stitch-mobile-old-woman.png",
+    "sha256": "164926d9bef81143c45a099758d32e0daec7193084bc298100cba6a615bddc98",
+    "pixel_sha256": "89623212e86c9a57b50f7004e1f0f988f4f0f3710d5461bbd7841f694e207282",
+    "dimensions": [
+      512,
+      279
+    ],
+    "mode": "RGB"
+  },
+  "outputs": [
+    {
+      "path": "/home/projects/face-photo-restorer/assets/private-design/hero-r3b/before-aligned.png",
+      "sha256": "8c2f2cb6a0aa19558dc36ea60d9b84bda3625f36286c42e80e3c0482e110e7ea",
+      "pixel_sha256": "89623212e86c9a57b50f7004e1f0f988f4f0f3710d5461bbd7841f694e207282",
+      "dimensions": [
+        512,
+        279
+      ]
+    },
+    {
+      "path": "/home/projects/face-photo-restorer/assets/private-design/hero-r3b/after-deterministic.png",
+      "sha256": "4d2ee7f240607c3544f7229ef11ee93bd00095e115629d6b637ffb8c97ff17f4",
+      "pixel_sha256": "bcd6caa39d39e56b6ff8d4f2603ade839695a18836bcdc3f7039121628d40fb9",
+      "dimensions": [
+        512,
+        279
+      ]
+    },
+    {
+      "path": "/home/projects/face-photo-restorer/assets/private-design/hero-r3b/hero-slider-contact-sheet.png",
+      "sha256": "e43914f324d12262ecf65b1798518839a08b45aa51f947a55b34e20f7e0938dc",
+      "pixel_sha256": "3e136d476f645e0f9572b7e685e81b9b298bc5a60eb3eddee0dd71b239d72feb",
+      "dimensions": [
+        1078,
+        549
+      ]
+    }
+  ],
+  "operations": {
+    "denoise": {
+      "filter": "MedianFilter(3) on luminance, blend=0.22"
+    },
+    "local_contrast": {
+      "method": "ImageOps.autocontrast(cutoff=0.4), blend=0.28"
+    },
+    "sharpen": {
+      "method": "UnsharpMask(radius=0.7, percent=70, threshold=3), blend=0.35"
+    },
+    "tonal_fade": {
+      "brightness": 1.02,
+      "contrast": 1.04,
+      "saturation": 1.0
+    },
+    "geometry": "none; full-canvas dimensions and crop preserved"
+  },
+  "alignment": {
+    "before_after_identical_dimensions": true,
+    "crop": "unchanged full source canvas",
+    "canvas_coordinates": "unchanged",
+    "face_crop_review_only": true
+  },
+  "deterministic_rerun": {
+    "same_fixed_parameters": true,
+    "script": "/home/projects/face-photo-restorer/scripts/private_design/build_deterministic_hero_r3b.py",
+    "run_note": "Run twice; compare all output sha256 values byte-for-byte."
+  },
+  "visual_review": {
+    "identity_preservation": "same source pixels with restrained global/local processing; no facial structure synthesis",
+    "improvement_intent": "modest tonal cleanup, grain/noise reduction and edge clarity",
+    "contact_sheet": "full canvas and static face crop side-by-side"
+  }
+}

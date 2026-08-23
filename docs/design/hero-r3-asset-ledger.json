@@ -1,0 +1,109 @@
+{
+  "flags": {
+    "NOT_PUBLIC_RELEASE_CLEARED": true,
+    "PRIVATE_DESIGN_ASSET": true,
+    "owner_override_not_licensed": true
+  },
+  "outputs": [
+    {
+      "dimensions": "1880x1024",
+      "path": "/home/projects/face-photo-restorer/assets/private-design/hero-r3/after-restored.png",
+      "pixel_sha256": "e4263058d3ad8c47ad5f2a6504175bbee5bbddf28b6a9463c20cfe483da429d9",
+      "private_flags": {
+        "NOT_PUBLIC_RELEASE_CLEARED": true,
+        "PRIVATE_DESIGN_ASSET": true,
+        "owner_override_not_licensed": true
+      },
+      "sha256": "dcf59f4dc0249e5ca31c00c96d0173bf7693cd9122e2b2b744f72be83b367749"
+    },
+    {
+      "dimensions": "1880x1024",
+      "path": "/home/projects/face-photo-restorer/assets/private-design/hero-r3/before-aligned.png",
+      "pixel_sha256": "6191e5d12ca444ea6635fd77e259d34e5f0972003fe76fa1041abcbf896d56f4",
+      "private_flags": {
+        "NOT_PUBLIC_RELEASE_CLEARED": true,
+        "PRIVATE_DESIGN_ASSET": true,
+        "owner_override_not_licensed": true
+      },
+      "sha256": "9305d5f23d4a982d725a5940294c0db799fc85387f5eca28e9fcc20a25983e03"
+    },
+    {
+      "dimensions": "1880x1024",
+      "path": "/home/projects/face-photo-restorer/assets/private-design/hero-r3/after-aligned.png",
+      "pixel_sha256": "e4263058d3ad8c47ad5f2a6504175bbee5bbddf28b6a9463c20cfe483da429d9",
+      "private_flags": {
+        "NOT_PUBLIC_RELEASE_CLEARED": true,
+        "PRIVATE_DESIGN_ASSET": true,
+        "owner_override_not_licensed": true
+      },
+      "sha256": "40f394170be4946b6e7a3c2b864b24b76f26278ec600d4e5c31af3bc85e1a126"
+    },
+    {
+      "dimensions": "3844x1122",
+      "path": "/home/projects/face-photo-restorer/assets/private-design/hero-r3/hero-slider-contact-sheet.png",
+      "pixel_sha256": "cee002c407a272d32bdd5d28542563c07f9c81bf016de24fffbc020c1b1394bf",
+      "private_flags": {
+        "NOT_PUBLIC_RELEASE_CLEARED": true,
+        "PRIVATE_DESIGN_ASSET": true,
+        "owner_override_not_licensed": true
+      },
+      "sha256": "1fc681c18ae116572a0d7c8b9aa3f40e602dc5c4b992d8a09519d0e013b84a3a"
+    }
+  ],
+  "provider": {
+    "call_count": 2,
+    "model": "fal-ai/codeformer",
+    "projected_cost_usd": 0.0176,
+    "provider_response_metadata": "call 1 safe response metadata was not persisted after postprocess validation exit; call 2 safe response keys=image,seed and response seed=20260821",
+    "request_fields": [
+      "image_url",
+      "fidelity",
+      "upscale_factor",
+      "face_upscale",
+      "seed"
+    ],
+    "request_fields_excluding_bytes": {
+      "face_upscale": true,
+      "fidelity": 0.8,
+      "image_url": "<data_uri>",
+      "seed": 20260821,
+      "upscale_factor": 2
+    },
+    "response_image_dimensions": "1880x1024",
+    "response_seed": "NOT_CAPTURED_AFTER_POSTPROCESS_VALIDATION_FAILURE",
+    "second_call": {
+      "face_upscale": true,
+      "fidelity": 0.3,
+      "pixel_sha256": "44fd0a879f86469a2163ffec4a87b9f6ae9c2222f69264f78d68549e1921074d",
+      "reason": "Call 1 failed visual identity/face-geometry review; contract allowed one retry.",
+      "response_dimensions": "1880x1024",
+      "response_seed": 20260821,
+      "safe_response_keys": [
+        "image",
+        "seed"
+      ],
+      "seed_requested": 20260821,
+      "sha256": "16b72085d33aa61708ee7fe0d2ef43296d5937133622d48030a435f07b6f62e0",
+      "upscale_factor": 2
+    },
+    "seed_match": "NOT_VERIFIABLE"
+  },
+  "review": {
+    "alignment": "deterministic Lanczos resize of full source canvas to returned output dimensions",
+    "call2_contact_sheet": "/home/projects/face-photo-restorer/assets/private-design/hero-r3/hero-slider-contact-sheet-call2.png",
+    "call2_contact_sheet_sha256": "64cca27c4419e615c0a408b47285e156b78ccb2fd03a11303fb1963ea1a48a01",
+    "canvas_preserved": true,
+    "decision": "BLOCKED \u2014 no faithful after candidate accepted",
+    "dimension_note": "provider returned 1880x1024 instead of exact 2x 1024x558",
+    "visual_review": "FAILED: both call 1 fidelity 0.8 and call 2 fidelity 0.3 introduce material facial geometry/eye/age changes beyond restoration"
+  },
+  "source": {
+    "decoded_size": "512x279",
+    "path": "/home/projects/face-photo-restorer/assets/private-design/hero-r3/before-stitch-mobile-old-woman.png",
+    "pixel_sha256": "89623212e86c9a57b50f7004e1f0f988f4f0f3710d5461bbd7841f694e207282",
+    "provenance": "extracted from current private Stitch Mobile HTML background asset",
+    "sha256": "164926d9bef81143c45a099758d32e0daec7193084bc298100cba6a615bddc98"
+  },
+  "stage": "06-asset-r3-faithful-hero-pair",
+  "status": "BLOCKED"
+}

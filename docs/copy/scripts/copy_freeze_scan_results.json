@@ -1,0 +1,122 @@
+{
+  "file_exists:site-copy-freeze.md": {
+    "pass": true,
+    "detail": ""
+  },
+  "file_exists:route-copy-matrix.csv": {
+    "pass": true,
+    "detail": ""
+  },
+  "file_exists:design-handoff.md": {
+    "pass": true,
+    "detail": ""
+  },
+  "file_exists:copy-validation.md": {
+    "pass": true,
+    "detail": "produced by this script"
+  },
+  "hard_banned_in_user_facing_body": {
+    "pass": true,
+    "detail": "clean"
+  },
+  "codeformer_in_user_facing_body": {
+    "pass": true,
+    "detail": "clean"
+  },
+  "weekly_or_recurring_free_absent_in_user_facing_body": {
+    "pass": true,
+    "detail": "clean"
+  },
+  "pending_placeholders_preserved": {
+    "pass": true,
+    "detail": {
+      "\\{Brand\\}": 60,
+      "\\{final-domain\\}": 64,
+      "\\{Operator-Legal-Name\\}": 3,
+      "\\{Jurisdiction\\}": 3,
+      "\\{privacy-contact-pending-Owner\\}": 4,
+      "\\{max-mb-pending-Owner\\}": 4,
+      "\\{max-pixel-pending-Owner\\}": 2,
+      "\\{min-age-pending-Owner-and-Legal\\}": 2,
+      "\\{retention-days-pending-Owner\\}": 2,
+      "\\{legal-effective-date\\}": 2
+    }
+  },
+  "safe_hat_all_present": {
+    "pass": true,
+    "detail": {
+      "AI may add plausible details not in the original": 3,
+      "Designed to prioritize identity": 7,
+      "I confirm I have the right to upload and process this image": 2,
+      "not for ID, legal, or immigration use": 3,
+      "Failed or rejected jobs are not charged": 3
+    }
+  },
+  "debit_semantics_all_true": {
+    "pass": true,
+    "detail": {
+      "generation_succeeded": true,
+      "download(?:ing)?[^.]*?(?:does\\s+not|doesn['\u2019]t|never|not\\s+charge)[^.]*?debit": true,
+      "download(?:ed|s)?[^.]*?(?:never|do\\s+not|does\\s+not)\\s+(?:deduct|charge|trigger)[^.]*?(?:credit|debit)": true,
+      "failed[^.]*?(?:never|not)\\s+charged": true,
+      "rejected[^.]*?(?:never|not)\\s+charged": true,
+      "timed[_\\s]?out[^.]*?(?:never|not)\\s+charged": true,
+      "idempotent|debit\\s+is\\s+bound\\s+to\\s+job_id|exactly\\s+one\\s+CreditTransaction|downloads?\\s+and\\s+re-?downloads?\\s+never\\s+(?:deduct|charge)": true
+    }
+  },
+  "schema_no_banned_props": {
+    "pass": true,
+    "detail": "clean"
+  },
+  "pricing_frozen_numbers_all_present": {
+    "pass": true,
+    "detail": {
+      "$4.99 monthly Starter": true,
+      "$9.99 monthly Standard": true,
+      "$19.99 monthly Family": true,
+      "$49.99 annual Starter": true,
+      "$99.99 annual Standard": true,
+      "$199.99 annual Family": true,
+      "100 display credits": true,
+      "250 display credits": true,
+      "800 display credits": true,
+      "5 credit debit": true,
+      "10 credit debit": true,
+      "20 credit debit": true,
+      "1024 max px": true,
+      "17% annual discount": true,
+      "one-time trial": true,
+      "per IP lifetime": true,
+      "never refresh": true,
+      "no weekly/monthly/recurring refresh": true
+    }
+  },
+  "p0_routes_sectioned": {
+    "pass": true,
+    "detail": {
+      "/": true,
+      "/pricing": true,
+      "/privacy": true,
+      "/terms": true,
+      "/refund": true,
+      "/contact": true,
+      "/about": true
+    }
+  },
+  "faq_visible_and_schema_both_present": {
+    "pass": true,
+    "detail": {
+      "block10": true,
+      "schema": true
+    }
+  },
+  "mutation_test_catches_unauthorized_change": {
+    "pass": true,
+    "detail": {
+      "$4.99 -> $3.99 mutation caught": true,
+      "100% accurate injection caught": true,
+      "weekly wording re-injection caught (05-R1 M3)": true,
+      "all_other_pricing_still_match": true
+    }
+  }
+}

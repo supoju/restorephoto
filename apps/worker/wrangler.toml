@@ -1,0 +1,7 @@
+name = "face-photo-restorer-worker-local"
+main = "src/index.js"
+compatibility_date = "2026-08-21"
+workers_dev = false
+
+# Deliberately no D1/R2/Queue/provider/payment bindings in this local contract stage.
+# Production bindings require later owner/compliance/deployment gates.

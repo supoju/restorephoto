@@ -1,0 +1,34 @@
+# Face Photo Restorer
+
+> {Brand} is an AI face photo restorer that helps people improve clarity in
+> blurry, faded, and damaged faces in old family photos. It is designed to
+> prioritize identity preservation while keeping the original character of
+> the photo.
+
+## Pages
+
+- Home — /
+- Pricing — /pricing
+- Privacy — /privacy
+- Terms — /terms
+- Refund — /refund
+- Contact — /contact
+- About — /about
+
+## Key facts
+
+- {Brand} is an AI face photo restoration tool for blurry, faded, or damaged
+  faces in old family photos.
+- The default execution mode is designed to prioritize identity
+  preservation.
+- Users can compare the original and restored versions before downloading.
+- One free preview per IP, no sign-up, up to 1024px with a small
+  watermark. The free preview is one-time only and does not refresh
+  weekly, monthly, or on any recurring cadence.
+- Monthly plans start at $4.99. Credits refresh monthly and never roll
+  over. Failed, timed out, or rejected jobs are never charged.
+- Supported formats, retention period, and technical limits are published
+  on the Privacy and Terms pages.
+- We do not use your uploaded or generated photos to train our or any
+  third-party AI model.
+- Last updated: 2026-08-21 (05-R1 one-time-trial binding correction).

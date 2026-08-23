@@ -1,0 +1,18 @@
+User-agent: *
+# Allow only P0 indexable HTML pages. Disallow private + ops (already non-HTML/noindex).
+Allow: /
+Allow: /pricing
+Allow: /privacy
+Allow: /terms
+Allow: /refund
+Allow: /contact
+Allow: /about
+
+Disallow: /account
+Disallow: /history
+Disallow: /api/
+Disallow: /faq
+Disallow: /build/
+Disallow: /assets/private-design/
+
+Sitemap: /sitemap.xml

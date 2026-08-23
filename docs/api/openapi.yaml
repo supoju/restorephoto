@@ -1,0 +1,96 @@
+openapi: 3.0.3
+info:
+  title: Face Photo Restorer API
+  version: 0.1.0-contract
+  description: Contract-only freeze; provider, payment, deployment and public-use authorization are not implied.
+servers:
+  - url: /api
+paths:
+  /uploads:
+    post:
+      operationId: createUpload
+      security: [{visitorSession: []}]
+      parameters: [{'$ref': '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file, consent]
+              properties:
+                file: {type: string, format: binary}
+                consent: {type: boolean}
+                output_tier: {'$ref': '#/components/schemas/OutputTier'}
+                fidelity: {'$ref': '#/components/schemas/Fidelity'}
+      responses:
+        '202': {description: Accepted, content: {application/json: {schema: {'$ref': '#/components/schemas/JobAccepted'}}}}
+        '400': {'$ref': '#/components/responses/Error'}
+        '413': {'$ref': '#/components/responses/Error'}
+        '415': {'$ref': '#/components/responses/Error'}
+        '422': {'$ref': '#/components/responses/Error'}
+        '429': {'$ref': '#/components/responses/Error'}
+        '503': {'$ref': '#/components/responses/Error'}
+  /jobs/{job_id}:
+    get:
+      operationId: getJob
+      security: [{visitorSession: []}]
+      parameters: [{'$ref': '#/components/parameters/JobId'}]
+      responses:
+        '200': {description: Job status, content: {application/json: {schema: {'$ref': '#/components/schemas/JobStatus'}}}}
+        '401': {'$ref': '#/components/responses/Error'}
+        '403': {'$ref': '#/components/responses/Error'}
+        '404': {'$ref': '#/components/responses/Error'}
+    delete:
+      operationId: deleteJob
+      security: [{visitorSession: []}]
+      parameters: [{'$ref': '#/components/parameters/JobId'}]
+      responses:
+        '202': {description: Cascade deletion accepted}
+        '401': {'$ref': '#/components/responses/Error'}
+        '403': {'$ref': '#/components/responses/Error'}
+        '404': {'$ref': '#/components/responses/Error'}
+  /jobs/{job_id}/retry:
+    post:
+      operationId: retryJob
+      security: [{visitorSession: []}]
+      parameters: [{'$ref': '#/components/parameters/JobId'}, {'$ref': '#/components/parameters/IdempotencyKey'}]
+      responses:
+        '202': {description: Retry accepted}
+        '409': {'$ref': '#/components/responses/Error'}
+        '422': {'$ref': '#/components/responses/Error'}
+  /jobs/{job_id}/download:
+    post:
+      operationId: createDownloadUrl
+      security: [{visitorSession: []}]
+      parameters: [{'$ref': '#/components/parameters/JobId'}]
+      responses:
+        '200': {description: Signed URL with zero debit, content: {application/json: {schema: {'$ref': '#/components/schemas/DownloadGrant'}}}}
+        '401': {'$ref': '#/components/responses/Error'}
+        '403': {'$ref': '#/components/responses/Error'}
+        '404': {'$ref': '#/components/responses/Error'}
+        '410': {'$ref': '#/components/responses/Error'}
+  /quota:
+    get:
+      operationId: getQuota
+      security: [{visitorSession: []}]
+      responses:
+        '200': {description: Entitlement state, content: {application/json: {schema: {'$ref': '#/components/schemas/QuotaState'}}}}
+components:
+  securitySchemes:
+    visitorSession: {type: apiKey, in: cookie, name: __Host-fpr_session}
+  parameters:
+    JobId: {name: job_id, in: path, required: true, schema: {type: string, pattern: '^job_[A-Za-z0-9_-]{16,128}$'}}
+    IdempotencyKey: {name: Idempotency-Key, in: header, required: false, schema: {type: string, minLength: 16, maxLength: 128}}
+  responses:
+    Error: {description: Stable error envelope, content: {application/json: {schema: {'$ref': '#/components/schemas/Error'}}}}
+  schemas:
+    OutputTier: {type: string, enum: [sd, hd, hd_premium]}
+    Fidelity: {type: string, enum: [faithful, balanced, creative]}
+    JobState: {type: string, enum: [created, upload_validated, queued, processing, succeeded, failed, timed_out, moderation_rejected, blocked_at_output, downloaded, deleted, expired]}
+    DebitOutcome: {type: string, enum: [not_applicable, zero, trial_consumed, credits_debited]}
+    JobAccepted: {type: object, required: [job_id, state, poll_after_ms], properties: {job_id: {type: string}, state: {'$ref': '#/components/schemas/JobState'}, poll_after_ms: {type: integer, minimum: 250, maximum: 60000}}}
+    JobStatus: {type: object, required: [job_id, state, debit_outcome], properties: {job_id: {type: string}, state: {'$ref': '#/components/schemas/JobState'}, debit_outcome: {'$ref': '#/components/schemas/DebitOutcome'}, retryable: {type: boolean}, error: {'$ref': '#/components/schemas/Error'}}}
+    DownloadGrant: {type: object, required: [asset_id, url, expires_at, debit_outcome], properties: {asset_id: {type: string}, url: {type: string, format: uri}, expires_at: {type: string, format: date-time}, debit_outcome: {const: zero}}}
+    QuotaState: {type: object, required: [source, trial, payment_status], properties: {source: {enum: [visitor_ip_pseudonym, account]}, trial: {type: object}, payment_status: {enum: [not_activated, proposal_pending_owner, active, past_due, canceled]}}}
+    Error: {type: object, required: [error_code, http_status, retryable, user_message_key, debit_outcome, request_id], properties: {error_code: {type: string}, http_status: {type: integer, minimum: 400, maximum: 599}, retryable: {type: boolean}, user_message_key: {type: string}, debit_outcome: {'$ref': '#/components/schemas/DebitOutcome'}, request_id: {type: string}, details: {type: object, additionalProperties: false}}}

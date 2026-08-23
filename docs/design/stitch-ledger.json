@@ -1,0 +1,381 @@
+{
+  "meta": {
+    "project_slug": "face-photo-restorer",
+    "stage": "06A-R3-picsart-inspired-faithful-hero-stitch",
+    "role": "suyy-design",
+    "effective": "2026-08-20",
+    "owner_authorization_source": "control/owner-decisions/owner-build-and-billing-override-2026-08-19.md",
+    "title": "Stitch Repair Ledger — Face Photo Restorer (06A-R2)",
+    "status": "BLOCKED_R3_NEW_SCREENS_NOT_CANVAS_MOUNTED_AND_MOBILE_HTML_PARTIAL",
+    "repair_status": "R3 generated fresh dark creator-tool Desktop and Mobile screens in the existing private project. Direct get_screen PASS for both; Project Canvas unchanged and Mobile HTML readback contains Hero/Upload/Footer only, so both are audit-only.",
+    "blocked_reason": "Stitch MCP generated valid source/screenshot resources but exposes no canvas mount/replace mutation; Mobile HTML is incomplete against the 13-block contract."
+  },
+  "stitchProject": {
+    "id": "4545679284011617135",
+    "name": "projects/4545679284011617135",
+    "title": "Face Photo Restorer — Private Design Source",
+    "visibility": "PRIVATE",
+    "origin": "STITCH",
+    "projectType": "PROJECT_DESIGN",
+    "createTime": "2026-08-20T13:37:20.274124Z",
+    "updateTime": "2026-08-20T14:07:01.094004Z",
+    "createAuthorizedByOwner": true,
+    "unrelatedProjectsEdited": [],
+    "thumbnailScreenshotFile": "projects/4545679284011617135/files/31d541ee9ae84f75b9066d2cc064969d",
+    "thumbnailScreenshotNote": "thumbnailScreenshot still points to the original pilot DESKTOP file; both R1 edits produced new source screens that are NOT mounted to canvas."
+  },
+  "designSystem": {
+    "assetId": "2468165404121442087",
+    "name": "assets/2468165404121442087",
+    "displayName": "Face Photo Restorer — Archival Restoration Desk (pilot)",
+    "theme": {
+      "colorMode": "LIGHT",
+      "headlineFont": "NEWSREADER",
+      "bodyFont": "WORK_SANS",
+      "labelFont": "PUBLIC_SANS",
+      "roundness": "ROUND_EIGHT",
+      "customColor": "#a6533c",
+      "overridePrimaryColor": "#a6533c",
+      "overrideSecondaryColor": "#3e7c7b",
+      "overrideTertiaryColor": "#7a6a52",
+      "overrideNeutralColor": "#f4efe6"
+    },
+    "rationale": "Tokens preserved from the Pilot. The design-system displayName still contains the internal phrase `Archival Restoration Desk` per the designMd; this is an audit-only token label and is NOT in the rendered HTML for either pass (confirmed by substring scan on both downloaded htmlCode resources).",
+    "appliedTo": "projects/4545679284011617135"
+  },
+  "authoritativeScreens": [
+    {
+      "route": "/",
+      "page": "Home",
+      "device": "DESKTOP",
+      "size": {
+        "width": 2560,
+        "height": 2368
+      },
+      "title": "Face Photo Restorer - Home (pilot, original)",
+      "screenId": "a945b8f83bd642b3a24fe44611e014e2",
+      "sourceScreen": "projects/4545679284011617135/screens/a945b8f83bd642b3a24fe44611e014e2",
+      "designSystemAssetId": "2468165404121442087",
+      "designSystem": "assets/2468165404121442087",
+      "screenshotFile": "projects/4545679284011617135/files/31d541ee9ae84f75b9066d2cc064969d",
+      "htmlFile": "projects/4545679284011617135/files/dda36715e7c04178830044c4dad9a643",
+      "thumbnailOnProjectCanvas": true,
+      "evidence": [
+        "get_screen returns full record (screenshot URL + html URL + deviceType + size).",
+        "get_project.thumbnailScreenshot equals this screen's screenshot file -> confirms canvas mounting.",
+        "Pilot handoff evidence (t_40497372)."
+      ],
+      "verification": {
+        "directGetScreen": "PASS",
+        "canvasMounted": "PASS (thumbnail == this screenshot)",
+        "htmlResourceIsFullContent": "FAIL (partial Tailwind theme stub; only header/hero/footer rendered as static text)",
+        "screenshotContainsAll13Blocks": "FAIL (header+hero+blank paper gap+footer only)",
+        "safeHatInHero": "PASS",
+        "safeHatInFooter": "PASS",
+        "definitionBox": "PASS",
+        "brandDomainNamingHonesty": "PASS",
+        "visualBannedPatterns": "PASS"
+      },
+      "issuesForReview": [
+        "Original pilot DESKTOP is canvas-mounted but the Screenshot collapses blocks 2..12 into blank paper and the HTML resource is a partial stub.",
+        "R1 edit_screens produced replacement IDs (c84833c5eb7c4e1d90407a79b32c61e6 then e25850f6706d42a4ac144adb6a209ae8); neither is canvas-mounted, so the original pilot ID remains the only canvas instance."
+      ]
+    },
+    {
+      "route": "/",
+      "page": "Home",
+      "device": "MOBILE",
+      "size": {
+        "width": 780,
+        "height": 7758
+      },
+      "title": "Home - Mobile (pilot, original)",
+      "screenId": "55afd5e1f49e4ac4b902c6f73252a71a",
+      "sourceScreen": "projects/4545679284011617135/screens/55afd5e1f49e4ac4b902c6f73252a71a",
+      "designSystemAssetId": "2468165404121442087",
+      "designSystem": "assets/2468165404121442087",
+      "screenshotFile": "projects/4545679284011617135/files/e930ab24bfaa45fdb7d4d0c55ce95c84",
+      "htmlFile": "projects/4545679284011617135/files/055abcb2a3ff47a9855c81e1bc82d2b8",
+      "thumbnailOnProjectCanvas": false,
+      "evidence": [
+        "get_screen returns full record.",
+        "MOBILE is a sibling canvas instance (sibling-mounted) on the same project."
+      ],
+      "verification": {
+        "directGetScreen": "PASS",
+        "canvasMounted": "PASS (sibling instance)",
+        "htmlResourceIsFullContent": "FAIL (partial-theme stub; only 2 H2s and 0 details blocks visible after both R1 passes)",
+        "screenshotContainsAll13Blocks": "PARTIAL (top viewport visible, bottom-of-scroll blocks not visible)",
+        "safeHatInHero": "PASS",
+        "safeHatInFooter": "PASS",
+        "definitionBox": "PASS",
+        "brandDomainNamingHonesty": "PASS",
+        "visualBannedPatterns": "PASS"
+      },
+      "issuesForReview": [
+        "Pilot MOBILE sibling instance exists but HTML resource is partial stub (no FAQ details, no FAQ verbatim text, only 2 H2s)."
+      ]
+    }
+  ],
+  "repairAttempts": [
+    {
+      "pass": "R1-pass-1",
+      "tool": "mcp__stitch__edit_screens",
+      "selectedScreenIds": [
+        "a945b8f83bd642b3a24fe44611e014e2",
+        "55afd5e1f49e4ac4b902c6f73252a71a"
+      ],
+      "result_desktop_new_id": "c84833c5eb7c4e1d90407a79b32c61e6",
+      "result_desktop_html": "projects/4545679284011617135/files/bd4548e7bca240afbe8207bcd213e10b",
+      "result_desktop_size": "2560 x 11470",
+      "result_mobile_id": "55afd5e1f49e4ac4b902c6f73252a71a (unchanged)",
+      "canvasMountedAfterPass": "NO (thumbnailScreenshot still points to 31d541ee9ae84f75b9066d2cc064969d)",
+      "verbatim_pass_count_desktop": 24,
+      "verbatim_total_desktop": 63,
+      "verbatim_pass_count_mobile": 14,
+      "verbatim_total_mobile": 63,
+      "evidence": "First pass produced a 11470-px DESKTOP and left MOBILE HTML unchanged from prior pilot. The new DESKTOP HTML had all 11 expected H2 headings and 10 <details> elements, but the FAQ questions and answers inside were paraphrased SaaS-style content (e.g., 'What file formats are supported?' instead of the frozen 'What is a face photo restorer?'). MOBILE HTML still showed only 2 H2s and 0 <details> elements.",
+      "outcome": "FAIL — paraphrased content on DESKTOP, missing content on MOBILE, neither canvas-mounted."
+    },
+    {
+      "pass": "R1-pass-2",
+      "tool": "mcp__stitch__edit_screens",
+      "selectedScreenIds": [
+        "c84833c5eb7c4e1d90407a79b32c61e6",
+        "55afd5e1f49e4ac4b902c6f73252a71a"
+      ],
+      "result_desktop_new_id": "e25850f6706d42a4ac144adb6a209ae8",
+      "result_desktop_html": "projects/4545679284011617135/files/27b1b417fa14472081fded365cd0470f",
+      "result_desktop_size": "2560 x 11678",
+      "result_mobile_new_id": "ad17120dd54f482c82e784f8f2911c6f",
+      "result_mobile_html": "projects/4545679284011617135/files/b7585e85713948819b6ad033da8bb196",
+      "result_mobile_size": "780 x 9386",
+      "canvasMountedAfterPass": "NO (thumbnailScreenshot still points to 31d541ee9ae84f75b9066d2cc064969d)",
+      "verbatim_pass_count_desktop": 30,
+      "verbatim_total_desktop": 63,
+      "verbatim_pass_count_mobile": 22,
+      "verbatim_total_mobile": 63,
+      "evidence": "Second pass explicitly told the agent NOT to paraphrase the FAQ and to use the verbatim strings inside <verbatim> blocks. The agent claimed it had used the verbatim strings in its reply, but the resulting HTML still contains paraphrased FAQ questions/answers ('What file formats are supported?', 'How long does restoration take?', etc.) and the MOBILE HTML still only has 4 H2s (was supposed to have 11) and 3 <details> (was supposed to have 10). All 6 forbidden strings (`2024`, `2026 substituted`, `Archival Restoration Desk`, `CodeFormer`, `fal.ai`, `OpenAI`) are absent in both HTML resources (clean).",
+      "outcome": "FAIL — paraphrased content remains; MOBILE blocks 4-12 missing; neither canvas-mounted; new IDs are audit-only."
+    },
+    {
+      "pass": "R2-auth-ui-mobile-bounded",
+      "tool": "authenticated Chrome/Stitch UI via existing CDP session",
+      "selectedScreenIds": [
+        "ad17120dd54f482c82e784f8f2911c6f"
+      ],
+      "scope": "Mobile Blocks 4-12 only",
+      "persistedReplacementId": null,
+      "canvasMountedAfterPass": "NO / unchanged",
+      "outcome": "FAIL — preview omitted Blocks 4-12 and paraphrased frozen copy; direct code view read-only",
+      "evidence": "docs/design/stitch-ui-r2-evidence.md"
+    },
+    {
+      "pass": "R3-picsart-inspired-fresh-pilots",
+      "tool": "mcp__stitch__generate_screen_from_text",
+      "selectedScreenIds": [
+        "1ca6b605ee1f43fba0e154d3db8a703e",
+        "13e7522a788445399b712c400c5d4fbd"
+      ],
+      "designSystemAssetId": "0126835464504ebe8a5de76c0389df77",
+      "desktop": {
+        "device": "DESKTOP",
+        "size": "2560 x 3188",
+        "screenshotFile": "projects/4545679284011617135/files/014df98c9f3f418193f68362b2373964",
+        "htmlFile": "projects/4545679284011617135/files/229dbf9f77cd43528c726e9b20e8b9c2",
+        "directGetScreen": "PASS"
+      },
+      "mobile": {
+        "device": "MOBILE",
+        "size": "780 x 3660",
+        "screenshotFile": "projects/4545679284011617135/files/bb09415aef6a49ea920d3eb078475923",
+        "htmlFile": "projects/4545679284011617135/files/17212b3162bd402f868efc9af039f7a3",
+        "directGetScreen": "PASS",
+        "htmlReadback": "FAIL — Hero/Upload/Footer only; Blocks 2–12 absent from extracted HTML"
+      },
+      "canvasMountedAfterPass": "NO — get_project screenInstances and thumbnailScreenshot unchanged; new IDs absent",
+      "outcome": "BLOCKED — fresh design direction created, but Canvas replacement unavailable and Mobile HTML incomplete."
+    }
+  ],
+  "verbatim_check_matrix": {
+    "method": "Python substring scan against each downloaded htmlCode resource; check counts of frozen-copy substrings and forbidden strings.",
+    "frozen_copy_substrings_required": 63,
+    "desktop_r2_pass": 24,
+    "desktop_r2_fail_examples": [
+      "FAQ A1 verbatim (machine learning model + identity preservation)",
+      "FAQ A2..A10 verbatim",
+      "Block 5 tier card bodies (Faithful / Balanced / Creative)",
+      "Block 6 bullets (wedding photo / damaged print)",
+      "Block 8 bullets (training / delete photo)",
+      "Block 9 bullet 4 (best-effort not for forensic)",
+      "Block 11 pricing teaser body",
+      "Block 12 key fact 1, fact 7, fact 8",
+      "Hero helper line, Hero safety line, Upload notice (substring mismatch in pass-2 — possibly wrapped in different markup)",
+      "Block 4 step headings (Upload a photo / We restore the face / Compare and download)",
+      "Placeholder {max-pixel-pending-Owner}"
+    ],
+    "mobile_r2_pass": 14,
+    "mobile_r2_fail_examples": [
+      "Block 3 H2 missing from HTML",
+      "Block 4 H2 + step headings + bodies missing",
+      "Block 5 H2 + subhead + tier cards missing",
+      "Block 6 H2 + bullets missing",
+      "Block 7 H2 missing",
+      "Block 8 H2 + bullets missing",
+      "Block 9 H2 + bullets missing",
+      "Block 10 H2 + all 10 FAQ Q/A pairs missing",
+      "Block 11 H2 + body + CTA missing",
+      "Block 12 H2 + 8 key facts missing",
+      "Upload notice missing",
+      "Placeholder {max-mb-pending-Owner} and {max-pixel-pending-Owner} missing"
+    ],
+    "forbidden_strings_present_desktop": [],
+    "forbidden_strings_present_mobile": [],
+    "forbidden_strings_present_desktop_pass1": [
+      "Archival Restoration Desk (in HTML <title> tag only)",
+      "2024 (was in pilot screenshot footer; not in either R1 HTML)"
+    ],
+    "forbidden_strings_present_mobile_pass1": [
+      "Archival Restoration Desk (3 occurrences in MOBILE pass-1 HTML; pilot-era stub)",
+      "2026 (substituted for {Year})"
+    ],
+    "ui_r2_status": "FAIL — authenticated UI preview was not accepted as persisted source; direct code editor read-only"
+  },
+  "auditOnly": [
+    {
+      "screenId": "c84833c5eb7c4e1d90407a79b32c61e6",
+      "device": "DESKTOP",
+      "title": "Face Photo Restorer - Home (Long Scroll)",
+      "size": "2560 x 11470",
+      "mustNotImplement": true,
+      "auditOnly": true,
+      "reason": "R1 pass-1 output. Paraphrased FAQ content. Not canvas-mounted."
+    },
+    {
+      "screenId": "e25850f6706d42a4ac144adb6a209ae8",
+      "device": "DESKTOP",
+      "title": "Face Photo Restorer — {Brand} (Desktop)",
+      "size": "2560 x 11678",
+      "mustNotImplement": true,
+      "auditOnly": true,
+      "reason": "R1 pass-2 output. FAQ still paraphrased despite explicit verbatim directive. Not canvas-mounted."
+    },
+    {
+      "screenId": "ad17120dd54f482c82e784f8f2911c6f",
+      "device": "MOBILE",
+      "title": "Face Photo Restorer — {Brand} (Mobile)",
+      "size": "780 x 9386",
+      "mustNotImplement": true,
+      "auditOnly": true,
+      "reason": "R1 pass-2 output. Most of the 13 blocks absent from HTML. Not canvas-mounted."
+    },
+    {
+      "screenId": "ad17120dd54f482c82e784f8f2911c6f",
+      "device": "MOBILE",
+      "title": "Face Photo Restorer — {Brand} (Mobile)",
+      "mustNotImplement": true,
+      "auditOnly": true,
+      "reason": "R2 authenticated-UI bounded edit preview failed frozen-copy and block-completeness checks; no persisted replacement/canvas mount."
+    },
+    {
+      "screenId": "1ca6b605ee1f43fba0e154d3db8a703e",
+      "device": "DESKTOP",
+      "title": "Face Photo Restorer - Home (R3 Pilot)",
+      "size": "2560 x 3188",
+      "mustNotImplement": true,
+      "auditOnly": true,
+      "reason": "Fresh R3 dark creator-tool source; not present in Project Canvas; independent full-copy verification pending."
+    },
+    {
+      "screenId": "13e7522a788445399b712c400c5d4fbd",
+      "device": "MOBILE",
+      "title": "Face Photo Restorer - Home (R3 Pilot Mobile)",
+      "size": "780 x 3660",
+      "mustNotImplement": true,
+      "auditOnly": true,
+      "reason": "Fresh R3 dark creator-tool source; not present in Project Canvas; HTML readback only includes Hero/Upload/Footer and misses Blocks 2–12."
+    }
+  ],
+  "mustNotImplement": [
+    "c84833c5eb7c4e1d90407a79b32c61e6",
+    "e25850f6706d42a4ac144adb6a209ae8",
+    "ad17120dd54f482c82e784f8f2911c6f",
+    "1ca6b605ee1f43fba0e154d3db8a703e",
+    "13e7522a788445399b712c400c5d4fbd"
+  ],
+  "unresolvedPlaceholders": [
+    {
+      "placeholder": "{Brand}",
+      "surface": "header brand + footer microcopy + hero definition + FAQ answers + Key facts",
+      "needs_owner_freeze": true
+    },
+    {
+      "placeholder": "{final-domain}",
+      "surface": "future OG / canonical / footer",
+      "needs_owner_freeze": true
+    },
+    {
+      "placeholder": "{Operator-Legal-Name}",
+      "surface": "future /privacy + /terms footer",
+      "needs_owner_freeze": true
+    },
+    {
+      "placeholder": "{Jurisdiction}",
+      "surface": "future /terms",
+      "needs_owner_freeze": true
+    },
+    {
+      "placeholder": "{privacy-contact-pending-Owner}",
+      "surface": "future /privacy",
+      "needs_owner_freeze": true
+    },
+    {
+      "placeholder": "{max-mb-pending-Owner}",
+      "surface": "Home upload-shell dropzone label",
+      "needs_owner_freeze": true
+    },
+    {
+      "placeholder": "{max-pixel-pending-Owner}",
+      "surface": "Home upload-shell dropzone label",
+      "needs_owner_freeze": true
+    },
+    {
+      "placeholder": "{min-age-pending-Owner-and-Legal}",
+      "surface": "future /terms",
+      "needs_owner_freeze": true
+    },
+    {
+      "placeholder": "{retention-days-pending-Owner}",
+      "surface": "/privacy text only",
+      "needs_owner_freeze": true
+    },
+    {
+      "placeholder": "{legal-effective-date}",
+      "surface": "future /privacy + /terms + /refund footer",
+      "needs_owner_freeze": true
+    },
+    {
+      "placeholder": "{Year}",
+      "surface": "Home footer microcopy; rendered as '2026' in frozen Key facts Last-updated line; rendered as literal {Year} placeholder in footer microcopy",
+      "needs_owner_freeze": false
+    }
+  ],
+  "evidenceLinks": {
+    "docs/design/visual-style-rationale.md": "/home/projects/face-photo-restorer/docs/design/visual-style-rationale.md",
+    "docs/design/DESIGN.md": "/home/projects/face-photo-restorer/docs/design/DESIGN.md",
+    "docs/design/stitch-ledger.json": "/home/projects/face-photo-restorer/docs/design/stitch-ledger.json",
+    "stitch_desktop_pilot_screenshot_downloadUrl": "https://lh3.googleusercontent.com/aida/AP1WRLsa6f5uhVSb8XTjFJwBCJrTTsUsNditp2Rm9L464jp62NHwf5Bygz5KhPXu0v5BsKu2YCtYAy5F_rjnNyEjlYl5TGUfDpmyp9hOhLUbmK3TmVswGUuA3KY0Ql7xYucB0dOmKp1b30QdURVDkR3E2RK2ozAYlIy_ogXMkuLXI4TU0hyc23whZ8sMpvs9p-ImlGaYnFMKb44djA5ClGh4MAqh7TuGe4MkROsvIc_KM491cQrwnZeD6hMyYg",
+    "stitch_mobile_pilot_screenshot_downloadUrl": "https://lh3.googleusercontent.com/aida/AP1WRLvr20bj__yt7DHKlWCAKoFf9PBsMaxicxHjEbXYuc2GuVEowQXWc-lJwcry8KA-_9rUg8_7ms64KdXmiPuN-W30bB253p0KosWTFi3HSuxp9EnjOZvS8M43KqpVQuaBLYiJ0gj82EvSH8k284gL9OXLyo9q9VmJ2Fc7lnlUF4V8KLbok6MPBjvG_whiiKKqeQ-cfu23F66hs30BkvL0rLpt-92rR9P--O3Ze0s88C1aHWWTZjuXJ7FCI5g",
+    "stitch_desktop_r2_screenshot_downloadUrl": "https://lh3.googleusercontent.com/aida/AP1WRLtEIS1XgVVKrfEBJCacEDx0kVpMrlRTmAR60I0YA99qfiWT3KsxtCxZqOYcNZ8ksSbKfiwQNI8TeELs8R9GhD-MpYUFfldF8swbzSwJbdFbdPkxK7KLgbhA50IAYKpWAQGCKqbzr2bAZVFIpwWekDsQexrdqO-leHHiERFw-21cOhrH-6TSDWJ9disd4vkK2p4nAfcjqJ5LdC15A72NnJfdU10bnZl4XOfosQodoRsrhkoSuYLkmbdcyA",
+    "stitch_mobile_r2_screenshot_downloadUrl": "https://lh3.googleusercontent.com/aida/AP1WRLvbWa4TnoNYTm238MeA7tyFoMgsNrknRs2dqUxaMznMrdev692gsGAQfb2pM-Fh3U0uNrjRAacLt9NcaK3NagwwT3yiPWcXWptcsKvxAzOh9yfWFLXNZ4qkA5mQRhaszQa1NosmHN7rrkafSExQ6h0BS4UR5EdPcHJl7QhUwo_VvdnmslAx3Pe_NzA3kFSaNwdFVncyysXc4Vz2iyQw2SUSKqs8Lih4iCjBd2YV3YVU4g-3IQDllzcJ2fE",
+    "local_downloads": {
+      "desktop_r2_html": "/tmp/stitch-r1/desktop-r2.html",
+      "mobile_r2_html": "/tmp/stitch-r1/mobile-r2.html",
+      "verbatim_check_script": "/tmp/check_verbatim.py"
+    },
+    "docs/design/stitch-ui-r2-evidence.md": "/home/projects/face-photo-restorer/docs/design/stitch-ui-r2-evidence.md",
+    "r3_desktop_screen": "projects/4545679284011617135/screens/1ca6b605ee1f43fba0e154d3db8a703e",
+    "r3_mobile_screen": "projects/4545679284011617135/screens/13e7522a788445399b712c400c5d4fbd",
+    "r3_design_system": "assets/0126835464504ebe8a5de76c0389df77"
+  }
+}

@@ -1,0 +1,83 @@
+// Client-side entry. Hydrates the SSR-rendered tree produced by
+// entry-server.tsx. We import the page modules here so the bundler keeps
+// them in the bundle for hydration; the actual interactive behaviors
+// (BeforeAfterSlider pointer handling, UploadTool file selection, Contact
+// form submission) come from the same React components used on the server.
+
+import * as React from 'react';
+import { hydrateRoot, createRoot } from 'react-dom/client';
+import { Layout } from '@/components/Layout';
+import { HomePage } from '@/pages/Home';
+import { PricingPage } from '@/pages/Pricing';
+import { PrivacyPage } from '@/pages/Privacy';
+import { TermsPage } from '@/pages/Terms';
+import { RefundPage } from '@/pages/Refund';
+import { ContactPage } from '@/pages/Contact';
+import { AboutPage } from '@/pages/About';
+import { FaqPage } from '@/pages/Faq';
+import {
+  homeMeta,
+  pricingMeta,
+  privacyMeta,
+  termsMeta,
+  refundMeta,
+  contactMeta,
+  aboutMeta,
+  faqMeta
+} from '@/lib/page-meta';
+
+interface RouteDef {
+  body: () => React.ReactElement;
+  jsonLd: string;
+}
+
+function normalizePath(p: string): string {
+  if (p === '/' || p === '') return '/';
+  if (p.length > 1 && p.endsWith('/')) return p.slice(0, -1);
+  return p;
+}
+
+const ROUTES: Record<string, RouteDef> = {
+  '/': { body: () => <HomePage />, jsonLd: homeMeta().jsonLd },
+  '/pricing': { body: () => <PricingPage />, jsonLd: pricingMeta().jsonLd },
+  '/privacy': { body: () => <PrivacyPage />, jsonLd: privacyMeta().jsonLd },
+  '/terms': { body: () => <TermsPage />, jsonLd: termsMeta().jsonLd },
+  '/refund': { body: () => <RefundPage />, jsonLd: refundMeta().jsonLd },
+  '/contact': { body: () => <ContactPage />, jsonLd: contactMeta().jsonLd },
+  '/about': { body: () => <AboutPage />, jsonLd: aboutMeta().jsonLd },
+  '/faq': { body: () => <FaqPage />, jsonLd: faqMeta().jsonLd }
+};
+
+function boot(): void {
+  const mount = document.getElementById('app');
+  if (!mount) return;
+  const path = normalizePath(window.location.pathname);
+  const route = ROUTES[path];
+  if (!route) {
+    // The server already returned a 404 page; nothing to hydrate.
+    return;
+  }
+  const tree = React.createElement(
+    Layout,
+    {
+      currentPath: path,
+      jsonLd: route.jsonLd
+    },
+    route.body()
+  );
+  try {
+    hydrateRoot(mount, tree);
+  } catch (e) {
+    // Fall back to createRoot if hydration fails (e.g. SSR markup drifted).
+    // This is a defensive fallback; under normal flow hydration succeeds.
+    console.error('Hydration failed; falling back to createRoot:', e);
+    const root = createRoot(mount);
+    root.render(tree);
+  }
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', boot);
+} else {
+  boot();
+}

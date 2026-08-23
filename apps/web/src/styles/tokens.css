@@ -1,0 +1,22 @@
+/* Design tokens — single source of truth.
+   Mirrors docs/design/DESIGN.md. Edit here AND update DESIGN.md in lockstep.
+   ------------------------------------------------------------------ */
+
+:root {
+  /* Color — near-black + warm ivory + oxide-red + desaturated teal */
+  --color-ivory:       #F4EFE6;
+  --color-near-black:  #0a0c10;
+  --color-ink:         #18242B;
+  --color-soft-gray:   #5B5C55;
+  --color-hairline:    #D9CFBE;
+  --color-oxide:       #A6533C;
+  --color-oxide-dark:  #8a4331;
+  --color-teal:        #3E7C7B;
+  --color-teal-dark:   #2f6160;
+  --color-sepia:       #7A6A52;
+  --color-error:       #8B2C24;
+
+  /* Typography */
+  --font-headline: 'Newsreader', 'Iowan Old Style', 'Apple Garamond', Georgia, 'Times New Roman', serif;
+  --font-body:     'Work Sans', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+}

@@ -1,0 +1,247 @@
+{
+  "scan_root": "/home/projects/face-photo-restorer/apps/web",
+  "files_scanned": 20,
+  "hard_banned_total": 0,
+  "negated_banned_total": 19,
+  "safe_hat_misses_total": 0,
+  "hard_banned_hits": [],
+  "negated_banned_hits": [
+    {
+      "phrase": "forensic",
+      "file": "src/pages/Refund.tsx",
+      "line": 19,
+      "snippet": "not for ID, legal, immigration, or forensic use.';  type FreezeBlock =   | { t",
+      "is_positive_phrase": false
+    },
+    {
+      "phrase": "forensic-grade",
+      "file": "src/pages/About.tsx",
+      "line": 37,
+      "snippet": ">         <ul>           <li>Not a forensic-grade, ID-grade, immigration-grade, or l",
+      "is_positive_phrase": false
+    },
+    {
+      "phrase": "forensic",
+      "file": "src/pages/About.tsx",
+      "line": 11,
+      "snippet": "entity preservation. It is not for forensic, ID, or legal use. AI restoration",
+      "is_positive_phrase": false
+    },
+    {
+      "phrase": "forensic",
+      "file": "src/pages/About.tsx",
+      "line": 37,
+      "snippet": ">         <ul>           <li>Not a forensic-grade, ID-grade, immigration-grade",
+      "is_positive_phrase": false
+    },
+    {
+      "phrase": "guaranteed",
+      "file": "src/pages/About.tsx",
+      "line": 61,
+      "snippet": "oration; results are           not guaranteed.         </p>       </section>",
+      "is_positive_phrase": false
+    },
+    {
+      "phrase": "forensic",
+      "file": "src/pages/Faq.tsx",
+      "line": 17,
+      "snippet": "not for ID, legal, immigration, or forensic use.         </p>         <p class",
+      "is_positive_phrase": false
+    },
+    {
+      "phrase": "forensic",
+      "file": "src/pages/Privacy.tsx",
+      "line": 35,
+      "snippet": "not for ID, legal, immigration, or forensic use.`;      type FreezeBlock =   |",
+      "is_positive_phrase": false
+    },
+    {
+      "phrase": "forensic",
+      "file": "src/pages/Home.tsx",
+      "line": 132,
+      "snippet": "ffort           restoration, not a forensic, ID, or legal image. The Service i",
+      "is_positive_phrase": false
+    },
+    {
+      "phrase": "forensic",
+      "file": "src/pages/Home.tsx",
+      "line": 190,
+      "snippet": ", legal,           immigration, or forensic use.         </p>       </section>",
+      "is_positive_phrase": false
+    },
+    {
+      "phrase": "forensic",
+      "file": "src/pages/Home.tsx",
+      "line": 237,
+      "snippet": "not for ID, legal, immigration, or forensic use.</li>         </ul>       </se",
+      "is_positive_phrase": false
+    },
+    {
+      "phrase": "guaranteed",
+      "file": "src/pages/Home.tsx",
+      "line": 96,
+      "snippet": "Identity is prioritized but not guaranteed.         </p>         <figure clas",
+      "is_positive_phrase": false
+    },
+    {
+      "phrase": "guaranteed",
+      "file": "src/pages/Home.tsx",
+      "line": 115,
+      "snippet": "n; identity is prioritized but not guaranteed.           </figcaption>         <",
+      "is_positive_phrase": false
+    },
+    {
+      "phrase": "guaranteed",
+      "file": "src/pages/Home.tsx",
+      "line": 235,
+      "snippet": "<li>Identity is prioritized, not guaranteed.</li>           <li>Severely blurr",
+      "is_positive_phrase": false
+    },
+    {
+      "phrase": "forensic",
+      "file": "src/pages/Pricing.tsx",
+      "line": 170,
+      "snippet": "is best-effort restoration, not a forensic, ID, legal, or immigration tool</l",
+      "is_positive_phrase": false
+    },
+    {
+      "phrase": "unlimited",
+      "file": "src/pages/Pricing.tsx",
+      "line": 171,
+      "snippet": "n tool</li>           <li>No \"unlimited\" plan; the largest tier is Fa",
+      "is_positive_phrase": false
+    },
+    {
+      "phrase": "forensic",
+      "file": "src/pages/Terms.tsx",
+      "line": 19,
+      "snippet": "not for ID, legal, immigration, or forensic use.`;  type FreezeBlock =   | { t",
+      "is_positive_phrase": false
+    },
+    {
+      "phrase": "forensic",
+      "file": "src/lib/page-meta.ts",
+      "line": 74,
+      "snippet": "s a best-effort restoration, not a forensic image.`     }   },   {     '@type'",
+      "is_positive_phrase": false
+    },
+    {
+      "phrase": "forensic",
+      "file": "src/lib/page-meta.ts",
+      "line": 385,
+      "snippet": "otos. Best-effort restoration, not forensic, ID, or legal.`,     canonical: ab",
+      "is_positive_phrase": false
+    },
+    {
+      "phrase": "guaranteed",
+      "file": "src/lib/page-meta.ts",
+      "line": 82,
+      "snippet": "inal. Identity is prioritized, not guaranteed.'     }   },   {     '@type': 'Que",
+      "is_positive_phrase": false
+    }
+  ],
+  "safe_hat_misses": [],
+  "per_file": {
+    "src/pages/Refund.tsx": {
+      "hard_banned": 0,
+      "negated_banned": 1,
+      "safe_hat_misses": 0
+    },
+    "src/pages/About.tsx": {
+      "hard_banned": 0,
+      "negated_banned": 4,
+      "safe_hat_misses": 0
+    },
+    "src/pages/Contact.tsx": {
+      "hard_banned": 0,
+      "negated_banned": 0,
+      "safe_hat_misses": 0
+    },
+    "src/pages/Faq.tsx": {
+      "hard_banned": 0,
+      "negated_banned": 1,
+      "safe_hat_misses": 0
+    },
+    "src/pages/Privacy.tsx": {
+      "hard_banned": 0,
+      "negated_banned": 1,
+      "safe_hat_misses": 0
+    },
+    "src/pages/Home.tsx": {
+      "hard_banned": 0,
+      "negated_banned": 6,
+      "safe_hat_misses": 0
+    },
+    "src/pages/Pricing.tsx": {
+      "hard_banned": 0,
+      "negated_banned": 2,
+      "safe_hat_misses": 0
+    },
+    "src/pages/Terms.tsx": {
+      "hard_banned": 0,
+      "negated_banned": 1,
+      "safe_hat_misses": 0
+    },
+    "src/components/BeforeAfterSlider.tsx": {
+      "hard_banned": 0,
+      "negated_banned": 0,
+      "safe_hat_misses": 0
+    },
+    "src/components/UploadTool.tsx": {
+      "hard_banned": 0,
+      "negated_banned": 0,
+      "safe_hat_misses": 0
+    },
+    "src/components/Footer.tsx": {
+      "hard_banned": 0,
+      "negated_banned": 0,
+      "safe_hat_misses": 0
+    },
+    "src/components/Header.tsx": {
+      "hard_banned": 0,
+      "negated_banned": 0,
+      "safe_hat_misses": 0
+    },
+    "src/components/Layout.tsx": {
+      "hard_banned": 0,
+      "negated_banned": 0,
+      "safe_hat_misses": 0
+    },
+    "src/lib/legal-text.tsx": {
+      "hard_banned": 0,
+      "negated_banned": 0,
+      "safe_hat_misses": 0
+    },
+    "src/lib/legal-freeze-trust.ts": {
+      "hard_banned": 0,
+      "negated_banned": 0,
+      "safe_hat_misses": 0
+    },
+    "src/lib/cta-labels.ts": {
+      "hard_banned": 0,
+      "negated_banned": 0,
+      "safe_hat_misses": 0
+    },
+    "src/lib/upload-validation.ts": {
+      "hard_banned": 0,
+      "negated_banned": 0,
+      "safe_hat_misses": 0
+    },
+    "src/lib/copy-guards.ts": {
+      "hard_banned": 0,
+      "negated_banned": 0,
+      "safe_hat_misses": 0
+    },
+    "src/lib/page-meta.ts": {
+      "hard_banned": 0,
+      "negated_banned": 3,
+      "safe_hat_misses": 0
+    },
+    "src/lib/state-machine.ts": {
+      "hard_banned": 0,
+      "negated_banned": 0,
+      "safe_hat_misses": 0
+    }
+  },
+  "verdict": "PASS"
+}

@@ -1,0 +1,194 @@
+# FPR-03R4 — PRD v5 交付 → Owner G1 交接（WAITING_ORCHESTRATOR_PRODUCT_GATE）
+
+- project_slug：`face-photo-restorer`
+- 阶段：03-prd → G1（v5 候选）
+- from：苏策 / `suyy-pm`
+- to：hunter / Owner（PRD 确认）
+- 状态：`WAITING_ORCHESTRATOR_PRODUCT_GATE`
+- last_updated：`2026-08-16`
+- 取代关系：
+  - v1（`docs/prd/prd-v1-superseded.md` + `docs/prd/*-v1-superseded.*`）审计文件名原样保留。
+  - v2（`docs/prd/prd-v2.md` + `docs/prd/model-benchmark-contract-v1.md` + `docs/prd/acceptance-matrix-v2.csv` + `docs/prd/traceability-matrix-v2.csv` + `docs/prd/owner-decisions-v2.md` + `docs/prd/handoff-to-owner-g1-v2.md` + `docs/prd/prd-v2-validation-report.md`）审计文件名原样保留。
+  - v3（`docs/prd/prd-v3.md` + `docs/prd/model-benchmark-contract-v2.md` + `docs/prd/acceptance-matrix-v3.csv` + `docs/prd/traceability-matrix-v3.csv` + `docs/prd/owner-decisions-v3.md` + `docs/prd/handoff-to-owner-g1-v3.md` + `docs/prd/prd-v3-validation-report.md`）审计文件名原样保留。
+  - v4（`docs/prd/prd-v4.md` + `docs/prd/model-benchmark-contract-v3.md` + `docs/prd/acceptance-matrix-v4.csv` + `docs/prd/traceability-matrix-v4.csv` + `docs/prd/owner-decisions-v4.md` + `docs/prd/handoff-to-owner-g1-v4.md` + `docs/prd/prd-v4-validation-report.md`）审计文件名原样保留。**v1 / v2 / v3 / v4 文件均不删除、不重命名**。
+  - 本 v5 修复 v4 的 10 项剩余缺陷（`task-03r4-prd-v5-final-repair.md` 修复项 1–10）。
+
+---
+
+## 1. 状态
+
+| 阶段 | 状态 | 备注 |
+|---|---|---|
+| 03-prd | `DONE_DRAFT_CANDIDATE` | 已交付八份产物（v5 候选），等待独立 orchestrator 语义 Gate |
+| G1 Owner PRD | `WAITING_DEPENDENCY` | 详见 `docs/prd/owner-decisions-v5.md` §A（仅 3 项 G1_REQUIRED_NOW） |
+| BA1 Owner Benchmark Execution Authorization | `WAITING_DEPENDENCY` | 仅在 04A + 04B 均 `DONE_ACCEPTED` 之后才可能被请求；与标准 G2 严格区分；见 `owner-decisions-v5.md` §B.11 |
+
+---
+
+## 2. 本次交付产物（全部位于 `docs/prd/`）
+
+| 文件 | 角色 | 状态 | 取代 |
+|---|---|---|---|
+| `prd-v5.md` | 中文自包含可开发 PRD v5 | 候选 v5，等待 G1 | `prd-v4.md`（审计保留） |
+| `model-benchmark-contract-v4.md` | 模型红队 / benchmark 合同 v4 | 合同冻结；阈值待红队数据；实际执行在 BA1 通过后 | `model-benchmark-contract-v3.md`（审计保留） |
+| `acceptance-matrix-v5.csv` | P0 / P1 / P2 / NOT-DO 验收矩阵 v5 | 70 行；新增 v5 修复项 + AC-P1-SCRATCH-CREASE（v4 AC-P2-SCRATCH-CREASE 上移到 P1）+ AC-P1-HOWTO-UNIQUE-CONTENT-GATE | `acceptance-matrix-v4.csv`（审计保留） |
+| `traceability-matrix-v5.csv` | PRD ↔ benchmark ↔ 路由 ↔ 关键词追溯 v5 | 53 行；新增 v5 修复项 T-047..T-053 + ST-028 / ST-033 链接修复 | `traceability-matrix-v4.csv`（审计保留） |
+| `owner-decisions-v5.md` | Owner 待决策 v5（G1 仅 3 项 + FUTURE_NOT_BLOCKING_G1 + BA1 §B.11） | 3 + 38 + 7 项 + BA1 (7 子项) | `owner-decisions-v4.md`（审计保留） |
+| `handoff-to-owner-g1-v5.md` | 本文件 | 提交 | `handoff-to-owner-g1-v4.md`（审计保留） |
+| `prd-v5-validation-report.md` | v5 验证报告 | 提交 | `prd-v3-validation-report.md`（审计保留） |
+| `scripts/prd-v5-checks.py` | 持久化负面探针 v5 | 提交 | `scripts/prd-v4-checks.py`（审计保留） |
+
+> **审计命名诚实性**：v1 文件保留为 `*-v1-superseded.*`（v0 / v1 的审计基线）；v2 文件保留为 `prd-v2.md` + `model-benchmark-contract-v1.md`（合同 v1 命名）+ `acceptance-matrix-v2.csv` 等 v2 文件名；v3 文件保留为 `prd-v3.md` + `model-benchmark-contract-v2.md`（合同 v2 命名）+ `acceptance-matrix-v3.csv` 等 v3 文件名；v4 文件保留为 `prd-v4.md` + `model-benchmark-contract-v3.md`（合同 v3 命名）+ `acceptance-matrix-v4.csv` 等 v4 文件名。本 v5 引入 `model-benchmark-contract-v4.md`（合同 v4）+ `acceptance-matrix-v5.csv` + `traceability-matrix-v5.csv` + `owner-decisions-v5.md` + `handoff-to-owner-g1-v5.md` + `prd-v5-validation-report.md` + `scripts/prd-v5-checks.py`。本任务过程**未**重命名 / 删除任何既有审计文件；详见 `prd-v5-validation-report.md` §6 byte-for-byte 校验。
+
+---
+
+## 3. v5 修复 v4 的 10 项剩余缺陷（详细证据见 `prd-v5-validation-report.md` 与 `task-03r4-prd-v5-final-repair.md`）
+
+| # | v4 残留缺陷 | v5 修复位置 |
+|---|---|---|
+| 1 | `prd-v4.md` §1 顶级叙事仍把 "商业 / 用户效果" 与 "benchmark + Copy Freeze + 合规" 隐含混一 | `prd-v5.md` §1 顶级叙事 split + §3 EVID-018 = REJECTED + §4.5 验证职责 split |
+| 2 | `model-benchmark-contract-v3.md` §11 + `prd-v4.md` §16.1 用标准 G2 名表示 benchmark 实际执行授权 | `model-benchmark-contract-v4.md` §11 + `owner-decisions-v5.md` §B.11 引入独立 `BA1 Owner Benchmark Execution Authorization`；与标准 G2 严格区分；`EVID-020 = REJECTED` |
+| 3 | `prd-v4.md` §11 / `model-benchmark-contract-v3.md` §11 把 OD-37 "真实用户照片处理" 列入 03A-real-execution 入口条件 | `model-benchmark-contract-v4.md` §3.1 + §11 + `owner-decisions-v5.md` §B.8 OD-39 删除该要求；benchmark 仅使用法律非用户样本；`EVID-019 = REJECTED` |
+| 4 | `prd-v4.md` §16.1 / §16.2 在 04A / 04B 出口使用占位符 `苏账 ? + 苏盾 ? thresholds`；04B 出口挂 "预算边界" | `prd-v5.md` §16.1 / §16.2 + `model-benchmark-contract-v4.md` §11 + `owner-decisions-v5.md` §B.2 / §B.3 全部用具体语义描述 04A / 04B 输出；预算 / 支出边界归 04A；04B 出口 = 数据流 / 隐私 / 安全 / 声明 / 资产 / 许可证 边界 + `legal_sample_manifest`；04B 不拥有 benchmark 预算所有权 |
+| 5 | `prd-v4.md` §5.1 隐私行引用 `source-implementation-brief.md §3.x` 占位；`owner-decisions-v4.md` DD-02 行渲染为 `阻塞\"` / `NO\"` 转义引号；v4 §16.1 使用虚构 ID 前缀 `ODE-*` | `prd-v5.md` §5.1 改为精确 `§3.1`；`owner-decisions-v5.md` §B.10 DD-02 改用纯文本 `阻塞` / `NO`；全部 `ODE-*` 改为 `OD-*` |
+| 6 | `prd-v4.md` §14 ST-028 `/old-photo-restorer` 链接 `AC-P2-SCRATCH-CREASE`（v4 错把最小必需 scratch / crease 留在 P2）；ST-033 `/guides/how-to-restore-an-old-family-photo` 链接间接 `AC-P0-CONTRAST-UI` | `prd-v5.md` §5.3 + §14 ST-028 上移到 P1（`AC-P1-SCRATCH-CREASE`）；`prd-v5.md` §14 ST-033 引入直接 `AC-P1-HOWTO-UNIQUE-CONTENT-GATE`；`acceptance-matrix-v5.csv` + `traceability-matrix-v5.csv` 同步 |
+| 7 | `model-benchmark-contract-v3.md` §10 写 `unique_sample_count_min = UNKNOWN_PENDING_DRAFT (hard floor: len(unique_image_id) >= 23)` | `model-benchmark-contract-v4.md` §10 显式冻结 `unique_sample_count_min = 23`（实际合同值） |
+| 8 | `prd-v4.md` §16.4 范围切除规则只说 "超出 timebox → P1 / P2 切片降级为 backlog"，未禁止降低 accepted `route-contract.csv` P1 / P2 优先级或重写路由 | `prd-v5.md` §16.4 + `owner-decisions-v5.md` §B.10 DD-06 显式：scope-cut 可延后实现 + 维持 phase2 `noindex`；**不**降低 accepted `route-contract.csv` P1 / P2 优先级，**不**重写路由，**不**创建 forbidden 路由；任何调整需新 SEO / IA 修复 + Gate |
+| 9 | durable 探针缺：① 顶级叙事混一；② benchmark 入口 G2 命名；③ OD-37 benchmark 入口；④ 04B 预算所有权；⑤ 占位符（§3.x / 转义引号 / ODE-*）；⑥ ST-028 P2 链接 / ST-033 间接；⑦ `unique_sample_count_min` 冻结；⑧ scope-cut 优先级 | `docs/prd/scripts/prd-v5-checks.py` 新增 v5 探针覆盖全部，并复用 v4 / v3 探针 |
+| 10 | 授权边界未显式声明 | `prd-v5.md` §2.2 + §11 + §16 + §B.8 OD-34..39 + §B.11 BA1 全部 Owner 显式布尔；不发起任何域名 / DNS / 部署 / 支付 / 真实用户照片 / 索引 / 公开发布动作 |
+
+---
+
+## 4. 关键判断（基于已接受证据）
+
+1. **单核心工具站**：第一阶段只 `/` 一个 indexable Do 页，承接 `face photo restorer` 主词 + 五个 frozen 二级词；其余 Do 近义词按 `route-contract.csv` forbidden / thin-shell 规则禁止创建（PRD v5 §2.1、`seo-ia-strategy.md` §2.1）。
+2. **身份保真是产品原则 + 质量门槛，不在 Copy Freeze 前当成已证明效果**：所有 `identity preserving` / `high fidelity` 类词必须配 "designed to prioritize / AI may add plausible details not in the original" 安全帽（PRD v5 §1 / §4.1 / §5.5）；`EVID-015` = `HYPOTHESIS`。
+3. **首页 `/` 不是无阻塞**：必须满足 9 项前置条件（`prd-v5.md` §2.2 PREREQUISITES_BEFORE_RELEASE_OF_ROOT，含 BA1）才能上线。
+4. **P0 失败关门 + KJF 状态机**：免费低分辨率预览 → 高清下载付费；状态机含 9 个状态 + 扣费 / 返还规则形状（具体扣费数字由苏账冻结，PRD v5 §6）。
+5. **NOT-DO 明确**：法证级还原、换脸、虚构头像、综合 PS、首期程序化同义 Do 页、未证营销强度用语、未证聚合评分 / 价格 / 评论数、首期强制月订阅（PRD v5 §5.5 + §12 NOT-DO 表）。
+6. **Phase-2 页面继续 noindex 直到闸门通过**：6 个页壳全部维持 `route-contract.csv` 的 `owner_phase=phase2` + `priority=P1` + `indexable=no`（PRD v5 §14 ST-028..ST-033 + §9.1 + `route-contract.csv`）。**v5 新增**：ST-028 链接 `AC-P1-SCRATCH-CREASE`（v4 错留在 P2，v5 上移到 P1 与 accepted route-contract `whole-photo scratch/crease/fade/print` 闸门对齐）；ST-033 链接 `AC-P1-HOWTO-UNIQUE-CONTENT-GATE`（v5 引入直接 P1 phase-2 index / unique-content 闸门）。
+7. **数字经济（单价 / pack / LTV / 留存）全部 `REJECTED`**：v1 候选中的 `1–10 USD` / `social sharing` / `bulk pack willingness` / `high LTV` 全部删除；任何数字由苏账 04A 测算（`prd-v5.md` §3 EVID-006..009）。
+8. **商业许可证 fail-closed + 候选运行资格 gating**：
+   - CodeFormer 商业可用 = **否** + `GATED—NO_BY_DEFAULT`
+   - GFPGAN 商业可用 = `UNKNOWN_PENDING_FULL_DEPENDENCY_AND_WEIGHT_TRIAGE` + `GATED—component/weight/dependency triage`
+   - FFHQ = `dataset candidate, UNKNOWN_PER_ASSET` + `NOT pre-approved`（删除 "公开子集推荐" / "公开数据集推荐" 表述）
+   - C3 = `CONDITIONAL_COMPARE_AFTER_GATE` + `GATED—Owner budget + ToS + paid API authorization`
+   - C4 = `OPTIONAL_AFTER_GATE` + `GATED—Owner budget + ToS + paid API authorization`
+9. **任何 Owner-only 动作由 Owner 显式布尔放行**；G1 仅 3 项；其余决策按 `FUTURE_NOT_BLOCKING_G1` 在后续 Owner 闸门（G2 / G3 / BA1 等）解。
+10. **benchmark 实际执行（03A-real-execution）必须在 04A + 04B 完成 + BA1 通过 + `legal_sample_manifest`（04B 输出）+ 预算边界（04A 输出）+ 许可证 gate + paid/API Owner 授权齐备后才发生**；本阶段只**冻结合同**，不发起任何实际推理 / API 调用 / 数据集采集（`model-benchmark-contract-v4.md` §11 流水线顺序）。
+11. **DAG 单一权威顺序**（v5 维持 v4 修复 + BA1 引入）：Product Gate PASS → Owner G1（3 项）→ 04A（G1-2 = 是 即可启动；04A 输出 = 成本模型 / 单位经济 / 免费-付费边界 / 最坏情况成本护栏 / benchmark 预算-支出边界 / Owner-ready 定价决策）+ 04B（G1-3 = 是 即可启动；04B 输出 = 数据流 / 隐私 / 安全 / 声明 / 资产 / 许可证 边界 + `legal_sample_manifest`；**04B 不拥有 benchmark 预算所有权**）→ 04A + 04B accepted → **BA1 Owner Benchmark Execution Authorization**（独立于标准 G2 的最小范围 benchmark 授权闸门）→ `legal_sample_manifest` + 预算边界 + 许可证 gate + paid/API 授权齐备 → 03A-real-execution 实际 benchmark → 阈值冻结 → 断言 / 模型选型。
+12. **验证职责 split**（v5 维持 v4 修复 + 顶级叙事同步）：技术 identity drift / control claims = benchmark；lawful / claim boundary = compliance + Copy Freeze；user demand / willingness-to-pay = 后续私有产品实验 + 定价漏斗证据（`EVID-018 = REJECTED`）。**任何 Owner-Only 动作未授权 → 不进入下一阶段。**
+13. **benchmark 不要求真实用户照片授权**（v5 新增）：benchmark 入口**不**包含 OD-39（真实用户照片处理），benchmark 仅使用 `legal_sample_manifest` 中的法律非用户样本；`EVID-019 = REJECTED`。
+14. **scope-cut 不静默降低 accepted SEO 优先级**（v5 新增）：§16.4 范围切除可延后实现 + 维持 phase2 `noindex`；**不**降低 accepted `route-contract.csv` P1 / P2 优先级，**不**重写路由，**不**创建 forbidden 路由；任何调整需新 SEO / IA 修复 + Gate。
+
+---
+
+## 5. 风险与不确定性（已写入 PRD v5 §17）
+
+- 首要产品风险：身份漂移（PRD v5 R-PRD-01），由 `model-benchmark-contract-v4.md` §5.1 / §5.3 + 默认 Faithful 档门槛缓解。
+- 首要 SEO 风险：同义 Do 页蚕食（PRD v5 R-PRD-05），由 `route-contract.csv` + `keyword-page-map.csv` + forbidden 规则（语义为 "不创建"） + QA 端到端检查缓解。
+- 首要合规风险：隐私 / 训练用途漂移（PRD v5 R-PRD-03 / R-PRD-08），由苏盾 Compliance Gate + `/privacy` 硬规则 + Owner 二次确认闸门缓解。
+- 首要商业风险：免费预览成本失控（PRD v5 R-PRD-04），由苏账测算 + rate-limit + 水印缓解。
+- 首要许可风险：CodeFormer / GFPGAN / FFHQ 误标 commercial use 或绕过 gating（PRD v5 R-PRD-12 + AC-ND-C3-C4-PAID-AUTH），由 `model-benchmark-contract-v4.md` §2 + §6 + `owner-decisions-v5.md` §B.6 LID-01..06 缓解。
+- 流水线顺序错位风险：实际 benchmark 在 04A / 04B 之前执行（PRD v5 R-PRD-13 / R-PRD-16），由 `model-benchmark-contract-v4.md` §11 + `prd-v5.md` §16.1 / §16.2 / §16.3 缓解。
+- **验证职责混一风险**（PRD v5 R-PRD-15）：把 "用户付费意愿 / 商业效果" 当作可由 benchmark + Copy Freeze + 合规 共同证明，由 `prd-v5.md` §1 + §4.5 + §3 EVID-018 缓解。
+- **benchmark 授权命名误用风险**（PRD v5 R-PRD-17 / EVID-020）：把 benchmark 实际执行授权称为 "G2"，由 `model-benchmark-contract-v4.md` §11 + `owner-decisions-v5.md` §B.11 BA1 独立闸门缓解。
+- **benchmark 误要求真实用户照片授权风险**（PRD v5 R-PRD-18 / EVID-019）：由 `model-benchmark-contract-v4.md` §3.1 + §11 缓解。
+- **scope-cut 静默降低优先级风险**（PRD v5 R-PRD-19）：由 `prd-v5.md` §16.4 + `owner-decisions-v5.md` §B.10 DD-06 缓解。
+- 暂未知（仍标 `UNKNOWN`，不得补造）：Google US Top 10、各查询 Volume/KD/CPC、竞品真实输出质量、竞品 "免登录" 是否能完成高清下载、商业模型 / API 商业可用最终授权。
+
+---
+
+## 6. 与上游 SEO/IA Gate 的一致性（已机器核验，2026-08-16）
+
+| 文件 | 期望 SHA-256 | 实际 SHA-256 | 结果 |
+|---|---|---|---|
+| `seo-ia-strategy.md` | `8c0eb08f2746bbb5b90e316742005125dbd2515bcd8aa165230e0b557fa73fb3` | 一致 | 通过 |
+| `route-contract.csv` | `1fe936ae99ce60a5274781d1b423f0143116ce9f6da4e66b8e6b5ef20bdd0669` | 一致 | 通过 |
+| `keyword-page-map.csv` | `b2587b39213c8b70089dfac9c82731b838be2290ea65e2b44c31ff5b6cf529a6` | 一致 | 通过 |
+| `brand-domain-candidate-ledger.md` | `41ad6b5642676a1c03da00a03914878218b391f80d974c1896926efdb8da18b6` | 一致 | 通过 |
+| `handoff-to-suyy-pm.md` | `f151ca004abc504d82cb916261619ebaeeed9beb7cc340a012ab62659f4917ff` | 一致 | 通过 |
+
+> PRD v5 不重写上述任何 SEO/IA 决策；所有 indexable 页面与 forbidden 路由均与 `route-contract.csv` 对齐。
+
+---
+
+## 7. 下游启动摘要
+
+### 7.1 G1 通过后并行启动（仅限两项）
+
+| 阶段 | 角色 | 依赖 | 启动条件 |
+|---|---|---|---|
+| 04A 定价 | 苏账 / `suyy-qa` | G1 | Owner G1-2 = "是"；**仅此一项**。04A 启动**不要求** OD-11..18 已决定；OD-11..18 是 04A 输出（成本模型 / 单位经济 / 免费-付费边界 / 最坏情况成本护栏 / benchmark 预算-支出边界 / Owner-ready 定价决策） |
+| 04B 合规 | 苏盾 / `suyy-devops` | G1 | Owner G1-3 = "是"；**仅此一项**。04B 启动**不要求** OD-06..10 已决定；OD-06..10 是 04B 输出（数据流 / 隐私 / 安全 / 声明 / 资产 / 许可证 边界 + `legal_sample_manifest`；**04B 不拥有 benchmark 预算所有权**） |
+
+### 7.2 必须等待 04A / 04B 的下游（不在 G1 解锁范围内）
+
+| 阶段 | 角色 | 阻塞 |
+|---|---|---|
+| BA1 Owner Benchmark Execution Authorization | Owner | 04A + 04B 均 `DONE_ACCEPTED` + `legal_sample_manifest`（04B 输出）+ 预算边界（04A 输出） |
+| 03A-real-execution 实际 benchmark | 苏策 / `suyy-pm` | BA1 通过 + 04A + 04B 均 `DONE_ACCEPTED` + `legal_sample_manifest` + 预算边界 + 许可证 gate + paid/API Owner 授权齐备 |
+| 05 Copy Freeze | 苏笔 / `suyy-ui` | 04A 定价 + 04B 合规 + PRD v5（已交付） |
+| 06 Design Source | 苏设计 / `suyy-design` | 05 Copy Freeze + PRD v5 §15 视觉 brief |
+| G2 Owner Design/Implementation Gate | Owner | 06 + 07 |
+| 07 API / Data Contract | 后端 / `suyy-back` | G2 + 04A/04B + PRD v5 |
+| 08 前端 / 后端实现 | `suyy-front` + `suyy-back` | G2 + 05 + 06 + 07 |
+
+### 7.3 任何 Owner 显式布尔未到前禁止的动作（强制清单）
+
+- 域名购买、RDAP、注册商绑定（OD-01 / OD-02 / OD-04）
+- DNS 解析、生产部署、Cloudflare Pages / Workers / R2 / D1 / Queues 实际写入（OD-19 + OD-34）
+- 真实支付服务启用（OD-15 / OD-35）
+- 真实用户照片 / 家族照片处理（OD-39；**不**阻塞红队 benchmark 执行）
+- 模型 / API 实际推理调用（OD-24 + LID-04 / LID-05 + AC-ND-C3-C4-PAID-AUTH）
+- GSC / Bing Webmaster / Analytics 接入（OD-21 + OD-36）
+- 邮件 / 社媒 / 外链 / 投稿等公开发布（OD-37）
+- 单价 / LTV / 留存数字出现（DA-01..07）
+- 把 CodeFormer / GFPGAN / FFHQ 错误标记为商业可用（LID-01..03）
+- 实际 benchmark 在 04A / 04B 之前执行（§11 流水线顺序 + DA-05）
+- 把 "用户付费意愿 / 商业效果" 与 "benchmark + Copy Freeze + 合规" 混为一谈（DA-01..07 + `EVID-018`）
+- 把 benchmark 实际执行授权称为 "G2"（DA-06 + `EVID-020`）
+- 把 OD-39（真实用户照片处理）列为 benchmark 入口条件（DA-07 + `EVID-019`）
+
+---
+
+## 8. G1 决策建议最小集合（owner-decisions-v5.md §D）
+
+如果 Owner 想要走 "最小反馈路径"，请仅给出以下 3 个布尔（其余 38+ 项按 `FUTURE_NOT_BLOCKING_G1` 在后续 Owner 闸门解，BA1 由后续 Owner 在 04A + 04B accepted 后单独处理）：
+
+```text
+G1-1 PRD v5 方向与范围:        [批准 / 拒绝 / 修改（说明）]
+G1-2 04A 定价分析授权:           [是 / 否 / 暂缓]
+G1-3 04B 合规 / 安全分析授权:    [是 / 否 / 暂缓]
+```
+
+未收到 G1 之前，本任务保持 `WAITING_ORCHESTRATOR_PRODUCT_GATE`，不进入 04A / 04B / 任何下游。
+
+---
+
+## 9. 大内总管 / 独立 orchestrator 复核建议
+
+请复核：
+
+1. **结构**：v5 PRD 通过 `validate_prd.py`（exit 0）；显式包含 `首页 IA` / `SEO 页面矩阵` / `交付物` / `验收清单` / `下游交接` / `NOT-DO`（§14、§21、§22、§23、§5.5）。
+2. **语义一致性**：§1 §4.1 叙事层与 §3 EVID-005 / EVID-015 / EVID-018 / EVID-019 / EVID-020 的 `HYPOTHESIS` / `REJECTED` 状态**一致**；身份保真**不再**被描述为 "已经过证据验证"，而作为 "已选产品原则 / wedge"；**§1 顶级叙事显式 split 验证职责**。
+3. **样本量数学**：§3 EVID-014 + `model-benchmark-contract-v4.md` §3.2 明确 "len(unique_image_id) ≥ 23 是独立硬下限；类别下限是策划准则"；**禁止** "max(各类别下限) = 23" 或 "类别求和 = 23" 或 "类别下限之和 = 23" 论断；**类别下限总计行已整行删除**；**`unique_sample_count_min = 23` 已冻结为合同值**。
+4. **流水线顺序**：§16.1 / §16.2 / §16.3 + `model-benchmark-contract-v4.md` §11 明确 "Product Gate PASS → G1 (3 项) → 04A (G1-2 = 是) + 04B (G1-3 = 是) 并行 → 04A + 04B accepted → **BA1 Owner Benchmark Execution Authorization**（独立于标准 G2） → `legal_sample_manifest`（04B 输出） + 预算边界（04A 输出） + 许可证 gate + paid/API 授权 → 03A-real-execution → §11 阈值 → claims / 选型"。**不再**出现 "03A 入口 = PRD accepted" 或 "03A 排在 04A / 04B 之前" 的措辞；**benchmark 入口不要求 OD-39（真实用户照片处理）**。
+5. **fail-closed gating + 优先级无 must-run**：`model-benchmark-contract-v4.md` §2 候选优先级用 `CONDITIONAL_BASELINE_AFTER_GATE` / `CONDITIONAL_COMPARE_AFTER_GATE` / `OPTIONAL_AFTER_GATE`（**无**无条件 `必跑`）；运行资格 gating 列对 CodeFormer / GFPGAN / C3 / C4 / C5 全部 gating；FFHQ 改为 `dataset candidate, UNKNOWN_PER_ASSET`，移除 "公开子集推荐" 表述。
+6. **04A / 04B 所有权清晰**：v5 §16.1 / §16.2 / §B.2 / §B.3 显式：04A 输出 = 成本模型 / 单位经济 / 免费-付费边界 / 最坏情况成本护栏 / benchmark 预算-支出边界 / Owner-ready 定价决策；04B 输出 = 数据流 / 隐私 / 安全 / 声明 / 资产 / 许可证 边界 + `legal_sample_manifest`；**04B 不拥有 benchmark 预算所有权**；**无任何 `?` / `TBD` / 虚构 `ODE-*` ID 占位符**。
+7. **BA1 独立于标准 G2**：v5 §B.11 引入 `BA1 Owner Benchmark Execution Authorization`，与标准 G2（Owner Design/Implementation Gate）严格区分；BA1 沉默 = 不执行；BA1 不授权实现 / 部署 / 支付激活 / 公开声明 / 索引 / 真实用户照片处理。
+8. **竞品最小竞争表列语义**：§13 每行 "恰有一列被填写（除注释行外）"；"强制登录前必须先看结果" 行仅在 `intentionally-not-match` 列下填写。
+9. **页面 / 屏幕 / 状态矩阵**：§14 ST-001..ST-040 不依赖 CSV 即可读；ST-028..ST-033 与 `route-contract.csv` 1:1 对齐（**ST-028 链接 `AC-P1-SCRATCH-CREASE`**（v4 错留在 P2，v5 上移到 P1 与 accepted route-contract `whole-photo scratch/crease/fade/print` 闸门对齐）；**ST-033 链接 `AC-P1-HOWTO-UNIQUE-CONTENT-GATE`**（v5 引入直接 P1 phase-2 index / unique-content 闸门，替换 v4 间接 `AC-P0-CONTRAST-UI`）；forbidden 状态语义 = "不创建"。
+10. **验证职责 split**：§1 顶级叙事 + §4.5 显式 split：技术 identity drift = benchmark；lawful / claim boundary = compliance + Copy Freeze；user demand / willingness-to-pay = 后续私有产品实验 + 定价漏斗证据（**不是** benchmark / copy review / 合规可独立证明）；§3 EVID-018 = REJECTED；§17 R-PRD-15 列入风险登记。
+11. **视觉风格 brief**：§15 9 节，原则 + 语气 + 层级 + 信任 + Before/After + 移动端 + 错误 / 低置信度 + a11y + 禁止 pattern。
+12. **里程碑**：§16 timebox + 入口 / 出口 + 范围切除 + 单一权威顺序（**04A 入口仅 G1-2 = 是；04B 入口仅 G1-3 = 是**；04A / 04B 输出（而非入口）= 04A 全部输出 / 04B 全部输出）。**§16.4 scope-cut 显式禁止降低 accepted `route-contract.csv` P1 / P2 优先级、重写路由、创建 forbidden 路由**。
+13. **首页路由阻塞**：§2.2 不再写 "无"，列举 9 项前置条件（含 BA1）。
+14. **许可证 fail-closed**：§12 CodeFormer = 否；GFPGAN = `UNKNOWN_PENDING_FULL_DEPENDENCY_AND_WEIGHT_TRIAGE`；FFHQ = `dataset candidate, UNKNOWN_PER_ASSET`（**非** "公开子集推荐" / "公开数据集推荐"）。
+15. **P0 证据形态**：§5.1 MIME / 隐私 / 移动端 / 删除 / 分析 / 签名 URL / 安全要求行的 `关联 EVID` 列改为 `—`；只有 SEO 行合法引用 EVID-001（仅用于 SERP 锁定 + Do intent）；其他行的 `证据形态` 列明确 `PRODUCT_REQUIREMENT` + 真实源合同（**`source-implementation-brief.md §3.x` 占位已替换为精确 `§3.1`**）。
+16. **G1 最小决策集**：`owner-decisions-v5.md` §A 仅 3 项；其余 38+ 项按 `FUTURE_NOT_BLOCKING_G1` 在后续闸门解；**BA1（§B.11）独立于标准 G2**。
+17. **审计命名诚实性**：v1 / v2 / v3 / v4 审计文件**未**被删除 / 重命名；`prd-v5-validation-report.md` §6 列出 md5sum 校验。
+18. **授权边界**：§11 / §16.5 / §B.8 / §B.10 / §B.11 全部 Owner 显式布尔；DA-01..DA-07 明确禁止 "沉默 = 默认推进" / 数字出现 / "04A 需 OD-11..18 已决定" 类断言 / "G2 = benchmark 实际执行授权" 类断言 / "OD-39（真实用户照片处理）= benchmark 入口条件" 类断言。
+
+---
+
+[WAITING_ORCHESTRATOR_PRODUCT_GATE]

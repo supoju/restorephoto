@@ -1,0 +1,437 @@
+// Page contract types + canonical metadata/schema builders.
+// Per docs/copy/site-copy-freeze.md §4 + §7.
+//
+// Every page module exports a `pageFor(path)` that returns:
+//   - title: <title> text
+//   - description: meta description
+//   - canonical: absolute canonical URL (uses {final-domain} placeholder)
+//   - h1: visible H1
+//   - jsonLd: full @graph JSON-LD string (in lockstep with §4 schema blocks)
+//
+// All placeholders ({Brand}, {final-domain}, {max-mb-pending-Owner}, etc.) are
+// kept literal — never replaced with invented values.
+
+export interface PageMeta {
+  title: string;
+  description: string;
+  canonical: string;
+  h1: string;
+  jsonLd: string;
+}
+
+const BRAND = '{Brand}';
+const DOMAIN = '{final-domain}';
+
+export function placeholderBrand(): string {
+  return BRAND;
+}
+
+export function placeholderDomain(): string {
+  return DOMAIN;
+}
+
+/**
+ * Build an absolute URL using the {final-domain} placeholder. Never a
+ * concrete domain — owner-freeze required before substitution.
+ */
+export function absoluteUrl(path: string): string {
+  const norm = path.startsWith('/') ? path : '/' + path;
+  return `https://${DOMAIN}${norm}`;
+}
+
+interface SchemaNode {
+  '@type': string;
+  [key: string]: unknown;
+}
+
+function jsonGraph(nodes: SchemaNode[]): string {
+  return JSON.stringify(
+    {
+      '@context': 'https://schema.org',
+      '@graph': nodes
+    },
+    null,
+    0
+  );
+}
+
+// ────────────────────────────────────────────────────────────────────────────
+// FAQ entries shared by / (homepage Block 10) and /faq (when indexable).
+// Byte-equal to site-copy-freeze.md §4.1 FAQPage schema; validator in
+// docs/copy/copy-validation.md enforces this.
+// ────────────────────────────────────────────────────────────────────────────
+export const FAQ_HOME = [
+  {
+    '@type': 'Question',
+    name: 'What is a face photo restorer?',
+    acceptedAnswer: {
+      '@type': 'Answer',
+      text: `An AI face photo restorer is a tool that uses a machine learning model to recover detail in human faces inside a digital photo. ${BRAND} is designed to improve clarity while prioritizing identity preservation. AI restoration may add plausible details not in the original.`
+    }
+  },
+  {
+    '@type': 'Question',
+    name: 'How does AI restore old faces?',
+    acceptedAnswer: {
+      '@type': 'Answer',
+      text: `${BRAND} sends the uploaded photo through an AI model trained on face-image restoration. The default mode prioritizes identity preservation. The result is a best-effort restoration, not a forensic image.`
+    }
+  },
+  {
+    '@type': 'Question',
+    name: "Will AI change the person's identity?",
+    acceptedAnswer: {
+      '@type': 'Answer',
+      text: 'The default mode is designed to prioritize identity. AI restoration may still add plausible details not in the original. Identity is prioritized, not guaranteed.'
+    }
+  },
+  {
+    '@type': 'Question',
+    name: 'Can it restore multiple faces in one photo?',
+    acceptedAnswer: {
+      '@type': 'Answer',
+      text: 'The current release restores a single photo at a time. Multi-face selection and per-face retry are planned for a later release.'
+    }
+  },
+  {
+    '@type': 'Question',
+    name: 'Can it restore black-and-white photos without colorizing them?',
+    acceptedAnswer: {
+      '@type': 'Answer',
+      text: 'The current release outputs in the same color mode as the input. A black-and-white-keep option and a natural-colorize option are planned for a later release.'
+    }
+  },
+  {
+    '@type': 'Question',
+    name: 'Is the tool free to try?',
+    acceptedAnswer: {
+      '@type': 'Answer',
+      text: 'Yes. One free preview per IP, no sign-up, up to 1024px with a small watermark. The free preview is one-time only and does not refresh weekly, monthly, or on any recurring cadence. HD download without watermark requires a monthly or annual plan.'
+    }
+  },
+  {
+    '@type': 'Question',
+    name: 'How long are uploaded photos stored?',
+    acceptedAnswer: {
+      '@type': 'Answer',
+      text: 'Retention period is published on the Privacy page. Free preview history is not retained. You can delete a photo and result at any time from the result page or the Contact form.'
+    }
+  },
+  {
+    '@type': 'Question',
+    name: 'Are uploaded photos used to train AI models?',
+    acceptedAnswer: {
+      '@type': 'Answer',
+      text: 'No. We do not use your uploaded or generated photos to train our or any third-party AI model.'
+    }
+  },
+  {
+    '@type': 'Question',
+    name: 'What happens when a face is too blurry or damaged?',
+    acceptedAnswer: {
+      '@type': 'Answer',
+      text: 'The job is marked low confidence or refused. Failed, timed out, and rejected jobs are never charged. You can try another photo or different strength tier.'
+    }
+  },
+  {
+    '@type': 'Question',
+    name: 'What image formats and sizes are supported?',
+    acceptedAnswer: {
+      '@type': 'Answer',
+      text: 'JPG, JPEG, PNG, and WEBP. Maximum file size and pixel limits are published on the Privacy page. Files outside those limits return a friendly message and are not processed.'
+    }
+  }
+];
+
+export const FAQ_PRICING = [
+  {
+    '@type': 'Question',
+    name: 'How much does a face photo restoration cost?',
+    acceptedAnswer: {
+      '@type': 'Answer',
+      text: 'The free one-time trial preview is $0 and is limited to 1 preview per IP for a lifetime (never refreshes). Monthly plans start at $4.99 (Starter, 100 credits) and go up to $19.99 (Family, 800 credits). Annual plans are 17% off.'
+    }
+  },
+  {
+    '@type': 'Question',
+    name: "Why don't unused credits roll over?",
+    acceptedAnswer: {
+      '@type': 'Answer',
+      text: 'Monthly credits refresh on the same day each month. Unused credits don\'t roll over to keep the cost predictable and to prevent credit hoarding.'
+    }
+  },
+  {
+    '@type': 'Question',
+    name: 'What if a restoration fails or is rejected?',
+    acceptedAnswer: {
+      '@type': 'Answer',
+      text: 'Failed, timed out, and rejected jobs are never charged. No credit is deducted for those jobs and they don\'t count against any free quota.'
+    }
+  },
+  {
+    '@type': 'Question',
+    name: 'Do I have to sign up to use the free preview?',
+    acceptedAnswer: {
+      '@type': 'Answer',
+      text: 'No. The one-time free preview works without sign-up. The free preview is one-time only and does not refresh weekly, monthly, or on any recurring cadence. HD download without watermark requires a monthly or annual plan.'
+    }
+  },
+  {
+    '@type': 'Question',
+    name: 'Can I cancel anytime?',
+    acceptedAnswer: {
+      '@type': 'Answer',
+      text: 'You can cancel a monthly or annual plan from your account. The Refund policy explains what happens to paid credits and current-period access.'
+    }
+  },
+  {
+    '@type': 'Question',
+    name: 'Are prices in USD?',
+    acceptedAnswer: {
+      '@type': 'Answer',
+      text: 'Yes. Prices on this page are in US dollars.'
+    }
+  },
+  {
+    '@type': 'Question',
+    name: 'Do you offer business or enterprise pricing?',
+    acceptedAnswer: {
+      '@type': 'Answer',
+      text: 'Business and enterprise plans are not part of the current release. Use the Contact form to join the waitlist.'
+    }
+  }
+];
+
+function breadcrumb(items: Array<{ name: string; item: string }>): SchemaNode {
+  return {
+    '@type': 'BreadcrumbList',
+    itemListElement: items.map((it, i) => ({
+      '@type': 'ListItem',
+      position: i + 1,
+      name: it.name,
+      item: it.item
+    }))
+  };
+}
+
+// ────────────────────────────────────────────────────────────────────────────
+// Per-page metadata + JSON-LD builders. Each returns the full PageMeta shape.
+// ────────────────────────────────────────────────────────────────────────────
+
+export function homeMeta(): PageMeta {
+  return {
+    title: `Face Photo Restorer – Restore Old & Blurry Faces with AI | ${BRAND}`,
+    description:
+      'Restore blurry, faded, or damaged faces in old family photos with identity-prioritizing AI. Preview the result online and compare before and after.',
+    canonical: absoluteUrl('/'),
+    h1: 'Restore Old Face Photos with AI',
+    jsonLd: jsonGraph([
+      {
+        '@type': 'Organization',
+        name: BRAND,
+        url: absoluteUrl('/'),
+        logo: `${absoluteUrl('/') }og/brand.png`
+      },
+      {
+        '@type': 'WebSite',
+        name: BRAND,
+        url: absoluteUrl('/')
+      },
+      {
+        '@type': 'WebPage',
+        '@id': `${absoluteUrl('/')}#webpage`,
+        url: absoluteUrl('/'),
+        name: `Face Photo Restorer – Restore Old & Blurry Faces with AI | ${BRAND}`,
+        isPartOf: { '@id': `${absoluteUrl('/')}#website` }
+      },
+      {
+        '@type': 'SoftwareApplication',
+        name: `${BRAND} Face Photo Restorer`,
+        applicationCategory: 'MultimediaApplication',
+        operatingSystem: 'Web',
+        description:
+          'AI face photo restorer for blurry, faded, or damaged faces in old family photos. Designed to prioritize identity preservation.'
+      },
+      { '@type': 'FAQPage', mainEntity: FAQ_HOME },
+      breadcrumb([{ name: 'Home', item: absoluteUrl('/') }])
+    ])
+  };
+}
+
+export function pricingMeta(): PageMeta {
+  return {
+    title: `Face Photo Restorer Pricing – Monthly Plans from $4.99 | ${BRAND}`,
+    description:
+      'Plans from $4.99 per month. One free preview per IP, one-time only — no weekly, monthly, or recurring refresh. Failed jobs are never charged. See monthly, annual, and free-preview details.',
+    canonical: absoluteUrl('/pricing'),
+    h1: 'Restore memories every month, your way.',
+    jsonLd: jsonGraph([
+      {
+        '@type': 'WebPage',
+        '@id': `${absoluteUrl('/pricing')}#webpage`,
+        url: absoluteUrl('/pricing'),
+        name: `Face Photo Restorer Pricing – Monthly Plans from $4.99 | ${BRAND}`,
+        isPartOf: { '@id': `${absoluteUrl('/')}#website` }
+      },
+      { '@type': 'FAQPage', mainEntity: FAQ_PRICING },
+      breadcrumb([
+        { name: 'Home', item: absoluteUrl('/') },
+        { name: 'Pricing', item: absoluteUrl('/pricing') }
+      ])
+    ])
+  };
+}
+
+export function privacyMeta(): PageMeta {
+  return {
+    title: `Privacy Policy – ${BRAND} Face Photo Restorer`,
+    description: `How ${BRAND} handles uploaded photos, generated results, account data, and cookies. We do not use your photos to train AI models.`,
+    canonical: absoluteUrl('/privacy'),
+    h1: 'Privacy Policy',
+    jsonLd: jsonGraph([
+      {
+        '@type': 'WebPage',
+        '@id': `${absoluteUrl('/privacy')}#webpage`,
+        url: absoluteUrl('/privacy'),
+        name: `Privacy Policy – ${BRAND} Face Photo Restorer`,
+        isPartOf: { '@id': `${absoluteUrl('/')}#website` }
+      },
+      breadcrumb([
+        { name: 'Home', item: absoluteUrl('/') },
+        { name: 'Privacy Policy', item: absoluteUrl('/privacy') }
+      ])
+    ])
+  };
+}
+
+export function termsMeta(): PageMeta {
+  return {
+    title: `Terms of Service – ${BRAND} Face Photo Restorer`,
+    description: `The rules for using ${BRAND}: acceptable use, AI restoration limits, content rights, prohibited uses, and how complaints are handled.`,
+    canonical: absoluteUrl('/terms'),
+    h1: 'Terms of Service',
+    jsonLd: jsonGraph([
+      {
+        '@type': 'WebPage',
+        '@id': `${absoluteUrl('/terms')}#webpage`,
+        url: absoluteUrl('/terms'),
+        name: `Terms of Service – ${BRAND} Face Photo Restorer`,
+        isPartOf: { '@id': `${absoluteUrl('/')}#website` }
+      },
+      breadcrumb([
+        { name: 'Home', item: absoluteUrl('/') },
+        { name: 'Terms of Service', item: absoluteUrl('/terms') }
+      ])
+    ])
+  };
+}
+
+export function refundMeta(): PageMeta {
+  return {
+    title: `Refund Policy – ${BRAND} Face Photo Restorer`,
+    description:
+      'When failed, timed-out, or rejected jobs are not charged, when monthly credits do not roll over, and how cancellation and disputes work.',
+    canonical: absoluteUrl('/refund'),
+    h1: 'Refund Policy',
+    jsonLd: jsonGraph([
+      {
+        '@type': 'WebPage',
+        '@id': `${absoluteUrl('/refund')}#webpage`,
+        url: absoluteUrl('/refund'),
+        name: `Refund Policy – ${BRAND} Face Photo Restorer`,
+        isPartOf: { '@id': `${absoluteUrl('/')}#website` }
+      },
+      breadcrumb([
+        { name: 'Home', item: absoluteUrl('/') },
+        { name: 'Refund Policy', item: absoluteUrl('/refund') }
+      ])
+    ])
+  };
+}
+
+export function contactMeta(): PageMeta {
+  return {
+    title: `Contact ${BRAND} – Support and Deletion Requests`,
+    description: `Reach ${BRAND} for support, refund questions, abuse reports, and data deletion requests. The Contact form does not accept image attachments.`,
+    canonical: absoluteUrl('/contact'),
+    h1: `Contact ${BRAND}`,
+    jsonLd: jsonGraph([
+      {
+        '@type': 'WebPage',
+        '@id': `${absoluteUrl('/contact')}#webpage`,
+        url: absoluteUrl('/contact'),
+        name: `Contact ${BRAND} – Support and Deletion Requests`,
+        isPartOf: { '@id': `${absoluteUrl('/')}#website` }
+      },
+      {
+        '@type': 'Organization',
+        name: BRAND,
+        url: absoluteUrl('/'),
+        contactPoint: {
+          '@type': 'ContactPoint',
+          contactType: 'customer support',
+          email: '{privacy-contact-pending-Owner}',
+          availableLanguage: ['en']
+        }
+      },
+      breadcrumb([
+        { name: 'Home', item: absoluteUrl('/') },
+        { name: 'Contact', item: absoluteUrl('/contact') }
+      ])
+    ])
+  };
+}
+
+export function aboutMeta(): PageMeta {
+  return {
+    title: `About ${BRAND} – AI Face Photo Restorer for Old Family Photos`,
+    description: `What ${BRAND} is, what it does, and what it is not. Designed to prioritize identity preservation for old family photos. Best-effort restoration, not forensic, ID, or legal.`,
+    canonical: absoluteUrl('/about'),
+    h1: `About ${BRAND}`,
+    jsonLd: jsonGraph([
+      {
+        '@type': 'Organization',
+        name: BRAND,
+        url: absoluteUrl('/'),
+        logo: `${absoluteUrl('/')}og/brand.png`,
+        description:
+          'AI face photo restorer for old family photos. Designed to prioritize identity preservation.'
+      },
+      {
+        '@type': 'AboutPage',
+        '@id': `${absoluteUrl('/about')}#webpage`,
+        url: absoluteUrl('/about'),
+        name: `About ${BRAND} – AI Face Photo Restorer for Old Family Photos`,
+        isPartOf: { '@id': `${absoluteUrl('/')}#website` }
+      },
+      breadcrumb([
+        { name: 'Home', item: absoluteUrl('/') },
+        { name: 'About', item: absoluteUrl('/about') }
+      ])
+    ])
+  };
+}
+
+export function faqMeta(): PageMeta {
+  return {
+    title: `FAQ – ${BRAND} Face Photo Restorer`,
+    description: `Frequently asked questions about ${BRAND}: pricing, identity preservation, retention, training, formats, and failures.`,
+    canonical: absoluteUrl('/faq'),
+    h1: 'Frequently asked questions',
+    // /faq is noindex today; schema is the same FAQPage used by home but
+    // kept here so a future Copy re-open can promote it to indexable.
+    jsonLd: jsonGraph([
+      {
+        '@type': 'FAQPage',
+        '@id': `${absoluteUrl('/faq')}#faqpage`,
+        url: absoluteUrl('/faq'),
+        name: `FAQ – ${BRAND} Face Photo Restorer`,
+        mainEntity: FAQ_HOME
+      },
+      breadcrumb([
+        { name: 'Home', item: absoluteUrl('/') },
+        { name: 'FAQ', item: absoluteUrl('/faq') }
+      ])
+    ])
+  };
+}

@@ -1,0 +1,3 @@
+from pathlib import Path
+from PIL import Image,ImageDraw
+W=Path('/home/projects/face-photo-restorer'); d=W/'assets/private-design/hero-r3'; src=Image.open(d/'before-stitch-mobile-old-woman.png').convert('RGB'); after=Image.open(d/'after-restored-call2.png').convert('RGB'); src=src.resize(after.size,Image.Resampling.LANCZOS); m=28;lh=42; s=Image.new('RGB',(after.width*2+m*3,after.height+lh+m*2),(244,239,230)); dr=ImageDraw.Draw(s);s.paste(src,(m,m+lh));s.paste(after,(m*2+after.width,m+lh));dr.text((m,m+8),'BEFORE — aligned original',fill=(42,39,35));dr.text((m*2+after.width,m+8),'AFTER — CodeFormer f0.3',fill=(42,39,35));s.save(d/'hero-slider-contact-sheet-call2.png')
