@@ -46,19 +46,17 @@ The Service runs an AI model. AI restoration is a probabilistic process. The res
 - May add plausible details that were not in the original photo. We surface this in the upload flow and the FAQ.
 - Is NOT a forensic-grade or 100% identity-preserving result. We do not warrant the result is suitable for any identity-verification purpose.
 - May fail, in which case no charge is made (see `refund-draft.md`).
-- Is the product of the upstream `sczhou/CodeFormer` model and the `fal.ai` host. The upstream model license is "non-commercial use only; commercial use requires contacting contributors". We do not represent that hosting on `fal.ai` is, by itself, a commercial license.
+- Is the product of the upstream `sczhou/CodeFormer` model, accessed only through the `fal.ai` hosted API endpoint (`fal-ai/codeformer`) under `fal.ai`'s first-party `Commercial use` model label and `fal.ai` Terms of Service §4(b). The Service does NOT download, self-host, modify, or redistribute the `fal-ai/codeformer` source code, weights, or container images. The upstream `sczhou/CodeFormer` repository LICENSE remains "non-commercial use only; commercial use requires contacting contributors"; the Service's hosted-API integration does NOT substitute for the upstream LICENSE authority.
 
-**Commercial-launch fail-closed (binding, at runtime / when the Service is offered to users)**: Until and unless `sczhou` / S-Lab grants written commercial use to the operator (recorded in `S-16` of the third-party processor map), **or** the Service migrates to a model whose LICENSE explicitly permits commercial use, the Service is offered **free of charge only** AND **only on Owner-named internal evaluation surfaces**. Any paid tier is `BLOCKED` while this LICENSE status holds; we will not represent a paid launch while the LICENSE question is open. We do not advertise, index, or demo CodeFormer inference on any public landing page. See `compliance-contract.md` §4.5.
+**Commercial-launch posture (at runtime, when the Service is offered to users)**: The Service is accessed by users through the `fal.ai` hosted-API integration. The hosted-API access is commercially usable under the `fal.ai` first-party model label and Terms. The Service is NOT a self-hosted, modified, downloaded, or redistributed instance of the model. Any future feature that would require self-hosting (on-prem deployment, source distribution, weights redistribution, model fine-tuning or retraining) requires a separate written grant from `sczhou` / S-Lab (the upstream LICENSE authority) before implementation. The Service does NOT advertise, index, or demo CodeFormer inference on any public landing page outside the bound marketing surface; provider identification appears only in the legal surface (this page §4 + §8.4, `/privacy` §4, `/refund` §5) per `claims-and-forbidden-language.md` §2.1.
 
-The Owner G2-A1 boundary decision (`control/owner-decisions/owner-g2-a1-fal-hosted-api-development-boundary-2026-08-21.md`) authorizes **development-stage use** of the `fal-ai/codeformer` hosted endpoint architecture under a `Commercial use` label the Owner observed on the fal model page. **It is NOT a release-license grant.** The 2026-08-19 first-party evidence (`docs/compliance/fal-codeformer-commercial-use-verification.md`) records the LICENSE field as "Check model page for current terms" with `UNKNOWN_PENDING_FAL_DOCS` for the FAQ model-specific row and `S-Lab` upstream LICENSE remaining "non-commercial use only"; `S-06` stays `LICENSED_BLOCKED_DEFAULT` with `owner_override_not_licensed=true` preserved verbatim. The authorization chain is **NOT** closed by G2-A1; it remains open until Path A (written `sczhou` / S-Lab grant) or Path B (commercially licensed alternative model) closes the gap.
-
-(The pre-launch internal authoring pipeline — PRD, English Copy authoring, design-source generation — proceeds under the Owner override recorded in `control/owner-decisions/owner-build-and-billing-override-2026-08-19.md` per `compliance-contract.md` §4.7; that override does NOT make the Service available to users and does NOT change this clause.)
+The `S-06` / `S-16` provenance in `third-party-service-matrix.csv` records `owner_override_not_licensed=true` for the upstream LICENSE authority; this marker is preserved verbatim and is NOT a representation that any Owner decision is a license grant. The Service does NOT claim endorsement by any provider named in §8.4. See `compliance-contract.md` §4.5 for the binding §4.5 hard-bans (no download / self-host / modify / redistribute / fine-tune of CodeFormer source code, weights, container images, or derivative binaries); see `compliance-contract.md` §4.7 for the Owner override scoping (internal authoring pipeline only; stops at Owner G2).
 
 ## 5. Fees and credits
 
-The monthly subscription pricing structure is `DONE_ACCEPTED_PRIVATE` for private copy and implementation under `docs/gates/monthly-subscription-pricing-gate-2026-08-22.md`. Every paid-live value remains `PROPOSAL_PENDING_OWNER`; payment and provider integrations remain `disabled`. No checkout flow, provider or payment activation, public release, deployment, DNS, indexing, or live fal call is authorized until all three prerequisites are recorded: Owner dated signoff, Compliance release freeze, and BA1 real billing calibration. Until then, no paid-live flow is implied.
+The Service's pricing structure is `DONE_ACCEPTED_PRIVATE` for private copy and implementation under `docs/gates/monthly-subscription-pricing-gate-2026-08-22.md`. Stripe is the selected payment provider for the paid path; the Stripe integration is in Test Mode and is NOT live at the time this legal text is published. We do NOT claim that checkout, recurring billing, or paid downloads are available to users today. No checkout flow, payment activation, deployment, DNS, indexing, public release, or live `fal.ai` call is authorized until Owner dated signoff, Compliance release freeze, and BA1 real billing calibration are all recorded. Until those prerequisites are recorded, the public Service is offered without checkout.
 
-The rules below are the binding charge semantics:
+The rules below are the binding charge semantics that will apply once the paid path is live:
 
 - We debit credits exactly once on durable `generation_succeeded` of a billable unit. Idempotency by `job_id`: one successful generation may debit at most once. The downloadable output and the durable result are produced at the same `generation_succeeded` event; the debit is not deferred to download.
 - Download, re-download, signed-URL regeneration, and signed-URL re-issue are **zero-debit** events. Replaying the same `job_id` does not debit again.
@@ -157,9 +155,9 @@ We will post the change log on this page and, for material changes, notify signe
 
 ## 16. Contact
 
-- Support, deletion, abuse: `/contact`
-- Legal: `{legal-contact-pending-Owner}` placeholder — formal release requires Owner to wire a real address (e.g. `legal@brand-domain`) and verify inbound mail with a smoke test. Public-facing placeholder text on the legal page will read `[legal contact; final address pending release]`.
-- DMCA / takedown: `{legal-contact-pending-Owner}` placeholder (subject: "Takedown")
+- Support, deletion, abuse: `/contact`, or `support@restorephoto.org` (placeholder until Owner wires the address and verifies inbound delivery with a smoke test)
+- Legal: `legal@restorephoto.org` (placeholder until wired + smoke-tested)
+- DMCA / takedown: `legal@restorephoto.org` (placeholder; subject: "Takedown")
 
 ---
 

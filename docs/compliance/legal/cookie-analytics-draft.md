@@ -15,6 +15,8 @@ This page is the human-readable disclosure of the cookies, local storage, sessio
 
 The Service is built to be **cookie-light by default**. We do NOT use advertising cookies. We do NOT use cross-site tracking cookies. We do NOT send image content to any analytics provider. Analytics events DO NOT contain any `moderation_*` field (`moderation_endpoint` / `moderation_latency_ms` / `moderation_categories_flagged` in any form). This is enforced in two places: the client-side analytics helper strips moderation fields before they leave the browser, and the Worker post-stripper discards any moderation field that somehow slips through (and writes the violation into the audit log).
 
+Today the analytics integration is **not live**. The selected provider (Plausible / Umami / Cloudflare Web Analytics / GA4 — `pending-Owner`) is wired in code only when the Service is in Test Mode and is not authorized to send traffic from end users; no analytics script is loaded from user-facing pages until Owner dated signoff and Compliance release freeze are recorded. The descriptions below describe what WILL run once the provider is selected and consent flows are honored; they do NOT describe an active production telemetry stream.
+
 ### 1.1 Terminology — `pseudonymous`, not `anonymous`
 
 Analytics events sent to the third-party analytics provider are **pseudonymous**, not anonymous. They contain a randomized `session_id` (and nothing else that can re-link to your account, to a specific asset, or to a specific upload). The `session_id` is rotated and is NOT bound to your account unless you sign in. We do NOT forward `asset_id`, `order_id`, `deletion_request_id`, `signed_url_id`, or any payment-provider identifier to the analytics provider. The `client_upload_id` cookie / localStorage value used for resumable-upload UX is a STRICTLY NECESSARY local identifier; it is NEVER sent to the analytics provider — see the `client_upload_id` row in the table below and §3 for the complete allow / deny list.
@@ -47,6 +49,8 @@ The default analytics provider candidate is `{Analytics-Provider-pending-Owner}`
 ### 3.1 What we collect (the allowed list)
 
 The allowed list is **pseudonymous session-level aggregates**: events are NOT anonymous; the randomized rotating `session_id` allows the analytics provider to correlate within a session. Specifically, `asset_id`, `order_id`, `deletion_request_id`, `client_upload_id`, and any other identifier that can re-link the analytics event back to a specific user record, payment record, or asset record are **FORBIDDEN** in analytics events. They are stored in their authoritative systems (D1 / audit / payment provider) and are NOT forwarded to the analytics provider. The only per-event identifiers the analytics provider sees are the randomized rotating `session_id` (not bound to account) and the aggregate page / bucket fields below.
+
+`referrer_host` is **retained** as a coarse privacy-safe signal: the host (e.g. `google.com`, `t.co`, `(direct)`) is captured, NOT the full referrer URL, query, or path. The referrer host is a normal analytics field, not a sensitive identifier, and is part of the allowed list below. The Service does not disable or empty the referrer host.
 
 - `page_path` (the page route; not the query string)
 - `referrer_host` (the host only; not the path, query, or credentials)
@@ -120,7 +124,7 @@ The strictest applicable rule applies.
 
 ## 6. Content Security Policy (CSP)
 
-The page CSP is set so that the analytics script can load only from the documented provider origin and the `connect-src` allows only the documented collect / measurement endpoint. The exact CSP is in the engineering deployment; this page is the human-readable disclosure.
+The page CSP will be set so that the analytics script can load only from the documented provider origin and the `connect-src` allows only the documented collect / measurement endpoint. The exact CSP is in the engineering deployment once the analytics provider is selected; today (Test Mode / no live analytics) the page CSP does NOT include any analytics provider origin and no analytics script is loaded. This page is the human-readable disclosure of the contract, not the live runtime state.
 
 ## 7. Third-party cookies set by us
 
@@ -140,7 +144,7 @@ We will post the change log on this page. For material changes that affect the a
 
 ## 10. Contact
 
-- Cookie / analytics questions: `{privacy-contact-pending-Owner}` placeholder (form: `/contact`) — formal release requires Owner to wire a real address (e.g. `privacy@brand-domain`) and verify inbound mail with a smoke test.
+- Cookie / analytics questions: `privacy@restorephoto.org` (placeholder until Owner wires the address and verifies inbound delivery with a smoke test), or the form on `/contact`
 - Data subject requests: see `privacy-draft.md` §9
 
 ---

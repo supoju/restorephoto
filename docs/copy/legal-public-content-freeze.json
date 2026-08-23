@@ -5,7 +5,7 @@
   "drafts": {
     "privacy": {
       "source_path": "docs/compliance/legal/privacy-draft.md",
-      "source_sha256": "17a20c03dfd9b4ca54f22b8186eb3b043a65dafd433022154641ade24ae9bc83",
+      "source_sha256": "c1bdf3fa04c32da900eb7b9c8af93e69e8e5efcdf438998cd366d4c987fc4423",
       "sections": [
         {
           "id": "who-we-are",
@@ -15,7 +15,7 @@
           "blocks": [
             {
               "type": "paragraph",
-              "text": "{Brand} is operated by `{Operator-Legal-Name}` (`pending-Owner-Operator-Entity`), a `{Jurisdiction}` entity that provides the Face Photo Restorer service (the \"Service\"). You can reach the privacy team at `{privacy-contact-pending-Owner}` (final value released alongside the legal-page rollout; wired-up address verified with a smoke test before public launch) or via the form on `/contact`. The Service is a face-first AI image restoration tool designed to repair blurry, faded, or damaged faces in old family photos while prioritizing identity preservation. The Service is not for forensic, immigration, ID, or legal use."
+              "text": "{Brand} (`restorephoto.org`) is operated by `{Operator-Legal-Name}` (`pending-Owner-Operator-Entity`), a `{Jurisdiction}` entity that provides the Face Photo Restorer service (the \"Service\"). The Service is offered at `restorephoto.org` (the production domain); intended support / privacy / legal / billing mailboxes use this domain (e.g. `support@restorephoto.org`, `privacy@restorephoto.org`, `legal@restorephoto.org`, `billing@restorephoto.org`). These mailboxes are placeholders until Owner wires each address and verifies inbound delivery with a smoke test; until that smoke test passes, no mailbox is described as operational. The Service is a face-first AI image restoration tool designed to repair blurry, faded, or damaged faces in old family photos while prioritizing identity preservation. The Service is not for forensic, immigration, ID, or legal use."
             }
           ]
         },
@@ -214,20 +214,21 @@
             },
             {
               "type": "paragraph",
-              "text": "The default execution candidate is `fal-ai/codeformer` running on `fal.ai`. The upstream `sczhou/CodeFormer` repository license states \"non-commercial use only; commercial use requires contacting contributors\". We do not represent that paying `fal.ai` for hosted inference is, by itself, a grant of commercial rights to the underlying model."
+              "text": "The default execution candidate is `fal-ai/codeformer` running on `fal.ai`. The Service accesses the model only through `fal.ai`'s hosted API endpoint under `fal.ai`'s first-party commercial-use model label (`Commercial use`) and the `fal.ai` Terms of Service §4(b) (API integration into a Customer Solution; access for End Users through that integration). The Service does NOT download, self-host, modify, or redistribute the `fal-ai/codeformer` source code, weights, or container images. The upstream `sczhou/CodeFormer` repository license remains \"non-commercial use only; commercial use requires contacting contributors\"; the Service's hosted-API integration does NOT substitute for the upstream LICENSE authority and does NOT grant rights to redistribute the upstream model, its weights, or its derivatives."
             },
             {
               "type": "paragraph",
-              "text": "**What this means for users today (at runtime, when the Service is offered)**:"
+              "text": "**What this means for users today (at runtime, when the Service is offered to users)**:"
             },
             {
               "type": "list",
               "ordered": false,
               "items": [
-                "The Service is offered **free-of-charge only** AND **only on Owner-named internal evaluation surfaces** until and unless the operator obtains written commercial-license grant from `sczhou` / S-Lab (the upstream LICENSE authority), **or** replaces `fal-ai/codeformer` with a model whose LICENSE explicitly permits commercial use. This is enforced by `LICENSED_BLOCKED_DEFAULT` status on the third-party matrix row `S-06` (linked to `S-16`). The Service is NOT made available to the public under `LICENSED_BLOCKED_DEFAULT`. See `compliance-contract.md` §4.5 for the evaluation-cohort contract. (The pre-launch internal authoring pipeline — PRD, English Copy authoring, design-source generation — proceeds under the Owner override recorded in `control/owner-decisions/owner-build-and-billing-override-2026-08-19.md` per `compliance-contract.md` §4.7; that override does NOT make the Service available to users and does NOT change this paragraph.)",
-                "The Owner G2-A1 boundary decision (`control/owner-decisions/owner-g2-a1-fal-hosted-api-development-boundary-2026-08-21.md`) authorizes **development-stage use** of the `fal-ai/codeformer` hosted endpoint architecture (server-side adapter, mocked transport, idempotent settlement) under a `Commercial use` label the Owner observed on the fal model page. **It is NOT a release-license grant.** The 2026-08-19 first-party evidence (`docs/compliance/fal-codeformer-commercial-use-verification.md`) records the LICENSE field as \"Check model page for current terms\" with `UNKNOWN_PENDING_FAL_DOCS` for the FAQ model-specific row and `S-Lab` upstream LICENSE remaining \"non-commercial use only\"; `S-06` stays `LICENSED_BLOCKED_DEFAULT` with `owner_override_not_licensed=true` preserved verbatim. The authorization chain is **NOT** closed by G2-A1; it remains open until Path A (written `sczhou` / S-Lab grant) or Path B (commercially licensed alternative model) closes the gap.",
-                "Any paid tier is `BLOCKED` while this status holds. The decision to charge users is not a unilateral one: it requires (a) a written commercial grant recorded in `S-16.notes`, **or** (b) migration to a commercially-licensed alternative model. We will not represent a paid launch while the LICENSE question is open.",
-                "We do not advertise, index, or demo CodeFormer inference on any public landing page. Any evaluation runs are Owner-named, sign-off-named, and contained on Owner-controlled storage."
+                "The Service is accessed by users through `fal.ai`'s hosted API integration. The hosted-API access is commercially usable under the `fal.ai` first-party model label and Terms; the Service is NOT a self-hosted, modified, downloaded, or redistributed instance of the model.",
+                "The Service does NOT advertise, index, or demo CodeFormer inference on any public landing page outside the bound marketing surface. CodeFormer / `sczhou` / S-Lab are not named in user-facing marketing copy; provider identification appears only in the legal surface (this page, `/terms` §4 + §8.4, `/refund` §5) and is paired with the binding limitations in `claims-and-forbidden-language.md` §2.1.",
+                "The Service MUST NOT download, self-host, modify, or redistribute CodeFormer source code or weights. Any future feature that would require self-hosting (e.g. on-prem deployment, source distribution, weights redistribution, model fine-tuning or retraining) requires a separate written grant from `sczhou` / S-Lab (the upstream LICENSE authority) before implementation. The `S-06` / `S-16` provenance in `third-party-service-matrix.csv` records `owner_override_not_licensed=true` for the upstream LICENSE authority; this marker is preserved verbatim and is NOT a representation that the override is a license grant.",
+                "The upstream LICENSE fact and `S-16` `LICENSE_AUTHORITY_LEDGER` status remain on the public record; the matrix row preserves the upstream `sczhou/CodeFormer` LICENSE as the binding upstream text.",
+                "See `compliance-contract.md` §4.5 for the binding §4.5 hard-bans (no download / self-host / modify / redistribute / fine-tune of CodeFormer source code, weights, container images, or derivative binaries); see `compliance-contract.md` §4.7 for the Owner override scoping (internal authoring pipeline only; stops at Owner G2)."
               ]
             }
           ]
@@ -330,6 +331,10 @@
                   "§2.4"
                 ]
               ]
+            },
+            {
+              "type": "paragraph",
+              "text": "**Paid-path status.** Today the paid path is **not live**. Stripe is the selected payment provider and the integration is wired in Test Mode (`test mode`); the live Stripe API key is NOT activated and `paymentEnabled` is `false`. Until Owner dated signoff, Compliance release freeze, and BA1 real billing calibration are all recorded, the Service is offered to users without checkout, billing, recurring charges, account creation, or paid downloads. We do NOT claim that checkout, recurring billing, or paid downloads are available today. The legal drafts in `terms-draft.md` and `refund-draft.md` describe the binding charge semantics that will apply once the paid path is live; the live activation is gated by a separate Owner Gate and is not authorized by this privacy policy or by the §11 compliance contract."
             },
             {
               "type": "paragraph",
@@ -520,20 +525,21 @@
               "type": "list",
               "ordered": false,
               "items": [
-                "Privacy: `{privacy-contact-pending-Owner}` placeholder — formal release requires Owner to wire a real address (e.g. `privacy@brand-domain`) and verify inbound mail with a smoke test. Public-facing placeholder text on the legal page will read `[privacy contact; final address pending release]`.",
+                "Privacy: `privacy@restorephoto.org` — placeholder until Owner wires the address and verifies inbound delivery with a smoke test; until that smoke test passes, no mailbox is described as operational. The Service's primary contact route today is the form on `/contact`.",
                 "Deletion: `/contact` (choose \"Delete my data\") with one-time token after identity verification",
-                "Abuse / takedown: `/contact` (choose \"Report abuse\") — no login required to report"
+                "Abuse / takedown: `/contact` (choose \"Report abuse\") — no login required to report",
+                "General support: `support@restorephoto.org` (placeholder until wired + smoke-tested); or the form on `/contact`"
               ]
             }
           ]
         }
       ],
       "effective_date_placeholder": "pending-Owner-Release-Gate",
-      "source_byte_count": 23310
+      "source_byte_count": 24333
     },
     "terms": {
       "source_path": "docs/compliance/legal/terms-draft.md",
-      "source_sha256": "bb893737b2fbf023d087bc76183fb90e9a38b164cfac603fd8ef6ccb142fb88a",
+      "source_sha256": "4e93662effa1df45397eb2e375da69357e56760f88b5c2b926a5effb26372b14",
       "sections": [
         {
           "id": "acceptance",
@@ -623,20 +629,16 @@
                 "May add plausible details that were not in the original photo. We surface this in the upload flow and the FAQ.",
                 "Is NOT a forensic-grade or 100% identity-preserving result. We do not warrant the result is suitable for any identity-verification purpose.",
                 "May fail, in which case no charge is made (see `refund-draft.md`).",
-                "Is the product of the upstream `sczhou/CodeFormer` model and the `fal.ai` host. The upstream model license is \"non-commercial use only; commercial use requires contacting contributors\". We do not represent that hosting on `fal.ai` is, by itself, a commercial license."
+                "Is the product of the upstream `sczhou/CodeFormer` model, accessed only through the `fal.ai` hosted API endpoint (`fal-ai/codeformer`) under `fal.ai`'s first-party `Commercial use` model label and `fal.ai` Terms of Service §4(b). The Service does NOT download, self-host, modify, or redistribute the `fal-ai/codeformer` source code, weights, or container images. The upstream `sczhou/CodeFormer` repository LICENSE remains \"non-commercial use only; commercial use requires contacting contributors\"; the Service's hosted-API integration does NOT substitute for the upstream LICENSE authority."
               ]
             },
             {
               "type": "paragraph",
-              "text": "**Commercial-launch fail-closed (binding, at runtime / when the Service is offered to users)**: Until and unless `sczhou` / S-Lab grants written commercial use to the operator (recorded in `S-16` of the third-party processor map), **or** the Service migrates to a model whose LICENSE explicitly permits commercial use, the Service is offered **free of charge only** AND **only on Owner-named internal evaluation surfaces**. Any paid tier is `BLOCKED` while this LICENSE status holds; we will not represent a paid launch while the LICENSE question is open. We do not advertise, index, or demo CodeFormer inference on any public landing page. See `compliance-contract.md` §4.5."
+              "text": "**Commercial-launch posture (at runtime, when the Service is offered to users)**: The Service is accessed by users through the `fal.ai` hosted-API integration. The hosted-API access is commercially usable under the `fal.ai` first-party model label and Terms. The Service is NOT a self-hosted, modified, downloaded, or redistributed instance of the model. Any future feature that would require self-hosting (on-prem deployment, source distribution, weights redistribution, model fine-tuning or retraining) requires a separate written grant from `sczhou` / S-Lab (the upstream LICENSE authority) before implementation. The Service does NOT advertise, index, or demo CodeFormer inference on any public landing page outside the bound marketing surface; provider identification appears only in the legal surface (this page §4 + §8.4, `/privacy` §4, `/refund` §5) per `claims-and-forbidden-language.md` §2.1."
             },
             {
               "type": "paragraph",
-              "text": "The Owner G2-A1 boundary decision (`control/owner-decisions/owner-g2-a1-fal-hosted-api-development-boundary-2026-08-21.md`) authorizes **development-stage use** of the `fal-ai/codeformer` hosted endpoint architecture under a `Commercial use` label the Owner observed on the fal model page. **It is NOT a release-license grant.** The 2026-08-19 first-party evidence (`docs/compliance/fal-codeformer-commercial-use-verification.md`) records the LICENSE field as \"Check model page for current terms\" with `UNKNOWN_PENDING_FAL_DOCS` for the FAQ model-specific row and `S-Lab` upstream LICENSE remaining \"non-commercial use only\"; `S-06` stays `LICENSED_BLOCKED_DEFAULT` with `owner_override_not_licensed=true` preserved verbatim. The authorization chain is **NOT** closed by G2-A1; it remains open until Path A (written `sczhou` / S-Lab grant) or Path B (commercially licensed alternative model) closes the gap."
-            },
-            {
-              "type": "paragraph",
-              "text": "(The pre-launch internal authoring pipeline — PRD, English Copy authoring, design-source generation — proceeds under the Owner override recorded in `control/owner-decisions/owner-build-and-billing-override-2026-08-19.md` per `compliance-contract.md` §4.7; that override does NOT make the Service available to users and does NOT change this clause.)"
+              "text": "The `S-06` / `S-16` provenance in `third-party-service-matrix.csv` records `owner_override_not_licensed=true` for the upstream LICENSE authority; this marker is preserved verbatim and is NOT a representation that any Owner decision is a license grant. The Service does NOT claim endorsement by any provider named in §8.4. See `compliance-contract.md` §4.5 for the binding §4.5 hard-bans (no download / self-host / modify / redistribute / fine-tune of CodeFormer source code, weights, container images, or derivative binaries); see `compliance-contract.md` §4.7 for the Owner override scoping (internal authoring pipeline only; stops at Owner G2)."
             }
           ]
         },
@@ -648,11 +650,11 @@
           "blocks": [
             {
               "type": "paragraph",
-              "text": "The monthly subscription pricing structure is `DONE_ACCEPTED_PRIVATE` for private copy and implementation under `docs/gates/monthly-subscription-pricing-gate-2026-08-22.md`. Every paid-live value remains `PROPOSAL_PENDING_OWNER`; payment and provider integrations remain `disabled`. No checkout flow, provider or payment activation, public release, deployment, DNS, indexing, or live fal call is authorized until all three prerequisites are recorded: Owner dated signoff, Compliance release freeze, and BA1 real billing calibration. Until then, no paid-live flow is implied."
+              "text": "The Service's pricing structure is `DONE_ACCEPTED_PRIVATE` for private copy and implementation under `docs/gates/monthly-subscription-pricing-gate-2026-08-22.md`. Stripe is the selected payment provider for the paid path; the Stripe integration is in Test Mode and is NOT live at the time this legal text is published. We do NOT claim that checkout, recurring billing, or paid downloads are available to users today. No checkout flow, payment activation, deployment, DNS, indexing, public release, or live `fal.ai` call is authorized until Owner dated signoff, Compliance release freeze, and BA1 real billing calibration are all recorded. Until those prerequisites are recorded, the public Service is offered without checkout."
             },
             {
               "type": "paragraph",
-              "text": "The rules below are the binding charge semantics:"
+              "text": "The rules below are the binding charge semantics that will apply once the paid path is live:"
             },
             {
               "type": "list",
@@ -904,9 +906,9 @@
               "type": "list",
               "ordered": false,
               "items": [
-                "Support, deletion, abuse: `/contact`",
-                "Legal: `{legal-contact-pending-Owner}` placeholder — formal release requires Owner to wire a real address (e.g. `legal@brand-domain`) and verify inbound mail with a smoke test. Public-facing placeholder text on the legal page will read `[legal contact; final address pending release]`.",
-                "DMCA / takedown: `{legal-contact-pending-Owner}` placeholder (subject: \"Takedown\")"
+                "Support, deletion, abuse: `/contact`, or `support@restorephoto.org` (placeholder until Owner wires the address and verifies inbound delivery with a smoke test)",
+                "Legal: `legal@restorephoto.org` (placeholder until wired + smoke-tested)",
+                "DMCA / takedown: `legal@restorephoto.org` (placeholder; subject: \"Takedown\")"
               ]
             },
             {
@@ -921,11 +923,11 @@
         }
       ],
       "effective_date_placeholder": "pending-Owner-Release-Gate",
-      "source_byte_count": 14599
+      "source_byte_count": 14640
     },
     "refund": {
       "source_path": "docs/compliance/legal/refund-draft.md",
-      "source_sha256": "1ac07fb58141820f1eacc0f5515db0c13d2f13d516733b9fba39f1bb9ebe90db",
+      "source_sha256": "d6479a1c585151429028c0f282bd38658dff5bf499fd305c438bd8596f590057",
       "sections": [
         {
           "id": "summary-in-one-paragraph",
@@ -936,6 +938,10 @@
             {
               "type": "paragraph",
               "text": "A billable unit is debited exactly once on durable `generation_succeeded` (idempotency by `job_id`). The downloadable output is produced at the same `generation_succeeded` event; download is **not** the charge trigger and is **zero-debit**. Re-downloads and signed-URL regeneration are zero-debit. Failed, timed-out, rejected (input moderation), moderation-rejected, `blocked_at_output`, and cancelled-before-provider jobs are not charged and do not consume the one-time trial. A job that succeeds but produces a result you cannot download (due to a Service-side fault) is also not charged or is refunded automatically. Refunds are issued to the original payment method by default; you can elect to receive credits instead. This page is the human-readable mirror of the Data Contract job-failure logic; the Data Contract is the source of truth for engineering; this page is the source of truth for user-facing disclosure."
+            },
+            {
+              "type": "paragraph",
+              "text": "Today the paid path is **not live**: Stripe is the selected payment provider and the integration is in Test Mode. The Service is offered to users without checkout, billing, recurring charges, account creation, or paid downloads until Owner dated signoff, Compliance release freeze, and BA1 real billing calibration are all recorded. Free previews and one-time trials still follow the binding charge semantics above (zero-debit events and no consumption of the trial on failure)."
             }
           ]
         },
@@ -1237,8 +1243,8 @@
               "type": "list",
               "ordered": false,
               "items": [
-                "Refund and dispute: `/contact` (choose \"Refund or billing question\")",
-                "Billing support: `{billing-contact-pending-Owner}` placeholder — formal release requires Owner to wire a real address (e.g. `billing@brand-domain`) and verify inbound mail with a smoke test."
+                "Refund and dispute: `/contact` (choose \"Refund or billing question\"), or `billing@restorephoto.org` (placeholder until Owner wires the address and verifies inbound delivery with a smoke test)",
+                "Billing support: `billing@restorephoto.org` — placeholder until wired + smoke-tested; today, the Service's only contact route is the form on `/contact`. We do NOT claim a billing mailbox is operational until that smoke test passes."
               ]
             },
             {
@@ -1253,7 +1259,7 @@
         }
       ],
       "effective_date_placeholder": "pending-Owner-Release-Gate",
-      "source_byte_count": 9410
+      "source_byte_count": 10054
     }
   },
   "owner_placeholders_in_public_body": [
@@ -1262,13 +1268,10 @@
     "{Jurisdiction}",
     "{Operator-Legal-Name}",
     "{appeal-window-pending-Owner}",
-    "{billing-contact-pending-Owner}",
-    "{legal-contact-pending-Owner}",
     "{liability-cap-pending-Owner-and-Legal}",
     "{max-mb-pending-Owner}",
     "{max-pixel-pending-Owner}",
     "{min-age-pending-Owner-and-Legal}",
-    "{privacy-contact-pending-Owner}",
     "{refund-request-window-pending-04A}",
     "{refund-window-pending-04A}",
     "{retention-account-pending-OD-06}",
@@ -1285,5 +1288,5 @@
     "terms": "pending-Owner-Release-Gate",
     "refund": "pending-Owner-Release-Gate"
   },
-  "inputs_combined_sha256": "a518cd47e92a5858dcc4a18a7ea4ef7899740505142fbef263ad4a8fc63c9afa"
+  "inputs_combined_sha256": "4e9b0dd01ff085f8ecb9472f34f1c1c0e1956c0cc65b74600f9354ad826928ea"
 }

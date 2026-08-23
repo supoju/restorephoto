@@ -13,6 +13,8 @@
 
 A billable unit is debited exactly once on durable `generation_succeeded` (idempotency by `job_id`). The downloadable output is produced at the same `generation_succeeded` event; download is **not** the charge trigger and is **zero-debit**. Re-downloads and signed-URL regeneration are zero-debit. Failed, timed-out, rejected (input moderation), moderation-rejected, `blocked_at_output`, and cancelled-before-provider jobs are not charged and do not consume the one-time trial. A job that succeeds but produces a result you cannot download (due to a Service-side fault) is also not charged or is refunded automatically. Refunds are issued to the original payment method by default; you can elect to receive credits instead. This page is the human-readable mirror of the Data Contract job-failure logic; the Data Contract is the source of truth for engineering; this page is the source of truth for user-facing disclosure.
 
+Today the paid path is **not live**: Stripe is the selected payment provider and the integration is in Test Mode. The Service is offered to users without checkout, billing, recurring charges, account creation, or paid downloads until Owner dated signoff, Compliance release freeze, and BA1 real billing calibration are all recorded. Free previews and one-time trials still follow the binding charge semantics above (zero-debit events and no consumption of the trial on failure).
+
 ## 2. When we charge you
 
 We debit a billable unit exactly once on durable `generation_succeeded` (see `quota-and-job-state-machine.md` and `prd-v7.md` §6.2). Specifically, all of the following must be true:
@@ -107,8 +109,8 @@ We will post the change log on this page. For material changes that affect your 
 
 ## 12. Contact
 
-- Refund and dispute: `/contact` (choose "Refund or billing question")
-- Billing support: `{billing-contact-pending-Owner}` placeholder — formal release requires Owner to wire a real address (e.g. `billing@brand-domain`) and verify inbound mail with a smoke test.
+- Refund and dispute: `/contact` (choose "Refund or billing question"), or `billing@restorephoto.org` (placeholder until Owner wires the address and verifies inbound delivery with a smoke test)
+- Billing support: `billing@restorephoto.org` — placeholder until wired + smoke-tested; today, the Service's only contact route is the form on `/contact`. We do NOT claim a billing mailbox is operational until that smoke test passes.
 
 ---
 

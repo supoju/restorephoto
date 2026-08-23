@@ -53,7 +53,8 @@ def main():
     for f in ['data-flow-inventory.csv', 'third-party-service-matrix.csv', 'legal-sample-manifest.csv',
               'legal-sample-admission-policy.md', 'compliance-validation.md',
               'claims-and-forbidden-language.md',
-              'fal-codeformer-commercial-use-verification.md']:
+              'fal-codeformer-commercial-use-verification.md',
+              'release-owner-inputs-minimal.md']:
         shutil.copy(PROD_ROOT / f'docs/compliance/{f}', tmp / f'docs/compliance/{f}')
     harness_text = HARNESS.read_text(encoding='utf-8')
     patched = harness_text.replace(

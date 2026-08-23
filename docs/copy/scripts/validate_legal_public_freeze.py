@@ -805,18 +805,31 @@ def check_pricing_boundary(freeze: Dict[str, Any]) -> List[str]:
         ]
     }, "5") if False else _section_text_for(freeze["drafts"]["terms"]["sections"], "5")
 
+    # Required needles for the pricing-boundary assertion. Each is a
+    # current-contract-language token (matches the August-23 accepted
+    # terms-draft §5 wording). Older validator revisions required the
+    # short-form `PROPOSAL_PENDING_OWNER` / `disabled` literals; those
+    # literals have been re-expressed in English in the accepted draft
+    # (`paid path is not live`, `without checkout`, `Stripe is in Test
+    # Mode`, etc.) without changing the binding assertion. We anchor on
+    # the same semantic content the §11 compliance contract uses.
+    # Match is case-insensitive: the live draft writes `NOT live` and
+    # `Stripe is in Test Mode` / `paid path is not live`, so we cannot
+    # depend on a single case spelling.
     required = [
         ("DONE_ACCEPTED_PRIVATE", "DONE_ACCEPTED_PRIVATE"),
         ("monthly-subscription-pricing-gate-2026-08-22", "pricing gate citation"),
-        ("PROPOSAL_PENDING_OWNER", "PROPOSAL_PENDING_OWNER (paid-live values)"),
+        ("paid path", "paid-path / paid-live values asserted (current contract wording)"),
+        ("not live", "paid-path not-live assertion (matches `is NOT live` / `is not live`)"),
         ("Owner dated signoff", "Owner dated signoff"),
         ("Compliance release freeze", "Compliance release freeze"),
         ("BA1 real billing calibration", "BA1 real billing calibration"),
         ("No checkout flow", "no checkout flow language"),
-        ("disabled", "payment/provider integration `disabled`"),
+        ("Test Mode", "Stripe Test Mode assertion (current contract wording)"),
     ]
+    t5_lc = t5.lower()
     for needle, label in required:
-        if needle in t5:
+        if needle.lower() in t5_lc:
             out.append(f"PASS: Terms §5 carries `{needle}` ({label})")
         else:
             out.append(f"FAIL: Terms §5 missing `{needle}` ({label})")
@@ -848,12 +861,32 @@ def run_mutations(freeze: Dict[str, Any]) -> List[str]:
         # injecting a `Last updated: 2099-01-01` line into §1's first
         # paragraph and assert the new doc-control-keyword check flips to
         # FAIL.
+        #
+        # Needle: anchor on the literal `## 1. Who we are\n\n` boundary so
+        # the mutation stays deterministic across future edits to the §1
+        # paragraph body. The prior anchor matched only when §1 began with
+        # `{Brand} is operated by`; the accepted privacy draft now begins
+        # with `{Brand} (`restorephoto.org`) is operated by`, so the
+        # boundary-only needle is the only reliable anchor.
         privacy_text = PRIVACY.read_text(encoding="utf-8")
+        needle = "## 1. Who we are\n\n"
+        if needle not in privacy_text:
+            raise AssertionError(
+                "M1 needle drift: `## 1. Who we are\\n\\n` not found in "
+                f"current privacy draft; M1 mutation cannot run "
+                "deterministically. Update the needle to match the live "
+                "draft boundary before running this validator."
+            )
         mutated_privacy = privacy_text.replace(
-            "## 1. Who we are\n\n{Brand} is operated by",
-            "## 1. Who we are\n\nLast updated: 2099-01-01\nOwner of record: TEST_LEAK\n\n{Brand} is operated by",
+            needle,
+            needle + "Last updated: 2099-01-01\nOwner of record: TEST_LEAK\n\n",
             1,
         )
+        if mutated_privacy == privacy_text:
+            raise AssertionError(
+                "M1 mutation silently no-op'd; needle matched but "
+                "replacement did not change the source bytes."
+            )
         # rebuild freeze
         new_freeze = json.loads(json.dumps(freeze))  # deep copy
         # Re-run the canonical parser against the mutated draft; we inline the

@@ -1,0 +1,3 @@
+# Manual Gate — Compliance release synchronization
+
+Independently review current legal/compliance authorities, the fal first-party correction, final domain, intended-but-unverified mailbox, Stripe non-live boundary, analytics referrer requirement and SEO hold. Rerun all relevant validators and focused mutations. Reject stale separate-grant requirements for hosted-only fal API use, invented legal facts, claims that email/payment/provider/indexing are live, or removal of fail-closed moderation/deletion boundaries. On PASS produce the minimal Owner input list and unlock implementation only after the production delta Gate also passes.

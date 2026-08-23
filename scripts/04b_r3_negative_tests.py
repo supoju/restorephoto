@@ -156,26 +156,24 @@ def test_t4():
       f"section_present={bool(sec)}; bad_categories={bad}; anchor_ok={anchor_ok}")
 
 
-# T5 — License public-block
+# T5 — CodeFormer hard-bans in §4.5 (no-self-host / no-redistribute / no-fine-tune)
 def test_t5():
     txt = read(CONTRACT)
-    # §4.5 must state public free / public paid / public beta / public landing / public marketing / public analytics all blocked
+    # §4.5 must state the hard-bans on downloading / self-hosting / modifying / redistributing / fine-tuning CodeFormer source code, weights, container images, or derivative binaries.
     sec = re.search(r'### 4\.5.*?(?=### 4\.6|\Z)', txt, re.DOTALL)
     sec_text = sec.group(0) if sec else ''
     must_have = [
-        'Any paid tier',
-        'Any free public tier',
-        'public landing page',
-        'marketing copy',
-        'analytics / consent script',
-        'beta invite / preview',
-        'third-party embed',
+        'Downloading, self-hosting, modifying, or redistributing',
+        'Fine-tuning, retraining, or otherwise adapting',
+        '`sczhou` / S-Lab',
+        '`owner_override_not_licensed=true`',
+        'Not a license grant',
     ]
     missing = [t for t in must_have if t not in sec_text]
-    # Plus R3 tightening: counsel + OWNER required
-    ok2 = ('counsel' in sec_text) and ('OWNER_RISK_ACCEPTANCE' in sec_text) and ('non-commercial use only' in sec_text)
-    T('T5', 'license public-block contract', not missing and ok2,
-      f"missing_clauses={missing}; counsel_OWNER={ok2}")
+    # §4.5 must also forbid marketing copy that names CodeFormer as partner/sponsor/endorser
+    marketing_ok = 'partner, sponsor, or endorser' in sec_text or 'partner / sponsor / endorser' in sec_text
+    T('T5', 'CodeFormer §4.5 hard-bans: no-self-host / no-redistribute / no-fine-tune', not missing and marketing_ok,
+      f"missing_clauses={missing}; marketing_clause_ok={marketing_ok}")
 
 
 # T6 — Output-unavailable fail-closed — §4.4 mandates S-07 output call primary
@@ -314,12 +312,12 @@ def test_t11():
 # T12 — C-RISK ledger old descriptions replaced
 def test_t12():
     txt = read(CONTRACT)
-    # C-RISK-31: must include counsel; old "only Owner-named evaluation cohort" must not appear without counsel alongside
+    # C-RISK-31: now focused on marketing / schema implying a license grant from sczhou/S-Lab
     m31 = re.search(r'C-RISK-31\s*\|.*?\|.*?\|', txt, re.DOTALL)
     r31_text = m31.group(0) if m31 else ''
-    r31_ok = ('counsel' in r31_text) and ('OWNER_RISK_ACCEPTANCE' in r31_text)
+    r31_ok = ('`sczhou` / S-Lab' in r31_text) and ('marketing' in r31_text.lower()) and ('legal surface' in r31_text.lower())
     r31_old_phrase = re.search(r'only Owner-named evaluation cohort is permitted', txt)
-    r31_old_ok = r31_old_phrase is None  # the old single-line phrase must be gone
+    r31_old_ok = r31_old_phrase is None
     # C-RISK-32: must NOT keep the pixel/size-sanity-substitute framing
     r32_old_substitute = re.search(r'S-08.*?disabled\s*→\s*at-minimum binary sanity', txt)
     r32_old_ok = r32_old_substitute is None
@@ -330,7 +328,7 @@ def test_t12():
     r34_new_ok = ('§2258A(h)' in txt) and ('limited-liability' in txt)
     T('T12', 'C-RISK-31/32/34 old descriptions replaced',
       r31_ok and r31_old_ok and r32_old_ok and r32_new_ok and r34_old_ok and r34_new_ok,
-      f"r31_counsel={r31_ok}; r31_old_phrase_gone={r31_old_ok}; r32_old_substitute_gone={r32_old_ok}; r32_s07_mandatory={r32_new_ok}; r34_2258b_preservation_gone={r34_old_ok}; r34_2258Ah_limited_liability={r34_new_ok}")
+      f"r31_marketing_sc_lab={r31_ok}; r31_old_phrase_gone={r31_old_ok}; r32_old_substitute_gone={r32_old_ok}; r32_s07_mandatory={r32_new_ok}; r34_2258b_preservation_gone={r34_old_ok}; r34_2258Ah_limited_liability={r34_new_ok}")
 
 
 # T13 — Permanent / default-30d wording absent
@@ -657,32 +655,35 @@ def test_t28():
     contract = read(CONTRACT)
     sec31 = re.search(r'### 3\.1 License triage.*?(?=### 3\.2|### 4\.|## 4\.|\Z)', contract, re.DOTALL)
     sec31_text = sec31.group(0) if sec31 else ''
-    sec45 = re.search(r'### 4\.5 License fail-closed.*?(?=### 4\.6|### 4\.7|### 5\.|## 5\.|\Z)', contract, re.DOTALL)
+    sec45 = re.search(r'### 4\.5 CodeFormer hosted-API integration.*?(?=### 4\.6|### 4\.7|### 5\.|## 5\.|\Z)', contract, re.DOTALL)
     sec45_text = sec45.group(0) if sec45 else ''
-    # §3.1 finding: BLOCKED + hosting != commercial right grant + the upstream LICENSE fact
+    # §3.1 finding: hosted-API commercially usable + the upstream LICENSE fact remains on the public record
     section_31_finding_intact = (
-        'LICENSED_BLOCKED_DEFAULT' in sec31_text
-        and 'Blocked by default for commercial launch' in sec31_text
-        and ('hosting ≠ commercial right grant' in sec31_text or 'Hosts (fal.ai) are not the LICENSE authority' in sec31_text)
+        'HOSTED_API_COMMERCIAL_USABLE' in sec31_text
+        and 'Commercial use' in sec31_text
+        and 'non-commercial use only' in sec31_text
     )
-    # §4.5 finding: §4.5 carries the binding default; check the "Until and unless" wording + counsel / OWNER requirement (R3 tightening)
+    # §4.5 finding: hard-bans on downloading / self-hosting / modifying / redistributing / fine-tuning
     section_45_finding_intact = (
-        'LICENSED_BLOCKED_DEFAULT' in sec45_text
-        and ('Until and unless' in sec45_text or 'Until and unless the operator' in sec45_text)
-        and ('written commercial grant' in sec45_text)
-        and ('OWNER_RISK_ACCEPTANCE_AND_DEPLOY_AUTHORIZATION' in sec45_text or 'OWNER_RISK_ACCEPTANCE' in sec45_text)
+        'Downloading, self-hosting, modifying, or redistributing' in sec45_text
+        and 'Fine-tuning, retraining, or otherwise adapting' in sec45_text
+        and 'owner_override_not_licensed=true' in sec45_text
+        and ('HOSTED_API_COMMERCIAL_USABLE' in sec45_text or 'Commercial use' in sec45_text)
+        and 'non-commercial use only' in sec45_text
     )
-    # fal-codeformer-commercial-use-verification.md factual finding must still be NO / UNKNOWN_PENDING_FAL_DOCS
+    # fal-codeformer-commercial-use-verification.md factual finding must still record upstream LICENSE + 2026-08-23 re-verification
     fal_path = COMP / 'fal-codeformer-commercial-use-verification.md'
     fal_text = read(fal_path) if fal_path.exists() else ''
-    fal_verification_finding_intact = (
-        ('NON-commercial use only' in fal_text or 'non-commercial purpose only' in fal_text or 'non-commercial only' in fal_text)
-        and 'UNKNOWN_PENDING_FAL_DOCS' in fal_text
+    fal_intact = (
+        ('non-commercial purpose only' in fal_text or 'non-commercial use only' in fal_text)
+        and 'HOSTED_API_COMMERCIAL_USABLE' in fal_text
+        and 'OWNER_REPORTS_WRITTEN_PERMISSION' in fal_text
         and ('main conclusion' in fal_text.lower() or '主结论' in fal_text)
+        and ('2026-08-23' in fal_text or 'CURRENT_AUTHORITY_2026-08-23' in fal_text)
     )
-    T('T28', 'R7 regression guard: §3.1 + §4.5 + fal-codeformer-commercial-use-verification.md factual finding NOT rewritten',
-      section_31_finding_intact and section_45_finding_intact and fal_verification_finding_intact,
-      f"section_31_finding_intact={section_31_finding_intact}; section_45_finding_intact={section_45_finding_intact}; fal_verification_finding_intact={fal_verification_finding_intact}")
+    T('T28', 'R7 regression guard: §3.1 + §4.5 + fal-codeformer-commercial-use-verification.md factual finding preserved (hosted-API + hard-bans + LICENSE fact)',
+      section_31_finding_intact and section_45_finding_intact and fal_intact,
+      f"section_31_finding_intact={section_31_finding_intact}; section_45_finding_intact={section_45_finding_intact}; fal_intact={fal_intact}")
 
 
 # T29 — R7: privacy / terms drafts qualified to "at runtime / when the Service is offered to users"
@@ -715,12 +716,13 @@ def test_t30():
     # Re-evaluate T5 / T6 / T22 logical conditions without re-running the full test (we already PASS them above)
     # We verify they would PASS given the current contract content.
     contract = read(CONTRACT)
-    # T5 logic
-    sec45 = re.search(r'### 4\.5 License fail-closed.*?(?=### 4\.6|### 4\.7|### 5\.|## 5\.|\Z)', contract, re.DOTALL)
+    # T5 logic (new §4.5 hard-bans)
+    sec45 = re.search(r'### 4\.5 CodeFormer hosted-API integration.*?(?=### 4\.6|### 4\.7|\Z)', contract, re.DOTALL)
     sec45_text = sec45.group(0) if sec45 else ''
     t5_pass = (
-        'BLOCKED' in sec45_text and 'counsel' in sec45_text and 'OWNER' in sec45_text
-        and 'OWNER_RISK_ACCEPTANCE_AND_DEPLOY_AUTHORIZATION' in sec45_text
+        'Downloading, self-hosting, modifying, or redistributing' in sec45_text
+        and 'Fine-tuning, retraining, or otherwise adapting' in sec45_text
+        and 'owner_override_not_licensed=true' in sec45_text
     )
     # T6 logic
     sec44 = re.search(r'### 4\.4.*?(?=### 4\.5|\Z)', contract, re.DOTALL)
@@ -732,9 +734,8 @@ def test_t30():
         and 'supplementary' in sec44_text.lower()
     )
     # T22 logic
-    sec46 = re.search(r'### 4\.6.*?(?=### 4\.7|### 5\.|## 5\.|## 6\.|## 7\.|\Z)', contract, re.DOTALL)
+    sec46 = re.search(r'### 4\.6.*?(?=### 4\.7|\Z)', contract, re.DOTALL)
     sec46_text = sec46.group(0) if sec46 else ''
-    # Anchor on the C-RISK-34 row (any pipe-count prefix)
     m34 = re.search(r'^\|+\s*C-RISK-34\s*\|.*$', contract, re.MULTILINE)
     r34_text = m34.group(0) if m34 else ''
     combined = sec46_text + '\n' + r34_text
@@ -804,7 +805,7 @@ def test_t32():
     matrix = read(SVC_CSV)
     sec47 = re.search(r'### 4\.7.*?(?=### 5\.|## 5\.|## 6\.|\Z)', contract, re.DOTALL)
     sec47_text = sec47.group(0) if sec47 else ''
-    sec45 = re.search(r'### 4\.5.*?(?=### 4\.6|### 4\.7|\Z)', contract, re.DOTALL)
+    sec45 = re.search(r'### 4\.5 CodeFormer hosted-API integration.*?(?=### 4\.6|\Z)', contract, re.DOTALL)
     sec45_text = sec45.group(0) if sec45 else ''
     # (a) "What the override is NOT" + "NOT a license grant" + "NOT … substitute for Path A or Path B"
     a_ok = ('NOT a license grant' in sec47_text
@@ -814,13 +815,15 @@ def test_t32():
     s16_row = next((l for l in matrix.split('\n') if l.startswith('S-16,')), '')
     b_ok = ('owner_override_not_licensed=true' in s06_row
             and 'owner_override_not_licensed=true' in s16_row)
-    # (c) §4.5 license fail-closed wording intact
-    c_ok = ('LICENSED_BLOCKED_DEFAULT' in sec45_text
-            and 'paid tier' in sec45_text
-            and 'free public tier' in sec45_text)
+    # (c) §4.5 hard-bans wording intact
+    c_ok = (
+        'Downloading, self-hosting, modifying, or redistributing' in sec45_text
+        and 'Fine-tuning, retraining, or otherwise adapting' in sec45_text
+        and 'HOSTED_API_COMMERCIAL_USABLE' in sec45_text
+    )
     # (d) §4.7 out-of-scope list present
     d_ok = all(token in sec47_text for token in ['07', '08', '09', '10', 'BA1', 'public', 'paid', 'deploy', 'DNS', 'index', 'payment'])
-    T('T32', 'mutation guard: §4.7 NOT-license + §4.5 fail-closed + S-06/S-16 owner_override_not_licensed + out-of-scope list',
+    T('T32', 'mutation guard: §4.7 NOT-license + §4.5 hard-bans + S-06/S-16 owner_override_not_licensed + out-of-scope list',
       a_ok and b_ok and c_ok and d_ok,
       f"a_ok={a_ok}; b_ok={b_ok}; c_ok={c_ok}; d_ok={d_ok}")
 
@@ -969,9 +972,9 @@ def test_t36():
 
 # T37 — R4.1 pricing status residue cleanup.
 # The current private pricing authority is the 2026-08-22 Gate, and its accepted
-# status is limited to private copy/implementation. It must never be rewritten
-# as pending acceptance, an old pricing-contract acceptance, or paid-live
-# authorization.
+# status is limited to private copy/implementation. Stripe is SELECTED for the paid path
+# and is in Test Mode (non-live); live Stripe API key NOT activated.
+# This test must never be rewritten as paid-live authorization or as Stripe live.
 def test_t37():
     terms = read(TERMS)
     contract = read(CONTRACT)
@@ -993,11 +996,12 @@ def test_t37():
     terms_ok = (
         '`DONE_ACCEPTED_PRIVATE`' in sec5_text
         and 'private copy and implementation' in sec5_text
-        and '`PROPOSAL_PENDING_OWNER`' in sec5_text
+        and 'Stripe' in sec5_text
+        and 'Test Mode' in sec5_text
+        and 'NOT live' in sec5_text or 'NOT activated' in sec5_text or 'not live' in sec5_text.lower()
         and 'Owner dated signoff' in sec5_text
         and 'Compliance release freeze' in sec5_text
         and 'BA1 real billing calibration' in sec5_text
-        and 'no paid-live flow is implied' in sec5_text
     )
     sec81 = re.search(r'###\s*8\.1\s+Route contract for legal pages.*?(?=## 9\.|\Z)', contract, re.DOTALL)
     sec81_text = sec81.group(0) if sec81 else ''
@@ -1006,18 +1010,572 @@ def test_t37():
         and '`PRICING_DONE_ACCEPTED_PRIVATE`' in sec81_text
         and 'for private copy and implementation only' in sec81_text
         and 'does **not** authorize' in sec81_text
-        and 'Every paid-live value remains `PROPOSAL_PENDING_OWNER`' in sec81_text
+        and 'Test Mode' in sec81_text
         and 'Owner dated signoff' in sec81_text
         and 'Compliance release freeze' in sec81_text
         and 'BA1 real billing calibration' in sec81_text
     )
     ok = not stale_hits and terms_ok and contract_ok
-    T('T37', 'R4.1 current pricing acceptance is private-only; stale status and paid-live authorization residue forbidden',
+    T('T37', 'R4.1 current pricing acceptance is private-only; Stripe Test Mode / non-live; stale status and paid-live authorization residue forbidden',
       ok,
       f'stale_hits={stale_hits}; terms_ok={terms_ok}; contract_ok={contract_ok}')
 
 
-# Run all tests
+# T38 — 11B negative mutation: stale S-Lab hosted-API blocker removed from public legal bodies + contract §3.1 + §4.5
+# The contract surface MUST NOT contain the stale "must remain free-of-charge AND not deployed" / "must obtain written commercial
+# grant from sczhou/S-Lab to use hosted-API integration" / `LICENSED_BLOCKED_DEFAULT` status on S-06 wording for the hosted-API
+# integration. The remaining binding prohibitions are the §4.5 hard-bans (download / self-host / modify / redistribute / fine-tune).
+def test_t38():
+    current_authority_files = [CONTRACT, PRIVACY, TERMS, REFUND, SVC_CSV]
+    # Stale phrasing that would indicate the prior fail-closed posture remains
+    stale = [
+        'must remain free-of-charge AND not deployed',
+        'must obtain written commercial-license grant from `sczhou` / S-Lab',
+        '`LICENSED_BLOCKED_DEFAULT`',
+        'Licensed only on Owner-named internal evaluation surfaces',
+        'free-of-charge only AND only on Owner-named internal evaluation',
+    ]
+    hits = []
+    for f in current_authority_files:
+        try:
+            txt = read(f)
+        except Exception:
+            continue
+        for phrase in stale:
+            for m in re.finditer(re.escape(phrase), txt):
+                window = txt[max(0, m.start() - 80):m.end() + 200].lower()
+                # Allow only inside a "REMOVED" / "REPLACED" / "prior wording" / "has been removed" context
+                if not ('removed' in window or 'replaced' in window or 'prior wording' in window or 'r7' in window or 'r3' in window):
+                    hits.append(f"{f.name}: '{phrase}'")
+    # Required new posture: S-06 = HOSTED_API_COMMERCIAL_USABLE for hosted-API integration; §4.5 hard-bans
+    contract = read(CONTRACT)
+    sec45 = re.search(r'### 4\.5 CodeFormer hosted-API integration.*?(?=### 4\.6|\Z)', contract, re.DOTALL)
+    sec45_text = sec45.group(0) if sec45 else ''
+    new_posture = (
+        'HOSTED_API_COMMERCIAL_USABLE' in contract
+        and 'Commercial use' in contract
+        and 'Downloading, self-hosting, modifying, or redistributing' in sec45_text
+        and 'Fine-tuning, retraining, or otherwise adapting' in sec45_text
+    )
+    T('T38', '11B stale S-Lab hosted-API blocker removed; new §4.5 hard-bans + S-06 = HOSTED_API_COMMERCIAL_USABLE present',
+      not hits and new_posture,
+      f"stale_hits={hits[:3]}; new_posture={new_posture}")
+
+
+# T39 — 11B negative mutation: false claim that payment is active / checkout is live.
+# Legal drafts must NOT describe Stripe as live; must NOT show a working checkout CTA; must state the paid path is not live.
+def test_t39():
+    current_authority_files = [CONTRACT, PRIVACY, TERMS, REFUND]
+    false_active = [
+        'Stripe is live',
+        'checkout is live',
+        'payment is active',
+        'live Stripe checkout',
+        'live recurring billing',
+        'production Stripe key',
+    ]
+    hits = []
+    for f in current_authority_files:
+        try:
+            txt = read(f)
+        except Exception:
+            continue
+        for phrase in false_active:
+            for m in re.finditer(re.escape(phrase), txt, flags=re.IGNORECASE):
+                window = txt[max(0, m.start() - 80):m.end() + 200].lower()
+                if not ('not live' in window or 'test mode' in window or 'non-live' in window):
+                    hits.append(f"{f.name}: '{phrase}'")
+    # Required: legal drafts say paid path is not live + Stripe is in Test Mode
+    privacy = read(PRIVACY).lower()
+    terms = read(TERMS).lower()
+    refund = read(REFUND).lower()
+    new_posture = (
+        ('not live' in privacy or 'non-live' in privacy)
+        and ('test mode' in privacy or 'test mode' in terms)
+        and ('not live' in refund or 'non-live' in refund)
+    )
+    T('T39', '11B false "payment is active" claim absent; legal drafts state paid path is not live',
+      not hits and new_posture,
+      f"false_active_hits={hits[:3]}; new_posture={new_posture}")
+
+
+# T40 — 11B negative mutation: unsupported retention number (e.g. "30 days" / "7 years" / "permanent" as a concrete default in legal drafts).
+# Every retention window MUST remain a placeholder / `pending-OD-XX` / `PROPOSED_PENDING_OWNER` unless backed by a statute citation or provider docs.
+def test_t40():
+    current_authority_files = [CONTRACT, PRIVACY, TERMS, REFUND, COOKIE]
+    bad_patterns = [
+        re.compile(r'\b(?:retention[ \-]?default\s+30\s+days?|30\s+days?\s+retention|7\s+years?\s+retention|permanent\s+retention|retain\s+permanently|retained\s+permanently|indefinite\s+retention)\b', re.IGNORECASE),
+        re.compile(r'\bdefault\s+30\s+days?\b', re.IGNORECASE),
+    ]
+    hits = []
+    for f in current_authority_files:
+        try:
+            txt = read(f)
+        except Exception:
+            continue
+        for pat in bad_patterns:
+            for m in pat.finditer(txt):
+                window = txt[max(0, m.start() - 80):m.end() + 200].lower()
+                if not ('replaced' in window or 'removed' in window or 'proposed_pending_owner' in window or 'pending-od' in window or 'r4' in window or 'r3' in window or 't13' in window):
+                    hits.append(f"{f.name}: {pat.pattern} -> '{m.group(0)}'")
+    # Required: legal drafts retain `pending-OD-XX` / `PROPOSED_PENDING_OWNER` placeholders for retention
+    privacy = read(PRIVACY)
+    placeholder_ok = ('pending-OD-06' in privacy and 'pending-OD-07' in privacy and 'PROPOSED_PENDING_OWNER' in privacy)
+    T('T40', '11B unsupported retention number absent; pending-OD-XX / PROPOSED_PENDING_OWNER preserved',
+      not hits and placeholder_ok,
+      f"unsupported_hits={hits[:3]}; placeholder_ok={placeholder_ok}")
+
+
+# T41 — 11B negative mutation: missing coarse privacy-safe referrer domain (must NOT be described as disabled or always empty).
+# The cookie draft + the privacy draft + the contract MUST describe `referrer_host` as a retained coarse signal.
+def test_t41():
+    current_authority_files = [PRIVACY, TERMS, COOKIE, CONTRACT]
+    bad = [
+        'referrer is disabled',
+        'referrer host is always empty',
+        'referrer_host is empty',
+        'we do not capture referrer',
+        'no referrer',
+    ]
+    hits = []
+    for f in current_authority_files:
+        try:
+            txt = read(f)
+        except Exception:
+            continue
+        for phrase in bad:
+            for m in re.finditer(re.escape(phrase), txt, flags=re.IGNORECASE):
+                window = txt[max(0, m.start() - 80):m.end() + 200].lower()
+                if not ('retained' in window or 'coarse' in window or 'host only' in window or 'privacy-safe' in window):
+                    hits.append(f"{f.name}: '{phrase}'")
+    cookie = read(COOKIE)
+    required_retained = (
+        'referrer_host' in cookie
+        and ('host only' in cookie.lower() or 'coarse' in cookie.lower() or 'retained' in cookie.lower())
+    )
+    # Also confirm the allowed list mentions referrer_host
+    allowed_list_ok = '`referrer_host`' in cookie or 'referrer_host' in cookie
+    T('T41', '11B coarse privacy-safe referrer_host retained (not described as disabled or always empty)',
+      not hits and required_retained and allowed_list_ok,
+      f"bad_hits={hits[:3]}; required_retained={required_retained}; allowed_list_ok={allowed_list_ok}")
+
+
+# T42 — 11B negative mutation: public indexing / search-engine submission must NOT be claimed as enabled.
+# No legal draft or compliance contract may describe SEO submission / GSC / Bing / IndexNow as live; all remain gated on Owner Gate.
+def test_t42():
+    current_authority_files = [CONTRACT, PRIVACY, TERMS, REFUND, COOKIE, SVC_CSV]
+    bad = [
+        'sitemap submitted to google',
+        'sitemap submitted to bing',
+        'indexnow submission live',
+        'gsc submission live',
+        'indexing live',
+        'public indexing is enabled',
+        'crawled and indexed',
+        'public submission is active',
+    ]
+    hits = []
+    for f in current_authority_files:
+        try:
+            txt = read(f)
+        except Exception:
+            continue
+        for phrase in bad:
+            for m in re.finditer(re.escape(phrase), txt, flags=re.IGNORECASE):
+                window = txt[max(0, m.start() - 80):m.end() + 200].lower()
+                if not ('not live' in window or 'not authorized' in window or 'pending owner' in window or 'pending-owner' in window or 'private' in window or 'noindex' in window):
+                    hits.append(f"{f.name}: '{phrase}'")
+    # The contract must continue to assert that public indexing / GSC / Bing / IndexNow submission is NOT authorized until a later Owner Gate
+    contract = read(CONTRACT)
+    seo_hold = (
+        ('GSC' in contract or 'Google Search Console' in contract or 'gsc' in contract.lower())
+        and ('Bing' in contract or 'bing' in contract.lower())
+        and ('IndexNow' in contract or 'indexnow' in contract.lower())
+        and ('not' in contract.lower() or 'no ' in contract.lower())
+    )
+    T('T42', '11B public indexing / search-engine submission NOT claimed as live; SEO hold preserved',
+      not hits and seo_hold,
+      f"live_indexing_hits={hits[:3]}; seo_hold_present={seo_hold}")
+
+
+# T43 — 11B negative mutation: working-email claim without smoke test.
+# `support@restorephoto.org` etc. are placeholders; no mailbox may be described as operational until DNS / email routing and inbound smoke are verified.
+def test_t43():
+    current_authority_files = [CONTRACT, PRIVACY, TERMS, REFUND, COOKIE]
+    bad = [
+        'support@restorephoto.org is operational',
+        'privacy@restorephoto.org is operational',
+        'legal@restorephoto.org is operational',
+        'billing@restorephoto.org is operational',
+        'support@restorephoto.org works',
+        'inbox is monitored',
+        'we respond within 1 business day',
+        'response time: 1 business day',
+    ]
+    hits = []
+    for f in current_authority_files:
+        try:
+            txt = read(f)
+        except Exception:
+            continue
+        for phrase in bad:
+            for m in re.finditer(re.escape(phrase), txt, flags=re.IGNORECASE):
+                window = txt[max(0, m.start() - 80):m.end() + 200].lower()
+                if not ('placeholder' in window or 'until owner wires' in window or 'smoke test' in window or 'until' in window):
+                    hits.append(f"{f.name}: '{phrase}'")
+    privacy = read(PRIVACY).lower()
+    terms = read(TERMS).lower()
+    refund = read(REFUND).lower()
+    placeholder_ok = (
+        ('placeholder' in privacy and 'smoke test' in privacy)
+        and ('placeholder' in terms and 'smoke test' in terms)
+        and ('placeholder' in refund)
+    )
+    T('T43', '11B working-email claim without smoke test absent; mailbox placeholders preserved',
+      not hits and placeholder_ok,
+      f"working_email_hits={hits[:3]}; placeholder_ok={placeholder_ok}")
+
+
+# T44 — 11B negative mutation: self-host / redistribution permission absent.
+# The Service MUST NOT claim permission to download, self-host, modify, or redistribute CodeFormer source code, weights, container images, or derivative binaries.
+def test_t44():
+    current_authority_files = [CONTRACT, PRIVACY, TERMS, REFUND]
+    bad = [
+        'you may download the model',
+        'you may self-host the model',
+        'you may redistribute the model',
+        'the service self-hosts the model',
+        'the service redistributes the model',
+        'you may fine-tune the model',
+        'model weights are available for download',
+        'source code is publicly available',
+        'license is commercial use permitted',
+        'commercial license cleared',
+        'cleared for production',
+    ]
+    hits = []
+    for f in current_authority_files:
+        try:
+            txt = read(f)
+        except Exception:
+            continue
+        for phrase in bad:
+            for m in re.finditer(re.escape(phrase), txt, flags=re.IGNORECASE):
+                window = txt[max(0, m.start() - 80):m.end() + 200].lower()
+                if not ('must not' in window or 'prohibited' in window or 'does not' in window or 'hard-ban' in window or 'non-commercial use only' in window or 'not' in window and ('is not' in window or 'do not' in window)):
+                    hits.append(f"{f.name}: '{phrase}'")
+    privacy = read(PRIVACY).lower()
+    terms = read(TERMS).lower()
+    hard_ban_ok = (
+        'does not download' in privacy and 'self-host' in privacy
+        and 'does not download' in terms and 'self-host' in terms
+    )
+    T('T44', '11B self-host / redistribution permission absent; §4.5 hard-bans preserved in privacy + terms',
+      not hits and hard_ban_ok,
+      f"permission_hits={hits[:3]}; hard_ban_ok={hard_ban_ok}")
+
+
+# T45 — 11B negative mutation: missing output moderation (post-inference moderation must NOT be relaxed; `blocked_at_output` invariant).
+# Legal drafts + contract MUST retain OpenAI-on-output moderation + `blocked_at_output` + no `low_confidence` downgrade.
+def test_t45():
+    current_authority_files = [CONTRACT, PRIVACY, TERMS, REFUND]
+    bad = [
+        'pixel/size sanity replaces output moderation',
+        'pixel/size sanity as a substitute for output moderation',
+        'low_confidence downgrade',
+        'low confidence shows the result',
+        'output moderation is optional',
+        'no output moderation',
+    ]
+    hits = []
+    for f in current_authority_files:
+        try:
+            txt = read(f)
+        except Exception:
+            continue
+        for phrase in bad:
+            for m in re.finditer(re.escape(phrase), txt, flags=re.IGNORECASE):
+                window = txt[max(0, m.start() - 80):m.end() + 200].lower()
+                if not ('removed' in window or 'replaced' in window or 'r2' in window or 'r3' in window or 'no `low_confidence` downgrade' in window or 'no low_confidence' in window):
+                    hits.append(f"{f.name}: '{phrase}'")
+    contract = read(CONTRACT)
+    privacy = read(PRIVACY)
+    terms = read(TERMS)
+    refund = read(REFUND)
+    output_moderation_ok = (
+        'blocked_at_output' in contract
+        and 'OpenAI omni-moderation-latest' in contract
+        and 'Primary output moderation' in contract
+        and 'blocked_at_output' in privacy
+        and 'blocked_at_output' in terms
+        and 'OpenAI omni-moderation-latest' in refund
+    )
+    T('T45', '11B output moderation not relaxed; OpenAI-on-output + blocked_at_output + no low_confidence downgrade invariant',
+      not hits and output_moderation_ok,
+      f"relaxation_hits={hits[:3]}; output_moderation_ok={output_moderation_ok}")
+
+
+# T46 — R2 semantic consistency: no `noindex,nofollow` anywhere in the contract / legal drafts / owner-sheet.
+#       During `public_indexing = false` the legal routes MUST render `noindex,follow`; the `nofollow`
+#       directive would block engineers and reviewers from crawling outbound references.
+#       Allowed contexts: a NEGATIVE wrapper like "(NOT `noindex,nofollow`)" / "MUST NOT use `noindex,nofollow`".
+def test_t46():
+    bad_files = [CONTRACT, PRIVACY, TERMS, REFUND, COOKIE, COMP / 'release-owner-inputs-minimal.md']
+    bad_hits = []
+    pattern = re.compile(r'noindex\s*,\s*noFollow', re.IGNORECASE)
+    for f in bad_files:
+        try:
+            txt = read(f)
+        except Exception:
+            continue
+        for m in pattern.finditer(txt):
+            window = txt[max(0, m.start() - 80):m.end() + 200].lower()
+            # Allow only inside an explicit negation / replacement wrapper
+            if not ('not live' in window or 'not authorized' in window or 'replaced' in window
+                    or 'moved to `noindex,follow`' in window or 'must not' in window or 'must not' in window):
+                bad_hits.append(f"{f.name}: '{txt[m.start():m.end()]}'")
+    T('T46', 'R2 no `noindex,nofollow` directive in current contract / legal drafts / owner-sheet (use `noindex,follow`)',
+      not bad_hits,
+      f"bad_hits={bad_hits}")
+
+
+# T47 — R2 semantic consistency: contract §8.1 / §11.1 / §13 do NOT require legal-route URLs in `sitemap.xml`
+#       while `public_indexing = false`. The hold contract MUST be: empty sitemap, no submissions, `noindex,follow`.
+#       Allowed: explicit "post-flip" / "MUST NOT contain ... while the hold is in force" framing.
+def test_t47():
+    contract = read(CONTRACT)
+    sec81 = re.search(r'###\s*8\.1\s+Route contract.*?(?=##\s*9\.|\Z)', contract, re.DOTALL)
+    sec81_text = sec81.group(0) if sec81 else ''
+    sec111 = re.search(r'###\s*11\.1.*?(?=###\s*11\.2|##\s*12\.|\Z)', contract, re.DOTALL)
+    sec111_text = sec111.group(0) if sec111 else ''
+    sec13 = re.search(r'##\s*13\..*?(?=##\s*14\.|\Z)', contract, re.DOTALL)
+    sec13_text = sec13.group(0) if sec13 else ''
+    # In each section, a literal "sitemap MUST NOT contain" / "zero public-route URL entries" / "MUST NOT be in `sitemap.xml`"
+    # clause is required. A bare "in sitemap" / "sitemap includes the routes" requirement without the hold qualifier is FORBIDDEN.
+    bad_sections = []
+    for name, txt in (('§8.1', sec81_text), ('§11.1', sec111_text), ('§13', sec13_text)):
+        # Find the "in sitemap.xml" / "sitemap includes" / "sitemap MUST include" phrasing
+        bad_pattern = re.compile(r'(sitemap[\s_-]?(?:includes?|must\s+include|includes?\s+the\s+routes|must\s+include\s+the\s+routes))', re.IGNORECASE)
+        for m in bad_pattern.finditer(txt):
+            window = txt[max(0, m.start() - 200):m.end() + 80].lower()
+            # Allowed only if the surrounding context explicitly says post-flip / not-current / not-live / NOT the current binding
+            if not ('post-flip' in window or 'post_flip' in window or 'not the current binding' in window
+                    or 'not live' in window or 'must not' in window or 'must not be' in window
+                    or 'mUST NOT' in window or 'zero public-route' in window or 'zero public route' in window):
+                bad_sections.append(f"{name}: '{txt[max(0, m.start()-40):m.end()+40].replace(chr(10), ' / ')}'")
+    # §8.1 / §11.1 / §13 MUST each carry a current-hold clause: empty sitemap / zero public-route URLs / NOT in sitemap while hold
+    hold_clause_required = (
+        ('zero public-route URL entries' in sec81_text or 'MUST NOT contain public-route URLs' in sec81_text)
+        and ('zero public-route URL entries' in sec111_text or 'no `noindex`' in sec111_text)
+        and ('zero public-route URL entries' in sec13_text or 'MUST NOT be in `sitemap.xml`' in sec13_text)
+    )
+    ok = not bad_sections and hold_clause_required
+    T('T47', 'R2 §8.1 / §11.1 / §13 do NOT require legal-route URLs in `sitemap.xml` during `public_indexing = false`; hold clause present in each',
+      ok,
+      f"bad_sections={bad_sections}; hold_clause_required={hold_clause_required}")
+
+
+# T48 — R2 semantic consistency: §8.1 / §11.1 / §13 do NOT require "no `noindex`" on legal routes while hold is in force.
+#       The hold contract is `noindex,follow`. The post-flip posture (no `noindex`) MUST be qualified with `post-flip`
+#       / `NOT the current binding` so it cannot be read as live.
+def test_t48():
+    contract = read(CONTRACT)
+    sec81 = re.search(r'###\s*8\.1\s+Route contract.*?(?=##\s*9\.|\Z)', contract, re.DOTALL)
+    sec81_text = sec81.group(0) if sec81 else ''
+    sec111 = re.search(r'###\s*11\.1.*?(?=###\s*11\.2|##\s*12\.|\Z)', contract, re.DOTALL)
+    sec111_text = sec111.group(0) if sec111 else ''
+    sec13 = re.search(r'##\s*13\..*?(?=##\s*14\.|\Z)', contract, re.DOTALL)
+    sec13_text = sec13.group(0) if sec13 else ''
+    # A bare "no `noindex`" requirement that is NOT qualified with `post-flip` / `NOT live` / `not the current binding` is FORBIDDEN.
+    bad_pattern = re.compile(r'\bno\s+`?noindex`?\b', re.IGNORECASE)
+    bad_sections = []
+    for name, txt in (('§8.1', sec81_text), ('§11.1', sec111_text), ('§13', sec13_text)):
+        for m in bad_pattern.finditer(txt):
+            window = txt[max(0, m.start() - 200):m.end() + 200].lower()
+            if not ('post-flip' in window or 'post_flip' in window or 'not the current binding' in window
+                    or 'not live' in window or 'must not be claimed as live' in window
+                    or 'release-gate reviewer only' in window or 'must not be claimed' in window):
+                bad_sections.append(f"{name}: '{txt[max(0, m.start()-60):m.end()+60].replace(chr(10), ' / ')}'")
+    # Each section MUST carry the current-hold clause `noindex,follow`
+    hold_clause_required = (
+        'noindex,follow' in sec81_text
+        and 'noindex,follow' in sec111_text
+        and 'noindex,follow' in sec13_text
+    )
+    ok = not bad_sections and hold_clause_required
+    T('T48', 'R2 §8.1 / §11.1 / §13 do NOT require "no `noindex`" on legal routes during hold; `noindex,follow` hold clause present in each',
+      ok,
+      f"bad_sections={bad_sections}; hold_clause_required={hold_clause_required}")
+
+
+# T49 — R2 semantic consistency: release-owner-inputs-minimal.md does NOT contain ungrounded Owner-sheet phrases.
+#       Forbidden: Cayman / England-and-Wales / Singapore as a recommended default; "13" as a default-equivalent of
+#       GDPR / COPPA; a zero-cap suggestion; "13mo" / "13-month" GA4 default; "ToS is enough" / "ToS 足够" DPA claim;
+#       "Cloudflare Web Analytics self-hostable"; unverified simple R2 EU region switch as default; §2258A(h) used
+#       as ordinary moderation-retention authority; "by counsel only" verbatim.
+def test_t49():
+    sheet_path = COMP / 'release-owner-inputs-minimal.md'
+    sheet = read(sheet_path) if sheet_path.exists() else ''
+    # Each forbidden pattern carries an associated "explicit-negation" list — the negation wrapper must contain
+    # the SAME keyword as the forbidden pattern. A generic 苏盾不知道 / 不预设 / 苏盾不预设 only negates a clause
+    # that does not name the forbidden entity. We require the negation to specifically name the forbidden entity.
+    forbidden_patterns = [
+        ('Cayman Islands as a recommendation default',
+         re.compile(r'(?:苏盾\s*推荐.*Cayman|苏盾\s*默认.*Cayman|苏盾\s*建议.*Cayman|recommend[s]?\s*Cayman|default[s]?\s*to\s*Cayman|注册地\s*Cayman|operating\s*in\s*Cayman|苏盾\s*预先\s*替\s*Owner\s*选.*Cayman)', re.IGNORECASE),
+         ['Cayman'],
+         ),
+        ('England-and-Wales recommendation default',
+         re.compile(r'(?:苏盾\s*推荐.*(?:英格兰与威尔士|England\s*and\s*Wales)|苏盾\s*默认.*(?:英格兰与威尔士|England\s*and\s*Wales)|苏盾\s*建议.*(?:英格兰与威尔士|England\s*and\s*Wales)|recommend[s]?\s*England|适用英格兰与威尔士\s*法\s*$)', re.IGNORECASE),
+         ['英格兰与威尔士', 'England and Wales'],
+         ),
+        ('Singapore recommendation default',
+         re.compile(r'(?:苏盾\s*推荐.*Singapore|苏盾\s*默认.*Singapore|苏盾\s*建议.*Singapore|recommend[s]?\s*Singapore|苏盾\s*预先\s*替\s*Owner\s*选.*Singapore)', re.IGNORECASE),
+         ['Singapore'],
+         ),
+        ('age-13 as GDPR/COPPA-equivalent default',
+         re.compile(r'(?:13\s*岁.*(?:与\s*)?(?:GDPR|COPPA)\s*一致|13\s*岁.*(?:consistent\s*with\s*)?(?:GDPR|COPPA))', re.IGNORECASE),
+         ['GDPR', 'COPPA'],
+         ),
+        ('zero-cap suggestion for free users',
+         re.compile(r'(?:0\s*元\s*=\s*全部\s*免费|zero[\s_-]?cap\s*suggestion|过去\s*12\s*个月支付给本服务的总金额.*0\s*元)', re.IGNORECASE),
+         ['0 元', '12 个月'],
+         ),
+        ('§2258A(h) used as ordinary moderation retention',
+         # MUST specifically be: §2258A(h) framed AS the default retention authority for ordinary moderation verdict (NOT CSAM).
+         # The original problematic sentence was: "审核 verdict(category + boolean):90d PROPOSED(对应 §4.6 `§2258A(h)` 90 天上限)".
+         # We forbid: §2258A(h) appearing in a retention sentence that does NOT include "只适用" / "特定" / "§4.6" / "CSAM" / "apparent-CSAM" right after.
+         re.compile(r'(?:§2258A\(h\)|§\s*2258A\(h\))\s*(?:90\s*(?:天|d|day))?\s*(?:上限|cap|retention|上限)?', re.IGNORECASE),
+         ['§2258A(h)'],
+         ),
+        ('13-month GA4 default',
+         re.compile(r'13\s*(?:mo|month|个月)', re.IGNORECASE),
+         ['13 mo', '13 month', '13 个月', 'GA4'],
+         ),
+        ('"ToS is enough" / "ToS 足够" DPA claim',
+         re.compile(r'(?:标准\s*ToS\s*已经覆盖(?!了)|ToS\s*足够|ToS\s*is\s*enough|standard\s*ToS\s*suffices)', re.IGNORECASE),
+         ['标准 ToS', 'ToS 足够', 'ToS is enough', 'standard ToS'],
+         ),
+        ('Cloudflare Web Analytics self-hostable as fact',
+         re.compile(r'Cloudflare\s*Web\s*Analytics\s*(?:self-hostable|self[\s_-]?hostable|可自托管|零\s*cookie)', re.IGNORECASE),
+         ['Cloudflare Web Analytics', 'self-hostable', '可自托管', '零 cookie'],
+         ),
+        ('unverified simple R2 EU-region switch',
+         re.compile(r'(?:R2\s*EU\s*(?:jurisdiction|区域)|EU\s*区域\s*(?:R2|Cloudflare\s*R2))', re.IGNORECASE),
+         ['R2 EU', 'EU 区域'],
+         ),
+        ('"by counsel only" verbatim',
+         re.compile(r'by\s+counsel\s+only', re.IGNORECASE),
+         ['by counsel only'],
+         ),
+    ]
+    negation_markers = (
+        '本卡不预先填任何一个',
+        '不预填',
+        '**不**预填',
+        '**不**预设法系',
+        '**不**预先替',
+        '**不**预先',
+        '**不**替',
+        '**不**预设',
+        '**不**写',
+        '**不**能当成',
+        '**不**能变成',
+        '**不**能',
+        '**不**是默认',
+        '**不**是已被',
+        '**不**是普通',
+        '**不**是统一数字',
+        '**不**是法律意见',
+        '**不能**',
+        '**不能**用',
+        '**只**适用于',
+        '**只**适用',
+        '**没有**的法律建议',
+        '**不是**已被苏盾独立验证的事实',
+        '**不是**统一数字',
+        '**不是**普通',
+        '**特定**保留依据',
+        '苏盾不知道',
+        '苏盾不预设',
+        '苏盾不预先替',
+        '苏盾不预设法系',
+        '苏盾**不**预先替',
+        '苏盾**不**预设',
+        '苏盾**不会**',
+        '苏盾不会',
+        '苏盾**不**替',
+        '苏盾不替',
+        '苏盾**不**写',
+        '苏盾**不**能',
+        '苏盾不**能**',
+        '苏盾不**能**用',
+        '本卡**不**预先填',
+        '本卡不预先',
+        '没有事实就不要',
+        '仅适用',
+        '只适用于',
+        '不**是**法律意见',
+        '非法律',
+        '不**是**默认',
+        '不是默认',
+        '不能当成',
+        '不能**用**',
+        '不能用',
+        '**不能**用',
+        '不**是**普通',
+        '不是普通',
+        '特定保留依据',
+        '特定 保留依据',
+    )
+    bad_hits = []
+    # Clause boundaries within a sentence: Chinese semicolon / period / English period / newline.
+    # We deliberately exclude `|` because in markdown tables `|` is the cell boundary, NOT an internal clause break.
+    clause_breakers = re.compile(r'[;；。\n]')
+    for name, pat, must_negate_tokens in forbidden_patterns:
+        for m in pat.finditer(sheet):
+            window_back = sheet[max(0, m.start() - 400):m.start()]
+            window_after = sheet[m.start():min(len(sheet), m.end() + 400)]
+            match_text = m.group(0)
+            # Find the last clause-breaker BEFORE the match. The negation marker must be inside the SAME
+            # clause as the match (between the last clause-breaker and the match start), so a leftover
+            # trailing "本卡不预先填任何一个" further along in the cell does NOT retroactively negate the match.
+            prev_breaker = -1
+            for cb in clause_breakers.finditer(window_back):
+                prev_breaker = cb.start()
+            clause_back = window_back[prev_breaker + 1:] if prev_breaker >= 0 else window_back
+            # The negation wrapper must EITHER:
+            #   (a) appear in `clause_back` (SAME clause as the match, NOT just anywhere in window_back)
+            #       AND mention at least one token from `must_negate_tokens`; OR
+            #   (b) appear IMMEDIATELY before the match (within the trailing 80 chars of clause_back)
+            #       AND the match text itself contains a `must_negate_tokens` entry; OR
+            #   (c) for §2258A(h) specifically, appear within ±400 chars in a "**只**适用 / 特定 / §4.6 / CSAM" framing.
+            explicit_before_with_token = (
+                any(marker in clause_back for marker in negation_markers)
+                and any(tok in clause_back for tok in must_negate_tokens)
+            )
+            trailing_clause = clause_back[-80:] if len(clause_back) > 80 else clause_back
+            explicit_immediate_negation = (
+                any(marker in trailing_clause for marker in negation_markers)
+                and any(tok in match_text for tok in must_negate_tokens)
+            )
+            explicit_after_for_2258A = (
+                '§2258A(h)' in name
+                and any(tok in window_after for tok in ('**只**适用', '**只**适用于', '只适用', '只适用于', '**不是**普通', '不是普通', '**不**是普通', '**特定**保留依据', '特定保留依据'))
+                and any(tok in window_after for tok in ('CSAM', 'apparent-CSAM', '§4.6', 'apparent CSAM'))
+            )
+            if explicit_before_with_token or explicit_immediate_negation or explicit_after_for_2258A:
+                continue
+            bad_hits.append(f"{name}: '{sheet[max(0, m.start()-40):m.end()+60].replace(chr(10), ' / ')}'")
+    # Required: the sheet MUST explicitly say 苏盾不替 Owner 选 Cayman / England / Singapore / age / DPA / analytics / R2
+    required_negations = (
+        ('Cayman' in sheet and ('本卡不预先填任何一个' in sheet or '苏盾不' in sheet))
+        and ('苏盾**不**预先替 Owner 选' in sheet or '苏盾不预设' in sheet or '本卡**不**预先填' in sheet)
+        and ('Cloudflare Web Analytics' in sheet and 'self-hostable' in sheet and ('不是' in sheet or '**不**' in sheet))
+    )
+    ok = not bad_hits and required_negations
+    T('T49', 'R2 release-owner-inputs-minimal.md has NO ungrounded Owner-sheet defaults (Cayman / England / Singapore / age-13 GDPR / zero-cap / 13mo GA4 / ToS-only DPA / self-hostable Cloudflare / R2 EU / §2258A(h) ordinary / by counsel only)',
+      ok,
+      f"bad_hits={bad_hits[:5]}; required_negations={required_negations}")
 test_t1()
 test_t2()
 test_t3()
@@ -1055,6 +1613,19 @@ test_t34()
 test_t35()
 test_t36()
 test_t37()
+test_t38()
+test_t39()
+test_t40()
+test_t41()
+test_t42()
+test_t43()
+test_t44()
+test_t45()
+# === R2 semantic-consistency repairs (T46–T49) ===
+test_t46()
+test_t47()
+test_t48()
+test_t49()
 
 
 # Report

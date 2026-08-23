@@ -73,6 +73,8 @@ def make_temp_copy(root_override=None):
                 tmp / 'docs/compliance/claims-and-forbidden-language.md')
     shutil.copy(PROD_ROOT / 'docs/compliance/fal-codeformer-commercial-use-verification.md',
                 tmp / 'docs/compliance/fal-codeformer-commercial-use-verification.md')
+    shutil.copy(PROD_ROOT / 'docs/compliance/release-owner-inputs-minimal.md',
+                tmp / 'docs/compliance/release-owner-inputs-minimal.md')
     # Copy harness and patch ROOT inside it
     harness_text = HARNESS.read_text(encoding='utf-8')
     target_root = root_override if root_override else tmp

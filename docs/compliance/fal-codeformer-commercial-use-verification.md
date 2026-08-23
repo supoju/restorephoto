@@ -1,11 +1,11 @@
 # fal.ai / CodeFormer commercial-use verification
 
 - project_slug: `face-photo-restorer`
-- artifact_type: factual evidence ledger; binds the §3.1 / §4.5 decision in `compliance-contract.md`; recorded evidence base for `S-06 = LICENSED_BLOCKED_DEFAULT`.
+- artifact_type: factual evidence ledger; binds the §3.1 / §4.5 decision in `compliance-contract.md`; recorded evidence base for `S-06 = HOSTED_API_COMMERCIAL_USABLE` and `S-16 = LICENSE_AUTHORITY_LEDGER`.
 - 角色: 苏盾 / `suyy-devops` (Compliance)
-- owner_input: `control/owner-decisions/owner-pricing-codeformer-direction-2026-08-19.md` ("CodeFormer is accessed as a paid fal.ai API product and considers commercial use acceptable" — input, not authorization)
-- 主结论: **`S-06` = `LICENSED_BLOCKED_DEFAULT`**;付费 API 访问 ≠ 上游 LICENSE 商业权利。
-- 状态: **NEEDS_REVIEW**(合同维持 BLOCKED;Owner 若要解除,必须按 §4.5 提交 (a) `OWNER_REPORTS_WRITTEN_PERMISSION` 证据 + (b) 上游书面 grant 全文)
+- owner_input: `control/owner-decisions/owner-pricing-codeformer-direction-2026-08-19.md` ("CodeFormer is accessed as a paid fal.ai API product and considers commercial use acceptable" — input, not authorization); `control/owner-decisions/owner-g2-a1-fal-hosted-api-development-boundary-2026-08-21.md` (development-stage permission under `Commercial use` fal model label); `control/owner-decisions/owner-domain-paid-preparation-github-2026-08-23.md` (selected `restorephoto.org`, Stripe paid-path preparation, GitHub private push).
+- 主结论: **`S-06` = `HOSTED_API_COMMERCIAL_USABLE`** for hosted-API integration only; the Service MUST NOT download, self-host, modify, or redistribute `fal-ai/codeformer` source code, weights, container images, or derivative binaries. **`S-16` = `LICENSE_AUTHORITY_LEDGER`**: upstream `sczhou/CodeFormer` LICENSE = "non-commercial use only; commercial use requires contacting contributors"; any non-hosted-API activity requires a separate written grant from `sczhou` / S-Lab.
+- 状态: **CURRENT_AUTHORITY_2026-08-23** (supersedes 2026-08-19 fail-closed posture for hosted-API integration; preserves upstream LICENSE fact and `owner_override_not_licensed=true` marker)
 
 ---
 
@@ -316,3 +316,55 @@ OWNER 输入("paid fal.ai API product and considers commercial use acceptable")�
 6. 触发任何用户的真实上传、推理、下载、计费、删除、moderation。
 
 任何 1–6 的执行需要 Owner / 大内总管 单独派工。
+
+---
+
+## 11. 2026-08-23 第一方 re-verification (current authority)
+
+本节记录 2026-08-23 第一方 re-verification（独立 GET, 零 API 调用, 零账号）。所有 retrieval date = **`2026-08-22`**。
+
+### 11.1 `fal.ai` model page — `Commercial use` label visible
+
+- URL: `https://fal.ai/models/fal-ai/codeformer`
+- retrieval date: 2026-08-22
+- finding (FACT): the model page visibly labels `fal-ai/codeformer` as **Commercial use**. This is the first-party `fal.ai` model-page label, distinct from the LICENSE field text in §2.4.1.
+
+结论: `fal.ai` 在 model page 上明示 `fal-ai/codeformer` 可商用。这与 2026-08-19 第一方证据中的 `License field = "Check model page for current terms"` 不矛盾 —— 前者是 model-page label, 后者是 license field label;两者都来自 `fal.ai` 第一方。
+
+### 11.2 `fal.ai` Terms of Service §4(b) — API integration permission
+
+- URL: `https://fal.ai/legal/terms-of-service` + `https://fal.ai/legal/api-services`
+- retrieval date: 2026-08-22
+- finding (FACT): `fal.ai` API Services Supplemental Terms permit the Customer to integrate `fal.ai` APIs into a Customer Solution and to allow End Users to use the Services through that integration, subject to fees, documentation and lawful use. The Service accesses `fal-ai/codeformer` only through this hosted-API integration path.
+
+结论: hosted-API integration is commercially usable under `fal.ai`'s first-party Terms; this is a commercial relationship with `fal.ai` as the API host. It is NOT a license grant from `sczhou` / S-Lab and does NOT extend the upstream LICENSE.
+
+### 11.3 Upstream `sczhou/CodeFormer` LICENSE — unchanged
+
+- URL: `https://github.com/sczhou/CodeFormer/blob/master/LICENSE`
+- retrieval date: 2026-08-22
+- finding (FACT, unchanged from 2026-08-19): `S-Lab License 1.0` — "non-commercial use only; commercial use requires contacting contributors"; no CLA / dual-license / commercial variant.
+
+结论: 上游 LICENSE 静态文本未变。`S-16 = LICENSE_AUTHORITY_LEDGER`; upstream LICENSE fact remains on the public record; `owner_override_not_licensed=true` marker preserved verbatim (for the upstream LICENSE authority, NOT for the `fal.ai` hosted-API access).
+
+### 11.4 Implications for `compliance-contract.md`
+
+- §3.1 updated: `S-06` re-tagged from `LICENSED_BLOCKED_DEFAULT` to `HOSTED_API_COMMERCIAL_USABLE` for hosted-API integration; §4.5 rewritten to focus on the remaining hard-bans (no download / self-host / modify / redistribute / fine-tune).
+- §10.1 C-RISK-01 rewritten: the risk is now "Service downloads / self-hosts / modifies / redistributes / fine-tunes `fal-ai/codeformer` source code, weights, container images, or derivative binaries"; mitigation is the §4.5 hard-bans.
+- §10.1 C-RISK-31 rewritten: the risk is now "marketing or schema implies a license grant from `sczhou` / S-Lab, or markets CodeFormer as endorsed/powered by sczhou outside the legal surface, or represents the `fal.ai` hosted-API integration as itself a license grant".
+- The 2026-08-19 first-party evidence above remains on the public record as the upstream LICENSE fact and the historical factual record. The 2026-08-23 re-verification is the current authority.
+
+### 11.5 What is NOT changed by this re-verification
+
+- The upstream LICENSE fact (non-commercial use only) is NOT changed; `S-16` is NOT promoted to `CONFIRMED_LICENSED`; `owner_override_not_licensed=true` is preserved verbatim.
+- The Owner override scope (`compliance-contract.md` §4.7) is NOT changed; it remains internal authoring pipeline (PRD / Copy / Stitch) only.
+- Public indexing / GSC / Bing / IndexNow submission, live Stripe activation, real-user photo processing, DNS, deploy, public release are NOT authorized by this re-verification.
+- The Stripe live API key is NOT activated; `paymentEnabled` remains `false` until Owner dated signoff, Compliance release freeze, and BA1 real billing calibration are all recorded.
+
+### 11.6 Conformance with the 2026-08-23 Owner decision
+
+- `control/owner-decisions/owner-domain-paid-preparation-github-2026-08-23.md` accepts `restorephoto.org` as the final domain, accepts Stripe paid-path preparation (Test Mode / non-live), authorizes private GitHub push under `supoju/restorephoto`, and explicitly does NOT authorize DNS / payment activation / indexing / external publication / real-user data. The current authority is consistent with that decision.
+
+---
+
+**结论 (current authority 2026-08-23):** `S-06 = HOSTED_API_COMMERCIAL_USABLE` for hosted-API integration; `S-16 = LICENSE_AUTHORITY_LEDGER` for the upstream LICENSE authority; the §4.5 hard-bans on downloading / self-hosting / modifying / redistributing / fine-tuning CodeFormer source code, weights, container images, or derivative binaries remain binding. The Service does NOT represent the `fal.ai` hosted-API integration as itself a license grant from `sczhou` / S-Lab. The `owner_override_not_licensed=true` marker is preserved verbatim. No deployment, DNS, payment activation, indexing, real-user data, or public action is authorized by this re-verification.
