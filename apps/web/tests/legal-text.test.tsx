@@ -78,11 +78,18 @@ describe('Stage 09E: legal / about verbatim rendering of the typed freeze', () =
     .drafts.refund;
 
   // Per-surface placeholder expectations derived from the typed freeze.
-  // Privacy + Terms carry the operator-identity placeholders; Refund
-  // carries billing/refund placeholders; About + Contact are not bound
-  // to the freeze but still use the shared LegalText helper for any
-  // literal `{...}` / `/path` tokens.
-  const PRIVACY_PLACEHOLDERS = ['{Operator-Legal-Name}', '{Jurisdiction}', '{privacy-contact-pending-Owner}'];
+  // Privacy + Terms carry the operator-identity placeholders that are
+  // still present in the Stage 11B accepted freeze; Refund carries no
+  // freeze placeholders; About + Contact are not bound to the freeze but
+  // still use the shared LegalText helper for any literal `{...}` /
+  // `/path` tokens. The Contact page hard-codes `{privacy-contact-
+  // pending-Owner}` as a literal (independent of the freeze) per
+  // `apps/web/src/pages/Contact.tsx`. The Privacy page's freeze-derived
+  // operator-identity placeholders are `{Operator-Legal-Name}` and
+  // `{Jurisdiction}`; `{privacy-contact-pending-Owner}` is NOT a freeze
+  // placeholder in the Stage 11B accepted freeze (see Privacy §1 body
+  // and §14 contact row in `docs/copy/legal-public-content-freeze.json`).
+  const PRIVACY_PLACEHOLDERS = ['{Operator-Legal-Name}', '{Jurisdiction}'];
   const TERMS_PLACEHOLDERS = ['{Operator-Legal-Name}'];
   const REFUND_PLACEHOLDERS: string[] = [];
 
@@ -156,7 +163,7 @@ describe('Stage 09E: legal / about verbatim rendering of the typed freeze', () =
       test('every freeze-mandated placeholder appears as a <code> element (or inner text of a backtick-wrapped <code>)', () => {
         for (const ph of placeholders) {
           // Either as a literal <code> element (the simpler freeze
-          // markers like {Brand}, {privacy-contact-pending-Owner}) OR
+          // markers like `{Operator-Legal-Name}`, `{Jurisdiction}`) OR
           // as the inner text of a backtick-wrapped <code> (R3 verbatim
           // rendering of `{placeholder}` source). Both render with the
           // placeholder as the code inner text; either is acceptable.

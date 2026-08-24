@@ -1,13 +1,18 @@
 User-agent: *
-# Allow only P0 indexable HTML pages. Disallow private + ops (already non-HTML/noindex).
+# Stage 11C-FE technical SEO hold (contract §6.6): while
+# `public_indexing=false`, only the root path is allowed. All other
+# HTML routes move from Allow: to Disallow: until Owner G3 lifts the
+# hold. Disallow entries for /account, /history, /api/, /faq, /build/,
+# and /assets/private-design/ remain unchanged. The Sitemap: line is
+# retained so the (intentionally empty) sitemap stays reachable.
 Allow: /
-Allow: /pricing
-Allow: /privacy
-Allow: /terms
-Allow: /refund
-Allow: /contact
-Allow: /about
 
+Disallow: /pricing
+Disallow: /privacy
+Disallow: /terms
+Disallow: /refund
+Disallow: /contact
+Disallow: /about
 Disallow: /account
 Disallow: /history
 Disallow: /api/

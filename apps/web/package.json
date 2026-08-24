@@ -5,11 +5,12 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js --colors",
+    "test": "node ./scripts/test-sequential.mjs",
     "test:watch": "node --experimental-vm-modules node_modules/jest/bin/jest.js --watch",
     "build": "node ./scripts/build.mjs",
     "build:client": "node ./scripts/build-client.mjs",
     "build:server": "node ./scripts/build-server.mjs",
+    "prerender": "node ./scripts/prerender.mjs",
     "generate:legal-freeze": "node ./scripts/generate-legal-freeze.mjs",
     "generate:legal-freeze:check": "node ./scripts/generate-legal-freeze.mjs --check",
     "dev": "node ./scripts/dev.mjs",

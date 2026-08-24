@@ -38,6 +38,8 @@ node_modules/
 **/out/
 **/.next/
 **/.vite/
+**/.wrangler/
+**/dist-static/
 /.cache/
 /tmp/
 temp/

@@ -1,0 +1,23 @@
+# FPR 11C-BE2 R3 — Deployable runtime adapters and state correctness
+
+Independent review rejects R2 despite 27/27 tests. The fake-injection path works, but the Cloudflare default export is not deployable and several state/idempotency branches remain wrong. Fix exactly these defects and add adversarial tests.
+
+## A. Default Cloudflare runtime must be executable
+
+1. `createApp` default fetch currently omits `queue: env.fpr_jobs`; a provider-enabled durable upload can remain queued forever. Pass the real Queue binding and test the default export with fake Cloudflare bindings.
+2. Cloudflare `env` cannot contain arbitrary JS functions such as `FAL_TRANSPORT`, `MODERATION_TRANSPORT`, `INPUT_SIGNER`, `OUTPUT_FETCHER`, or `DOWNLOAD_SIGNER`. Replace these as production prerequisites with code-created adapters around injected/global `fetch`, R2 bindings and HMAC secrets. Keep explicit dependency injection in `createApp`/factories for tests.
+3. Implement an HMAC-signed, audience-bound, expiring Worker grant service for private input-to-provider and browser output download. Token binds object key + purpose + expiry, uses a separate secret, validates constant-time, TTL ≤900, and routes stream only the bound private R2 object. No public bucket URL and no token logging. Unknown/expired/tampered/cross-purpose tokens fail closed.
+4. Build fal HTTP transport around fetch and instantiate the frozen `FalCodeFormerAdapter` only when all exact gates are true: provider_live, real_api_spend, licensed_hosted_boundary_accepted, FAL key, grant secret, R2/Queue and moderation readiness. Build output-result fetcher with strict HTTPS/host allowlist from official fal response contract and byte/MIME/size limits; reject redirects/SSRF/private addresses. Tests use fake fetch only. Do not edit `fal-codeformer.js`.
+5. Build OpenAI image-moderation transport around fetch with official `omni-moderation-latest` request/response shape, strict status/schema parsing and no image/body/key logs. Construct it only when `moderation_live === "true"`, `real_api_spend === "true"`, key present and fetch transport available. All other configurations return readiness false and cannot enqueue/provider-call. Tests are fake-fetch fixtures only; cite official API contract in handoff.
+
+## B. Correct fail-closed state and idempotency behavior
+
+6. Current upload moderation rejection returns inside `try`, leaving a permanent pending idempotency reservation. Map `ModerationError`: rejection→422 `MODERATION_REJECTED` + release/finalize reservation and cleanup; unavailable/malformed→stable 503 + cleanup/release. No queued job.
+7. Current upload catch updates D1 to failed but leaves local `j.state='queued'`, then caches/replies queued. Update the in-memory response state/error to match durable state; never cache a false queued response. If D1 save fails after R2 put, delete the exact object. If enqueue fails after save, persist failed zero-debit and return/cache failed.
+8. Concurrent duplicate idempotency seeing `{pending:true}` must not create a second job/contact. Return stable `IDEMPOTENCY_CONFLICT`/retry response or poll boundedly—never proceed. Missing Idempotency-Key on mutation routes must follow the frozen API contract (fail closed if required).
+9. Contact reservation lifecycle: no permanent pending entries; replay original body + status; conditional rate limiter remains race-safe. Add fake D1 concurrency tests, not SQL-string-only assertions.
+10. Queue actual fal bridge must require input signer and output fetcher; remove bytes fallback when the frozen adapter is selected. `ModerationError('moderation_rejected')` must persist `moderation_rejected`/`blocked_at_output` and ACK, not generic failed. Transient first attempt resets processing→queued then retries once; second attempt terminalizes. Validate Cloudflare message attempts at the message level.
+11. Manual retry must atomically claim failed/timed_out→queued, enqueue, and on enqueue failure persist failed; concurrent retry allows one enqueue only.
+12. Fix handoff counts and add a dedicated R3 adversarial test file covering default-export fake bindings, no-function env, grants, tamper/expiry/cross-purpose, provider/moderation gate matrix, upload state/cache correctness, pending contention, retry concurrency, SSRF/redirect/oversize and no logs/secrets.
+
+Run worker lint/full tests/build, API + production + compliance/copy validators, `git diff --check`, frozen fal hash check and secret scan. No real network/API/photo/resource/payment/deploy/DNS/Git/indexing. Allowed backend source/tests/migrations/additive API artifacts/handoff only. End `STAGE_11C_BE2_R3_READY` + `[DONE]` for independent review.

@@ -20,7 +20,11 @@ import {
   LegalFreezeTrustError
 } from '@/lib/legal-freeze-trust';
 
-const PINNED = '6bf105bbb605c3d5d3a5fd3bdab10a232626ad70f46d358a6b590ca6a8b89ee0';
+// Stage 11B legal-public-freeze-sync: accepted freeze SHA-256
+// (docs/copy/legal-public-content-freeze.json bytes). The pin MUST equal
+// the live JSON file-bytes hash; generator fails closed on any drift.
+// See docs/gates/stage-11b-legal-public-freeze-sync.md.
+const PINNED = '0a90edb3ca2d40b1524623d25ebc1ee74409f77dcd66ca45297b12ece4b83891';
 
 describe('assertLegalFreezeTrusted', () => {
   test('passes when actual equals expected', () => {
@@ -82,10 +86,26 @@ describe('assertLegalFreezeTrusted', () => {
   test('required limitation phrases present alongside provider/model identifiers', () => {
     const { LEGAL_FREEZE } = require('@/lib/legal-freeze.generated');
     const allText = JSON.stringify(LEGAL_FREEZE);
-    // Per §3.3 + claims-and-forbidden-language.md §2.1.
+    // Per Stage 11B legal-public-freeze-sync: the current accepted freeze
+    // carries the CodeFormer non-commercial LICENSE fact verbatim from
+    // upstream (`sczhou/CodeFormer`) and the fal.ai first-party
+    // `Commercial use` model label. The §3.3 + claims-and-forbidden-language.md
+    // §2.1 binding limitations are expressed in the freeze as:
+    //   - `non-commercial use only` (upstream LICENSE verbatim)
+    //   - `Commercial use` (fal.ai first-party model label that does NOT
+    //     substitute for the upstream LICENSE authority)
+    //   - `image-supported` / `text-supported` (OpenAI moderation category split)
+    //   - `does not flag` (image-vs-text category exclusion language)
+    //   - `ChatGPT Plus` (free-of-charge / separate-from-ChatGPT-Plus
+    //     boundary on the OpenAI moderation endpoint)
+    // These are the freeze-level binding phrases; the internal compliance
+    // posture vocabulary (e.g. `LICENSED_BLOCKED_DEFAULT` /
+    // `owner_override_not_licensed`) lives in compliance-contract.md,
+    // claims-and-forbidden-language.md, and
+    // third-party-service-matrix.csv and is intentionally NOT published
+    // on the public legal surface.
     expect(allText).toContain('non-commercial use only');
-    expect(allText).toContain('LICENSED_BLOCKED_DEFAULT');
-    expect(allText).toContain('free of charge');
+    expect(allText).toContain('Commercial use');
     expect(allText).toMatch(/image-supported\s*[^\n]*text-supported|does not flag/i);
     expect(allText).toContain('ChatGPT Plus');
   });

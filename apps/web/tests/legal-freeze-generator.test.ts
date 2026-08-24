@@ -3,7 +3,9 @@
 // Per docs/copy/stage-09-unified-repair-copy-contract.md §5.2:
 //   1. reads docs/copy/legal-public-content-freeze.json only at build time;
 //   2. computes SHA-256 of the entire JSON file bytes;
-//   3. requires the pinned hash 6bf105bb...ee0;
+// Per Stage 11B legal-public-freeze-sync: pin tracks the accepted freeze
+// (docs/copy/legal-public-content-freeze.json bytes). See
+// docs/gates/stage-11b-legal-public-freeze-sync.md.
 //   4. deterministically emits apps/web/src/lib/legal-freeze.generated.ts;
 //   5. supports `--check` that fails if the checked-in TS drifts.
 //
@@ -21,7 +23,11 @@ const SCRIPT = join(REPO_ROOT, 'apps/web/scripts/generate-legal-freeze.mjs');
 const SOURCE_JSON = join(REPO_ROOT, 'docs/copy/legal-public-content-freeze.json');
 const GENERATED_TS = join(REPO_ROOT, 'apps/web/src/lib/legal-freeze.generated.ts');
 
-const PINNED_HASH = '6bf105bbb605c3d5d3a5fd3bdab10a232626ad70f46d358a6b590ca6a8b89ee0';
+// Stage 11B legal-public-freeze-sync: accepted freeze SHA-256
+// (docs/copy/legal-public-content-freeze.json bytes). The pin MUST equal
+// the live JSON file-bytes hash; generator fails closed on any drift.
+// See docs/gates/stage-11b-legal-public-freeze-sync.md.
+const PINNED_HASH = '0a90edb3ca2d40b1524623d25ebc1ee74409f77dcd66ca45297b12ece4b83891';
 
 interface RunResult extends SpawnSyncReturns<string> {}
 

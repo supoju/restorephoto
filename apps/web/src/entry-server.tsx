@@ -23,7 +23,8 @@ import {
   contactMeta,
   aboutMeta,
   faqMeta,
-  PageMeta
+  PageMeta,
+  absoluteUrl
 } from '@/lib/page-meta';
 
 interface RouteRender {
@@ -35,40 +36,46 @@ interface RouteRender {
 }
 
 const ROUTES: Record<string, RouteRender> = {
+  // Stage 11C-FE technical SEO hold (contract §6.6): every HTML route
+  // emits `noindex,follow` while `public_indexing=false`. The visible
+  // copy, JSON-LD, and per-page schema are unchanged; only the
+  // indexability flag is off. The same `X-Robots-Tag: noindex,follow`
+  // header is added at the preview-server boundary so the signal is
+  // redundant even if a downstream mirror strips meta tags.
   '/': {
     meta: homeMeta(),
     body: () => <HomePage />,
-    robots: 'index,follow'
+    robots: 'noindex,follow'
   },
   '/pricing': {
     meta: pricingMeta(),
     body: () => <PricingPage />,
-    robots: 'index,follow'
+    robots: 'noindex,follow'
   },
   '/privacy': {
     meta: privacyMeta(),
     body: () => <PrivacyPage />,
-    robots: 'index,follow'
+    robots: 'noindex,follow'
   },
   '/terms': {
     meta: termsMeta(),
     body: () => <TermsPage />,
-    robots: 'index,follow'
+    robots: 'noindex,follow'
   },
   '/refund': {
     meta: refundMeta(),
     body: () => <RefundPage />,
-    robots: 'index,follow'
+    robots: 'noindex,follow'
   },
   '/contact': {
     meta: contactMeta(),
     body: () => <ContactPage />,
-    robots: 'index,follow'
+    robots: 'noindex,follow'
   },
   '/about': {
     meta: aboutMeta(),
     body: () => <AboutPage />,
-    robots: 'index,follow'
+    robots: 'noindex,follow'
   },
   '/faq': {
     // /faq is a noindex stub today (per copy-freeze §4.8). Same FAQPage
@@ -169,6 +176,19 @@ export default function render(pathname: string, ctx: RenderContext = {}): strin
 <meta name="twitter:description" content="${escapeAttr(meta.description)}">
 <link rel="canonical" href="${escapeAttr(meta.canonical)}">
 <link rel="stylesheet" href="/build/styles.css">
+<!--
+  Project-owned Open Graph + Twitter card assets (contract §9 / SEO-D-03).
+  These are local defaults; they are served same-origin from /og/... so
+  the brand controls the asset surface until a final-domain canonical is
+  activated by an Owner G3 decision. The URL embeds the {final-domain}
+  placeholder; canonical_domain_enabled=false keeps the placeholder literal.
+-->
+<meta property="og:image" content="${escapeAttr(absoluteUrl('/og/og-default.png'))}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="${escapeAttr(meta.h1)}">
+<meta name="twitter:image" content="${escapeAttr(absoluteUrl('/og/twitter-default.png'))}">
+<meta name="twitter:image:alt" content="${escapeAttr(meta.h1)}">
 <script type="application/ld+json">${headJsonLd}</script>
 </head>
 <body data-referrer-channel="${escapeAttr(ctx.referrerChannel || 'direct')}">

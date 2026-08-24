@@ -1,0 +1,149 @@
+const nowSeconds = () => Math.floor(Date.now() / 1000);
+// Server-owned: longer than the synchronous D1 mutation path, but short enough
+// for a Stripe retry to recover an abandoned processing attempt promptly.
+export const STRIPE_PROCESSING_LEASE_SECONDS = 300;
+
+export class D1Repository {
+  constructor(db, { now = nowSeconds, randomUUID = () => crypto.randomUUID() } = {}) {
+    if (!db || typeof db.prepare !== 'function') throw new TypeError('D1 binding is required');
+    this.db = db;
+    this.now = now;
+    this.randomUUID = randomUUID;
+  }
+  statement(sql, ...bindings) { return this.db.prepare(sql).bind(...bindings.map((value) => value === undefined ? null : value)); }
+  async first(sql, ...bindings) { return this.statement(sql, ...bindings).first(); }
+  async run(sql, ...bindings) { return this.statement(sql, ...bindings).run(); }
+  async getJob(jobId, visitorId) { return this.first('SELECT * FROM jobs WHERE job_id = ? AND visitor_id = ?', jobId, visitorId); }
+  async ensureVisitor(visitorId, keyVersion = 'v1') {
+    const ts = this.now();
+    await this.run(`INSERT INTO visitors(visitor_id,ip_hash_key_version,first_seen_at,last_seen_at,created_at,updated_at) VALUES(?,?,?,?,?,?) ON CONFLICT(visitor_id) DO UPDATE SET last_seen_at=excluded.last_seen_at,updated_at=excluded.updated_at`, visitorId, keyVersion, ts, ts, ts, ts);
+    return this.first('SELECT * FROM visitors WHERE visitor_id = ?', visitorId);
+  }
+  async saveJob(job) {
+    const ts = this.now();
+    await this.run(`INSERT INTO jobs(job_id,visitor_id,state,input_object_key,output_object_key,output_tier,fidelity,upscale_factor,face_upscale,seed,input_mime,input_width,input_height,input_moderation_passed_at,provider_request_id,provider_status_raw,error_code,debit_outcome,retry_count,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`, job.job_id, job.visitor_id, job.state, job.input_object_key, job.output_object_key ?? null, job.output_tier ?? 'sd', job.fidelity ?? 0.5, 2, job.face_upscale ? 1 : 0, job.seed ?? 0, job.input_mime, job.input_width, job.input_height, job.input_moderation_passed_at ?? 0, job.provider_request_id ?? null, job.provider_status_raw ?? null, job.error_code ?? null, job.debit_outcome ?? 'zero', job.retry_count ?? 0, ts, ts);
+    return this.getJob(job.job_id, job.visitor_id);
+  }
+  async updateJob(jobId, patch) {
+    const keys = Object.keys(patch).filter((key) => ['state','output_object_key','error_code','debit_outcome','retry_count','provider_request_id','provider_status_raw'].includes(key));
+    if (!keys.length) return;
+    await this.run(`UPDATE jobs SET ${keys.map((key) => `${key} = ?`).join(', ')}, updated_at = ? WHERE job_id = ?`, ...keys.map((key) => patch[key]), this.now(), jobId);
+  }
+  async transitionJob(jobId, from, to) {
+    const result = await this.run('UPDATE jobs SET state=?,updated_at=? WHERE job_id=? AND state=?', to, this.now(), jobId, from);
+    return result?.meta?.changes === 1;
+  }
+  async persistProviderRequest(jobId, requestId, rawStatus) {
+    const result = await this.run("UPDATE jobs SET provider_request_id=?,provider_status_raw=?,updated_at=? WHERE job_id=? AND state='processing' AND (provider_request_id IS NULL OR provider_request_id=?)", requestId, rawStatus, this.now(), jobId, requestId);
+    return result?.meta?.changes === 1;
+  }
+  async updateProviderStatus(jobId, requestId, rawStatus) {
+    const result = await this.run("UPDATE jobs SET provider_status_raw=?,updated_at=? WHERE job_id=? AND provider_request_id=? AND state='processing'", rawStatus, this.now(), jobId, requestId);
+    return result?.meta?.changes === 1;
+  }
+  async claimRetry(jobId, from, to) {
+    const result = await this.run('UPDATE jobs SET state=?,retry_count=retry_count+1,updated_at=? WHERE job_id=? AND state=? AND retry_count<1', to, this.now(), jobId, from);
+    return result?.meta?.changes === 1;
+  }
+  async getQuota(visitorId) { return this.first('SELECT free_trial_succeeded_total,credits_balance FROM visitors WHERE visitor_id=?', visitorId); }
+  async getBillingCustomer(visitorId) { return this.first('SELECT customer_id FROM subscriptions WHERE visitor_id=? AND customer_id IS NOT NULL', visitorId); }
+  async claimStripeEvent(event) {
+    const now = this.now();
+    const claimToken = this.randomUUID();
+    const inserted = await this.run("INSERT OR IGNORE INTO stripe_events(event_id,type,received_at,state,attempt_count,claim_token,claimed_at,lease_expires_at) VALUES(?,?,?,'processing',1,?,?,?)", event.id, event.type, now, claimToken, now, now + STRIPE_PROCESSING_LEASE_SECONDS);
+    if (inserted?.meta?.changes === 1) return { state: 'claimed', claimToken };
+    const reclaimed = await this.run("UPDATE stripe_events SET type=?,received_at=?,processed_at=NULL,result=NULL,state='processing',attempt_count=attempt_count+1,last_error_at=NULL,claim_token=?,claimed_at=?,lease_expires_at=? WHERE event_id=? AND (state='failed' OR (state='processing' AND (lease_expires_at IS NULL OR lease_expires_at<=?)))", event.type, now, claimToken, now, now + STRIPE_PROCESSING_LEASE_SECONDS, event.id, now);
+    if (reclaimed?.meta?.changes === 1) return { state: 'claimed', claimToken };
+    return { state: (await this.first('SELECT state FROM stripe_events WHERE event_id=?', event.id))?.state || 'processing' };
+  }
+  async finalizeStripeEvent(eventId, result, claimToken) {
+    if (!claimToken) return false;
+    const now = this.now();
+    const finalized = await this.run("UPDATE stripe_events SET processed_at=?,result=?,state=?,last_error_at=?,claim_token=NULL,lease_expires_at=NULL WHERE event_id=? AND state='processing' AND claim_token=?", now, result, result, result === 'failed' ? now : null, eventId, claimToken);
+    return finalized?.meta?.changes === 1;
+  }
+  async freezeVisitor(visitorId, until) { if (!visitorId) return false; await this.run('UPDATE visitors SET cooldown_until=?,updated_at=? WHERE visitor_id=?', until, this.now(), visitorId); return true; }
+
+  async applyStripeInvoice(event, identity, credits, claimToken) {
+    if (!claimToken) return false;
+    if (typeof this.db.batch !== 'function') throw new Error('D1 batch is required');
+    const visitor = await this.first('SELECT visitor_id,subscription_id FROM visitors WHERE visitor_id=?', identity.visitorId);
+    if (!visitor || (visitor.subscription_id && visitor.subscription_id !== identity.subscriptionId)) return false;
+    const existing = await this.first('SELECT id,visitor_id,customer_id FROM subscriptions WHERE id=? OR visitor_id=? OR customer_id=? LIMIT 1', identity.subscriptionId, identity.visitorId, identity.customerId);
+    if (existing && (existing.id !== identity.subscriptionId || existing.visitor_id !== identity.visitorId || (existing.customer_id && existing.customer_id !== identity.customerId))) return false;
+    const now = this.now();
+    const statements = [
+      this.statement("UPDATE visitors SET credits_balance=?,subscription_id=?,updated_at=? WHERE visitor_id=? AND EXISTS (SELECT 1 FROM stripe_events WHERE event_id=? AND state='processing' AND claim_token=?)", credits, identity.subscriptionId, now, identity.visitorId, event.id, claimToken),
+      this.statement(`INSERT INTO subscriptions(id,visitor_id,price_id,status,customer_id,plan_key,credits_refresh,current_period_start,current_period_end,created_at,updated_at) SELECT ?,?,?,?,?,?,?,?,?,?,? WHERE EXISTS (SELECT 1 FROM stripe_events WHERE event_id=? AND state='processing' AND claim_token=?) ON CONFLICT(id) DO UPDATE SET price_id=excluded.price_id,status=excluded.status,customer_id=excluded.customer_id,plan_key=excluded.plan_key,credits_refresh=excluded.credits_refresh,current_period_start=excluded.current_period_start,current_period_end=excluded.current_period_end,updated_at=excluded.updated_at WHERE subscriptions.visitor_id=excluded.visitor_id AND (subscriptions.customer_id IS NULL OR subscriptions.customer_id=excluded.customer_id) AND EXISTS (SELECT 1 FROM stripe_events WHERE event_id=? AND state='processing' AND claim_token=?)`, identity.subscriptionId, identity.visitorId, identity.priceId, 'active', identity.customerId, identity.plan, credits, identity.periodStart, identity.periodEnd, now, now, event.id, claimToken, event.id, claimToken),
+      this.statement(`INSERT INTO stripe_payment_links(invoice_id,visitor_id,customer_id,subscription_id,payment_intent_id,charge_id,created_at,updated_at) SELECT ?,?,?,?,?,?,?,? WHERE EXISTS (SELECT 1 FROM stripe_events WHERE event_id=? AND state='processing' AND claim_token=?) ON CONFLICT(invoice_id) DO UPDATE SET payment_intent_id=COALESCE(excluded.payment_intent_id,stripe_payment_links.payment_intent_id),charge_id=COALESCE(excluded.charge_id,stripe_payment_links.charge_id),updated_at=excluded.updated_at WHERE stripe_payment_links.visitor_id=excluded.visitor_id AND stripe_payment_links.customer_id=excluded.customer_id AND stripe_payment_links.subscription_id=excluded.subscription_id AND EXISTS (SELECT 1 FROM stripe_events WHERE event_id=? AND state='processing' AND claim_token=?)`, identity.invoiceId, identity.visitorId, identity.customerId, identity.subscriptionId, identity.paymentIntentId, identity.chargeId, now, now, event.id, claimToken, event.id, claimToken),
+      this.statement("UPDATE stripe_events SET processed_at=?,result='applied',state='applied',last_error_at=NULL,claim_token=NULL,lease_expires_at=NULL WHERE event_id=? AND state='processing' AND claim_token=?", now, event.id, claimToken),
+    ];
+    const results = await this.db.batch(statements);
+    return results.length === statements.length && results.every((result) => result?.meta?.changes === 1);
+  }
+  async applyStripeRiskEvent(event, until, claimToken) {
+    if (!claimToken || event?.livemode !== false || typeof this.db.batch !== 'function') return false;
+    const object = event.data?.object || {};
+    const charge = object.charge && typeof object.charge === 'object' ? object.charge : object;
+    const objectId = (value) => typeof value === 'object' && value ? value.id : value;
+    const paymentIntentId = objectId(charge.payment_intent) || objectId(object.payment_intent) || null;
+    const chargeId = (typeof object.charge === 'string' ? object.charge : charge.id) || object.id || null;
+    const customerId = objectId(charge.customer) || objectId(object.customer) || null;
+    if (!paymentIntentId && !chargeId) return false;
+    const link = await this.first('SELECT invoice_id,visitor_id,customer_id FROM stripe_payment_links WHERE ((payment_intent_id IS NOT NULL AND payment_intent_id=?) OR (charge_id IS NOT NULL AND charge_id=?)) AND (? IS NULL OR customer_id=?) LIMIT 1', paymentIntentId, chargeId, customerId, customerId);
+    if (!link || (customerId && link.customer_id !== customerId)) return false;
+    const now = this.now();
+    const action = event.type === 'charge.refunded' ? 'refund_freeze' : 'dispute_freeze';
+    const statements = [
+      this.statement("UPDATE visitors SET cooldown_until=?,updated_at=? WHERE visitor_id=? AND EXISTS (SELECT 1 FROM stripe_events WHERE event_id=? AND state='processing' AND claim_token=?)", until, now, link.visitor_id, event.id, claimToken),
+      this.statement("UPDATE stripe_payment_links SET charge_id=COALESCE(charge_id,?),updated_at=? WHERE invoice_id=? AND EXISTS (SELECT 1 FROM stripe_events WHERE event_id=? AND state='processing' AND claim_token=?)", chargeId, now, link.invoice_id, event.id, claimToken),
+      this.statement("INSERT INTO audit_events(visitor_id,event,details,actor,created_at,stripe_event_id) SELECT ?,?,?,?,?,? WHERE EXISTS (SELECT 1 FROM stripe_events WHERE event_id=? AND state='processing' AND claim_token=?)", link.visitor_id, 'webhook', JSON.stringify({ type: event.type, event_id: event.id, action }), 'stripe', now, event.id, event.id, claimToken),
+      this.statement("UPDATE stripe_events SET processed_at=?,result='applied',state='applied',last_error_at=NULL,claim_token=NULL,lease_expires_at=NULL WHERE event_id=? AND state='processing' AND claim_token=?", now, event.id, claimToken),
+    ];
+    const results = await this.db.batch(statements);
+    return results.length === statements.length && results.every((result) => result?.meta?.changes === 1);
+  }
+  async checkContactRate(visitorId, windowSeconds = 60, limit = 5) {
+    const now = this.now();
+    const reset = await this.run('INSERT INTO contact_rate_windows(visitor_id,window_started_at,count) VALUES(?,?,1) ON CONFLICT(visitor_id) DO UPDATE SET window_started_at=excluded.window_started_at,count=1 WHERE contact_rate_windows.window_started_at + ? <= ?', visitorId, now, windowSeconds, now);
+    if (reset?.meta?.changes === 1) return true;
+    const increment = await this.run('UPDATE contact_rate_windows SET count=count+1 WHERE visitor_id=? AND window_started_at + ? > ? AND count < ?', visitorId, windowSeconds, now, limit);
+    return increment?.meta?.changes === 1;
+  }
+  async setIdempotency(key, method, path, body, status, ttl = 86400) { return this.run('UPDATE idempotency_keys SET response_body=?,response_status=?,expires_at=? WHERE key=? AND method=? AND path=?', JSON.stringify(body), status, this.now() + ttl, key, method, path); }
+  async claimIdempotency(key, method, path, body, status = 202, ttl = 86400) {
+    const existing = await this.getIdempotency(key, method, path);
+    if (existing) return { existing: JSON.parse(existing.response_body), status: existing.response_status, inserted: false };
+    const reservation = body || { pending: true };
+    const inserted = await this.putIdempotency(key, method, path, reservation, status, ttl);
+    const claimed = await this.getIdempotency(key, method, path);
+    return { existing: claimed ? JSON.parse(claimed.response_body) : reservation, status: claimed?.response_status ?? status, inserted: inserted?.meta?.changes === 1 };
+  }
+  async putIdempotency(key, method, path, body, status = 202, ttl = 86400) {
+    return this.run('INSERT OR IGNORE INTO idempotency_keys(key,method,path,response_body,response_status,expires_at) VALUES(?,?,?,?,?,?)', key, method, path, JSON.stringify(body), status, this.now() + ttl);
+  }
+  async getIdempotency(key, method, path) { return this.first('SELECT * FROM idempotency_keys WHERE key=? AND method=? AND path=? AND expires_at>?', key, method, path, this.now()); }
+  async releaseIdempotency(key, method, path) { return this.run('DELETE FROM idempotency_keys WHERE key=? AND method=? AND path=? AND response_body=?', key, method, path, JSON.stringify({ pending: true })); }
+  async recordAudit(event, input = {}) { const { visitorId = null, jobId = null, actor = 'system', ...details } = input; return this.run('INSERT INTO audit_events(visitor_id,job_id,event,details,actor,created_at) VALUES(?,?,?,?,?,?)', visitorId, jobId, event, JSON.stringify(details), actor, this.now()); }
+  async saveContact(message) { return this.run('INSERT INTO support_messages(id,visitor_id,topic,name,email,message,created_at) VALUES(?,?,?,?,?,?,?)', message.id, message.visitor_id, message.topic, message.name ?? null, message.email, message.message, this.now()); }
+  async deleteJobCascade(jobId, visitorId) { await this.run("UPDATE jobs SET state='deleted',updated_at=? WHERE job_id=? AND visitor_id=?", this.now(), jobId, visitorId); await this.recordAudit('deletion', { visitorId, jobId, details: { reason: 'deletion' }, actor: 'user' }); }
+  async settleGeneration(jobId) {
+    const job = await this.first('SELECT * FROM jobs WHERE job_id=?', jobId);
+    if (!job || job.state !== 'succeeded') return { debit_outcome: 'zero', job_id: jobId };
+    const visitor = await this.first('SELECT * FROM visitors WHERE visitor_id=?', job.visitor_id);
+    if (!visitor) return { debit_outcome: 'zero', job_id: jobId };
+    const existing = await this.first('SELECT * FROM credit_transactions WHERE job_id=?', jobId);
+    if (existing) return { debit_outcome: job.debit_outcome, job_id: jobId };
+    const cost = { sd: 5, hd: 10, hd_premium: 20 }[job.output_tier] ?? 5;
+    const trial = visitor.free_trial_succeeded_total < 1;
+    const source = trial ? 'trial' : 'subscription';
+    const delta = trial ? 1 : -cost;
+    if (!trial && visitor.credits_balance < cost) return { debit_outcome: 'zero', job_id: jobId };
+    const outcome = trial ? 'trial_consumed' : 'credits_debited';
+    const result = await this.run('INSERT OR IGNORE INTO credit_transactions(job_id,visitor_id,event,delta_credits,tier,source,created_at) VALUES(?,?,?,?,?,?,?)', jobId, job.visitor_id, 'generation_succeeded', delta, job.output_tier, source, this.now());
+    if (result.meta?.changes !== 1) return { debit_outcome: outcome, job_id: jobId };
+    await this.run('UPDATE visitors SET free_trial_succeeded_total=free_trial_succeeded_total+?, credits_balance=credits_balance+?, updated_at=? WHERE visitor_id=?', trial ? 1 : 0, trial ? 0 : delta, this.now(), job.visitor_id);
+    await this.run('UPDATE jobs SET debit_outcome=?,updated_at=? WHERE job_id=?', outcome, this.now(), jobId);
+    return { debit_outcome: outcome, delta, job_id: jobId };
+  }
+}

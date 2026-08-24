@@ -1,0 +1,15 @@
+{
+  "name": "face-photo-restorer-site-worker",
+  "private": true,
+  "type": "module",
+  "description": "Stage 11C-FE2 Cloudflare site Worker. Forwards /api/* via Service Binding to restorephoto-staging-api; serves Workers Static Assets for everything else.",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "site:test": "node --test test/*.test.js",
+    "lint": "node --check src/index.js",
+    "build": "npm run lint && npm run test",
+    "site:build": "npm run lint && npm run test",
+    "dry-run": "wrangler deploy --dry-run --config wrangler.toml",
+    "site:dry-run": "wrangler deploy --dry-run --config wrangler.toml"
+  }
+}

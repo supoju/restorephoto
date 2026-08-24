@@ -1,0 +1,121 @@
+name: Staging CD
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: restorephoto-staging-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: tests-lint-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Web install
+        working-directory: apps/web
+        run: npm ci
+      - name: Web test, typecheck, build and prerender
+        working-directory: apps/web
+        run: |
+          npm run verify
+          npm run prerender
+
+      - name: API Worker tests, lint and build
+        working-directory: apps/worker
+        run: |
+          npm test
+          npm run lint
+          npm run build
+      - name: API Worker deployment dry-run
+        working-directory: apps/worker
+        run: npx --yes wrangler@4.102.0 deploy --dry-run --config wrangler.toml
+
+      - name: Site Worker tests, lint and build
+        working-directory: apps/site-worker
+        run: |
+          npm test
+          npm run lint
+          npm run build
+      - name: Site Worker deployment dry-run
+        working-directory: apps/site-worker
+        run: npx --yes wrangler@4.102.0 deploy --dry-run --config wrangler.toml
+
+      - name: Upload prerendered site
+        uses: actions/upload-artifact@v4
+        with:
+          name: restorephoto-dist-static
+          path: apps/web/dist-static
+          if-no-files-found: error
+          retention-days: 3
+
+  deploy-staging:
+    name: deploy-staging
+    needs: verify
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: staging
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - uses: actions/download-artifact@v4
+        with:
+          name: restorephoto-dist-static
+          path: apps/web/dist-static
+
+      - name: Apply D1 migrations
+        working-directory: apps/worker
+        run: npx --yes wrangler@4.102.0 d1 migrations apply restorephoto-staging-db --remote --config wrangler.toml
+      - name: Deploy fail-closed API Worker
+        working-directory: apps/worker
+        run: npx --yes wrangler@4.102.0 deploy --config wrangler.toml
+      - name: Deploy noindex Site Worker
+        working-directory: apps/site-worker
+        run: npx --yes wrangler@4.102.0 deploy --config wrangler.toml
+
+      - name: Fail-closed online smoke
+        shell: bash
+        run: |
+          set -euo pipefail
+          UA='curl/8.5.0'
+          SITE='https://restorephoto-staging.syaoyong.workers.dev'
+          headers=$(mktemp)
+          body=$(mktemp)
+          trap 'rm -f "$headers" "$body"' EXIT
+
+          code=$(curl -sS -A "$UA" -D "$headers" -o "$body" -w '%{http_code}' "$SITE/")
+          test "$code" = 200
+          grep -qi '^x-robots-tag: noindex,follow' "$headers"
+          grep -qi '^x-content-type-options: nosniff' "$headers"
+
+          code=$(curl -sS -A "$UA" -o "$body" -w '%{http_code}' \
+            -X POST "$SITE/api/session/start" \
+            -H 'content-type: application/json' --data '{}')
+          test "$code" = 503
+          grep -q 'SESSION_UNAVAILABLE' "$body"
+
+          robots=$(curl -sS -A "$UA" "$SITE/robots.txt")
+          grep -q 'Disallow: /' <<<"$robots"

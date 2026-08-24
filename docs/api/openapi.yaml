@@ -29,6 +29,7 @@ paths:
         '413': {'$ref': '#/components/responses/Error'}
         '415': {'$ref': '#/components/responses/Error'}
         '422': {'$ref': '#/components/responses/Error'}
+        '409': {'$ref': '#/components/responses/Error'}
         '429': {'$ref': '#/components/responses/Error'}
         '503': {'$ref': '#/components/responses/Error'}
   /jobs/{job_id}:
@@ -76,6 +77,70 @@ paths:
       security: [{visitorSession: []}]
       responses:
         '200': {description: Entitlement state, content: {application/json: {schema: {'$ref': '#/components/schemas/QuotaState'}}}}
+  /contact:
+    post:
+      operationId: submitContact
+      security: [{visitorSession: []}]
+      parameters: [{'$ref': '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContactSubmission'
+      responses:
+        '202': {description: Accepted}
+        '400': {'$ref': '#/components/responses/Error'}
+        '409': {'$ref': '#/components/responses/Error'}
+        '429': {'$ref': '#/components/responses/Error'}
+  /billing/checkout:
+    post:
+      operationId: createBillingCheckout
+      security: [{visitorSession: []}]
+      parameters: [{'$ref': '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {'$ref': '#/components/schemas/CheckoutCreate'}
+      responses:
+        '200': {description: Stripe Test Mode checkout session, content: {application/json: {schema: {'$ref': '#/components/schemas/CheckoutResponse'}}}}
+        '400': {'$ref': '#/components/responses/Error'}
+        '503': {'$ref': '#/components/responses/Error'}
+  /billing/portal:
+    post:
+      operationId: createBillingPortal
+      security: [{visitorSession: []}]
+      parameters: [{'$ref': '#/components/parameters/IdempotencyKey'}]
+      responses:
+        '200': {description: Stripe Customer Portal session, content: {application/json: {schema: {'$ref': '#/components/schemas/PortalResponse'}}}}
+        '400': {'$ref': '#/components/responses/Error'}
+        '503': {'$ref': '#/components/responses/Error'}
+  /billing/webhook:
+    post:
+      operationId: receiveBillingWebhook
+      description: Processing claims use a server-owned 300-second durable lease. An in-lease duplicate or failed durable mutation receives retryable HTTP 502; an expired abandoned claim may be atomically reclaimed with a new claim token. Applied events are terminal.
+      x-processing-lease-seconds: 300
+      parameters: [{name: Stripe-Signature, in: header, required: true, schema: {type: string, minLength: 1}}]
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {type: object}}
+      responses:
+        '200': {description: Atomically applied event or already-applied idempotent duplicate}
+        '400': {'$ref': '#/components/responses/Error'}
+        '502': {description: Retryable in-lease contention, identity, linkage, or durable mutation failure; event is not acknowledged as applied, content: {application/json: {schema: {'$ref': '#/components/schemas/Error'}}}}
+  /healthz:
+    get:
+      operationId: health
+      responses:
+        '200': {description: Liveness}
+  /readyz:
+    get:
+      operationId: readiness
+      responses:
+        '200': {description: Ready}
+        '503': {description: Dependencies unavailable}
 components:
   securitySchemes:
     visitorSession: {type: apiKey, in: cookie, name: __Host-fpr_session}
@@ -93,4 +158,23 @@ components:
     JobStatus: {type: object, required: [job_id, state, debit_outcome], properties: {job_id: {type: string}, state: {'$ref': '#/components/schemas/JobState'}, debit_outcome: {'$ref': '#/components/schemas/DebitOutcome'}, retryable: {type: boolean}, error: {'$ref': '#/components/schemas/Error'}}}
     DownloadGrant: {type: object, required: [asset_id, url, expires_at, debit_outcome], properties: {asset_id: {type: string}, url: {type: string, format: uri}, expires_at: {type: string, format: date-time}, debit_outcome: {const: zero}}}
     QuotaState: {type: object, required: [source, trial, payment_status], properties: {source: {enum: [visitor_ip_pseudonym, account]}, trial: {type: object}, payment_status: {enum: [not_activated, proposal_pending_owner, active, past_due, canceled]}}}
+    ContactSubmission:
+      type: object
+      additionalProperties: false
+      required: [topic, email, message, confirm]
+      properties:
+        topic: {type: string, enum: [Support, Refund, Deletion, Abuse, Copyright_Privacy]}
+        name: {type: string, maxLength: 120}
+        email: {type: string, format: email, maxLength: 254}
+        message: {type: string, minLength: 1, maxLength: 5000}
+        confirm: {type: boolean, const: true}
+    CheckoutCreate:
+      type: object
+      additionalProperties: false
+      required: [price_id, mode]
+      properties:
+        price_id: {type: string, enum: [starter_monthly, standard_monthly, family_monthly, starter_annual, standard_annual, family_annual]}
+        mode: {type: string, enum: [subscription]}
+    CheckoutResponse: {type: object, required: [checkout_url, session_id], properties: {checkout_url: {type: string, format: uri}, session_id: {type: string}}}
+    PortalResponse: {type: object, required: [portal_url], properties: {portal_url: {type: string, format: uri}}}
     Error: {type: object, required: [error_code, http_status, retryable, user_message_key, debit_outcome, request_id], properties: {error_code: {type: string}, http_status: {type: integer, minimum: 400, maximum: 599}, retryable: {type: boolean}, user_message_key: {type: string}, debit_outcome: {'$ref': '#/components/schemas/DebitOutcome'}, request_id: {type: string}, details: {type: object, additionalProperties: false}}}

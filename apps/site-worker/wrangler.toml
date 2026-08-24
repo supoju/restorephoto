@@ -1,0 +1,44 @@
+# RestorePhoto staging site Worker.
+#
+# Scope (Stage 11C-FE2):
+#   - Service name: restorephoto-staging
+#   - Binds ASSETS (Workers Static Assets) — prerendered HTML + client
+#     JS/CSS + project-owned OG assets + robots/sitemap/llms.
+#   - Service Binding API -> restorephoto-staging-api. The browser sees
+#     exact same-origin /api/*; this Worker forwards request bytes/method/
+#     headers/cookies to the API Worker verbatim.
+#   - workers_dev=true for temporary staging; NO custom routes / domains.
+#   - Local-safe declarations only. No secrets committed.
+
+name = "restorephoto-staging"
+main = "src/index.js"
+compatibility_date = "2026-08-21"
+workers_dev = true
+preview_urls = false
+
+# Workers Static Assets. The directory points at the prerender output
+# produced by `apps/web/scripts/prerender.mjs`, which emits:
+#   index.html, <route>/index.html, 404.html, robots.txt, sitemap.xml,
+#   llms.txt, build/client.js, build/styles.css, og/*, assets/*.
+#
+# Cloudflare requires `directory` to be relative to the wrangler config.
+# Build emits into apps/web/dist-static/ so we anchor it explicitly.
+[assets]
+directory = "../web/dist-static"
+binding = "ASSETS"
+run_worker_first = true
+html_handling = "auto-trailing-slash"
+not_found_handling = "none"
+
+# Service Binding -> restorephoto-staging-api Worker. The browser hits the
+# site Worker first; this binding then forwards /api/* without leaving the
+# Cloudflare network. No external API URL, no CORS fallback, no auth header
+# injection — the Worker code passes request through unchanged.
+[[services]]
+binding = "API"
+service = "restorephoto-staging-api"
+
+[vars]
+# The site Worker adds X-Robots-Tag: noindex,follow to all HTML responses;
+# analytics/payment are not bound here so the staging surface stays inert.
+staging_hold = "true"

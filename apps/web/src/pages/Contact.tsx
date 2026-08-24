@@ -2,17 +2,25 @@
 // Frozen contract: topic list + image-attachment policy + deletion-request
 // copy. Image attachments disabled. availableLanguage = ["en"] only.
 //
-// Stage 10-R1 — private-preview honesty:
-//   - the Contact form is rendered for review (frozen text, fields visible)
-//     but is NOT connected in this private preview.
-//   - a visible notice tells the reviewer no message will be sent.
-//   - form fields and submit are disabled so there is no reachable
-//     submitted/success state.
-//   - there is no setTimeout / fake-network success path. Stripe, email,
-//     Contact API and any external service are not wired.
+//
+// Stage 11C-FE — wired same-origin /api/contact slice.
+//
+// The Contact form now POSTs to `/api/contact` through the shared
+// api-client (which attaches the Idempotency-Key automatically and
+// transparently retries once on 401 via /api/session/start). The
+// form is text-only — no image/file attachment is rendered or sent.
+// Accessible loading / success / error states are emitted via aria-live
+// regions so assistive tech picks up the transition.
+//
+// There is NO setTimeout / fake-network-success path; the only success
+// state is the 202 response from the server with a `request_id`. The
+// Stage 10-R1 "not connected in this private preview" notice is gone
+// — the form is genuinely wired and the UI surfaces real server
+// responses.
 
 import * as React from 'react';
 import { contactMeta } from '@/lib/page-meta';
+import { withSession, ApiFetchResult, FetchLike } from '@/lib/api-client';
 
 const TOPICS = [
   'Support',
@@ -23,20 +31,138 @@ const TOPICS = [
 ] as const;
 type Topic = typeof TOPICS[number];
 
-export function ContactPage() {
-  // Form state is captured locally only. No submission ever leaves the page.
+export interface ContactPageProps {
+  /**
+   * Override the fetcher used by the api-client (test-only).
+   * Production callers leave this undefined and the shared client
+   * falls back to global fetch.
+   */
+  apiFetcher?: FetchLike;
+}
+
+type SubmitState =
+  | { phase: 'idle' }
+  | { phase: 'submitting' }
+  | { phase: 'success'; requestId: string }
+  | { phase: 'error'; code: string; message: string };
+
+function resolveFetcher(prop: FetchLike | undefined): FetchLike {
+  if (prop) return prop;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const f = (globalThis as any).fetch;
+  if (typeof f !== 'function') {
+    return async () => {
+      throw new TypeError('global fetch is not available in this runtime');
+    };
+  }
+  return f.bind(globalThis) as FetchLike;
+}
+
+function mapContactError(result: ApiFetchResult): { code: string; message: string } {
+  if (result.kind === 'network_error') {
+    return {
+      code: 'NETWORK_ERROR',
+      message:
+        'We could not reach the contact service. Please check your connection and try again.'
+    };
+  }
+  if (result.kind === 'error') {
+    const env = result.envelope;
+    if (env?.error_code === 'MESSAGE_TOO_LONG') {
+      return {
+        code: 'MESSAGE_TOO_LONG',
+        message: 'Your message exceeds the 2000-character limit. Please shorten it and try again.'
+      };
+    }
+    if (env?.error_code === 'RATE_LIMITED') {
+      return {
+        code: 'RATE_LIMITED',
+        message: 'You have sent too many messages recently. Please wait and try again later.'
+      };
+    }
+    return {
+      code: env?.error_code || 'CONTACT_FAILED',
+      message: env
+        ? `Your message could not be sent right now. (${env.error_code})`
+        : 'Your message could not be sent right now. Please try again.'
+    };
+  }
+  return { code: 'UNKNOWN_ERROR', message: 'Your message could not be sent right now.' };
+}
+
+export function ContactPage({ apiFetcher }: ContactPageProps = {}) {
   const [name, setName] = React.useState('');
   const [email, setEmail] = React.useState('');
   const [topic, setTopic] = React.useState<Topic>(TOPICS[0]);
   const [message, setMessage] = React.useState('');
   const [confirmed, setConfirmed] = React.useState(false);
+  const [submit, setSubmit] = React.useState<SubmitState>({ phase: 'idle' });
 
-  // No-op handler: in the disabled private preview the form cannot be
-  // submitted. We still call preventDefault if a user reaches it via dev
-  // tools so the page does not navigate away.
-  const onSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  // The submit handler prevents default, runs client-side validation,
+  // and posts to /api/contact via the shared api-client. Every
+  // transition is announced through the aria-live region below.
+  const onSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (submit.phase === 'submitting') return;
+    // Client-side validation: email is required + non-empty, message is
+    // required + non-empty, consent must be checked. The api-client
+    // will also surface server-side validation as an error envelope.
+    const trimmedEmail = email.trim();
+    const trimmedMessage = message.trim();
+    if (!trimmedEmail || !trimmedMessage || !confirmed) {
+      setSubmit({
+        phase: 'error',
+        code: 'VALIDATION_FAILED',
+        message:
+          'Please fill in your email, message, and confirm the information is accurate.'
+      });
+      return;
+    }
+    setSubmit({ phase: 'submitting' });
+    const fetcher = resolveFetcher(apiFetcher);
+    const result = await withSession(fetcher, '/api/contact', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({
+        topic,
+        name: name.trim() || null,
+        email: trimmedEmail,
+        message: trimmedMessage,
+        confirm: confirmed
+      })
+    });
+    if (result.kind === 'ok') {
+      const body = (result.body as { request_id?: string }) || {};
+      if (!body.request_id) {
+        setSubmit({
+          phase: 'error',
+          code: 'BAD_RESPONSE',
+          message:
+            'The contact service returned an unexpected response. Please try again.'
+        });
+        return;
+      }
+      setSubmit({ phase: 'success', requestId: body.request_id });
+      return;
+    }
+    setSubmit({ ...mapContactError(result), phase: 'error' });
   };
+
+  // Submission locked once a success has been recorded. The form
+  // remains visible (frozen text fields for review) but the submit
+  // button switches to a "Send another message" reset path so a
+  // visitor can compose a second message without reloading.
+  const onReset = () => {
+    setName('');
+    setEmail('');
+    setMessage('');
+    setConfirmed(false);
+    setTopic(TOPICS[0]);
+    setSubmit({ phase: 'idle' });
+  };
+
+  const isSubmitting = submit.phase === 'submitting';
 
   return (
     <>
@@ -45,20 +171,6 @@ export function ContactPage() {
         <p className="page-subhead">
           Reach us for support, refund questions, abuse reports, and data
           deletion requests. The Contact form does not accept image attachments.
-        </p>
-      </section>
-
-      {/* PRIVATE-PREVIEW NOTICE — form not connected ──────────────────── */}
-      <section className="block block-contact-disabled" data-block="contact-disabled-notice">
-        <p
-          className="page-stub-marker"
-          data-testid="contact-disconnected-notice"
-          role="note"
-        >
-          The Contact form is not connected in this private preview. No
-          message will be sent, no email is delivered, and no record of
-          your input is stored. The form below is shown for layout and
-          copy review only.
         </p>
       </section>
 
@@ -103,120 +215,125 @@ export function ContactPage() {
 
       <section className="block block-contact-form" aria-labelledby="contact-form-h2" data-block="form-fields">
         <h2 id="contact-form-h2" className="block-h2">Send a message</h2>
-        {/*
-          Fieldset + legend is the cleanest way to disable every control in
-          the form as a group: <fieldset disabled> disables every nested
-          form control in one shot, so no individual control can produce a
-          submitted/success path. The legend tells assistive tech why.
-        */}
-        <form className="contact-form" onSubmit={onSubmit} noValidate>
-          {/*
-            Two layers of defense so submission is not reachable in any
-            runtime:
-              1. <fieldset disabled> cascades `disabled` to descendants
-                 in real browsers (and is the semantic, accessible way
-                 to disable a group).
-              2. Every individual control also carries `disabled` and
-                 `aria-disabled="true"`, so SSR markup and runtimes
-                 that don't honor the fieldset cascade (jsdom) still
-                 cannot produce a submitted state. No timer, no fake
-                 success — onSubmit is a no-op even if a developer
-                 enables controls via devtools.
-          */}
-          <fieldset
-            className="contact-fieldset"
-            disabled
-            aria-disabled="true"
-            data-testid="contact-fieldset"
+        <form className="contact-form" onSubmit={onSubmit} noValidate aria-describedby="contact-status">
+          <div className="form-row">
+            <label htmlFor="contact-name">Your name (optional)</label>
+            <input
+              id="contact-name"
+              name="name"
+              type="text"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              maxLength={120}
+              autoComplete="name"
+              disabled={isSubmitting}
+            />
+          </div>
+          <div className="form-row">
+            <label htmlFor="contact-email">Email (required)</label>
+            <input
+              id="contact-email"
+              name="email"
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              autoComplete="email"
+              disabled={isSubmitting}
+              aria-invalid={submit.phase === 'error' && submit.code === 'VALIDATION_FAILED' ? true : undefined}
+            />
+          </div>
+          <div className="form-row">
+            <label htmlFor="contact-topic">Topic</label>
+            <select
+              id="contact-topic"
+              name="topic"
+              value={topic}
+              onChange={(e) => setTopic(e.target.value as Topic)}
+              disabled={isSubmitting}
+            >
+              {TOPICS.map((t) => (
+                <option key={t} value={t}>{t}</option>
+              ))}
+            </select>
+          </div>
+          <div className="form-row">
+            <label htmlFor="contact-message">Message (required; ≤ 2000 chars; text only)</label>
+            <textarea
+              id="contact-message"
+              name="message"
+              required
+              maxLength={2000}
+              rows={6}
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
+              disabled={isSubmitting}
+              aria-invalid={submit.phase === 'error' && submit.code === 'MESSAGE_TOO_LONG' ? true : undefined}
+            />
+          </div>
+          <div className="form-row form-row-checkbox">
+            <label htmlFor="contact-confirm">
+              <input
+                id="contact-confirm"
+                name="confirm"
+                type="checkbox"
+                required
+                checked={confirmed}
+                onChange={(e) => setConfirmed(e.target.checked)}
+                disabled={isSubmitting}
+              />
+              I confirm the information above is accurate.
+            </label>
+          </div>
+          <div className="form-actions">
+            <button
+              type="submit"
+              className="hero-cta hero-cta-primary"
+              data-testid="contact-submit"
+              disabled={isSubmitting}
+              aria-busy={isSubmitting}
+            >
+              {isSubmitting ? 'Sending…' : 'Send message'}
+            </button>
+          </div>
+          <p className="form-helper">We share only what is needed to respond. See <a href="/privacy">Privacy</a>.</p>
+          {/* Live region: every submit-state transition is announced here
+              so assistive tech picks it up without scrolling. */}
+          <div
+            id="contact-status"
+            role="status"
+            aria-live="polite"
+            aria-atomic="true"
+            className="contact-status"
+            data-testid="contact-status"
           >
-            <legend className="contact-fieldset-legend">
-              Form disabled in private preview
-            </legend>
-            <div className="form-row">
-              <label htmlFor="contact-name">Your name (optional)</label>
-              <input
-                id="contact-name"
-                name="name"
-                type="text"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                maxLength={120}
-                autoComplete="name"
-                disabled
-                aria-disabled="true"
-              />
-            </div>
-            <div className="form-row">
-              <label htmlFor="contact-email">Email (required)</label>
-              <input
-                id="contact-email"
-                name="email"
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                autoComplete="email"
-                disabled
-                aria-disabled="true"
-              />
-            </div>
-            <div className="form-row">
-              <label htmlFor="contact-topic">Topic</label>
-              <select
-                id="contact-topic"
-                name="topic"
-                value={topic}
-                onChange={(e) => setTopic(e.target.value as Topic)}
-                disabled
-                aria-disabled="true"
-              >
-                {TOPICS.map((t) => (
-                  <option key={t} value={t}>{t}</option>
-                ))}
-              </select>
-            </div>
-            <div className="form-row">
-              <label htmlFor="contact-message">Message (required; ≤ 2000 chars; text only)</label>
-              <textarea
-                id="contact-message"
-                name="message"
-                required
-                maxLength={2000}
-                rows={6}
-                value={message}
-                onChange={(e) => setMessage(e.target.value)}
-                disabled
-                aria-disabled="true"
-              />
-            </div>
-            <div className="form-row form-row-checkbox">
-              <label htmlFor="contact-confirm">
-                <input
-                  id="contact-confirm"
-                  name="confirm"
-                  type="checkbox"
-                  required
-                  checked={confirmed}
-                  onChange={(e) => setConfirmed(e.target.checked)}
-                  disabled
-                  aria-disabled="true"
-                />
-                I confirm the information above is accurate.
-              </label>
-            </div>
-            <div className="form-actions">
-              <button
-                type="submit"
-                className="hero-cta hero-cta-primary"
-                disabled
-                aria-disabled="true"
-              >
-                Send message
-              </button>
-            </div>
-            <p className="form-helper">We share only what is needed to respond. See <a href="/privacy">Privacy</a>.</p>
-          </fieldset>
+            {submit.phase === 'submitting' && (
+              <p data-testid="contact-loading">Sending your message…</p>
+            )}
+            {submit.phase === 'success' && (
+              <p data-testid="contact-thanks">
+                Thanks — we received your message. (Reference: {submit.requestId})
+              </p>
+            )}
+            {submit.phase === 'error' && (
+              <p data-testid="contact-error" className="contact-status-error">
+                {submit.message} (Reference code: {submit.code})
+              </p>
+            )}
+          </div>
         </form>
+        {submit.phase === 'success' && (
+          <p className="contact-after-success">
+            <button
+              type="button"
+              className="hero-cta hero-cta-secondary"
+              data-testid="contact-reset"
+              onClick={onReset}
+            >
+              Send another message
+            </button>
+          </p>
+        )}
       </section>
     </>
   );

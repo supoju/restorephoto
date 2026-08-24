@@ -1,7 +1,48 @@
-name = "face-photo-restorer-worker-local"
+name = "restorephoto-staging-api"
 main = "src/index.js"
 compatibility_date = "2026-08-21"
-workers_dev = false
+workers_dev = true
+preview_urls = false
 
-# Deliberately no D1/R2/Queue/provider/payment bindings in this local contract stage.
-# Production bindings require later owner/compliance/deployment gates.
+# Synthetic-data staging only. No custom route or production domain is bound.
+[[d1_databases]]
+binding = "fpr_db"
+database_name = "restorephoto-staging-db"
+database_id = "816f5e42-d07d-40a7-854a-4af7e7fde52d"
+migrations_dir = "migrations"
+
+[[r2_buckets]]
+binding = "fpr_input"
+bucket_name = "restorephoto-staging-input"
+
+[[r2_buckets]]
+binding = "fpr_output"
+bucket_name = "restorephoto-staging-output"
+
+[[queues.producers]]
+binding = "fpr_jobs"
+queue = "restorephoto-staging-jobs"
+
+[[queues.consumers]]
+queue = "restorephoto-staging-jobs"
+max_batch_size = 1
+max_batch_timeout = 1
+max_retries = 1
+max_concurrency = 1
+
+# Fail-closed persistent staging defaults. The authorized synthetic E2E smoke
+# temporarily overrides provider/moderation/anonymous flags during deployment,
+# then redeploys these defaults immediately after evidence collection.
+[vars]
+provider_live = "false"
+real_api_spend = "false"
+licensed_hosted_boundary_accepted = "false"
+moderation_live = "false"
+stripe_live_mode = "false"
+stripe_webhook_live = "false"
+payment_enabled = "false"
+accounts_allow_anonymous_no_turnstile = "false"
+PUBLIC_ORIGIN = "https://restorephoto-staging.syaoyong.workers.dev"
+FAL_RESULT_HOSTS = "fal.media"
+PROVIDER_POLL_INTERVAL_MS = "1000"
+PROVIDER_POLL_DEADLINE_MS = "120000"

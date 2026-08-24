@@ -29,7 +29,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const babelJestTransformer = path.resolve(here, 'node_modules', 'babel-jest');
 
 export default {
-  testEnvironment: 'jsdom',
+  testEnvironment: '<rootDir>/tests/jsdom-fetch-env.cjs',
   setupFilesAfterEnv: ['<rootDir>/tests/setup.js'],
   testMatch: ['<rootDir>/tests/**/*.test.ts', '<rootDir>/tests/**/*.test.tsx'],
   moduleNameMapper: {
@@ -40,5 +40,9 @@ export default {
     '^.+\\.(ts|tsx|js|jsx)$': babelJestTransformer
   },
   transformIgnorePatterns: ['/node_modules/(?!(react|react-dom)/)'],
-  testPathIgnorePatterns: ['/node_modules/', '/dist/', '/public/build/']
+  testPathIgnorePatterns: ['/node_modules/', '/dist/', '/public/build/'],
+  // Keep the suite stable on small CI/agent hosts. JSDOM-heavy files can
+  // otherwise run concurrently and exhaust memory even though assertions pass.
+  maxWorkers: 1,
+  workerIdleMemoryLimit: '512MB'
 };

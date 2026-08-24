@@ -1,11 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <!-- Indexable HTML only (per site-copy-freeze §4.14 + route-copy-matrix.csv). /faq is noindex today so excluded. -->
-  <url><loc>/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url>
-  <url><loc>/pricing</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
-  <url><loc>/privacy</loc><changefreq>monthly</changefreq><priority>0.5</priority></url>
-  <url><loc>/terms</loc><changefreq>monthly</changefreq><priority>0.5</priority></url>
-  <url><loc>/refund</loc><changefreq>monthly</changefreq><priority>0.5</priority></url>
-  <url><loc>/contact</loc><changefreq>monthly</changefreq><priority>0.5</priority></url>
-  <url><loc>/about</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
-</urlset>
+<!--
+  Stage 11C-FE technical SEO hold (contract section 6.6): the urlset is
+  empty while public_indexing=false. The file remains HTTP 200 + valid
+  XML so crawlers can reach it without error. URL entries are
+  intentionally omitted until sitemap_indexable=true is flipped by an
+  Owner G3 decision. Adding any url element requires su yin signoff.
+-->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"></urlset>

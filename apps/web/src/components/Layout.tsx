@@ -13,11 +13,16 @@ export interface LayoutProps {
   /** Page-specific content. Optional on the SSR side because we sometimes
    *  build the tree with children injected separately. */
   children?: React.ReactNode;
-  /** JSON-LD graph for this page (stringified JSON). */
+  /**
+   * Page-specific JSON-LD. Accepted for compatibility with prior callers
+   * but NOT rendered here — the canonical JSON-LD emission lives in
+   * entry-server.tsx so exactly one script per page appears in <head>
+   * (Stage 09E SEO-RISK-09B-R1-05).
+   */
   jsonLd: string;
 }
 
-export function Layout({ currentPath, children, jsonLd }: LayoutProps) {
+export function Layout({ currentPath, children }: LayoutProps) {
   return (
     <div className="site-shell" data-current-path={currentPath}>
       <Header currentPath={currentPath} />
@@ -25,13 +30,14 @@ export function Layout({ currentPath, children, jsonLd }: LayoutProps) {
         {children}
       </main>
       <Footer />
-      {/* Schema.org JSON-LD — emitted once per page, post-footer so the
-          crawler reaches it without scrolling past the hero. */}
-      <script
-        type="application/ld+json"
-        className="site-jsonld"
-        dangerouslySetInnerHTML={{ __html: jsonLd }}
-      />
+      {/*
+        Per-page JSON-LD is emitted ONCE in the <head> by entry-server.tsx
+        so crawlers see it without executing client JS. Emitting a second
+        copy here would duplicate the schema (Stage 09E SEO-RISK-09B-R1-05).
+        The Layout component therefore renders no JSON-LD itself; the
+        single source of truth is the per-route <head> emission in
+        entry-server.tsx.
+      */}
     </div>
   );
 }

@@ -1,0 +1,3 @@
+# Manual Gate — Stage 11C backend private implementation
+
+After BE3, independently inspect the complete BE1→BE3 diff and rerun all worker/full contract tests with fake bindings/transports. Verify D1 migrations/repository, private R2 lifecycle, Turnstile/session, queue/moderation/provider gates, contact/health, Stripe Test Mode/webhook signature/event idempotency, exact-once credits and one-lifetime trial. Prove default export cannot reach any external provider/payment/moderation service and no live key/resource/deploy/DNS/Git/indexing side effect occurred. Accept only private integration readiness.
