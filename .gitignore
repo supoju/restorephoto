@@ -85,6 +85,13 @@ screenshots/
 *.mp4
 *.webm
 *.har
+
+# Required first-party production web assets (explicit allowlist)
+!apps/web/public/og/og-default.png
+!apps/web/public/og/twitter-default.png
+!apps/web/public/assets/hero-r3b/before-aligned.png
+!apps/web/public/assets/hero-r3b/after-deterministic.png
+
 **/evidence/
 **/screenshots/
 
