@@ -34,9 +34,7 @@ jobs:
         run: npm ci
       - name: Web test, typecheck, build and prerender
         working-directory: apps/web
-        run: |
-          npm run verify
-          npm run prerender
+        run: npm run verify
 
       - name: API Worker tests, lint and build
         working-directory: apps/worker
