@@ -10,7 +10,14 @@
      • Spacing: 4 / 8 / 16 / 24 / 40 / 80 / 120 (mobile halves xl+)
    ------------------------------------------------------------------ */
 
-@import url('@/styles/tokens.css');
+/* Stage 12C-R2 (P0-1): this file used to pull in tokens.css + archival.css
+   through `@import url('@/styles/...')`. `@/` is a TypeScript / bundler path
+   alias, NOT something a browser can resolve — Chrome resolved it against the
+   document origin, 404'd, and left ZERO archival rules in the cascade while the
+   Pilot ivory body kept painting. The bundle order is now owned explicitly by
+   `scripts/build-client.mjs` (tokens.css → app.css → archival.css), so this
+   sheet must never re-introduce an `@import`. Import order contract lives in
+   `apps/web/tests/stage-12c-r2-repair.test.ts` §P0-1. */
 
 /* ── Global reset + base ────────────────────────────────────────────── */
 *, *::before, *::after {

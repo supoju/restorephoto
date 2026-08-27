@@ -88,6 +88,10 @@ export function mapAssetMime(pathname) {
   if (pathname.endsWith('.webp')) return 'image/webp';
   if (pathname.endsWith('.txt')) return 'text/plain; charset=utf-8';
   if (pathname.endsWith('.xml')) return 'application/xml; charset=utf-8';
+  // Stage 12C-R2 (P1-4): the project-owned favicon. Every rendered document
+  // links /favicon.ico, so the asset must come back with an icon MIME under
+  // nosniff instead of falling through to the upstream Content-Type.
+  if (pathname.endsWith('.ico')) return 'image/x-icon';
   return null;
 }
 

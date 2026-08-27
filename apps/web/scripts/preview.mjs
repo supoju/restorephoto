@@ -36,7 +36,8 @@ const mime = {
   '.jpeg': 'image/jpeg',
   '.webp': 'image/webp',
   '.txt': 'text/plain; charset=utf-8',
-  '.xml': 'application/xml; charset=utf-8'
+  '.xml': 'application/xml; charset=utf-8',
+  '.ico': 'image/x-icon'
 };
 
 const server = http.createServer(async (req, res) => {
@@ -57,7 +58,12 @@ const server = http.createServer(async (req, res) => {
     const STATIC_OPS_RESOURCES = {
       '/robots.txt': 'text/plain; charset=utf-8',
       '/sitemap.xml': 'application/xml; charset=utf-8',
-      '/llms.txt': 'text/plain; charset=utf-8'
+      '/llms.txt': 'text/plain; charset=utf-8',
+      // Stage 12C-R2 (P1-4): the project-owned favicon. Without this the
+      // browser requested /favicon.ico on every route, got the SSR 404
+      // shell, and logged a console error — QA could never certify a clean
+      // console/network.
+      '/favicon.ico': 'image/x-icon'
     };
 
     if (

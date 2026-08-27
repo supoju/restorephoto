@@ -8,8 +8,19 @@
 //   - h1: visible H1
 //   - jsonLd: full @graph JSON-LD string (in lockstep with §4 schema blocks)
 //
-// All placeholders ({Brand}, {final-domain}, {max-mb-pending-Owner}, etc.) are
-// kept literal — never replaced with invented values.
+// Stage 12B-R3 (Owner decision sync, 2026-08-25):
+//   - `{Brand}` → `RestorePhoto`  (Owner brand wordmark)
+//   - `{final-domain}` → `restorephoto.org` (Owner production domain)
+//   - `{max-mb-pending-Owner}` / `{max-pixel-pending-Owner}` resolved to
+//     `20 MB` / `16,777,216` (max side `8,192 px`) for the UploadTool CTA
+//     label; Privacy §2.1 + §5/§12 are byte-equal to the freeze.
+//   - `{Operator-Legal-Name}` / `{Jurisdiction-pending-Owner}` removed
+//     from the public body; About + legal pages use generic phrasing.
+//   - `{min-age-pending-Owner-and-Legal}` removed; no public minimum age.
+//   - All `{retention-*-pending-OD-*}` resolved to 24 hours.
+//   - Effective date `pending-Owner-Release-Gate` → `2026-08-25`.
+//   - Mailboxes keep their `placeholder until smoke-test` disclaimer.
+// See docs/compliance/stage-12b-r3-owner-decision-sync.md.
 
 export interface PageMeta {
   title: string;
@@ -19,8 +30,14 @@ export interface PageMeta {
   jsonLd: string;
 }
 
-const BRAND = '{Brand}';
-const DOMAIN = '{final-domain}';
+// Stage 12B-R3: Owner-bound literal values. No more `{Brand}` /
+// `{final-domain}` placeholders in user-visible HTML metadata.
+const BRAND = 'RestorePhoto';
+const DOMAIN = 'restorephoto.org';
+const MAX_MB = 20;
+const MAX_PIXELS = 16777216;
+const MAX_DIMENSION_PX = 8192;
+const EFFECTIVE_DATE = '2026-08-25';
 
 export function placeholderBrand(): string {
   return BRAND;
@@ -30,9 +47,29 @@ export function placeholderDomain(): string {
   return DOMAIN;
 }
 
+export function uploadMaxMb(): number {
+  return MAX_MB;
+}
+
+export function uploadMaxPixels(): number {
+  return MAX_PIXELS;
+}
+
+export function uploadMaxDimension(): number {
+  return MAX_DIMENSION_PX;
+}
+
+export function legalEffectiveDate(): string {
+  return EFFECTIVE_DATE;
+}
+
 /**
- * Build an absolute URL using the {final-domain} placeholder. Never a
- * concrete domain — owner-freeze required before substitution.
+ * Build an absolute URL using the resolved production domain
+ * `restorephoto.org`. Stage 12B-R3: the canonical URL layer now emits the
+ * real domain per Owner G3 sign-off; the §11 SEO indexing hold
+ * (`public_indexing = false`) keeps the noindex flag in place so the
+ * page is not crawled. DNS binding / production deploy remain gated by
+ * a separate Owner Release Gate.
  */
 export function absoluteUrl(path: string): string {
   const norm = path.startsWith('/') ? path : '/' + path;
@@ -370,7 +407,7 @@ export function contactMeta(): PageMeta {
         contactPoint: {
           '@type': 'ContactPoint',
           contactType: 'customer support',
-          email: '{privacy-contact-pending-Owner}',
+          email: 'support@restorephoto.org',
           availableLanguage: ['en']
         }
       },

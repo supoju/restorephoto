@@ -1,0 +1,2175 @@
+{
+  "records": [
+    {
+      "title": "Face Photo Restorer \u2013 Restore Old & Blurry Faces with AI | RestorePhoto",
+      "bodyBg": "rgb(19, 19, 19)",
+      "bodyColor": "rgb(229, 226, 225)",
+      "bodyFont": "Inter, system-ui, sans-serif",
+      "homeArchivalBg": "rgb(19, 19, 19)",
+      "shellBg": "rgb(19, 19, 19)",
+      "faviconLinks": [
+        "/favicon.ico"
+      ],
+      "sheets": [
+        {
+          "href": "http://127.0.0.1:5297/build/styles.css",
+          "rules": 292,
+          "imports": []
+        }
+      ],
+      "archivalRules": 72,
+      "archivalShellRules": 61,
+      "headers": [
+        {
+          "cls": "site-header",
+          "role": "banner",
+          "top": 0,
+          "left": 0,
+          "right": 1280,
+          "bottom": 69,
+          "w": 1280,
+          "h": 69
+        }
+      ],
+      "footers": [
+        {
+          "cls": "site-footer",
+          "role": "contentinfo",
+          "top": 5302.296875,
+          "left": 0,
+          "right": 1280,
+          "bottom": 5594.671875,
+          "w": 1280,
+          "h": 292
+        }
+      ],
+      "banners": 1,
+      "contentinfos": 1,
+      "mains": 1,
+      "copyrightLines": 1,
+      "safeHatLines": 3,
+      "h1s": [
+        {
+          "txt": "Restore Old Face Photos with AI",
+          "fontSize": "56px",
+          "color": "rgb(255, 255, 255)",
+          "top": 130,
+          "left": 258,
+          "right": 1022,
+          "bottom": 188.796875,
+          "w": 764,
+          "h": 59
+        }
+      ],
+      "ctas": [
+        {
+          "sel": ".home-archival .archival-pricing-teaser-cta",
+          "txt": "See plans",
+          "bg": "rgb(255, 107, 74)",
+          "color": "rgb(255, 255, 255)",
+          "disabled": false,
+          "h": 48,
+          "w": 135
+        },
+        {
+          "sel": "button.upload-tool-cta",
+          "txt": "Try your one-time free preview",
+          "bg": "rgb(42, 42, 42)",
+          "color": "rgb(163, 163, 163)",
+          "disabled": true,
+          "h": 48,
+          "w": 294
+        }
+      ],
+      "touch": [
+        {
+          "tag": "a",
+          "cls": "site-brand",
+          "txt": "RestorePhoto Face Photo Restorer",
+          "h": 44,
+          "w": 253
+        },
+        {
+          "tag": "a",
+          "cls": "site-nav-link is-active",
+          "txt": "Home",
+          "h": 44,
+          "w": 57.3
+        },
+        {
+          "tag": "a",
+          "cls": "site-nav-link",
+          "txt": "Pricing",
+          "h": 44,
+          "w": 63.2
+        },
+        {
+          "tag": "a",
+          "cls": "site-nav-link",
+          "txt": "About",
+          "h": 44,
+          "w": 57.4
+        },
+        {
+          "tag": "button",
+          "cls": "upload-tool-cta",
+          "txt": "Try your one-time free preview",
+          "h": 48,
+          "w": 294.1
+        },
+        {
+          "tag": "a",
+          "cls": "archival-pricing-teaser-cta",
+          "txt": "See plans",
+          "h": 48,
+          "w": 135.5
+        }
+      ],
+      "brokenImgs": [],
+      "offscreen": [],
+      "offscreenCount": 0,
+      "scrollWidth": 1288,
+      "innerWidth": 1280,
+      "overflowPx": 8,
+      "hydrated": true,
+      "bodyTextLen": 6110,
+      "viewport": "desktop_1280x900",
+      "route": "/",
+      "http_status": 200,
+      "console": [],
+      "network_bad": [],
+      "failures": []
+    },
+    {
+      "title": "Face Photo Restorer Pricing \u2013 Monthly Plans from $4.99 | RestorePhoto",
+      "bodyBg": "rgb(19, 19, 19)",
+      "bodyColor": "rgb(229, 226, 225)",
+      "bodyFont": "Inter, system-ui, sans-serif",
+      "homeArchivalBg": null,
+      "shellBg": "rgb(19, 19, 19)",
+      "faviconLinks": [
+        "/favicon.ico"
+      ],
+      "sheets": [
+        {
+          "href": "http://127.0.0.1:5297/build/styles.css",
+          "rules": 292,
+          "imports": []
+        }
+      ],
+      "archivalRules": 72,
+      "archivalShellRules": 61,
+      "headers": [
+        {
+          "cls": "site-header",
+          "role": "banner",
+          "top": 0,
+          "left": 0,
+          "right": 1280,
+          "bottom": 69,
+          "w": 1280,
+          "h": 69
+        }
+      ],
+      "footers": [
+        {
+          "cls": "site-footer",
+          "role": "contentinfo",
+          "top": 2990.265625,
+          "left": 0,
+          "right": 1280,
+          "bottom": 3282.640625,
+          "w": 1280,
+          "h": 292
+        }
+      ],
+      "banners": 1,
+      "contentinfos": 1,
+      "mains": 1,
+      "copyrightLines": 1,
+      "safeHatLines": 1,
+      "h1s": [
+        {
+          "txt": "Restore memories every month, your way.",
+          "fontSize": "48px",
+          "color": "rgb(255, 255, 255)",
+          "top": 125,
+          "left": 64,
+          "right": 1216,
+          "bottom": 177.796875,
+          "w": 1152,
+          "h": 53
+        }
+      ],
+      "ctas": [
+        {
+          "sel": "button.hero-cta-primary",
+          "txt": "Choose Standard",
+          "bg": "rgb(255, 107, 74)",
+          "color": "rgb(255, 255, 255)",
+          "disabled": false,
+          "h": 49,
+          "w": 187
+        },
+        {
+          "sel": "button.tier-cta",
+          "txt": "Choose Starter",
+          "bg": "rgb(255, 107, 74)",
+          "color": "rgb(255, 255, 255)",
+          "disabled": false,
+          "h": 49,
+          "w": 170
+        },
+        {
+          "sel": "button.tier-cta",
+          "txt": "Choose Standard",
+          "bg": "rgb(255, 107, 74)",
+          "color": "rgb(255, 255, 255)",
+          "disabled": false,
+          "h": 49,
+          "w": 187
+        },
+        {
+          "sel": "button.tier-cta",
+          "txt": "Choose Family",
+          "bg": "rgb(255, 107, 74)",
+          "color": "rgb(255, 255, 255)",
+          "disabled": false,
+          "h": 49,
+          "w": 166
+        },
+        {
+          "sel": "button.tier-cta",
+          "txt": "Save 17% with annual",
+          "bg": "rgb(255, 107, 74)",
+          "color": "rgb(255, 255, 255)",
+          "disabled": false,
+          "h": 49,
+          "w": 229
+        },
+        {
+          "sel": "button.tier-cta",
+          "txt": "Save 17% with annual",
+          "bg": "rgb(255, 107, 74)",
+          "color": "rgb(255, 255, 255)",
+          "disabled": false,
+          "h": 49,
+          "w": 229
+        },
+        {
+          "sel": "button.tier-cta",
+          "txt": "Save 17% with annual",
+          "bg": "rgb(255, 107, 74)",
+          "color": "rgb(255, 255, 255)",
+          "disabled": false,
+          "h": 49,
+          "w": 229
+        }
+      ],
+      "touch": [
+        {
+          "tag": "a",
+          "cls": "site-brand",
+          "txt": "RestorePhoto Face Photo Restorer",
+          "h": 44,
+          "w": 253
+        },
+        {
+          "tag": "a",
+          "cls": "site-nav-link",
+          "txt": "Home",
+          "h": 44,
+          "w": 57.3
+        },
+        {
+          "tag": "a",
+          "cls": "site-nav-link is-active",
+          "txt": "Pricing",
+          "h": 44,
+          "w": 63.2
+        },
+        {
+          "tag": "a",
+          "cls": "site-nav-link",
+          "txt": "About",
+          "h": 44,
+          "w": 57.4
+        },
+        {
+          "tag": "button",
+          "cls": "hero-cta hero-cta-secondary tier-cta",
+          "txt": "Choose Starter",
+          "h": 49.2,
+          "w": 169.7
+        },
+        {
+          "tag": "button",
+          "cls": "hero-cta hero-cta-primary tier-cta",
+          "txt": "Choose Standard",
+          "h": 49.2,
+          "w": 187
+        },
+        {
+          "tag": "button",
+          "cls": "hero-cta hero-cta-secondary tier-cta",
+          "txt": "Choose Family",
+          "h": 49.2,
+          "w": 165.6
+        },
+        {
+          "tag": "button",
+          "cls": "hero-cta hero-cta-secondary tier-cta",
+          "txt": "Save 17% with annual",
+          "h": 49.2,
+          "w": 228.5
+        },
+        {
+          "tag": "button",
+          "cls": "hero-cta hero-cta-secondary tier-cta",
+          "txt": "Save 17% with annual",
+          "h": 49.2,
+          "w": 228.5
+        },
+        {
+          "tag": "button",
+          "cls": "hero-cta hero-cta-secondary tier-cta",
+          "txt": "Save 17% with annual",
+          "h": 49.2,
+          "w": 228.5
+        },
+        {
+          "tag": "a",
+          "cls": "hero-cta hero-cta-secondary",
+          "txt": "Contact us for bulk or business needs",
+          "h": 49.2,
+          "w": 351.7
+        }
+      ],
+      "brokenImgs": [],
+      "offscreen": [],
+      "offscreenCount": 0,
+      "scrollWidth": 1280,
+      "innerWidth": 1280,
+      "overflowPx": 0,
+      "hydrated": true,
+      "bodyTextLen": 2994,
+      "viewport": "desktop_1280x900",
+      "route": "/pricing",
+      "http_status": 200,
+      "console": [],
+      "network_bad": [],
+      "failures": []
+    },
+    {
+      "title": "Privacy Policy \u2013 RestorePhoto Face Photo Restorer",
+      "bodyBg": "rgb(19, 19, 19)",
+      "bodyColor": "rgb(229, 226, 225)",
+      "bodyFont": "Inter, system-ui, sans-serif",
+      "homeArchivalBg": null,
+      "shellBg": "rgb(19, 19, 19)",
+      "faviconLinks": [
+        "/favicon.ico"
+      ],
+      "sheets": [
+        {
+          "href": "http://127.0.0.1:5297/build/styles.css",
+          "rules": 292,
+          "imports": []
+        }
+      ],
+      "archivalRules": 72,
+      "archivalShellRules": 61,
+      "headers": [
+        {
+          "cls": "site-header",
+          "role": "banner",
+          "top": 0,
+          "left": 0,
+          "right": 1280,
+          "bottom": 69,
+          "w": 1280,
+          "h": 69
+        }
+      ],
+      "footers": [
+        {
+          "cls": "site-footer",
+          "role": "contentinfo",
+          "top": 9983.625,
+          "left": 0,
+          "right": 1280,
+          "bottom": 10276,
+          "w": 1280,
+          "h": 292
+        }
+      ],
+      "banners": 1,
+      "contentinfos": 1,
+      "mains": 1,
+      "copyrightLines": 1,
+      "safeHatLines": 1,
+      "h1s": [
+        {
+          "txt": "Privacy Policy",
+          "fontSize": "48px",
+          "color": "rgb(255, 255, 255)",
+          "top": 125,
+          "left": 64,
+          "right": 1216,
+          "bottom": 177.796875,
+          "w": 1152,
+          "h": 53
+        }
+      ],
+      "ctas": [],
+      "touch": [
+        {
+          "tag": "a",
+          "cls": "site-brand",
+          "txt": "RestorePhoto Face Photo Restorer",
+          "h": 44,
+          "w": 253
+        },
+        {
+          "tag": "a",
+          "cls": "site-nav-link",
+          "txt": "Home",
+          "h": 44,
+          "w": 57.3
+        },
+        {
+          "tag": "a",
+          "cls": "site-nav-link",
+          "txt": "Pricing",
+          "h": 44,
+          "w": 63.2
+        },
+        {
+          "tag": "a",
+          "cls": "site-nav-link",
+          "txt": "About",
+          "h": 44,
+          "w": 57.4
+        }
+      ],
+      "brokenImgs": [],
+      "offscreen": [],
+      "offscreenCount": 0,
+      "scrollWidth": 1280,
+      "innerWidth": 1280,
+      "overflowPx": 0,
+      "hydrated": true,
+      "bodyTextLen": 21472,
+      "viewport": "desktop_1280x900",
+      "route": "/privacy",
+      "http_status": 200,
+      "console": [],
+      "network_bad": [],
+      "failures": []
+    },
+    {
+      "title": "Terms of Service \u2013 RestorePhoto Face Photo Restorer",
+      "bodyBg": "rgb(19, 19, 19)",
+      "bodyColor": "rgb(229, 226, 225)",
+      "bodyFont": "Inter, system-ui, sans-serif",
+      "homeArchivalBg": null,
+      "shellBg": "rgb(19, 19, 19)",
+      "faviconLinks": [
+        "/favicon.ico"
+      ],
+      "sheets": [
+        {
+          "href": "http://127.0.0.1:5297/build/styles.css",
+          "rules": 292,
+          "imports": []
+        }
+      ],
+      "archivalRules": 72,
+      "archivalShellRules": 61,
+      "headers": [
+        {
+          "cls": "site-header",
+          "role": "banner",
+          "top": 0,
+          "left": 0,
+          "right": 1280,
+          "bottom": 69,
+          "w": 1280,
+          "h": 69
+        }
+      ],
+      "footers": [
+        {
+          "cls": "site-footer",
+          "role": "contentinfo",
+          "top": 6993.875,
+          "left": 0,
+          "right": 1280,
+          "bottom": 7286.25,
+          "w": 1280,
+          "h": 292
+        }
+      ],
+      "banners": 1,
+      "contentinfos": 1,
+      "mains": 1,
+      "copyrightLines": 1,
+      "safeHatLines": 1,
+      "h1s": [
+        {
+          "txt": "Terms of Service",
+          "fontSize": "48px",
+          "color": "rgb(255, 255, 255)",
+          "top": 125,
+          "left": 64,
+          "right": 1216,
+          "bottom": 177.796875,
+          "w": 1152,
+          "h": 53
+        }
+      ],
+      "ctas": [],
+      "touch": [
+        {
+          "tag": "a",
+          "cls": "site-brand",
+          "txt": "RestorePhoto Face Photo Restorer",
+          "h": 44,
+          "w": 253
+        },
+        {
+          "tag": "a",
+          "cls": "site-nav-link",
+          "txt": "Home",
+          "h": 44,
+          "w": 57.3
+        },
+        {
+          "tag": "a",
+          "cls": "site-nav-link",
+          "txt": "Pricing",
+          "h": 44,
+          "w": 63.2
+        },
+        {
+          "tag": "a",
+          "cls": "site-nav-link",
+          "txt": "About",
+          "h": 44,
+          "w": 57.4
+        }
+      ],
+      "brokenImgs": [],
+      "offscreen": [],
+      "offscreenCount": 0,
+      "scrollWidth": 1280,
+      "innerWidth": 1280,
+      "overflowPx": 0,
+      "hydrated": true,
+      "bodyTextLen": 14457,
+      "viewport": "desktop_1280x900",
+      "route": "/terms",
+      "http_status": 200,
+      "console": [],
+      "network_bad": [],
+      "failures": []
+    },
+    {
+      "title": "Refund Policy \u2013 RestorePhoto Face Photo Restorer",
+      "bodyBg": "rgb(19, 19, 19)",
+      "bodyColor": "rgb(229, 226, 225)",
+      "bodyFont": "Inter, system-ui, sans-serif",
+      "homeArchivalBg": null,
+      "shellBg": "rgb(19, 19, 19)",
+      "faviconLinks": [
+        "/favicon.ico"
+      ],
+      "sheets": [
+        {
+          "href": "http://127.0.0.1:5297/build/styles.css",
+          "rules": 292,
+          "imports": []
+        }
+      ],
+      "archivalRules": 72,
+      "archivalShellRules": 61,
+      "headers": [
+        {
+          "cls": "site-header",
+          "role": "banner",
+          "top": 0,
+          "left": 0,
+          "right": 1280,
+          "bottom": 69,
+          "w": 1280,
+          "h": 69
+        }
+      ],
+      "footers": [
+        {
+          "cls": "site-footer",
+          "role": "contentinfo",
+          "top": 5048.375,
+          "left": 0,
+          "right": 1280,
+          "bottom": 5340.75,
+          "w": 1280,
+          "h": 292
+        }
+      ],
+      "banners": 1,
+      "contentinfos": 1,
+      "mains": 1,
+      "copyrightLines": 1,
+      "safeHatLines": 1,
+      "h1s": [
+        {
+          "txt": "Refund Policy",
+          "fontSize": "48px",
+          "color": "rgb(255, 255, 255)",
+          "top": 125,
+          "left": 64,
+          "right": 1216,
+          "bottom": 177.796875,
+          "w": 1152,
+          "h": 53
+        }
+      ],
+      "ctas": [],
+      "touch": [
+        {
+          "tag": "a",
+          "cls": "site-brand",
+          "txt": "RestorePhoto Face Photo Restorer",
+          "h": 44,
+          "w": 253
+        },
+        {
+          "tag": "a",
+          "cls": "site-nav-link",
+          "txt": "Home",
+          "h": 44,
+          "w": 57.3
+        },
+        {
+          "tag": "a",
+          "cls": "site-nav-link",
+          "txt": "Pricing",
+          "h": 44,
+          "w": 63.2
+        },
+        {
+          "tag": "a",
+          "cls": "site-nav-link",
+          "txt": "About",
+          "h": 44,
+          "w": 57.4
+        }
+      ],
+      "brokenImgs": [],
+      "offscreen": [],
+      "offscreenCount": 0,
+      "scrollWidth": 1280,
+      "innerWidth": 1280,
+      "overflowPx": 0,
+      "hydrated": true,
+      "bodyTextLen": 9188,
+      "viewport": "desktop_1280x900",
+      "route": "/refund",
+      "http_status": 200,
+      "console": [],
+      "network_bad": [],
+      "failures": []
+    },
+    {
+      "title": "Contact RestorePhoto \u2013 Support and Deletion Requests",
+      "bodyBg": "rgb(19, 19, 19)",
+      "bodyColor": "rgb(229, 226, 225)",
+      "bodyFont": "Inter, system-ui, sans-serif",
+      "homeArchivalBg": null,
+      "shellBg": "rgb(19, 19, 19)",
+      "faviconLinks": [
+        "/favicon.ico"
+      ],
+      "sheets": [
+        {
+          "href": "http://127.0.0.1:5297/build/styles.css",
+          "rules": 292,
+          "imports": []
+        }
+      ],
+      "archivalRules": 72,
+      "archivalShellRules": 61,
+      "headers": [
+        {
+          "cls": "site-header",
+          "role": "banner",
+          "top": 0,
+          "left": 0,
+          "right": 1280,
+          "bottom": 69,
+          "w": 1280,
+          "h": 69
+        }
+      ],
+      "footers": [
+        {
+          "cls": "site-footer",
+          "role": "contentinfo",
+          "top": 2147.03125,
+          "left": 0,
+          "right": 1280,
+          "bottom": 2439.40625,
+          "w": 1280,
+          "h": 292
+        }
+      ],
+      "banners": 1,
+      "contentinfos": 1,
+      "mains": 1,
+      "copyrightLines": 1,
+      "safeHatLines": 1,
+      "h1s": [
+        {
+          "txt": "Contact RestorePhoto",
+          "fontSize": "48px",
+          "color": "rgb(255, 255, 255)",
+          "top": 125,
+          "left": 64,
+          "right": 1216,
+          "bottom": 177.796875,
+          "w": 1152,
+          "h": 53
+        }
+      ],
+      "ctas": [
+        {
+          "sel": "button.hero-cta-primary",
+          "txt": "Send message",
+          "bg": "rgb(255, 107, 74)",
+          "color": "rgb(255, 255, 255)",
+          "disabled": false,
+          "h": 49,
+          "w": 167
+        }
+      ],
+      "touch": [
+        {
+          "tag": "a",
+          "cls": "site-brand",
+          "txt": "RestorePhoto Face Photo Restorer",
+          "h": 44,
+          "w": 253
+        },
+        {
+          "tag": "a",
+          "cls": "site-nav-link",
+          "txt": "Home",
+          "h": 44,
+          "w": 57.3
+        },
+        {
+          "tag": "a",
+          "cls": "site-nav-link",
+          "txt": "Pricing",
+          "h": 44,
+          "w": 63.2
+        },
+        {
+          "tag": "a",
+          "cls": "site-nav-link",
+          "txt": "About",
+          "h": 44,
+          "w": 57.4
+        },
+        {
+          "tag": "button",
+          "cls": "hero-cta hero-cta-primary",
+          "txt": "Send message",
+          "h": 49.2,
+          "w": 167.3
+        }
+      ],
+      "brokenImgs": [],
+      "offscreen": [],
+      "offscreenCount": 0,
+      "scrollWidth": 1280,
+      "innerWidth": 1280,
+      "overflowPx": 0,
+      "hydrated": true,
+      "bodyTextLen": 1751,
+      "viewport": "desktop_1280x900",
+      "route": "/contact",
+      "http_status": 200,
+      "console": [],
+      "network_bad": [],
+      "failures": []
+    },
+    {
+      "title": "About RestorePhoto \u2013 AI Face Photo Restorer for Old Family Photos",
+      "bodyBg": "rgb(19, 19, 19)",
+      "bodyColor": "rgb(229, 226, 225)",
+      "bodyFont": "Inter, system-ui, sans-serif",
+      "homeArchivalBg": null,
+      "shellBg": "rgb(19, 19, 19)",
+      "faviconLinks": [
+        "/favicon.ico"
+      ],
+      "sheets": [
+        {
+          "href": "http://127.0.0.1:5297/build/styles.css",
+          "rules": 292,
+          "imports": []
+        }
+      ],
+      "archivalRules": 72,
+      "archivalShellRules": 61,
+      "headers": [
+        {
+          "cls": "site-header",
+          "role": "banner",
+          "top": 0,
+          "left": 0,
+          "right": 1280,
+          "bottom": 69,
+          "w": 1280,
+          "h": 69
+        }
+      ],
+      "footers": [
+        {
+          "cls": "site-footer",
+          "role": "contentinfo",
+          "top": 1349.546875,
+          "left": 0,
+          "right": 1280,
+          "bottom": 1641.921875,
+          "w": 1280,
+          "h": 292
+        }
+      ],
+      "banners": 1,
+      "contentinfos": 1,
+      "mains": 1,
+      "copyrightLines": 1,
+      "safeHatLines": 1,
+      "h1s": [
+        {
+          "txt": "About RestorePhoto",
+          "fontSize": "48px",
+          "color": "rgb(255, 255, 255)",
+          "top": 125,
+          "left": 64,
+          "right": 1216,
+          "bottom": 177.796875,
+          "w": 1152,
+          "h": 53
+        }
+      ],
+      "ctas": [],
+      "touch": [
+        {
+          "tag": "a",
+          "cls": "site-brand",
+          "txt": "RestorePhoto Face Photo Restorer",
+          "h": 44,
+          "w": 253
+        },
+        {
+          "tag": "a",
+          "cls": "site-nav-link",
+          "txt": "Home",
+          "h": 44,
+          "w": 57.3
+        },
+        {
+          "tag": "a",
+          "cls": "site-nav-link",
+          "txt": "Pricing",
+          "h": 44,
+          "w": 63.2
+        },
+        {
+          "tag": "a",
+          "cls": "site-nav-link is-active",
+          "txt": "About",
+          "h": 44,
+          "w": 57.4
+        }
+      ],
+      "brokenImgs": [],
+      "offscreen": [],
+      "offscreenCount": 0,
+      "scrollWidth": 1280,
+      "innerWidth": 1280,
+      "overflowPx": 0,
+      "hydrated": true,
+      "bodyTextLen": 1896,
+      "viewport": "desktop_1280x900",
+      "route": "/about",
+      "http_status": 200,
+      "console": [],
+      "network_bad": [],
+      "failures": []
+    },
+    {
+      "title": "FAQ \u2013 RestorePhoto Face Photo Restorer",
+      "bodyBg": "rgb(19, 19, 19)",
+      "bodyColor": "rgb(229, 226, 225)",
+      "bodyFont": "Inter, system-ui, sans-serif",
+      "homeArchivalBg": null,
+      "shellBg": "rgb(19, 19, 19)",
+      "faviconLinks": [
+        "/favicon.ico"
+      ],
+      "sheets": [
+        {
+          "href": "http://127.0.0.1:5297/build/styles.css",
+          "rules": 292,
+          "imports": []
+        }
+      ],
+      "archivalRules": 72,
+      "archivalShellRules": 61,
+      "headers": [
+        {
+          "cls": "site-header",
+          "role": "banner",
+          "top": 0,
+          "left": 0,
+          "right": 1280,
+          "bottom": 69,
+          "w": 1280,
+          "h": 69
+        }
+      ],
+      "footers": [
+        {
+          "cls": "site-footer",
+          "role": "contentinfo",
+          "top": 1311.296875,
+          "left": 0,
+          "right": 1280,
+          "bottom": 1603.671875,
+          "w": 1280,
+          "h": 292
+        }
+      ],
+      "banners": 1,
+      "contentinfos": 1,
+      "mains": 1,
+      "copyrightLines": 1,
+      "safeHatLines": 1,
+      "h1s": [
+        {
+          "txt": "Frequently asked questions",
+          "fontSize": "48px",
+          "color": "rgb(255, 255, 255)",
+          "top": 125,
+          "left": 64,
+          "right": 1216,
+          "bottom": 177.796875,
+          "w": 1152,
+          "h": 53
+        }
+      ],
+      "ctas": [],
+      "touch": [
+        {
+          "tag": "a",
+          "cls": "site-brand",
+          "txt": "RestorePhoto Face Photo Restorer",
+          "h": 44,
+          "w": 253
+        },
+        {
+          "tag": "a",
+          "cls": "site-nav-link",
+          "txt": "Home",
+          "h": 44,
+          "w": 57.3
+        },
+        {
+          "tag": "a",
+          "cls": "site-nav-link",
+          "txt": "Pricing",
+          "h": 44,
+          "w": 63.2
+        },
+        {
+          "tag": "a",
+          "cls": "site-nav-link",
+          "txt": "About",
+          "h": 44,
+          "w": 57.4
+        }
+      ],
+      "brokenImgs": [],
+      "offscreen": [],
+      "offscreenCount": 0,
+      "scrollWidth": 1280,
+      "innerWidth": 1280,
+      "overflowPx": 0,
+      "hydrated": true,
+      "bodyTextLen": 1006,
+      "viewport": "desktop_1280x900",
+      "route": "/faq",
+      "http_status": 200,
+      "console": [],
+      "network_bad": [],
+      "failures": []
+    },
+    {
+      "title": "404 \u2013 Page not found | RestorePhoto",
+      "bodyBg": "rgb(19, 19, 19)",
+      "bodyColor": "rgb(229, 226, 225)",
+      "bodyFont": "Inter, system-ui, sans-serif",
+      "homeArchivalBg": null,
+      "shellBg": null,
+      "faviconLinks": [
+        "/favicon.ico"
+      ],
+      "sheets": [
+        {
+          "href": "http://127.0.0.1:5297/build/styles.css",
+          "rules": 292,
+          "imports": []
+        }
+      ],
+      "archivalRules": 72,
+      "archivalShellRules": 61,
+      "headers": [],
+      "footers": [],
+      "banners": 0,
+      "contentinfos": 0,
+      "mains": 1,
+      "copyrightLines": 0,
+      "safeHatLines": 0,
+      "h1s": [
+        {
+          "txt": "Page not found",
+          "fontSize": "32px",
+          "color": "rgb(24, 36, 43)",
+          "top": 120,
+          "left": 344,
+          "right": 936,
+          "bottom": 155.1875,
+          "w": 592,
+          "h": 35
+        }
+      ],
+      "ctas": [],
+      "touch": [],
+      "brokenImgs": [],
+      "offscreen": [],
+      "offscreenCount": 0,
+      "scrollWidth": 1280,
+      "innerWidth": 1280,
+      "overflowPx": 0,
+      "hydrated": false,
+      "bodyTextLen": 57,
+      "viewport": "desktop_1280x900",
+      "route": "/stage-12c-r2-definitely-not-a-real-route",
+      "http_status": 404,
+      "console": [
+        {
+          "type": "log:error",
+          "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+        }
+      ],
+      "network_bad": [
+        {
+          "url": "http://127.0.0.1:5297/stage-12c-r2-definitely-not-a-real-route",
+          "status": 404
+        }
+      ],
+      "failures": []
+    },
+    {
+      "title": "Face Photo Restorer \u2013 Restore Old & Blurry Faces with AI | RestorePhoto",
+      "bodyBg": "rgb(19, 19, 19)",
+      "bodyColor": "rgb(229, 226, 225)",
+      "bodyFont": "Inter, system-ui, sans-serif",
+      "homeArchivalBg": "rgb(19, 19, 19)",
+      "shellBg": "rgb(19, 19, 19)",
+      "faviconLinks": [
+        "/favicon.ico"
+      ],
+      "sheets": [
+        {
+          "href": "http://127.0.0.1:5297/build/styles.css",
+          "rules": 292,
+          "imports": []
+        }
+      ],
+      "archivalRules": 72,
+      "archivalShellRules": 61,
+      "headers": [
+        {
+          "cls": "site-header",
+          "role": "banner",
+          "top": 0,
+          "left": 0,
+          "right": 390,
+          "bottom": 69,
+          "w": 390,
+          "h": 69
+        }
+      ],
+      "footers": [
+        {
+          "cls": "site-footer",
+          "role": "contentinfo",
+          "top": 6560.21875,
+          "left": 0,
+          "right": 390,
+          "bottom": 7113.15625,
+          "w": 390,
+          "h": 553
+        }
+      ],
+      "banners": 1,
+      "contentinfos": 1,
+      "mains": 1,
+      "copyrightLines": 1,
+      "safeHatLines": 3,
+      "h1s": [
+        {
+          "txt": "Restore Old Face Photos with AI",
+          "fontSize": "34px",
+          "color": "rgb(255, 255, 255)",
+          "top": 146,
+          "left": 24,
+          "right": 366,
+          "bottom": 220.78125,
+          "w": 342,
+          "h": 75
+        }
+      ],
+      "ctas": [
+        {
+          "sel": ".home-archival .archival-pricing-teaser-cta",
+          "txt": "See plans",
+          "bg": "rgb(255, 107, 74)",
+          "color": "rgb(255, 255, 255)",
+          "disabled": false,
+          "h": 48,
+          "w": 135
+        },
+        {
+          "sel": "button.upload-tool-cta",
+          "txt": "Try your one-time free preview",
+          "bg": "rgb(42, 42, 42)",
+          "color": "rgb(163, 163, 163)",
+          "disabled": true,
+          "h": 66,
+          "w": 274
+        }
+      ],
+      "touch": [
+        {
+          "tag": "a",
+          "cls": "site-brand",
+          "txt": "RestorePhoto",
+          "h": 44,
+          "w": 103.6
+        },
+        {
+          "tag": "a",
+          "cls": "site-nav-link is-active",
+          "txt": "Home",
+          "h": 44,
+          "w": 57.3
+        },
+        {
+          "tag": "a",
+          "cls": "site-nav-link",
+          "txt": "Pricing",
+          "h": 44,
+          "w": 63.2
+        },
+        {
+          "tag": "a",
+          "cls": "site-nav-link",
+          "txt": "About",
+          "h": 44,
+          "w": 57.4
+        },
+        {
+          "tag": "button",
+          "cls": "upload-tool-cta",
+          "txt": "Try your one-time free preview",
+          "h": 66,
+          "w": 274
+        },
+        {
+          "tag": "a",
+          "cls": "archival-pricing-teaser-cta",
+          "txt": "See plans",
+          "h": 48,
+          "w": 135.5
+        }
+      ],
+      "brokenImgs": [],
+      "offscreen": [],
+      "offscreenCount": 0,
+      "scrollWidth": 398,
+      "innerWidth": 398,
+      "overflowPx": 0,
+      "hydrated": true,
+      "bodyTextLen": 6090,
+      "viewport": "mobile_390x844",
+      "route": "/",
+      "http_status": 200,
+      "console": [],
+      "network_bad": [],
+      "failures": []
+    },
+    {
+      "title": "Face Photo Restorer Pricing \u2013 Monthly Plans from $4.99 | RestorePhoto",
+      "bodyBg": "rgb(19, 19, 19)",
+      "bodyColor": "rgb(229, 226, 225)",
+      "bodyFont": "Inter, system-ui, sans-serif",
+      "homeArchivalBg": null,
+      "shellBg": "rgb(19, 19, 19)",
+      "faviconLinks": [
+        "/favicon.ico"
+      ],
+      "sheets": [
+        {
+          "href": "http://127.0.0.1:5297/build/styles.css",
+          "rules": 292,
+          "imports": []
+        }
+      ],
+      "archivalRules": 72,
+      "archivalShellRules": 61,
+      "headers": [
+        {
+          "cls": "site-header",
+          "role": "banner",
+          "top": 0,
+          "left": 0,
+          "right": 390,
+          "bottom": 69,
+          "w": 390,
+          "h": 69
+        }
+      ],
+      "footers": [
+        {
+          "cls": "site-footer",
+          "role": "contentinfo",
+          "top": 4773.15625,
+          "left": 0,
+          "right": 390,
+          "bottom": 5326.09375,
+          "w": 390,
+          "h": 553
+        }
+      ],
+      "banners": 1,
+      "contentinfos": 1,
+      "mains": 1,
+      "copyrightLines": 1,
+      "safeHatLines": 1,
+      "h1s": [
+        {
+          "txt": "Restore memories every month, your way.",
+          "fontSize": "36px",
+          "color": "rgb(255, 255, 255)",
+          "top": 101,
+          "left": 20,
+          "right": 370,
+          "bottom": 219.78125,
+          "w": 350,
+          "h": 119
+        }
+      ],
+      "ctas": [
+        {
+          "sel": "button.hero-cta-primary",
+          "txt": "Choose Standard",
+          "bg": "rgb(255, 107, 74)",
+          "color": "rgb(255, 255, 255)",
+          "disabled": false,
+          "h": 49,
+          "w": 187
+        },
+        {
+          "sel": "button.tier-cta",
+          "txt": "Choose Starter",
+          "bg": "rgb(255, 107, 74)",
+          "color": "rgb(255, 255, 255)",
+          "disabled": false,
+          "h": 49,
+          "w": 170
+        },
+        {
+          "sel": "button.tier-cta",
+          "txt": "Choose Standard",
+          "bg": "rgb(255, 107, 74)",
+          "color": "rgb(255, 255, 255)",
+          "disabled": false,
+          "h": 49,
+          "w": 187
+        },
+        {
+          "sel": "button.tier-cta",
+          "txt": "Choose Family",
+          "bg": "rgb(255, 107, 74)",
+          "color": "rgb(255, 255, 255)",
+          "disabled": false,
+          "h": 49,
+          "w": 166
+        },
+        {
+          "sel": "button.tier-cta",
+          "txt": "Save 17% with annual",
+          "bg": "rgb(255, 107, 74)",
+          "color": "rgb(255, 255, 255)",
+          "disabled": false,
+          "h": 49,
+          "w": 229
+        },
+        {
+          "sel": "button.tier-cta",
+          "txt": "Save 17% with annual",
+          "bg": "rgb(255, 107, 74)",
+          "color": "rgb(255, 255, 255)",
+          "disabled": false,
+          "h": 49,
+          "w": 229
+        },
+        {
+          "sel": "button.tier-cta",
+          "txt": "Save 17% with annual",
+          "bg": "rgb(255, 107, 74)",
+          "color": "rgb(255, 255, 255)",
+          "disabled": false,
+          "h": 49,
+          "w": 229
+        }
+      ],
+      "touch": [
+        {
+          "tag": "a",
+          "cls": "site-brand",
+          "txt": "RestorePhoto",
+          "h": 44,
+          "w": 103.6
+        },
+        {
+          "tag": "a",
+          "cls": "site-nav-link",
+          "txt": "Home",
+          "h": 44,
+          "w": 57.3
+        },
+        {
+          "tag": "a",
+          "cls": "site-nav-link is-active",
+          "txt": "Pricing",
+          "h": 44,
+          "w": 63.2
+        },
+        {
+          "tag": "a",
+          "cls": "site-nav-link",
+          "txt": "About",
+          "h": 44,
+          "w": 57.4
+        },
+        {
+          "tag": "button",
+          "cls": "hero-cta hero-cta-secondary tier-cta",
+          "txt": "Choose Starter",
+          "h": 49.2,
+          "w": 169.7
+        },
+        {
+          "tag": "button",
+          "cls": "hero-cta hero-cta-primary tier-cta",
+          "txt": "Choose Standard",
+          "h": 49.2,
+          "w": 187
+        },
+        {
+          "tag": "button",
+          "cls": "hero-cta hero-cta-secondary tier-cta",
+          "txt": "Choose Family",
+          "h": 49.2,
+          "w": 165.6
+        },
+        {
+          "tag": "button",
+          "cls": "hero-cta hero-cta-secondary tier-cta",
+          "txt": "Save 17% with annual",
+          "h": 49.2,
+          "w": 228.5
+        },
+        {
+          "tag": "button",
+          "cls": "hero-cta hero-cta-secondary tier-cta",
+          "txt": "Save 17% with annual",
+          "h": 49.2,
+          "w": 228.5
+        },
+        {
+          "tag": "button",
+          "cls": "hero-cta hero-cta-secondary tier-cta",
+          "txt": "Save 17% with annual",
+          "h": 49.2,
+          "w": 228.5
+        },
+        {
+          "tag": "a",
+          "cls": "hero-cta hero-cta-secondary",
+          "txt": "Contact us for bulk or business needs",
+          "h": 68.4,
+          "w": 350
+        }
+      ],
+      "brokenImgs": [],
+      "offscreen": [],
+      "offscreenCount": 0,
+      "scrollWidth": 390,
+      "innerWidth": 390,
+      "overflowPx": 0,
+      "hydrated": true,
+      "bodyTextLen": 2974,
+      "viewport": "mobile_390x844",
+      "route": "/pricing",
+      "http_status": 200,
+      "console": [],
+      "network_bad": [],
+      "failures": []
+    },
+    {
+      "title": "Privacy Policy \u2013 RestorePhoto Face Photo Restorer",
+      "bodyBg": "rgb(19, 19, 19)",
+      "bodyColor": "rgb(229, 226, 225)",
+      "bodyFont": "Inter, system-ui, sans-serif",
+      "homeArchivalBg": null,
+      "shellBg": "rgb(19, 19, 19)",
+      "faviconLinks": [
+        "/favicon.ico"
+      ],
+      "sheets": [
+        {
+          "href": "http://127.0.0.1:5297/build/styles.css",
+          "rules": 292,
+          "imports": []
+        }
+      ],
+      "archivalRules": 72,
+      "archivalShellRules": 61,
+      "headers": [
+        {
+          "cls": "site-header",
+          "role": "banner",
+          "top": 0,
+          "left": 0,
+          "right": 390,
+          "bottom": 69,
+          "w": 390,
+          "h": 69
+        }
+      ],
+      "footers": [
+        {
+          "cls": "site-footer",
+          "role": "contentinfo",
+          "top": 19641.375,
+          "left": 0,
+          "right": 390,
+          "bottom": 20194.3125,
+          "w": 390,
+          "h": 553
+        }
+      ],
+      "banners": 1,
+      "contentinfos": 1,
+      "mains": 1,
+      "copyrightLines": 1,
+      "safeHatLines": 1,
+      "h1s": [
+        {
+          "txt": "Privacy Policy",
+          "fontSize": "36px",
+          "color": "rgb(255, 255, 255)",
+          "top": 101,
+          "left": 20,
+          "right": 370,
+          "bottom": 140.59375,
+          "w": 350,
+          "h": 40
+        }
+      ],
+      "ctas": [],
+      "touch": [
+        {
+          "tag": "a",
+          "cls": "site-brand",
+          "txt": "RestorePhoto",
+          "h": 44,
+          "w": 103.6
+        },
+        {
+          "tag": "a",
+          "cls": "site-nav-link",
+          "txt": "Home",
+          "h": 44,
+          "w": 57.3
+        },
+        {
+          "tag": "a",
+          "cls": "site-nav-link",
+          "txt": "Pricing",
+          "h": 44,
+          "w": 63.2
+        },
+        {
+          "tag": "a",
+          "cls": "site-nav-link",
+          "txt": "About",
+          "h": 44,
+          "w": 57.4
+        }
+      ],
+      "brokenImgs": [],
+      "offscreen": [],
+      "offscreenCount": 0,
+      "scrollWidth": 390,
+      "innerWidth": 390,
+      "overflowPx": 0,
+      "hydrated": true,
+      "bodyTextLen": 21452,
+      "viewport": "mobile_390x844",
+      "route": "/privacy",
+      "http_status": 200,
+      "console": [],
+      "network_bad": [],
+      "failures": []
+    },
+    {
+      "title": "Terms of Service \u2013 RestorePhoto Face Photo Restorer",
+      "bodyBg": "rgb(19, 19, 19)",
+      "bodyColor": "rgb(229, 226, 225)",
+      "bodyFont": "Inter, system-ui, sans-serif",
+      "homeArchivalBg": null,
+      "shellBg": "rgb(19, 19, 19)",
+      "faviconLinks": [
+        "/favicon.ico"
+      ],
+      "sheets": [
+        {
+          "href": "http://127.0.0.1:5297/build/styles.css",
+          "rules": 292,
+          "imports": []
+        }
+      ],
+      "archivalRules": 72,
+      "archivalShellRules": 61,
+      "headers": [
+        {
+          "cls": "site-header",
+          "role": "banner",
+          "top": 0,
+          "left": 0,
+          "right": 390,
+          "bottom": 69,
+          "w": 390,
+          "h": 69
+        }
+      ],
+      "footers": [
+        {
+          "cls": "site-footer",
+          "role": "contentinfo",
+          "top": 12897.28125,
+          "left": 0,
+          "right": 390,
+          "bottom": 13450.21875,
+          "w": 390,
+          "h": 553
+        }
+      ],
+      "banners": 1,
+      "contentinfos": 1,
+      "mains": 1,
+      "copyrightLines": 1,
+      "safeHatLines": 1,
+      "h1s": [
+        {
+          "txt": "Terms of Service",
+          "fontSize": "36px",
+          "color": "rgb(255, 255, 255)",
+          "top": 101,
+          "left": 20,
+          "right": 370,
+          "bottom": 140.59375,
+          "w": 350,
+          "h": 40
+        }
+      ],
+      "ctas": [],
+      "touch": [
+        {
+          "tag": "a",
+          "cls": "site-brand",
+          "txt": "RestorePhoto",
+          "h": 44,
+          "w": 103.6
+        },
+        {
+          "tag": "a",
+          "cls": "site-nav-link",
+          "txt": "Home",
+          "h": 44,
+          "w": 57.3
+        },
+        {
+          "tag": "a",
+          "cls": "site-nav-link",
+          "txt": "Pricing",
+          "h": 44,
+          "w": 63.2
+        },
+        {
+          "tag": "a",
+          "cls": "site-nav-link",
+          "txt": "About",
+          "h": 44,
+          "w": 57.4
+        }
+      ],
+      "brokenImgs": [],
+      "offscreen": [],
+      "offscreenCount": 0,
+      "scrollWidth": 390,
+      "innerWidth": 390,
+      "overflowPx": 0,
+      "hydrated": true,
+      "bodyTextLen": 14437,
+      "viewport": "mobile_390x844",
+      "route": "/terms",
+      "http_status": 200,
+      "console": [],
+      "network_bad": [],
+      "failures": []
+    },
+    {
+      "title": "Refund Policy \u2013 RestorePhoto Face Photo Restorer",
+      "bodyBg": "rgb(19, 19, 19)",
+      "bodyColor": "rgb(229, 226, 225)",
+      "bodyFont": "Inter, system-ui, sans-serif",
+      "homeArchivalBg": null,
+      "shellBg": "rgb(19, 19, 19)",
+      "faviconLinks": [
+        "/favicon.ico"
+      ],
+      "sheets": [
+        {
+          "href": "http://127.0.0.1:5297/build/styles.css",
+          "rules": 292,
+          "imports": []
+        }
+      ],
+      "archivalRules": 72,
+      "archivalShellRules": 61,
+      "headers": [
+        {
+          "cls": "site-header",
+          "role": "banner",
+          "top": 0,
+          "left": 0,
+          "right": 390,
+          "bottom": 69,
+          "w": 390,
+          "h": 69
+        }
+      ],
+      "footers": [
+        {
+          "cls": "site-footer",
+          "role": "contentinfo",
+          "top": 9380.359375,
+          "left": 0,
+          "right": 390,
+          "bottom": 9933.296875,
+          "w": 390,
+          "h": 553
+        }
+      ],
+      "banners": 1,
+      "contentinfos": 1,
+      "mains": 1,
+      "copyrightLines": 1,
+      "safeHatLines": 1,
+      "h1s": [
+        {
+          "txt": "Refund Policy",
+          "fontSize": "36px",
+          "color": "rgb(255, 255, 255)",
+          "top": 101,
+          "left": 20,
+          "right": 370,
+          "bottom": 140.59375,
+          "w": 350,
+          "h": 40
+        }
+      ],
+      "ctas": [],
+      "touch": [
+        {
+          "tag": "a",
+          "cls": "site-brand",
+          "txt": "RestorePhoto",
+          "h": 44,
+          "w": 103.6
+        },
+        {
+          "tag": "a",
+          "cls": "site-nav-link",
+          "txt": "Home",
+          "h": 44,
+          "w": 57.3
+        },
+        {
+          "tag": "a",
+          "cls": "site-nav-link",
+          "txt": "Pricing",
+          "h": 44,
+          "w": 63.2
+        },
+        {
+          "tag": "a",
+          "cls": "site-nav-link",
+          "txt": "About",
+          "h": 44,
+          "w": 57.4
+        }
+      ],
+      "brokenImgs": [],
+      "offscreen": [],
+      "offscreenCount": 0,
+      "scrollWidth": 390,
+      "innerWidth": 390,
+      "overflowPx": 0,
+      "hydrated": true,
+      "bodyTextLen": 9168,
+      "viewport": "mobile_390x844",
+      "route": "/refund",
+      "http_status": 200,
+      "console": [],
+      "network_bad": [],
+      "failures": []
+    },
+    {
+      "title": "Contact RestorePhoto \u2013 Support and Deletion Requests",
+      "bodyBg": "rgb(19, 19, 19)",
+      "bodyColor": "rgb(229, 226, 225)",
+      "bodyFont": "Inter, system-ui, sans-serif",
+      "homeArchivalBg": null,
+      "shellBg": "rgb(19, 19, 19)",
+      "faviconLinks": [
+        "/favicon.ico"
+      ],
+      "sheets": [
+        {
+          "href": "http://127.0.0.1:5297/build/styles.css",
+          "rules": 292,
+          "imports": []
+        }
+      ],
+      "archivalRules": 72,
+      "archivalShellRules": 61,
+      "headers": [
+        {
+          "cls": "site-header",
+          "role": "banner",
+          "top": 0,
+          "left": 0,
+          "right": 390,
+          "bottom": 69,
+          "w": 390,
+          "h": 69
+        }
+      ],
+      "footers": [
+        {
+          "cls": "site-footer",
+          "role": "contentinfo",
+          "top": 2291.390625,
+          "left": 0,
+          "right": 390,
+          "bottom": 2844.328125,
+          "w": 390,
+          "h": 553
+        }
+      ],
+      "banners": 1,
+      "contentinfos": 1,
+      "mains": 1,
+      "copyrightLines": 1,
+      "safeHatLines": 1,
+      "h1s": [
+        {
+          "txt": "Contact RestorePhoto",
+          "fontSize": "36px",
+          "color": "rgb(255, 255, 255)",
+          "top": 101,
+          "left": 20,
+          "right": 370,
+          "bottom": 140.59375,
+          "w": 350,
+          "h": 40
+        }
+      ],
+      "ctas": [
+        {
+          "sel": "button.hero-cta-primary",
+          "txt": "Send message",
+          "bg": "rgb(255, 107, 74)",
+          "color": "rgb(255, 255, 255)",
+          "disabled": false,
+          "h": 49,
+          "w": 167
+        }
+      ],
+      "touch": [
+        {
+          "tag": "a",
+          "cls": "site-brand",
+          "txt": "RestorePhoto",
+          "h": 44,
+          "w": 103.6
+        },
+        {
+          "tag": "a",
+          "cls": "site-nav-link",
+          "txt": "Home",
+          "h": 44,
+          "w": 57.3
+        },
+        {
+          "tag": "a",
+          "cls": "site-nav-link",
+          "txt": "Pricing",
+          "h": 44,
+          "w": 63.2
+        },
+        {
+          "tag": "a",
+          "cls": "site-nav-link",
+          "txt": "About",
+          "h": 44,
+          "w": 57.4
+        },
+        {
+          "tag": "button",
+          "cls": "hero-cta hero-cta-primary",
+          "txt": "Send message",
+          "h": 49.2,
+          "w": 167.3
+        }
+      ],
+      "brokenImgs": [],
+      "offscreen": [],
+      "offscreenCount": 0,
+      "scrollWidth": 390,
+      "innerWidth": 390,
+      "overflowPx": 0,
+      "hydrated": true,
+      "bodyTextLen": 1731,
+      "viewport": "mobile_390x844",
+      "route": "/contact",
+      "http_status": 200,
+      "console": [],
+      "network_bad": [],
+      "failures": []
+    },
+    {
+      "title": "About RestorePhoto \u2013 AI Face Photo Restorer for Old Family Photos",
+      "bodyBg": "rgb(19, 19, 19)",
+      "bodyColor": "rgb(229, 226, 225)",
+      "bodyFont": "Inter, system-ui, sans-serif",
+      "homeArchivalBg": null,
+      "shellBg": "rgb(19, 19, 19)",
+      "faviconLinks": [
+        "/favicon.ico"
+      ],
+      "sheets": [
+        {
+          "href": "http://127.0.0.1:5297/build/styles.css",
+          "rules": 292,
+          "imports": []
+        }
+      ],
+      "archivalRules": 72,
+      "archivalShellRules": 61,
+      "headers": [
+        {
+          "cls": "site-header",
+          "role": "banner",
+          "top": 0,
+          "left": 0,
+          "right": 390,
+          "bottom": 69,
+          "w": 390,
+          "h": 69
+        }
+      ],
+      "footers": [
+        {
+          "cls": "site-footer",
+          "role": "contentinfo",
+          "top": 1782.390625,
+          "left": 0,
+          "right": 390,
+          "bottom": 2335.328125,
+          "w": 390,
+          "h": 553
+        }
+      ],
+      "banners": 1,
+      "contentinfos": 1,
+      "mains": 1,
+      "copyrightLines": 1,
+      "safeHatLines": 1,
+      "h1s": [
+        {
+          "txt": "About RestorePhoto",
+          "fontSize": "36px",
+          "color": "rgb(255, 255, 255)",
+          "top": 101,
+          "left": 20,
+          "right": 370,
+          "bottom": 140.59375,
+          "w": 350,
+          "h": 40
+        }
+      ],
+      "ctas": [],
+      "touch": [
+        {
+          "tag": "a",
+          "cls": "site-brand",
+          "txt": "RestorePhoto",
+          "h": 44,
+          "w": 103.6
+        },
+        {
+          "tag": "a",
+          "cls": "site-nav-link",
+          "txt": "Home",
+          "h": 44,
+          "w": 57.3
+        },
+        {
+          "tag": "a",
+          "cls": "site-nav-link",
+          "txt": "Pricing",
+          "h": 44,
+          "w": 63.2
+        },
+        {
+          "tag": "a",
+          "cls": "site-nav-link is-active",
+          "txt": "About",
+          "h": 44,
+          "w": 57.4
+        }
+      ],
+      "brokenImgs": [],
+      "offscreen": [],
+      "offscreenCount": 0,
+      "scrollWidth": 390,
+      "innerWidth": 390,
+      "overflowPx": 0,
+      "hydrated": true,
+      "bodyTextLen": 1876,
+      "viewport": "mobile_390x844",
+      "route": "/about",
+      "http_status": 200,
+      "console": [],
+      "network_bad": [],
+      "failures": []
+    },
+    {
+      "title": "FAQ \u2013 RestorePhoto Face Photo Restorer",
+      "bodyBg": "rgb(19, 19, 19)",
+      "bodyColor": "rgb(229, 226, 225)",
+      "bodyFont": "Inter, system-ui, sans-serif",
+      "homeArchivalBg": null,
+      "shellBg": "rgb(19, 19, 19)",
+      "faviconLinks": [
+        "/favicon.ico"
+      ],
+      "sheets": [
+        {
+          "href": "http://127.0.0.1:5297/build/styles.css",
+          "rules": 292,
+          "imports": []
+        }
+      ],
+      "archivalRules": 72,
+      "archivalShellRules": 61,
+      "headers": [
+        {
+          "cls": "site-header",
+          "role": "banner",
+          "top": 0,
+          "left": 0,
+          "right": 390,
+          "bottom": 69,
+          "w": 390,
+          "h": 69
+        }
+      ],
+      "footers": [
+        {
+          "cls": "site-footer",
+          "role": "contentinfo",
+          "top": 1475.21875,
+          "left": 0,
+          "right": 390,
+          "bottom": 2028.15625,
+          "w": 390,
+          "h": 553
+        }
+      ],
+      "banners": 1,
+      "contentinfos": 1,
+      "mains": 1,
+      "copyrightLines": 1,
+      "safeHatLines": 1,
+      "h1s": [
+        {
+          "txt": "Frequently asked questions",
+          "fontSize": "36px",
+          "color": "rgb(255, 255, 255)",
+          "top": 101,
+          "left": 20,
+          "right": 370,
+          "bottom": 180.1875,
+          "w": 350,
+          "h": 79
+        }
+      ],
+      "ctas": [],
+      "touch": [
+        {
+          "tag": "a",
+          "cls": "site-brand",
+          "txt": "RestorePhoto",
+          "h": 44,
+          "w": 103.6
+        },
+        {
+          "tag": "a",
+          "cls": "site-nav-link",
+          "txt": "Home",
+          "h": 44,
+          "w": 57.3
+        },
+        {
+          "tag": "a",
+          "cls": "site-nav-link",
+          "txt": "Pricing",
+          "h": 44,
+          "w": 63.2
+        },
+        {
+          "tag": "a",
+          "cls": "site-nav-link",
+          "txt": "About",
+          "h": 44,
+          "w": 57.4
+        }
+      ],
+      "brokenImgs": [],
+      "offscreen": [],
+      "offscreenCount": 0,
+      "scrollWidth": 390,
+      "innerWidth": 390,
+      "overflowPx": 0,
+      "hydrated": true,
+      "bodyTextLen": 986,
+      "viewport": "mobile_390x844",
+      "route": "/faq",
+      "http_status": 200,
+      "console": [],
+      "network_bad": [],
+      "failures": []
+    },
+    {
+      "title": "404 \u2013 Page not found | RestorePhoto",
+      "bodyBg": "rgb(19, 19, 19)",
+      "bodyColor": "rgb(229, 226, 225)",
+      "bodyFont": "Inter, system-ui, sans-serif",
+      "homeArchivalBg": null,
+      "shellBg": null,
+      "faviconLinks": [
+        "/favicon.ico"
+      ],
+      "sheets": [
+        {
+          "href": "http://127.0.0.1:5297/build/styles.css",
+          "rules": 292,
+          "imports": []
+        }
+      ],
+      "archivalRules": 72,
+      "archivalShellRules": 61,
+      "headers": [],
+      "footers": [],
+      "banners": 0,
+      "contentinfos": 0,
+      "mains": 1,
+      "copyrightLines": 0,
+      "safeHatLines": 0,
+      "h1s": [
+        {
+          "txt": "Page not found",
+          "fontSize": "32px",
+          "color": "rgb(24, 36, 43)",
+          "top": 120,
+          "left": 24,
+          "right": 366,
+          "bottom": 155.1875,
+          "w": 342,
+          "h": 35
+        }
+      ],
+      "ctas": [],
+      "touch": [],
+      "brokenImgs": [],
+      "offscreen": [],
+      "offscreenCount": 0,
+      "scrollWidth": 390,
+      "innerWidth": 390,
+      "overflowPx": 0,
+      "hydrated": false,
+      "bodyTextLen": 57,
+      "viewport": "mobile_390x844",
+      "route": "/stage-12c-r2-definitely-not-a-real-route",
+      "http_status": 404,
+      "console": [
+        {
+          "type": "log:error",
+          "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+        }
+      ],
+      "network_bad": [
+        {
+          "url": "http://127.0.0.1:5297/stage-12c-r2-definitely-not-a-real-route",
+          "status": 404
+        }
+      ],
+      "failures": []
+    }
+  ],
+  "failures": []
+}

@@ -17,6 +17,18 @@
 // Stage 10-R1 "not connected in this private preview" notice is gone
 // — the form is genuinely wired and the UI surfaces real server
 // responses.
+//
+// Stage 12B-R3-R3: `{Brand}` resolved to `RestorePhoto` (H1). The hard-
+// coded `{privacy-contact-pending-Owner}` literal in the "How to reach
+// us" bullet is resolved to `support@restorephoto.org` per Owner
+// decision (the single public contact mailbox is support@restorephoto.org
+// only — no separate `privacy@` / `legal@` / `billing@` alias is
+// published or accepted). The "How to reach us" bullet is rewritten to
+// state honestly that email routing to support@restorephoto.org is NOT
+// yet active and that the form below is the active contact route today;
+// the prior "placeholder until Owner wires + smoke-tests the address"
+// wording is removed. See
+// docs/compliance/stage-12b-r3-owner-decision-sync.md.
 
 import * as React from 'react';
 import { contactMeta } from '@/lib/page-meta';
@@ -167,7 +179,7 @@ export function ContactPage({ apiFetcher }: ContactPageProps = {}) {
   return (
     <>
       <section className="page-hero page-hero-contact" aria-labelledby="contact-h1" data-block="hero">
-        <h1 id="contact-h1" className="page-h1">Contact {'{Brand}'}</h1>
+        <h1 id="contact-h1" className="page-h1">Contact RestorePhoto</h1>
         <p className="page-subhead">
           Reach us for support, refund questions, abuse reports, and data
           deletion requests. The Contact form does not accept image attachments.
@@ -188,7 +200,7 @@ export function ContactPage({ apiFetcher }: ContactPageProps = {}) {
       <section className="block block-contact-reach" aria-labelledby="contact-reach-h2" data-block="reach-us">
         <h2 id="contact-reach-h2" className="block-h2">How to reach us</h2>
         <ul>
-          <li>Email: <code>{'{privacy-contact-pending-Owner}'}</code></li>
+          <li>Email: <a href="mailto:support@restorephoto.org">support@restorephoto.org</a> (email routing is not yet active; the form below is the active route)</li>
           <li>Form: the support form below (no image attachments)</li>
           <li>For law-enforcement requests, follow the process in the <a href="/privacy">Privacy Policy</a></li>
         </ul>

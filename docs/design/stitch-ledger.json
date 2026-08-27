@@ -364,6 +364,9 @@
     "docs/design/visual-style-rationale.md": "/home/projects/face-photo-restorer/docs/design/visual-style-rationale.md",
     "docs/design/DESIGN.md": "/home/projects/face-photo-restorer/docs/design/DESIGN.md",
     "docs/design/stitch-ledger.json": "/home/projects/face-photo-restorer/docs/design/stitch-ledger.json",
+    "docs/design/stage-12-current-stitch-authority-handoff.md": "/home/projects/face-photo-restorer/docs/design/stage-12-current-stitch-authority-handoff.md",
+    "docs/design/evidence/stage-12-r1/desktop/desktop.html": "/home/projects/face-photo-restorer/docs/design/evidence/stage-12-r1/desktop/desktop.html",
+    "docs/design/evidence/stage-12-r1/mobile/mobile.html": "/home/projects/face-photo-restorer/docs/design/evidence/stage-12-r1/mobile/mobile.html",
     "stitch_desktop_pilot_screenshot_downloadUrl": "https://lh3.googleusercontent.com/aida/AP1WRLsa6f5uhVSb8XTjFJwBCJrTTsUsNditp2Rm9L464jp62NHwf5Bygz5KhPXu0v5BsKu2YCtYAy5F_rjnNyEjlYl5TGUfDpmyp9hOhLUbmK3TmVswGUuA3KY0Ql7xYucB0dOmKp1b30QdURVDkR3E2RK2ozAYlIy_ogXMkuLXI4TU0hyc23whZ8sMpvs9p-ImlGaYnFMKb44djA5ClGh4MAqh7TuGe4MkROsvIc_KM491cQrwnZeD6hMyYg",
     "stitch_mobile_pilot_screenshot_downloadUrl": "https://lh3.googleusercontent.com/aida/AP1WRLvr20bj__yt7DHKlWCAKoFf9PBsMaxicxHjEbXYuc2GuVEowQXWc-lJwcry8KA-_9rUg8_7ms64KdXmiPuN-W30bB253p0KosWTFi3HSuxp9EnjOZvS8M43KqpVQuaBLYiJ0gj82EvSH8k284gL9OXLyo9q9VmJ2Fc7lnlUF4V8KLbok6MPBjvG_whiiKKqeQ-cfu23F66hs30BkvL0rLpt-92rR9P--O3Ze0s88C1aHWWTZjuXJ7FCI5g",
     "stitch_desktop_r2_screenshot_downloadUrl": "https://lh3.googleusercontent.com/aida/AP1WRLtEIS1XgVVKrfEBJCacEDx0kVpMrlRTmAR60I0YA99qfiWT3KsxtCxZqOYcNZ8ksSbKfiwQNI8TeELs8R9GhD-MpYUFfldF8swbzSwJbdFbdPkxK7KLgbhA50IAYKpWAQGCKqbzr2bAZVFIpwWekDsQexrdqO-leHHiERFw-21cOhrH-6TSDWJ9disd4vkK2p4nAfcjqJ5LdC15A72NnJfdU10bnZl4XOfosQodoRsrhkoSuYLkmbdcyA",
@@ -377,5 +380,81 @@
     "r3_desktop_screen": "projects/4545679284011617135/screens/1ca6b605ee1f43fba0e154d3db8a703e",
     "r3_mobile_screen": "projects/4545679284011617135/screens/13e7522a788445399b712c400c5d4fbd",
     "r3_design_system": "assets/0126835464504ebe8a5de76c0389df77"
+  },
+  "stage12_r1_freeze": {
+    "effective": "2026-08-26",
+    "owner_authorization": "Owner authorized redesign of RestorePhoto staging from the remaining current Stitch design after deleting old pages (kanban t_166e1e4d body)",
+    "read_only": true,
+    "no_stitch_writes": true,
+    "no_code_edits": true,
+    "no_deploy_dns_index_payment_or_real_data": true,
+    "stitch_project_id": "4545679284011617135",
+    "stitch_project_update_time": "2026-08-25T12:36:51.039077Z",
+    "design_system_asset_id": "0126835464504ebe8a5de76c0389df77",
+    "authoritative_screens": [
+      {
+        "route": "/",
+        "page": "Home",
+        "device": "DESKTOP",
+        "canvas_instance_id": "e25850f6706d42a4ac144adb6a209ae8",
+        "source_screen_id": "beda02428fd849cc8c0d056b36ed10e2",
+        "mounted_canvas_size": {"width": 1280, "height": 6163},
+        "source_size": {"width": 2560, "height": 11614},
+        "html_file": "projects/4545679284011617135/files/5751040511251605146",
+        "html_sha256": "a27922b65f1ed6f388a5f9808476243c4ce201abe50700ae30d4c6a25f30a046",
+        "screenshot_file": "projects/4545679284011617135/files/15684042935250484326",
+        "local_evidence": "docs/design/evidence/stage-12-r1/desktop/desktop.html",
+        "title": "Face Photo Restorer — {Brand} (Desktop)"
+      },
+      {
+        "route": "/",
+        "page": "Home",
+        "device": "MOBILE",
+        "canvas_instance_id": "ad17120dd54f482c82e784f8f2911c6f",
+        "source_screen_id": "567311c06d874176803edc376d088d5d",
+        "mounted_canvas_size": {"width": 390, "height": 3829},
+        "source_size": {"width": 780, "height": 9242},
+        "html_file": "projects/4545679284011617135/files/1566308875722871153",
+        "html_sha256": "545f716643e976e9857d522bce7b4993091d4585dc42382740b1da8380fef80d",
+        "screenshot_file": "projects/4545679284011617135/files/11532452170416932455",
+        "local_evidence": "docs/design/evidence/stage-12-r1/mobile/mobile.html",
+        "title": "Face Photo Restorer — {Brand} (Mobile)"
+      }
+    ],
+    "audit_only_screen_ids": [
+      "1ca6b605ee1f43fba0e154d3db8a703e",
+      "13e7522a788445399b712c400c5d4fbd",
+      "a945b8f83bd642b3a24fe44611e014e2",
+      "55afd5e1f49e4ac4b902c6f73252a71a",
+      "c84833c5eb7c4e1d90407a79b32c61e6",
+      "11676685604260261022",
+      "11676685604260259050",
+      "11676685604260260036"
+    ],
+    "audit_only_asset_ids": [
+      "2468165404121442087"
+    ],
+    "blocking_risks": {
+      "P0": [
+        "Mobile is not a full-page mirror of desktop (5 H2 / 3 details vs 12 H2 / 10 details)",
+        "Mobile confirm notice is truncated to 'I confirm I have the right to upload' only",
+        "Full verbatim Honest-limits long-form block absent on both pages"
+      ],
+      "P1": [
+        "Project-level designTheme.colorMode=LIGHT is stale (rendered HTML is dark via Tailwind dark class)",
+        "thumbnailScreenshot still points to legacy Pilot file",
+        "FAQ Q&A content is paraphrased, not from site-copy-freeze.md",
+        "Two R3 Pilot variant screens remain canvas-mounted visible (audit-only)",
+        "Three image-resource screens remain canvas-mounted (audit-only)"
+      ],
+      "P2": [
+        "Inline body background-color #fef9f0 rule leftover from Pilot (overridden by Tailwind dark class)",
+        "Mobile html declares 'light dark' classes (only 'dark' is in effect)",
+        "Image URLs hot-link to lh3.googleusercontent.com/aida-public (production must self-host)",
+        "Tailwind CDN runtime and Google Fonts CDN should be replaced with build-time woff2 / Tailwind offline",
+        "Material Symbols unfold_more icon may render as literal text if webfont is unavailable"
+      ]
+    },
+    "frontend_start_gate": "Frontend implementation MUST NOT begin until Owner G2 visual acceptance AND §blocking_risks.P0 are resolved or explicitly Owner-signed-scoped-out."
   }
 }

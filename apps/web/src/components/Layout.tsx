@@ -24,7 +24,7 @@ export interface LayoutProps {
 
 export function Layout({ currentPath, children }: LayoutProps) {
   return (
-    <div className="site-shell" data-current-path={currentPath}>
+    <div className="site-shell archival-shell" data-current-path={currentPath}>
       <Header currentPath={currentPath} />
       <main id="main" className="site-main" role="main">
         {children}

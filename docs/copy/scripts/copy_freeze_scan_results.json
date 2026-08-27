@@ -30,14 +30,14 @@
   "pending_placeholders_preserved": {
     "pass": true,
     "detail": {
-      "\\{Brand\\}": 60,
+      "\\{Brand\\}": 59,
       "\\{final-domain\\}": 64,
-      "\\{Operator-Legal-Name\\}": 3,
-      "\\{Jurisdiction\\}": 3,
+      "\\{Operator-Legal-Name\\}": 4,
+      "\\{Jurisdiction\\}": 4,
       "\\{privacy-contact-pending-Owner\\}": 4,
-      "\\{max-mb-pending-Owner\\}": 4,
+      "\\{max-mb-pending-Owner\\}": 3,
       "\\{max-pixel-pending-Owner\\}": 2,
-      "\\{min-age-pending-Owner-and-Legal\\}": 2,
+      "\\{min-age-pending-Owner-and-Legal\\}": 3,
       "\\{retention-days-pending-Owner\\}": 2,
       "\\{legal-effective-date\\}": 2
     }

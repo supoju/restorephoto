@@ -14,8 +14,11 @@
 //   - robots.txt is HTTP 200, allow list narrows to "/" only while
 //     public_indexing=false
 //   - llms.txt remains HTTP 200
-//   - canonical href still uses the {final-domain} placeholder (canonical
-//     placeholder is NOT activated while canonical_domain_enabled=false)
+//   - canonical href now uses the Owner-bound production domain
+//     `restorephoto.org` per Stage 12B-R3 (`public_indexing` remains
+//     `false` so the page is noindex even though the domain is bound;
+//     DNS binding / production deploy remain gated by a separate Owner
+//     Release Gate).
 //   - no submission code: no GSC / Bing / IndexNow / sitemap-ping strings
 //     anywhere in source
 //
@@ -80,11 +83,17 @@ describe('SEO hold — entry-server emits noindex + canonical placeholder', () =
   // entry-server route definitions — does NOT enable canonical_domain
   // and DOES emit noindex on every route.
 
-  test('homeMeta canonical uses {final-domain} placeholder (not a real domain)', () => {
+  test('homeMeta canonical now uses the Owner-bound restorephoto.org (Stage 12B-R3)', () => {
     const src = readFileSync(resolve(REPO_ROOT, 'apps/web/src/lib/page-meta.ts'), 'utf8');
-    // The placeholder must remain literal
-    expect(src).toMatch(/final-domain/);
-    expect(src).not.toMatch(/canonical:\s*['"`]https:\/\/(?!\{)/);
+    // The Owner decision binds the production domain; page-meta.ts must
+    // emit `https://restorephoto.org/...` literally. The literal
+    // `{final-domain}` token is gone from the rendered canonical URL.
+    expect(src).toMatch(/'restorephoto\.org'/);
+    // No leftover "{final-domain}" literal in absoluteUrl() — comments
+    // may still reference the historical token for traceability.
+    expect(src).not.toMatch(/`https:\/\/\$\{DOMAIN\}`/);
+    // And the rendered canonical URL must NOT contain the placeholder.
+    expect(src).not.toMatch(/https:\/\/\{final-domain\}/);
   });
 
   test('entry-server sets robots: noindex,follow on EVERY HTML route', () => {

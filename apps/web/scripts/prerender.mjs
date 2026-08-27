@@ -197,8 +197,10 @@ for (const route of accepted) {
 const notFoundHtml = render('/this-route-definitely-does-not-exist', { referrerChannel: 'direct' });
 await writeFile(resolve(outDir, '404.html'), notFoundHtml, 'utf8');
 
-// 7. Copy robots.txt, sitemap.xml, llms.txt verbatim from public/.
-for (const opsPath of ['robots.txt', 'sitemap.xml', 'llms.txt']) {
+// 7. Copy robots.txt, sitemap.xml, llms.txt, favicon.ico verbatim from public/.
+//    Stage 12C-R2 (P1-4): favicon.ico joins the ops set because every rendered
+//    document links it; missing it made the browser log a 404 on every route.
+for (const opsPath of ['robots.txt', 'sitemap.xml', 'llms.txt', 'favicon.ico']) {
   await copyFile(resolve(publicDir, opsPath), resolve(outDir, opsPath));
 }
 

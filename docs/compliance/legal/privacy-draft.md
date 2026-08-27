@@ -4,15 +4,15 @@
 
 ## 0. Document control
 
-- Effective date: `pending-Owner-Release-Gate`
-- Last updated: `2026-08-18`
+- Effective date: `2026-08-25`
+- Last updated: `2026-08-25`
 - Owner of record: `pending-Owner-Operator-Entity`
 - Authoritative upstream: `docs/prd/prd-owner-review.md` §7, §8, §9, §13
 - Companion documents: `data-flow-inventory.csv`, `third-party-service-matrix.csv`
 
 ## 1. Who we are
 
-{Brand} (`restorephoto.org`) is operated by `{Operator-Legal-Name}` (`pending-Owner-Operator-Entity`), a `{Jurisdiction}` entity that provides the Face Photo Restorer service (the "Service"). The Service is offered at `restorephoto.org` (the production domain); intended support / privacy / legal / billing mailboxes use this domain (e.g. `support@restorephoto.org`, `privacy@restorephoto.org`, `legal@restorephoto.org`, `billing@restorephoto.org`). These mailboxes are placeholders until Owner wires each address and verifies inbound delivery with a smoke test; until that smoke test passes, no mailbox is described as operational. The Service is a face-first AI image restoration tool designed to repair blurry, faded, or damaged faces in old family photos while prioritizing identity preservation. The Service is not for forensic, immigration, ID, or legal use.
+`RestorePhoto` (`restorephoto.org`) is operated by the operator of the Service (legal-entity name not published; see `stage-12b-r3-owner-decision-sync.md`). The Service is offered at `restorephoto.org` (the production domain). The single public contact mailbox is `support@restorephoto.org` — it serves every category (support, privacy, legal, billing, deletion, takedown); no separate `privacy@` / `legal@` / `billing@` alias is published or accepted. Email routing to that mailbox is NOT yet active. The Service's primary contact route today is the form on `/contact`. The Service is a face-first AI image restoration tool designed to repair blurry, faded, or damaged faces in old family photos while prioritizing identity preservation. The Service is not for forensic, immigration, ID, or legal use.
 
 ## 2. What we collect
 
@@ -22,7 +22,7 @@ We collect only what the Service needs to function. We do not collect anything t
 
 || Category | Examples | Why | Where stored |
 ||---|---|---|---|
-|| Original uploaded image | JPG / JPEG / PNG / WEBP up to `{max-mb-pending-Owner}` MB and `{max-pixel-pending-Owner}` pixels | Run the AI face restoration | Cloudflare R2 (private bucket, randomized UUIDv4 name; never original file name) |
+|| Original uploaded image | JPG / JPEG / PNG / WEBP up to `20 MB` and `16,777,216` pixels (max side `8,192 px`) | Run the AI face restoration | Cloudflare R2 (private bucket, randomized UUIDv4 name; never original file name) |
 || Generated restoration result | PNG (benchmark-grade) / JPG (download) | You download and compare | Cloudflare R2 (private bucket) |
 || Optional account info (if you sign up) | Email, password hash, OIDC token | Sign in, save history, refund | Cloudflare D1 + auth provider |
 || Support / deletion message (via `/contact`) | Name, email, message — **no image attachments** (see §5 / §14 + `compliance-contract.md` §5) | Respond, delete, investigate | Cloudflare D1 (text-only) |
@@ -93,31 +93,30 @@ The default execution candidate is `fal-ai/codeformer` running on `fal.ai`. The 
 
 ## 5. Children and third-party subjects
 
-- The Service is not directed to children under `{min-age-pending-Owner-and-Legal}`.
 - We do not knowingly process images that depict identifiable minors for any purpose other than restoring a family photo at the request of an adult who has lawful authority over the image.
 - If your photo contains a third party (a person other than yourself), you confirm in the upload flow that you have the right to upload and process that image. We may treat that confirmation as your representation to us.
-- We may apply a shorter retention window to images that depict identifiable minors; details are in §6.
+- Images that depict identifiable minors are auto-deleted within 24 hours of upload (or sooner on user request), per §6.
 
 ## 6. Retention
 
-Retention defaults are **PROPOSED** recommendations from 苏盾. None of these numbers is committed until Owner + (where required) tax counsel / lawyer sign off. Each row has a status of `FACT / PROPOSED / UNKNOWN_PENDING_OWNER` in `data-flow-inventory.csv`. The published legal commitment cannot exceed what `pending-OD-06` / `pending-OD-07` decisions and the third-party matrix evidence tier permit.
+Default retention for every data category below is **24 hours** from upload / generation. We may also delete sooner on your explicit request. Each row in `data-flow-inventory.csv` is the source of truth for engineering; this policy is the source of truth for user-facing disclosure.
 
-|| Data | Default retention | Status | Source of truth |
-||---|---|---|---|
-|| Original uploaded image | `{retention-upload-pending-OD-06}` PROPOSED after job success, or after explicit deletion request | PROPOSED | §6.1, §6.2 |
-|| Generated result | Same cascade as original image | PROPOSED | §6.1 |
-|| Moderation verdict (category + boolean) | `{retention-moderation-pending-OD-07}` PROPOSED | PROPOSED | §6.3 |
-|| Audit events (security, abuse, law-enforcement) | `{retention-audit-pending-OD-07}` PROPOSED | PROPOSED | §6.3 |
-|| Account data | Until you delete your account + `{retention-account-pending-OD-06}` PROPOSED | PROPOSED | §6.4 |
-|| Credit / payment records | `{retention-payment-pending-OD-07}` PROPOSED; tax-relevant retention is set only after苏账 supplies a jurisdictional statute citation, otherwise remains `UNKNOWN_PENDING_OWNER`. Any specific number (e.g. 7y in a named jurisdiction) is NEVER published as a default without that citation | PROPOSED → only `FACT` after tax memo | §6.4 |
-|| Pseudonymous analytics events | `{retention-analytics-pending-Owner}` PROPOSED; specific default numbers (e.g. 90d or 14mo) are NOT published until the analytics provider is selected and its data-retention policy is on file | PROPOSED | §6.5 |
-|| Deletion request body | `{retention-deletion-body-pending-OD-07}` PROPOSED | PROPOSED | §6.6 |
-| Deletion request audit hash | `{retention-deletion-audit-hash-pending-OD-07}` PROPOSED; the irreversible hash only is retained (NOT the original image, NOT the request body); the retention window is `PROPOSED_PENDING_OWNER` and is NOT permanently committed | PROPOSED | §6.6 |
-|| IP-truncated security log entry | IPv4 `/24` truncated; IPv6 `salt + hash(/64)`; see §11.3 of `compliance-contract.md` | FACT (policy) / PROPOSED (window) | §2.4 |
+||| Data | Default retention | Source of truth |
+|||---|---|---|
+||| Original uploaded image | 24 hours after upload, or immediately on user deletion request | §6.1, §6.2 |
+||| Generated result | 24 hours after generation, or immediately on user deletion request | §6.1 |
+||| Moderation verdict (category + boolean) | 24 hours | §6.3 |
+||| Audit events (security, abuse, law-enforcement) | 24 hours | §6.3 |
+||| Account data | Until you delete your account (deletion is immediate on request) | §6.4 |
+||| Credit / payment records | Not collected today (paid path is not live; see §6 below) | §6.4 |
+||| Pseudonymous analytics events | 24 hours | §6.5 |
+||| Deletion request body | 24 hours (request body only; irreversible hash kept per §6.6) | §6.6 |
+||| Deletion request audit hash | Irreversible hash only (NOT the original image, NOT the request body) | §6.6 |
+||| IP-truncated security log entry | IPv4 `/24` truncated; IPv6 `salt + hash(/64)`; see §11.3 of `compliance-contract.md` | §2.4 |
 
 **Paid-path status.** Today the paid path is **not live**. Stripe is the selected payment provider and the integration is wired in Test Mode (`test mode`); the live Stripe API key is NOT activated and `paymentEnabled` is `false`. Until Owner dated signoff, Compliance release freeze, and BA1 real billing calibration are all recorded, the Service is offered to users without checkout, billing, recurring charges, account creation, or paid downloads. We do NOT claim that checkout, recurring billing, or paid downloads are available today. The legal drafts in `terms-draft.md` and `refund-draft.md` describe the binding charge semantics that will apply once the paid path is live; the live activation is gated by a separate Owner Gate and is not authorized by this privacy policy or by the §11 compliance contract.
 
-When you ask us to delete an asset, we run a cascade: original image + generated result + thumbnail + cache + database reference. The analytics layer holds only pseudonymous session-level aggregates (per §7 of `compliance-contract.md` and `cookie-analytics-draft.md` §3.1); events are NOT anonymous — a randomized rotating `session_id` allows within-session correlation, but linkable IDs remain FORBIDDEN at the analytics layer. The deletion cascade does NOT need to chase an `analytics asset reference` because linkable IDs are forbidden at the analytics layer. We may keep an irreversible hash of the deletion request for audit; the retention window of that hash is `PROPOSED_PENDING_OWNER` (`pending-OD-07`) and is NOT permanently committed. We do not retain the deleted content for any purpose, including training.
+When you ask us to delete an asset, we run a cascade: original image + generated result + thumbnail + cache + database reference. The analytics layer holds only pseudonymous session-level aggregates (per §7 of `compliance-contract.md` and `cookie-analytics-draft.md` §3.1); events are NOT anonymous — a randomized rotating `session_id` allows within-session correlation, but linkable IDs remain FORBIDDEN at the analytics layer. The deletion cascade does NOT need to chase an `analytics asset reference` because linkable IDs are forbidden at the analytics layer. We may keep an irreversible hash of the deletion request for audit; we do not retain the deleted content for any purpose, including training.
 
 ## 7. Content moderation (fail-closed)
 
@@ -153,7 +152,7 @@ We will comply with legally valid requests from competent authorities, with appr
 
 **Apparent-CSAM handling (US default; non-US equivalents handled by counsel):** The image moderation endpoint cannot reliably identify apparent CSAM at the image layer (see §7 + `compliance-contract.md` §4.3 + §4.6). Where the operator obtains actual knowledge of apparent CSAM, US `18 U.S.C. §2258A` applies; §2258A itself authorizes NCMEC CyberTipline reporting and includes preservation provisions (including `§2258A(h)` 90-day authority where applicable). **`18 U.S.C. §2258B` is a liability safe-harbor, not the preservation obligation source**; this page does NOT rely on §2258B as a preservation authority. The contract does NOT separately invoke `42 U.S.C. §13032` as a dependency. The operator does NOT promise any specific automation outcome for CSAM; apparent CSAM is handled in a restricted-access preservation queue separate from the general moderation chain, audit-logged, time-boxed per counsel-confirmed §2258A scope (which may use `§2258A(h)` 90-day authority), with reporting handled by the Owner-named and Owner-authorized compliance / legal-safety lead following a counsel-confirmed applicability, scope, and process (counsel still confirms the §2258A trigger, scope, and timing; the submission itself is performed by the Owner-authorized compliance / legal-safety lead, NOT by ordinary Support / engineering / first-line human review, who are forbidden from submitting or accessing apparent-CSAM material). The user-facing experience for an apparent-CSAM job is a generic "the Service cannot process this request" — the user is not told that they are under a CSAM evaluation. Full branch contract is in `compliance-contract.md` §4.6; this paragraph is a summary, not a substitute for §4.6.
 
-We publish an annual transparency report if and when the volume of requests makes it useful; this is `pending-Owner`.
+We publish an annual transparency report when the volume of requests makes it useful.
 
 ## 9. Your rights
 
@@ -179,14 +178,14 @@ No system is 100% secure. If we discover a breach affecting your data, we will n
 
 ## 11. International transfers
 
-`pending-Owner-Data-Residency-Decision`. The default Cloudflare, R2, and D1 regions are global. `fal.ai` and OpenAI process in their own regions. If you are in the EEA / UK / Switzerland, the standard contractual clauses or equivalent safeguards that apply to each provider are listed in `third-party-service-matrix.csv`.
+Cloudflare, R2, D1, `fal.ai`, and OpenAI process in their own regions. If you are in the EEA / UK / Switzerland, the standard contractual clauses or equivalent safeguards that apply to each provider are listed in `third-party-service-matrix.csv`.
 
 ## 12. Children in photos (separate from child user)
 
-If you upload a photo containing a child (someone under `{min-age-pending-Owner-and-Legal}`), we apply additional safeguards:
+If you upload a photo containing a child, we apply additional safeguards:
 
 - The image goes through the standard moderation pipeline.
-- If moderation flags or human review flags, we may apply a shorter retention window (default 24 hours, `pending-OD-06`).
+- If moderation flags or human review flags, the image is auto-deleted within 24 hours (or sooner on user request).
 - We do not use any such image for training, marketing, or any other purpose beyond the restoration you requested.
 
 ## 13. Changes to this policy
@@ -195,10 +194,7 @@ We will post a change log on this page and, for material changes, notify signed-
 
 ## 14. Contact
 
-- Privacy: `privacy@restorephoto.org` — placeholder until Owner wires the address and verifies inbound delivery with a smoke test; until that smoke test passes, no mailbox is described as operational. The Service's primary contact route today is the form on `/contact`.
-- Deletion: `/contact` (choose "Delete my data") with one-time token after identity verification
-- Abuse / takedown: `/contact` (choose "Report abuse") — no login required to report
-- General support: `support@restorephoto.org` (placeholder until wired + smoke-tested); or the form on `/contact`
+- General support, privacy, legal, billing, deletion, takedown: `support@restorephoto.org` — the single public contact mailbox for every category. Email routing is NOT yet active; the form on `/contact` is the active route today. We do NOT claim any `@restorephoto.org` mailbox is operational until Owner records an inbound-delivery smoke test for that address.
 
 ## Appendix A — Data inventory (one-line per row)
 

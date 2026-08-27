@@ -15,6 +15,13 @@
 //     client is injected via `apiFetcher` (defaults to global fetch).
 //
 // Per docs/copy/site-copy-freeze.md §4.1 Block 1 + §5 CTA matrix + §3 safe-hat.
+//
+// Stage 12B-R3: `{max-mb-pending-Owner}` resolved to the Owner-bound
+// upload commitment `20` (matching `cta-labels.ts` file_rejected + the
+// runtime `MAX_UPLOAD_BYTES = 20 * 1024 * 1024`). The literal
+// `{max-mb-pending-Owner}` token is no longer present in any
+// user-visible CTA label. See
+// docs/compliance/stage-12b-r3-owner-decision-sync.md.
 
 import * as React from 'react';
 import { MAX_BYTES_DEFAULT } from '@/lib/upload-validation';
@@ -59,7 +66,8 @@ const HelperLine =
 // surface so the test surface can grep each error without ambiguity:
 //
 //   UPLOAD_TOO_LARGE        → CTA button says "Choose a JPG / PNG / WEBP
-//                              under {max-mb-pending-Owner} MB" (size-only).
+//                              under 20 MB" (size-only, Stage 12B-R3
+//                              Owner-resolved upload commitment).
 //                              The error message above does NOT mention
 //                              formats / sizes — it just says "too large".
 //
@@ -73,7 +81,7 @@ const HelperLine =
 // grep-clean without weakening the user-facing safe-hat copy.
 // ────────────────────────────────────────────────────────────────────────────
 const UPLOAD_TOO_LARGE_CTA =
-  'Choose a JPG / PNG / WEBP under {max-mb-pending-Owner} MB';
+  'Choose a JPG / PNG / WEBP under 20 MB';
 const UNSUPPORTED_FORMAT_MESSAGE =
   'That file type is not supported. Please pick a JPG, JPEG, PNG, or WEBP image. Reference: UNSUPPORTED_MEDIA_TYPE.';
 const UPLOAD_TOO_LARGE_MESSAGE =

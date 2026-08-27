@@ -1,7 +1,10 @@
 // Shared site header. Per docs/copy/site-copy-freeze.md §6.
-// Header (left to right):  {Brand} · Home · Pricing · About
+// Header (left to right):  RestorePhoto · Home · Pricing · About
 // Right side: no Sign in / Account CTA in unauthenticated state (per copy-freeze §6 note).
-// All copy here is owner-pending placeholders; the {Brand} placeholder stays literal.
+//
+// Stage 12B-R3: `{Brand}` resolved to `RestorePhoto` per Owner decision
+// (binding wordmark). No literal `{Brand}` placeholder remains on the
+// public surface. See docs/compliance/stage-12b-r3-owner-decision-sync.md.
 
 import * as React from 'react';
 
@@ -20,7 +23,7 @@ export function Header({ currentPath }: HeaderProps) {
     <header className="site-header" role="banner">
       <div className="site-header-inner">
         <a href="/" className="site-brand" aria-label="Home">
-          <span className="site-brand-mark" aria-hidden="true">{'{Brand}'}</span>
+          <span className="site-brand-mark" aria-hidden="true">RestorePhoto</span>
           <span className="site-brand-wordmark">Face Photo Restorer</span>
         </a>
         <nav className="site-nav" aria-label="Primary">

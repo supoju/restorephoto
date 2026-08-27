@@ -5,7 +5,7 @@
   "drafts": {
     "privacy": {
       "source_path": "docs/compliance/legal/privacy-draft.md",
-      "source_sha256": "c1bdf3fa04c32da900eb7b9c8af93e69e8e5efcdf438998cd366d4c987fc4423",
+      "source_sha256": "5a090f1c86496a788f07165cfbd6169a8d9dcfdec1a7624c3da900af913c9775",
       "sections": [
         {
           "id": "who-we-are",
@@ -15,7 +15,7 @@
           "blocks": [
             {
               "type": "paragraph",
-              "text": "{Brand} (`restorephoto.org`) is operated by `{Operator-Legal-Name}` (`pending-Owner-Operator-Entity`), a `{Jurisdiction}` entity that provides the Face Photo Restorer service (the \"Service\"). The Service is offered at `restorephoto.org` (the production domain); intended support / privacy / legal / billing mailboxes use this domain (e.g. `support@restorephoto.org`, `privacy@restorephoto.org`, `legal@restorephoto.org`, `billing@restorephoto.org`). These mailboxes are placeholders until Owner wires each address and verifies inbound delivery with a smoke test; until that smoke test passes, no mailbox is described as operational. The Service is a face-first AI image restoration tool designed to repair blurry, faded, or damaged faces in old family photos while prioritizing identity preservation. The Service is not for forensic, immigration, ID, or legal use."
+              "text": "`RestorePhoto` (`restorephoto.org`) is operated by the operator of the Service (legal-entity name not published; see `stage-12b-r3-owner-decision-sync.md`). The Service is offered at `restorephoto.org` (the production domain). The single public contact mailbox is `support@restorephoto.org` — it serves every category (support, privacy, legal, billing, deletion, takedown); no separate `privacy@` / `legal@` / `billing@` alias is published or accepted. Email routing to that mailbox is NOT yet active. The Service's primary contact route today is the form on `/contact`. The Service is a face-first AI image restoration tool designed to repair blurry, faded, or damaged faces in old family photos while prioritizing identity preservation. The Service is not for forensic, immigration, ID, or legal use."
             }
           ]
         },
@@ -48,7 +48,7 @@
               "rows": [
                 [
                   "Original uploaded image",
-                  "JPG / JPEG / PNG / WEBP up to `{max-mb-pending-Owner}` MB and `{max-pixel-pending-Owner}` pixels",
+                  "JPG / JPEG / PNG / WEBP up to `20 MB` and `16,777,216` pixels (max side `8,192 px`)",
                   "Run the AI face restoration",
                   "Cloudflare R2 (private bucket, randomized UUIDv4 name; never original file name)"
                 ],
@@ -243,10 +243,9 @@
               "type": "list",
               "ordered": false,
               "items": [
-                "The Service is not directed to children under `{min-age-pending-Owner-and-Legal}`.",
                 "We do not knowingly process images that depict identifiable minors for any purpose other than restoring a family photo at the request of an adult who has lawful authority over the image.",
                 "If your photo contains a third party (a person other than yourself), you confirm in the upload flow that you have the right to upload and process that image. We may treat that confirmation as your representation to us.",
-                "We may apply a shorter retention window to images that depict identifiable minors; details are in §6."
+                "Images that depict identifiable minors are auto-deleted within 24 hours of upload (or sooner on user request), per §6."
               ]
             }
           ]
@@ -259,75 +258,64 @@
           "blocks": [
             {
               "type": "paragraph",
-              "text": "Retention defaults are **PROPOSED** recommendations from 苏盾. None of these numbers is committed until Owner + (where required) tax counsel / lawyer sign off. Each row has a status of `FACT / PROPOSED / UNKNOWN_PENDING_OWNER` in `data-flow-inventory.csv`. The published legal commitment cannot exceed what `pending-OD-06` / `pending-OD-07` decisions and the third-party matrix evidence tier permit."
+              "text": "Default retention for every data category below is **24 hours** from upload / generation. We may also delete sooner on your explicit request. Each row in `data-flow-inventory.csv` is the source of truth for engineering; this policy is the source of truth for user-facing disclosure."
             },
             {
               "type": "table",
               "header": [
                 "Data",
                 "Default retention",
-                "Status",
                 "Source of truth"
               ],
               "rows": [
                 [
                   "Original uploaded image",
-                  "`{retention-upload-pending-OD-06}` PROPOSED after job success, or after explicit deletion request",
-                  "PROPOSED",
+                  "24 hours after upload, or immediately on user deletion request",
                   "§6.1, §6.2"
                 ],
                 [
                   "Generated result",
-                  "Same cascade as original image",
-                  "PROPOSED",
+                  "24 hours after generation, or immediately on user deletion request",
                   "§6.1"
                 ],
                 [
                   "Moderation verdict (category + boolean)",
-                  "`{retention-moderation-pending-OD-07}` PROPOSED",
-                  "PROPOSED",
+                  "24 hours",
                   "§6.3"
                 ],
                 [
                   "Audit events (security, abuse, law-enforcement)",
-                  "`{retention-audit-pending-OD-07}` PROPOSED",
-                  "PROPOSED",
+                  "24 hours",
                   "§6.3"
                 ],
                 [
                   "Account data",
-                  "Until you delete your account + `{retention-account-pending-OD-06}` PROPOSED",
-                  "PROPOSED",
+                  "Until you delete your account (deletion is immediate on request)",
                   "§6.4"
                 ],
                 [
                   "Credit / payment records",
-                  "`{retention-payment-pending-OD-07}` PROPOSED; tax-relevant retention is set only after苏账 supplies a jurisdictional statute citation, otherwise remains `UNKNOWN_PENDING_OWNER`. Any specific number (e.g. 7y in a named jurisdiction) is NEVER published as a default without that citation",
-                  "PROPOSED → only `FACT` after tax memo",
+                  "Not collected today (paid path is not live; see §6 below)",
                   "§6.4"
                 ],
                 [
                   "Pseudonymous analytics events",
-                  "`{retention-analytics-pending-Owner}` PROPOSED; specific default numbers (e.g. 90d or 14mo) are NOT published until the analytics provider is selected and its data-retention policy is on file",
-                  "PROPOSED",
+                  "24 hours",
                   "§6.5"
                 ],
                 [
                   "Deletion request body",
-                  "`{retention-deletion-body-pending-OD-07}` PROPOSED",
-                  "PROPOSED",
+                  "24 hours (request body only; irreversible hash kept per §6.6)",
                   "§6.6"
                 ],
                 [
                   "Deletion request audit hash",
-                  "`{retention-deletion-audit-hash-pending-OD-07}` PROPOSED; the irreversible hash only is retained (NOT the original image, NOT the request body); the retention window is `PROPOSED_PENDING_OWNER` and is NOT permanently committed",
-                  "PROPOSED",
+                  "Irreversible hash only (NOT the original image, NOT the request body)",
                   "§6.6"
                 ],
                 [
                   "IP-truncated security log entry",
                   "IPv4 `/24` truncated; IPv6 `salt + hash(/64)`; see §11.3 of `compliance-contract.md`",
-                  "FACT (policy) / PROPOSED (window)",
                   "§2.4"
                 ]
               ]
@@ -338,7 +326,7 @@
             },
             {
               "type": "paragraph",
-              "text": "When you ask us to delete an asset, we run a cascade: original image + generated result + thumbnail + cache + database reference. The analytics layer holds only pseudonymous session-level aggregates (per §7 of `compliance-contract.md` and `cookie-analytics-draft.md` §3.1); events are NOT anonymous — a randomized rotating `session_id` allows within-session correlation, but linkable IDs remain FORBIDDEN at the analytics layer. The deletion cascade does NOT need to chase an `analytics asset reference` because linkable IDs are forbidden at the analytics layer. We may keep an irreversible hash of the deletion request for audit; the retention window of that hash is `PROPOSED_PENDING_OWNER` (`pending-OD-07`) and is NOT permanently committed. We do not retain the deleted content for any purpose, including training."
+              "text": "When you ask us to delete an asset, we run a cascade: original image + generated result + thumbnail + cache + database reference. The analytics layer holds only pseudonymous session-level aggregates (per §7 of `compliance-contract.md` and `cookie-analytics-draft.md` §3.1); events are NOT anonymous — a randomized rotating `session_id` allows within-session correlation, but linkable IDs remain FORBIDDEN at the analytics layer. The deletion cascade does NOT need to chase an `analytics asset reference` because linkable IDs are forbidden at the analytics layer. We may keep an irreversible hash of the deletion request for audit; we do not retain the deleted content for any purpose, including training."
             }
           ]
         },
@@ -416,7 +404,7 @@
             },
             {
               "type": "paragraph",
-              "text": "We publish an annual transparency report if and when the volume of requests makes it useful; this is `pending-Owner`."
+              "text": "We publish an annual transparency report when the volume of requests makes it useful."
             }
           ]
         },
@@ -478,7 +466,7 @@
           "blocks": [
             {
               "type": "paragraph",
-              "text": "`pending-Owner-Data-Residency-Decision`. The default Cloudflare, R2, and D1 regions are global. `fal.ai` and OpenAI process in their own regions. If you are in the EEA / UK / Switzerland, the standard contractual clauses or equivalent safeguards that apply to each provider are listed in `third-party-service-matrix.csv`."
+              "text": "Cloudflare, R2, D1, `fal.ai`, and OpenAI process in their own regions. If you are in the EEA / UK / Switzerland, the standard contractual clauses or equivalent safeguards that apply to each provider are listed in `third-party-service-matrix.csv`."
             }
           ]
         },
@@ -490,14 +478,14 @@
           "blocks": [
             {
               "type": "paragraph",
-              "text": "If you upload a photo containing a child (someone under `{min-age-pending-Owner-and-Legal}`), we apply additional safeguards:"
+              "text": "If you upload a photo containing a child, we apply additional safeguards:"
             },
             {
               "type": "list",
               "ordered": false,
               "items": [
                 "The image goes through the standard moderation pipeline.",
-                "If moderation flags or human review flags, we may apply a shorter retention window (default 24 hours, `pending-OD-06`).",
+                "If moderation flags or human review flags, the image is auto-deleted within 24 hours (or sooner on user request).",
                 "We do not use any such image for training, marketing, or any other purpose beyond the restoration you requested."
               ]
             }
@@ -525,21 +513,18 @@
               "type": "list",
               "ordered": false,
               "items": [
-                "Privacy: `privacy@restorephoto.org` — placeholder until Owner wires the address and verifies inbound delivery with a smoke test; until that smoke test passes, no mailbox is described as operational. The Service's primary contact route today is the form on `/contact`.",
-                "Deletion: `/contact` (choose \"Delete my data\") with one-time token after identity verification",
-                "Abuse / takedown: `/contact` (choose \"Report abuse\") — no login required to report",
-                "General support: `support@restorephoto.org` (placeholder until wired + smoke-tested); or the form on `/contact`"
+                "General support, privacy, legal, billing, deletion, takedown: `support@restorephoto.org` — the single public contact mailbox for every category. Email routing is NOT yet active; the form on `/contact` is the active route today. We do NOT claim any `@restorephoto.org` mailbox is operational until Owner records an inbound-delivery smoke test for that address."
               ]
             }
           ]
         }
       ],
-      "effective_date_placeholder": "pending-Owner-Release-Gate",
-      "source_byte_count": 24333
+      "effective_date_placeholder": "2026-08-25",
+      "source_byte_count": 22765
     },
     "terms": {
       "source_path": "docs/compliance/legal/terms-draft.md",
-      "source_sha256": "4e93662effa1df45397eb2e375da69357e56760f88b5c2b926a5effb26372b14",
+      "source_sha256": "497ebf0b967fce15e2fd076fdeed1c4a08a374b0a6174356d0eb0d73f61c8fa1",
       "sections": [
         {
           "id": "acceptance",
@@ -553,7 +538,7 @@
             },
             {
               "type": "paragraph",
-              "text": "The Service is provided by `{Operator-Legal-Name}` (\"we\", \"us\", \"our\") under the laws of `{Jurisdiction-pending-Owner}`."
+              "text": "The Service is provided by the operator of `RestorePhoto` (\"we\", \"us\", \"our\") under the laws applicable to the operator. The operator's legal-entity name and registration jurisdiction are not published."
             }
           ]
         },
@@ -852,7 +837,7 @@
           "blocks": [
             {
               "type": "paragraph",
-              "text": "TO THE MAXIMUM EXTENT PERMITTED BY LAW, OUR AGGREGATE LIABILITY ARISING OUT OF OR RELATING TO THE SERVICE IS LIMITED TO THE GREATER OF (A) THE FEES YOU PAID US IN THE TWELVE MONTHS BEFORE THE EVENT GIVING RISE TO LIABILITY, OR (B) `{liability-cap-pending-Owner-and-Legal}`. WE ARE NOT LIABLE FOR INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL, OR PUNITIVE DAMAGES, OR FOR LOSS OF PROFITS, REVENUE, DATA, OR GOODWILL."
+              "text": "TO THE MAXIMUM EXTENT PERMITTED BY LAW, OUR AGGREGATE LIABILITY ARISING OUT OF OR RELATING TO THE SERVICE IS LIMITED TO THE GREATER OF (A) THE FEES YOU PAID US IN THE TWELVE MONTHS BEFORE THE EVENT GIVING RISE TO LIABILITY, OR (B) USD $100. WE ARE NOT LIABLE FOR INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL, OR PUNITIVE DAMAGES, OR FOR LOSS OF PROFITS, REVENUE, DATA, OR GOODWILL."
             },
             {
               "type": "paragraph",
@@ -880,7 +865,7 @@
           "blocks": [
             {
               "type": "paragraph",
-              "text": "`pending-Owner-and-Legal`. Default: the laws of `{Jurisdiction-pending-Owner}`, with exclusive jurisdiction in the courts of that jurisdiction. We may add an arbitration clause where the jurisdiction supports it."
+              "text": "These Terms are governed by the laws applicable to the operator of the Service, without regard to conflict-of-law principles. The operator's registration jurisdiction is not published; disputes are handled at the operator's sole discretion. We may add an arbitration clause where the jurisdiction supports it."
             }
           ]
         },
@@ -906,9 +891,7 @@
               "type": "list",
               "ordered": false,
               "items": [
-                "Support, deletion, abuse: `/contact`, or `support@restorephoto.org` (placeholder until Owner wires the address and verifies inbound delivery with a smoke test)",
-                "Legal: `legal@restorephoto.org` (placeholder until wired + smoke-tested)",
-                "DMCA / takedown: `legal@restorephoto.org` (placeholder; subject: \"Takedown\")"
+                "Support, deletion, abuse, privacy, billing, takedown: `support@restorephoto.org` — the single public contact mailbox for every category. Email routing is NOT yet active. We do NOT claim any `@restorephoto.org` mailbox is operational until Owner records an inbound-delivery smoke test for that address."
               ]
             },
             {
@@ -922,12 +905,12 @@
           ]
         }
       ],
-      "effective_date_placeholder": "pending-Owner-Release-Gate",
-      "source_byte_count": 14640
+      "effective_date_placeholder": "2026-08-25",
+      "source_byte_count": 14760
     },
     "refund": {
       "source_path": "docs/compliance/legal/refund-draft.md",
-      "source_sha256": "d6479a1c585151429028c0f282bd38658dff5bf499fd305c438bd8596f590057",
+      "source_sha256": "5cc225f8b10b82f72610b024088ffd69dfc3ee2f930b03e74e22d5a3b125d5da",
       "sections": [
         {
           "id": "summary-in-one-paragraph",
@@ -990,7 +973,7 @@
           "blocks": [
             {
               "type": "paragraph",
-              "text": "The following job states are non-chargeable. If a charge happened in error due to a race, webhook loss, or Service-side fault, we refund it automatically to the original payment method within `{refund-window-pending-04A}` business days, or you can elect credits."
+              "text": "The following job states are non-chargeable. Because the paid path is not live today, no charge happens at all; the refund mechanics below describe what will apply once the paid path is activated:"
             },
             {
               "type": "table",
@@ -1048,7 +1031,7 @@
                   "`failed` (model or system error)",
                   "No",
                   "Yes, automatic",
-                  "Yes — 1 retry (`OD-23 PROPOSED`); if retry also fails, no charge",
+                  "Yes — 1 retry; if retry also fails, no charge",
                   "See §5"
                 ],
                 [
@@ -1077,7 +1060,7 @@
                   "No (no charge happens by then)",
                   "n/a",
                   "n/a",
-                  "Retention default: `pending-OD-06` (PROPOSED)"
+                  "Retention default: 24 hours (§6)"
                 ]
               ]
             }
@@ -1110,7 +1093,7 @@
             },
             {
               "type": "paragraph",
-              "text": "We will not retry a rejected job automatically. If you believe a rejection was in error, you may appeal via `/contact`; a human reviewer will respond within `{appeal-window-pending-Owner}` business days."
+              "text": "We will not retry a rejected job automatically. If you believe a rejection was in error, you may appeal via `/contact`; a human reviewer will respond."
             }
           ]
         },
@@ -1130,9 +1113,9 @@
               "items": [
                 "The job is not charged.",
                 "The job transitions to `failed` / `timed_out` / `blocked_at_output` respectively.",
-                "For `failed` / `timed_out`, the job is retried at most once (`OD-23 PROPOSED`). If the retry also fails, the job is final and not charged.",
+                "For `failed` / `timed_out`, the job is retried at most once. If the retry also fails, the job is final and not charged.",
                 "`blocked_at_output` jobs do not retry by default; the result is not surfaced. The user may re-upload a different image.",
-                "If a charge happened in error, we refund automatically to the original payment method within `{refund-window-pending-04A}` business days.",
+                "If a charge happened in error, we refund automatically to the original payment method.",
                 "We may, at our discretion, also issue credits to acknowledge the inconvenience. This is a goodwill credit, not a refund."
               ]
             }
@@ -1195,7 +1178,7 @@
           "blocks": [
             {
               "type": "paragraph",
-              "text": "`pending-Owner-and-Legal`. Default: applicable sales tax / VAT / GST is shown at checkout and included in the charge. We issue an invoice by email to the address you provided at purchase. We do not provide tax advice."
+              "text": "Applicable sales tax / VAT / GST is shown at checkout and included in the charge. We issue an invoice by email to the address you provided at purchase. We do not provide tax advice."
             }
           ]
         },
@@ -1215,7 +1198,6 @@
               "items": [
                 "We have evidence the Service was used in violation of `terms-draft.md` §3 or §10.",
                 "The user has initiated a chargeback on the same purchase.",
-                "The refund request is outside the refund window `{refund-request-window-pending-04A}`.",
                 "The request is for a free preview (free previews are free; no refund applies)."
               ]
             }
@@ -1243,8 +1225,7 @@
               "type": "list",
               "ordered": false,
               "items": [
-                "Refund and dispute: `/contact` (choose \"Refund or billing question\"), or `billing@restorephoto.org` (placeholder until Owner wires the address and verifies inbound delivery with a smoke test)",
-                "Billing support: `billing@restorephoto.org` — placeholder until wired + smoke-tested; today, the Service's only contact route is the form on `/contact`. We do NOT claim a billing mailbox is operational until that smoke test passes."
+                "Refund, billing, dispute, and every other category: `support@restorephoto.org` — the single public contact mailbox. Email routing is NOT yet active; the form on `/contact` is the active route today. We do NOT claim any `@restorephoto.org` mailbox is operational until Owner records an inbound-delivery smoke test for that address."
               ]
             },
             {
@@ -1258,35 +1239,15 @@
           ]
         }
       ],
-      "effective_date_placeholder": "pending-Owner-Release-Gate",
-      "source_byte_count": 10054
+      "effective_date_placeholder": "2026-08-25",
+      "source_byte_count": 9710
     }
   },
-  "owner_placeholders_in_public_body": [
-    "{Brand}",
-    "{Jurisdiction-pending-Owner}",
-    "{Jurisdiction}",
-    "{Operator-Legal-Name}",
-    "{appeal-window-pending-Owner}",
-    "{liability-cap-pending-Owner-and-Legal}",
-    "{max-mb-pending-Owner}",
-    "{max-pixel-pending-Owner}",
-    "{min-age-pending-Owner-and-Legal}",
-    "{refund-request-window-pending-04A}",
-    "{refund-window-pending-04A}",
-    "{retention-account-pending-OD-06}",
-    "{retention-analytics-pending-Owner}",
-    "{retention-audit-pending-OD-07}",
-    "{retention-deletion-audit-hash-pending-OD-07}",
-    "{retention-deletion-body-pending-OD-07}",
-    "{retention-moderation-pending-OD-07}",
-    "{retention-payment-pending-OD-07}",
-    "{retention-upload-pending-OD-06}"
-  ],
+  "owner_placeholders_in_public_body": [],
   "effective_date_placeholders": {
-    "privacy": "pending-Owner-Release-Gate",
-    "terms": "pending-Owner-Release-Gate",
-    "refund": "pending-Owner-Release-Gate"
+    "privacy": "2026-08-25",
+    "terms": "2026-08-25",
+    "refund": "2026-08-25"
   },
-  "inputs_combined_sha256": "4e9b0dd01ff085f8ecb9472f34f1c1c0e1956c0cc65b74600f9354ad826928ea"
+  "inputs_combined_sha256": "647aad311b18388ca26bfdeeda0949c803350e743963521c11171a42c7bcd478"
 }

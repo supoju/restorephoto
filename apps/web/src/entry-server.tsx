@@ -2,6 +2,17 @@
 // Exports a `render(pathname, ctx)` function that returns the full HTML
 // document (with <html>, <head>, <body>) for the SSR preview server in
 // scripts/preview.mjs.
+//
+// Stage 12B-R3 (Owner decision sync, 2026-08-25):
+//   - The 404 fallback template literal is now bound to `RestorePhoto`
+//     and `restorephoto.org` (no `{Brand}` / `{final-domain}` literal
+//     remains on the public 404 surface).
+//   - The canonical URL layer in page-meta.ts now emits
+//     `https://restorephoto.org/...` literally per Owner G3 sign-off.
+//   - The §11 SEO indexing hold (`public_indexing = false`) keeps the
+//     noindex flag in place; DNS binding / production deploy remain
+//     gated by a separate Owner Release Gate.
+//   See docs/compliance/stage-12b-r3-owner-decision-sync.md.
 
 import * as React from 'react';
 import { renderToString } from 'react-dom/server';
@@ -126,11 +137,13 @@ export default function render(pathname: string, ctx: RenderContext = {}): strin
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>404 – Page not found | {Brand}</title>
+<title>404 – Page not found | RestorePhoto</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,noarchive">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<link rel="canonical" href="https://{final-domain}/">
+<link rel="icon" type="image/x-icon" href="/favicon.ico">
+<link rel="canonical" href="https://restorephoto.org/">
+<link rel="stylesheet" href="/build/styles.css">
 </head>
 <body>
 <main class="not-found">
@@ -175,13 +188,16 @@ export default function render(pathname: string, ctx: RenderContext = {}): strin
 <meta name="twitter:title" content="${escapeAttr(meta.title)}">
 <meta name="twitter:description" content="${escapeAttr(meta.description)}">
 <link rel="canonical" href="${escapeAttr(meta.canonical)}">
+<link rel="icon" type="image/x-icon" href="/favicon.ico">
 <link rel="stylesheet" href="/build/styles.css">
 <!--
   Project-owned Open Graph + Twitter card assets (contract §9 / SEO-D-03).
-  These are local defaults; they are served same-origin from /og/... so
-  the brand controls the asset surface until a final-domain canonical is
-  activated by an Owner G3 decision. The URL embeds the {final-domain}
-  placeholder; canonical_domain_enabled=false keeps the placeholder literal.
+  Local defaults served same-origin from the site assets directory; the
+  brand controls the asset surface until a final-domain Owner G3
+  decision is recorded. Asset URLs embed the Owner-bound production
+  domain restorephoto.org; no braces, no canonical-flag toggle, and
+  no unfilled parameter string appears in this comment or in the
+  rendered template.
 -->
 <meta property="og:image" content="${escapeAttr(absoluteUrl('/og/og-default.png'))}">
 <meta property="og:image:width" content="1200">

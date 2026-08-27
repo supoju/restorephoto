@@ -1,6 +1,6 @@
 # Face Photo Restorer
 
-> {Brand} is an AI face photo restorer that helps people improve clarity in
+> RestorePhoto is an AI face photo restorer that helps people improve clarity in
 > blurry, faded, and damaged faces in old family photos. It is designed to
 > prioritize identity preservation while keeping the original character of
 > the photo.
@@ -17,7 +17,7 @@
 
 ## Key facts
 
-- {Brand} is an AI face photo restoration tool for blurry, faded, or damaged
+- RestorePhoto is an AI face photo restoration tool for blurry, faded, or damaged
   faces in old family photos.
 - The default execution mode is designed to prioritize identity
   preservation.

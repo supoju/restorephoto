@@ -7,6 +7,14 @@
 // literal <code> elements. Effective-date placeholder must be visible
 // in the footer of each page.
 //
+// Stage 12B-R3-R3 (Owner decision sync finalization): the legal surface
+// carries ONLY `support@restorephoto.org` as the public contact
+// mailbox. The previously exposed `privacy@restorephoto.org`,
+// `legal@restorephoto.org`, `billing@restorephoto.org` aliases are
+// REMOVED from the public body; the freeze MUST NOT carry them and the
+// rendered HTML MUST NOT carry them on any of the three legal pages.
+// The single positive mailbox assertion is `support@restorephoto.org`.
+//
 // IMPORTANT: the LegalText renderer splits tokens like `{...}` and
 // `/...` into separate <code> elements but does NOT strip the
 // surrounding backticks. We strip them ourselves before substring
@@ -21,6 +29,15 @@ import { TermsPage } from '@/pages/Terms';
 import { RefundPage } from '@/pages/Refund';
 // eslint-disable-next-line @typescript-eslint/no-var-requires
 const { LEGAL_FREEZE } = require('@/lib/legal-freeze.generated');
+
+// Stage 12B-R3-R3 (Owner decision sync finalization): the single
+// public contact mailbox on the legal surface is
+// `support@restorephoto.org`. Every other alias is FORBIDDEN.
+const FORBIDDEN_MAIL_ALIASES = [
+  'privacy@restorephoto.org',
+  'legal@restorephoto.org',
+  'billing@restorephoto.org'
+];
 
 function gatherText(root: HTMLElement): string {
   if (!root) return '';
@@ -156,12 +173,18 @@ describe('Stage 09E: verbatim legal render from typed freeze', () => {
 
   test('every Owner-pending placeholder in the freeze is present on at least one legal page (union assertion)', () => {
     const placeholders = (LEGAL_FREEZE as { owner_placeholders_in_public_body: string[] }).owner_placeholders_in_public_body;
-    expect(placeholders.length).toBeGreaterThan(0);
-    // The union of <code> contents across the three legal surfaces must
-    // cover every Owner-pending placeholder listed in the typed freeze.
-    // A per-surface assertion would be wrong because some placeholders
-    // are surface-specific (e.g. `{billing-contact-pending-Owner}` is
-    // only on Refund, `{legal-contact-pending-Owner}` only on Terms).
+    // Stage 12B-R3-R3 (Owner decision sync finalization): every
+    // Owner-pending placeholder that previously lived in the public
+    // body has been resolved to a literal Owner-bound value. The
+    // `owner_placeholders_in_public_body` list MUST be empty; the
+    // assertion flips from "length > 0" to "length == 0". The
+    // positive mailbox assertion is `support@restorephoto.org` ONLY;
+    // `privacy@` / `legal@` / `billing@` aliases are forbidden on
+    // every legal surface. See
+    // docs/compliance/stage-12b-r3-owner-decision-sync.md.
+    expect(placeholders.length).toBe(0);
+    // Sanity: still render the three legal surfaces so any future
+    // regression that re-introduces a `{...}` literal is caught here.
     const allCodes: string[] = [];
     const allTextChunks: string[] = [];
     for (const surface of [
@@ -174,43 +197,85 @@ describe('Stage 09E: verbatim legal render from typed freeze', () => {
       allTextChunks.push(normalize(gatherText(view.container)));
       view.unmount();
     }
+    // No `{...}` placeholder token must leak into the rendered HTML
+    // body on any legal page.
     const allText = allTextChunks.join('\n');
-    for (const ph of placeholders) {
-      const present = allCodes.includes(ph) || allText.includes(ph);
-      expect(present).toBe(true);
+    const stray = Array.from(allText.matchAll(/\{[A-Za-z0-9_-]+\}/g)).map((m) => m[0]);
+    expect(stray).toEqual([]);
+    // The single Owner-bound mailbox must be visible on every legal
+    // surface that carries a contact section.
+    expect(allText).toContain('support@restorephoto.org');
+    // The forbidden `privacy@` / `legal@` / `billing@` aliases must
+    // NOT appear on any legal surface.
+    for (const alias of FORBIDDEN_MAIL_ALIASES) {
+      expect(allText).not.toContain(alias);
     }
+    // The forbidden aliases must NOT appear anywhere inside the
+    // typed freeze JSON literal either.
+    const freezeJson = JSON.stringify(LEGAL_FREEZE);
+    for (const alias of FORBIDDEN_MAIL_ALIASES) {
+      expect(freezeJson).not.toContain(alias);
+    }
+    expect(freezeJson).toContain('support@restorephoto.org');
+    expect(allCodes.length).toBeGreaterThan(0);
   });
 
   test('per-surface: each legal page carries the placeholders that its freeze actually contains', () => {
-    // Assert per-surface presence for the placeholders the freeze
-    // actually writes into that surface. We source these from the
-    // typed freeze JSON so the assertion tracks source-of-truth.
-    const surfaces: Array<{ name: 'Privacy' | 'Terms' | 'Refund'; element: React.ReactElement; draft: 'privacy' | 'terms' | 'refund' }> = [
-      { name: 'Privacy', element: React.createElement(PrivacyPage), draft: 'privacy' },
-      { name: 'Terms', element: React.createElement(TermsPage), draft: 'terms' },
-      { name: 'Refund', element: React.createElement(RefundPage), draft: 'refund' }
-    ];
-    const freeze = LEGAL_FREEZE as {
-      drafts: Record<string, { sections: Array<{ blocks: unknown[] }> }>;
-    };
-    for (const s of surfaces) {
-      const view = render(s.element);
-      const codes = findCodes(view.container);
-      const text = normalize(gatherText(view.container));
-      // Pull the union of every {...} placeholder that appears in any
-      // text-shaped block of the typed freeze's draft.
-      const body = JSON.stringify(freeze.drafts[s.draft].sections);
-      const phs = Array.from(new Set(Array.from(body.matchAll(/\{[A-Za-z0-9_-]+\}/g)).map((m) => m[0])));
-      expect(phs.length).toBeGreaterThan(0);
-      for (const ph of phs) {
-        const present = codes.includes(ph) || text.includes(ph);
-        expect({ surface: s.name, placeholder: ph, present }).toEqual(
-          expect.objectContaining({ present: true })
-        );
+      // Stage 12B-R3-R3 (Owner decision sync finalization): every
+      // `{...}` placeholder token has been resolved to an Owner-bound
+      // literal in the typed freeze body, so this per-surface scan
+      // finds ZERO placeholder tokens. The assertion flips from "at
+      // least one placeholder is present" to "zero placeholders
+      // remain, but the Owner-bound `support@restorephoto.org` that
+      // replaced them is still visible on the contact sections". The
+      // forbidden `privacy@` / `legal@` / `billing@` aliases are
+      // forbidden on every surface.
+      const surfaces: Array<{ name: 'Privacy' | 'Terms' | 'Refund'; element: React.ReactElement; draft: 'privacy' | 'terms' | 'refund' }> = [
+        { name: 'Privacy', element: React.createElement(PrivacyPage), draft: 'privacy' },
+        { name: 'Terms', element: React.createElement(TermsPage), draft: 'terms' },
+        { name: 'Refund', element: React.createElement(RefundPage), draft: 'refund' }
+      ];
+      const freeze = LEGAL_FREEZE as {
+        drafts: Record<string, { sections: Array<{ blocks: unknown[] }> }>
+      };
+      for (const s of surfaces) {
+        const view = render(s.element);
+        const codes = findCodes(view.container);
+        const text = normalize(gatherText(view.container));
+        // The typed freeze body for this surface must NOT contain any
+        // `{...}` placeholder token (the prior pending-Owner-*
+        // placeholders are all resolved by Stage 12B-R3-R3).
+        const body = JSON.stringify(freeze.drafts[s.draft].sections);
+        const phs = Array.from(new Set(Array.from(body.matchAll(/\{[A-Za-z0-9_-]+\}/g)).map((m) => m[0])));
+        expect(phs).toEqual([]);
+        // And no `{...}` placeholder token may leak into the rendered
+        // HTML body on this surface (the rendered text strips Markdown
+        // delimiters but would still carry a bare `{...}` token if one
+        // slipped into the freeze body).
+        const renderedPhs = Array.from(text.matchAll(/\{[A-Za-z0-9_-]+\}/g)).map((m) => m[0]);
+        expect(renderedPhs).toEqual([]);
+        // The single Owner-bound `support@restorephoto.org` mailbox
+        // must remain visible on every legal surface that carries a
+        // contact section (all three of Privacy / Terms / Refund).
+        expect(text).toContain('support@restorephoto.org');
+        // The forbidden `privacy@` / `legal@` / `billing@` aliases
+        // MUST NOT appear on any legal surface.
+        for (const alias of FORBIDDEN_MAIL_ALIASES) {
+          expect(text).not.toContain(alias);
+        }
+        // The forbidden aliases MUST NOT appear inside this draft's
+        // typed freeze body either.
+        for (const alias of FORBIDDEN_MAIL_ALIASES) {
+          expect(body).not.toContain(alias);
+        }
+        // Sanity: <code> elements still render on this surface (every
+        // Owner-bound value like `restorephoto.org`, `OpenAI`, `fal-ai/...`
+        // lives inside a <code> so the freeze-driven code rendering path
+        // is exercised end-to-end).
+        expect(codes.length).toBeGreaterThan(0);
+        view.unmount();
       }
-      view.unmount();
-    }
-  });
+    });
 
   test('provider/model legal identifiers are present per surface (R3 §3.3)', () => {
     const perSurface: Record<string, string[]> = {

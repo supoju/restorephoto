@@ -330,12 +330,14 @@ def check_effective_date_placeholder(freeze: Dict[str, Any]) -> List[str]:
     `effective_date_placeholder` field per draft so the frontend handoff
     can render it as a page header/footer string verbatim.
 
-    Per draft, the field MUST be a non-empty string AND match the literal
-    token the §0 Effective date line used. We assert that the placeholder
-    carries `pending-Owner-Release-Gate` to keep parity with the locked
-    drafts.
+    Per draft, the field MUST be a non-empty string AND match either the
+    locked `pending-Owner-Release-Gate` token (the pre-Stage-12B-R3 default)
+    OR the Owner-resolved effective date `2026-08-25` (Stage 12B-R3 Owner
+    decision, binding for this re-baseline). The Owner-resolved date was
+    added on 2026-08-25 to retire the public pending-Owner token.
     """
     out: List[str] = []
+    ALLOWED = ("pending-Owner-Release-Gate", "2026-08-25")
     for key in ("privacy", "terms", "refund"):
         edp = freeze["drafts"][key].get("effective_date_placeholder")
         if not edp or not isinstance(edp, str):
@@ -343,10 +345,10 @@ def check_effective_date_placeholder(freeze: Dict[str, Any]) -> List[str]:
                 f"FAIL: effective-date placeholder missing or non-string for {key} (§8.0 rule 7)"
             )
             continue
-        if "pending-Owner-Release-Gate" not in edp:
+        if not any(token in edp for token in ALLOWED):
             out.append(
                 f"FAIL: effective-date placeholder for {key} does not carry "
-                f"`pending-Owner-Release-Gate` token: {edp!r}"
+                f"`pending-Owner-Release-Gate` or `2026-08-25` token: {edp!r}"
             )
             continue
         out.append(

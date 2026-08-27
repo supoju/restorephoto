@@ -4,8 +4,8 @@
 
 ## 0. Document control
 
-- Effective date: `pending-Owner-Release-Gate`
-- Last updated: `2026-08-18`
+- Effective date: `2026-08-25`
+- Last updated: `2026-08-25`
 - Owner of record: `pending-Owner-Operator-Entity`
 - Authoritative upstream: `docs/prd/prd-owner-review.md` §2, §5.5, §9, §10, §13
 - Companion documents: `privacy-draft.md`, `refund-draft.md`, `cookie-analytics-draft.md`
@@ -14,7 +14,7 @@
 
 By uploading an image or otherwise using the Face Photo Restorer Service (the "Service"), you agree to these Terms. If you do not agree, do not use the Service.
 
-The Service is provided by `{Operator-Legal-Name}` ("we", "us", "our") under the laws of `{Jurisdiction-pending-Owner}`.
+The Service is provided by the operator of `RestorePhoto` ("we", "us", "our") under the laws applicable to the operator. The operator's legal-entity name and registration jurisdiction are not published.
 
 ## 2. The Service
 
@@ -137,7 +137,7 @@ TO THE MAXIMUM EXTENT PERMITTED BY LAW, THE SERVICE IS PROVIDED "AS IS" AND "AS 
 
 ## 12. Limitation of liability
 
-TO THE MAXIMUM EXTENT PERMITTED BY LAW, OUR AGGREGATE LIABILITY ARISING OUT OF OR RELATING TO THE SERVICE IS LIMITED TO THE GREATER OF (A) THE FEES YOU PAID US IN THE TWELVE MONTHS BEFORE THE EVENT GIVING RISE TO LIABILITY, OR (B) `{liability-cap-pending-Owner-and-Legal}`. WE ARE NOT LIABLE FOR INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL, OR PUNITIVE DAMAGES, OR FOR LOSS OF PROFITS, REVENUE, DATA, OR GOODWILL.
+TO THE MAXIMUM EXTENT PERMITTED BY LAW, OUR AGGREGATE LIABILITY ARISING OUT OF OR RELATING TO THE SERVICE IS LIMITED TO THE GREATER OF (A) THE FEES YOU PAID US IN THE TWELVE MONTHS BEFORE THE EVENT GIVING RISE TO LIABILITY, OR (B) USD $100. WE ARE NOT LIABLE FOR INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL, OR PUNITIVE DAMAGES, OR FOR LOSS OF PROFITS, REVENUE, DATA, OR GOODWILL.
 
 Some jurisdictions do not allow the limitation of certain damages; in those cases the limits above apply to the maximum extent permitted.
 
@@ -147,7 +147,7 @@ You agree to defend, indemnify, and hold us harmless from any third-party claim 
 
 ## 14. Governing law and dispute resolution
 
-`pending-Owner-and-Legal`. Default: the laws of `{Jurisdiction-pending-Owner}`, with exclusive jurisdiction in the courts of that jurisdiction. We may add an arbitration clause where the jurisdiction supports it.
+These Terms are governed by the laws applicable to the operator of the Service, without regard to conflict-of-law principles. The operator's registration jurisdiction is not published; disputes are handled at the operator's sole discretion. We may add an arbitration clause where the jurisdiction supports it.
 
 ## 15. Changes to these Terms
 
@@ -155,9 +155,7 @@ We will post the change log on this page and, for material changes, notify signe
 
 ## 16. Contact
 
-- Support, deletion, abuse: `/contact`, or `support@restorephoto.org` (placeholder until Owner wires the address and verifies inbound delivery with a smoke test)
-- Legal: `legal@restorephoto.org` (placeholder until wired + smoke-tested)
-- DMCA / takedown: `legal@restorephoto.org` (placeholder; subject: "Takedown")
+- Support, deletion, abuse, privacy, billing, takedown: `support@restorephoto.org` — the single public contact mailbox for every category. Email routing is NOT yet active. We do NOT claim any `@restorephoto.org` mailbox is operational until Owner records an inbound-delivery smoke test for that address.
 
 ---
 

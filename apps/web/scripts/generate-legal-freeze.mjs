@@ -31,8 +31,22 @@ const DEFAULT_OUTPUT = resolve(REPO_ROOT, 'apps/web/src/lib/legal-freeze.generat
 // Stage 11B legal-public-freeze-sync: accepted freeze SHA-256
 // (docs/copy/legal-public-content-freeze.json bytes). The pin MUST equal
 // the live JSON file-bytes hash; generator fails closed on any drift.
-const PINNED_HASH = '0a90edb3ca2d40b1524623d25ebc1ee74409f77dcd66ca45297b12ece4b83891';
-
+//
+// Stage 12B-R3-R3 (Owner decision sync finalization): pin rebased to the
+// re-baselined freeze after the Owner decided the single public contact
+// mailbox is `support@restorephoto.org` only. The previously exposed
+// `privacy@`, `legal@`, `billing@` aliases and the per-mailbox
+// `placeholder until wired + smoke-tested` disclaimer are REMOVED from
+// the legal surface; the remaining "Email routing is NOT yet active;
+// the form on /contact is the active route today; we do NOT claim any
+// @restorephoto.org mailbox is operational until Owner records an
+// inbound-delivery smoke test for that address" wording is the only
+// contact disclaimer that survives. The freeze was rebuilt from the
+// corrected drafts via `docs/copy/scripts/build_legal_public_freeze.py`
+// (privacy + terms + refund) — owner_placeholders_in_public_body is
+// the empty list and effective_date_placeholders are all `2026-08-25`.
+// See docs/compliance/stage-12b-r3-owner-decision-sync.md.
+const PINNED_HASH = 'd1cf9ec7fa90f7cb775d9bdac7f3623154738b15f6901cb758b795ab35ecce01';
 // Stable JSON serializer: walks the parsed value and emits canonical bytes
 // with deterministic key ordering and no whitespace. This makes the TS file
 // deterministic across runs and across machines (no PYTHONHASHSEED-style

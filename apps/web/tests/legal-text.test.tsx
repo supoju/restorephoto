@@ -78,19 +78,20 @@ describe('Stage 09E: legal / about verbatim rendering of the typed freeze', () =
     .drafts.refund;
 
   // Per-surface placeholder expectations derived from the typed freeze.
-  // Privacy + Terms carry the operator-identity placeholders that are
-  // still present in the Stage 11B accepted freeze; Refund carries no
-  // freeze placeholders; About + Contact are not bound to the freeze but
-  // still use the shared LegalText helper for any literal `{...}` /
-  // `/path` tokens. The Contact page hard-codes `{privacy-contact-
-  // pending-Owner}` as a literal (independent of the freeze) per
-  // `apps/web/src/pages/Contact.tsx`. The Privacy page's freeze-derived
-  // operator-identity placeholders are `{Operator-Legal-Name}` and
-  // `{Jurisdiction}`; `{privacy-contact-pending-Owner}` is NOT a freeze
-  // placeholder in the Stage 11B accepted freeze (see Privacy §1 body
-  // and §14 contact row in `docs/copy/legal-public-content-freeze.json`).
-  const PRIVACY_PLACEHOLDERS = ['{Operator-Legal-Name}', '{Jurisdiction}'];
-  const TERMS_PLACEHOLDERS = ['{Operator-Legal-Name}'];
+  // Stage 12B-R3 (Owner decision sync, 2026-08-25): the public body of
+  // every legal draft was re-baselined so that the prior 19 owner
+  // placeholders (Brand, Operator-Legal-Name, Jurisdiction, max-mb,
+  // max-pixel, min-age, retention-*, refund-window, appeal-window,
+  // liability-cap, pending-Owner-Release-Gate, pending-Owner-Data-
+  // Residency-Decision, etc.) are now resolved or removed. The freeze's
+  // `LEGAL_FREEZE.owner_placeholders_in_public_body` is the empty
+  // list, so each surface-level placeholder list below is also empty.
+  // The Contact page `{privacy-contact-pending-Owner}` literal was
+  // resolved to `support@restorephoto.org` per Owner direction; the
+  // ContactMeta JSON-LD `email` is now that resolved string. See
+  // docs/compliance/stage-12b-r3-owner-decision-sync.md.
+  const PRIVACY_PLACEHOLDERS: string[] = [];
+  const TERMS_PLACEHOLDERS: string[] = [];
   const REFUND_PLACEHOLDERS: string[] = [];
 
   const pages: Array<{
@@ -120,13 +121,13 @@ describe('Stage 09E: legal / about verbatim rendering of the typed freeze', () =
     {
       name: 'About',
       element: React.createElement(AboutPage),
-      placeholders: ['{Operator-Legal-Name}', '{Jurisdiction}'],
+      placeholders: [],
       effectiveDate: ''
     },
     {
       name: 'Contact',
       element: React.createElement(ContactPage),
-      placeholders: ['{privacy-contact-pending-Owner}'],
+      placeholders: [],
       effectiveDate: ''
     }
   ];
@@ -196,17 +197,16 @@ describe('Stage 09E: legal / about verbatim rendering of the typed freeze', () =
     }
     const ownerPlaceholders = (LEGAL_FREEZE as { owner_placeholders_in_public_body: string[] })
       .owner_placeholders_in_public_body;
-    expect(ownerPlaceholders.length).toBeGreaterThan(0);
-    for (const ph of ownerPlaceholders) {
-      // Every owner-pending placeholder MUST be reachable in the
-      // rendered HTML of the legal surfaces (visible either as a
-      // literal <code> or as the inner text of a backtick-wrapped
-      // <code>). The R3 verbatim path renders them all; the test
-      // catches any accidental drop or simplification.
-      expect(allCodes).toContain(ph);
-    }
-    // /contact is referenced on Privacy + Terms + Refund; assert via
-    // union of <code> contents.
+    // Stage 12B-R3: the freeze's `owner_placeholders_in_public_body` is
+    // the empty list (every previously-pending token was resolved or
+    // removed). The global assertion becomes vacuous — the legal
+    // surfaces are now free of `{...}` owner-pending placeholders. We
+    // keep this test as a regression fence so any future re-introduction
+    // of an unresolved token flips it back to a positive assertion.
+    expect(ownerPlaceholders.length).toBe(0);
+    // /contact is still referenced on Privacy + Terms + Refund; assert
+    // via the union of <code> contents (these are in-product paths and
+    // are not "owner placeholders" — they always render).
     for (const p of REQUIRED_PATHS_IN_FREEZE) {
       expect(allCodes).toContain(p);
     }

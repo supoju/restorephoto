@@ -4,6 +4,9 @@ compatibility_date = "2026-08-21"
 workers_dev = true
 preview_urls = false
 
+[triggers]
+crons = ["*/15 * * * *"]
+
 # Synthetic-data staging only. No custom route or production domain is bound.
 [[d1_databases]]
 binding = "fpr_db"

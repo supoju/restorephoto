@@ -1,0 +1,734 @@
+/* Stage 12A-R1 — Archival-dark visual authority.
+   Scoped to `.home-archival` so the rest of the site (Pricing, Privacy,
+   Terms, Refund, Contact, About, FAQ) keeps its Pilot light chrome
+   until each route is explicitly re-skinned. Do NOT apply globally.
+
+   Source of truth: docs/design/stage-12-current-stitch-authority-handoff.md
+   §4 (tokens) + §5 (responsive geometry) + §6.2 (12-section desktop map).
+   ------------------------------------------------------------------ */
+
+/* ── Body — dark archival surface, no warm paper residue ────────────── */
+.home-archival {
+  background-color: #131313;
+  color: #e5e2e1;
+  font-family: var(--archival-font-body);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  position: relative;
+  min-height: 100%;
+}
+
+/* All section dividers per Stitch §6.2: py-2xl + border-t */
+.home-archival > section {
+  padding: 80px 24px;
+  border-top: 1px solid #59413c;
+}
+.home-archival > section:first-of-type {
+  border-top: 0;
+}
+
+/* Outer main container — max-w-7xl (1280px) */
+.home-archival .home-shell {
+  max-width: 1280px;
+  margin: 0 auto;
+}
+
+/* ── Archival grain + corner registration marks (§6.1 decorative) ──── */
+.home-archival .archival-grain {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.03;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+}
+.home-archival .archival-corner {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  border-color: var(--archival-registration-desktop);
+}
+.home-archival .archival-corner.tl { top: -8px; left: -8px; border-top: 1px solid; border-left: 1px solid; }
+.home-archival .archival-corner.tr { top: -8px; right: -8px; border-top: 1px solid; border-right: 1px solid; }
+.home-archival .archival-corner.bl { bottom: -8px; left: -8px; border-bottom: 1px solid; border-left: 1px solid; }
+.home-archival .archival-corner.br { bottom: -8px; right: -8px; border-bottom: 1px solid; border-right: 1px solid; }
+
+/* ── §6.2 row 0 — page-local safe-hat strip ─────────────────────────
+   Stage 12C-R2 (P0-2): the former `.archival-header` (a second
+   `<header role="banner">` with its own brand + nav) is gone; the shared
+   Layout Header is the sole banner. What remains is the §7 safe-hat
+   strip, which carries no landmark role and no duplicate navigation.
+   ------------------------------------------------------------------ */
+.home-archival .archival-topstrip {
+  background: #0A0A0A;
+  border-bottom: 1px solid #262626;
+  padding: 6px 16px;
+  text-align: center;
+}
+.home-archival .archival-topstrip-safehat {
+  margin: 0;
+  font-family: var(--archival-font-label);
+  font-size: 12px;
+  line-height: 16px;
+  color: #e1bfb8;
+}
+
+/* ── Hero (§6.2 row 2) — 56px desktop, 34px mobile ─────────────────── */
+.home-archival .archival-hero {
+  padding: 32px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.home-archival .archival-hero-h1 {
+  font-family: var(--archival-font-display);
+  font-size: 34px;
+  line-height: 1.1;
+  font-weight: 700;
+  color: #fff;
+  margin: 0 0 16px;
+  max-width: 900px;
+}
+@media (min-width: 768px) {
+  .home-archival .archival-hero-h1 {
+    font-size: 56px;
+    line-height: 1.05;
+  }
+}
+.home-archival .archival-hero-subhead {
+  color: #A3A3A3;
+  font-size: 18px;
+  line-height: 1.55;
+  margin: 0 auto 16px;
+  max-width: 900px;
+}
+.home-archival .archival-hero-chips {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin: 0 auto 24px;
+  font-family: var(--archival-font-label);
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #A3A3A3;
+}
+.home-archival .archival-hero-helper {
+  font-size: 14px;
+  color: #A3A3A3;
+  font-style: italic;
+  margin: 0 auto;
+  max-width: 900px;
+}
+
+/* ── Restore-a-photo card (§6.2 row 3) — bg-#121212, dashed border ── */
+.home-archival .archival-upload-card {
+  background: #121212;
+  border: 1px solid #262626;
+  border-radius: 8px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 640px;
+  margin: 24px auto 0;
+}
+@media (min-width: 768px) {
+  .home-archival .archival-upload-card { padding: 32px; }
+}
+.home-archival .archival-upload-h2 {
+  font-family: var(--archival-font-display);
+  font-size: 20px;
+  font-weight: 700;
+  color: #fff;
+  margin: 0;
+}
+.home-archival .archival-dropzone {
+  border: 2px dashed #262626;
+  border-radius: 8px;
+  padding: 32px;
+  background: #0A0A0A;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: border-color 120ms ease-out;
+}
+.home-archival .archival-dropzone:hover,
+.home-archival .archival-dropzone:focus-within {
+  border-color: #FF6B4A;
+}
+.home-archival .archival-dropzone-icon {
+  font-size: 32px;
+  color: #A3A3A3;
+  line-height: 1;
+}
+.home-archival .archival-dropzone-label {
+  color: #e5e2e1;
+  font-weight: 500;
+  margin: 0;
+}
+.home-archival .archival-dropzone-sub {
+  color: #A3A3A3;
+  font-size: 12px;
+  margin: 0;
+}
+.home-archival .archival-cta {
+  width: 100%;
+  background: #FF6B4A;
+  color: #fff;
+  font-weight: 700;
+  font-family: var(--archival-font-body);
+  font-size: 16px;
+  padding: 14px 24px;
+  border: 0;
+  border-radius: 4px;
+  cursor: pointer;
+  min-height: 48px;
+  transition: opacity 120ms ease-out;
+}
+.home-archival .archival-cta:hover { opacity: 0.9; }
+.home-archival .archival-cta:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.home-archival .archival-upload-helper,
+.home-archival .archival-upload-confirm {
+  font-size: 12px;
+  line-height: 1.4;
+  color: #A3A3A3;
+  margin: 0;
+}
+.home-archival .archival-upload-confirm {
+  padding-top: 16px;
+  border-top: 1px solid #262626;
+}
+
+/* ── Section heading (§6.2 rows 4–14) ─────────────────────────────── */
+.home-archival .archival-section-h2 {
+  font-family: var(--archival-font-display);
+  font-size: 24px;
+  line-height: 1.25;
+  font-weight: 600;
+  color: #fff;
+  margin: 0 0 16px;
+}
+@media (min-width: 768px) {
+  .home-archival .archival-section-h2 {
+    font-size: 32px;
+    line-height: 1.25;
+  }
+}
+.home-archival .archival-section-body {
+  font-family: var(--archival-font-body);
+  font-size: 16px;
+  line-height: 1.65;
+  color: #e5e2e1;
+  margin: 0 0 16px;
+  max-width: 70ch;
+}
+.home-archival .archival-section-subhead {
+  font-family: var(--archival-font-body);
+  font-size: 18px;
+  color: #e5e2e1;
+  margin: 0 0 16px;
+}
+.home-archival .archival-safehat {
+  font-size: 13px;
+  font-style: italic;
+  color: #A3A3A3;
+  margin: 16px 0 0;
+  line-height: 1.5;
+}
+
+/* ── Before/After slider (§6.2 row 4) — local hero-r3b assets only ── */
+.home-archival .archival-ba {
+  aspect-ratio: 512 / 279;
+  width: 100%;
+  max-width: 1024px;
+  margin: 0 auto;
+  border: 1px solid #262626;
+  border-radius: 8px;
+  position: relative;
+  overflow: hidden;
+  background: #121212;
+}
+.home-archival .archival-ba img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+.home-archival .archival-ba-overlay { clip-path: inset(0 50% 0 0); }
+.home-archival .archival-ba-divider {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 2px;
+  background: #FF6B4A;
+  pointer-events: none;
+}
+.home-archival .archival-ba-handle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 44px;
+  height: 44px;
+  border-radius: 9999px;
+  background: #FF6B4A;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+}
+.home-archival .archival-ba-tag {
+  position: absolute;
+  background: rgba(0, 0, 0, 0.5);
+  color: #fff;
+  font-family: var(--archival-font-label);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  padding: 4px 8px;
+  border-radius: 4px;
+  pointer-events: none;
+}
+.home-archival .archival-ba-tag.before { top: 16px; left: 16px; }
+.home-archival .archival-ba-tag.after  { top: 16px; right: 16px; }
+@media (max-width: 767px) {
+  .home-archival .archival-ba-tag.before { top: 8px;  left: 8px; }
+  .home-archival .archival-ba-tag.after  { top: 8px;  right: 8px; }
+  .home-archival .archival-ba-handle { width: 48px; height: 48px; }
+}
+.home-archival .archival-ba-figcaption {
+  font-size: 12px;
+  font-style: italic;
+  color: #A3A3A3;
+  margin: 12px 0 0;
+  text-align: center;
+  max-width: 1024px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* ── How-it-works 3-step row (§6.2 row 6) ─────────────────────────── */
+.home-archival .archival-how {
+  display: grid;
+  gap: 16px;
+  list-style: none;
+  padding: 0;
+  margin: 0 0 16px;
+}
+@media (min-width: 768px) {
+  .home-archival .archival-how { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.home-archival .archival-how li {
+  background: #201f1f;
+  border: 1px solid #262626;
+  border-radius: 8px;
+  padding: 24px;
+}
+.home-archival .archival-how-h3 {
+  font-family: var(--archival-font-display);
+  font-size: 18px;
+  font-weight: 600;
+  color: #fff;
+  margin: 0 0 8px;
+}
+.home-archival .archival-how-p {
+  font-size: 14px;
+  color: #e5e2e1;
+  margin: 0;
+  line-height: 1.55;
+}
+
+/* ── Identity preservation tiers (§6.2 row 7) ─────────────────────── */
+.home-archival .archival-tiers {
+  display: grid;
+  gap: 16px;
+  margin: 0 0 16px;
+}
+@media (min-width: 768px) {
+  .home-archival .archival-tiers { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.home-archival .archival-tier {
+  background: #201f1f;
+  border: 1px solid #262626;
+  border-radius: 8px;
+  padding: 24px;
+}
+.home-archival .archival-tier.default { border-color: #FF6B4A; border-width: 2px; }
+.home-archival .archival-tier-h3 {
+  font-family: var(--archival-font-display);
+  font-size: 18px;
+  color: #fff;
+  margin: 0 0 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.home-archival .archival-tier-tag {
+  display: inline-block;
+  font-family: var(--archival-font-label);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: #FF6B4A;
+  color: #fff;
+  font-weight: 500;
+}
+.home-archival .archival-tier.default .archival-tier-tag { background: #FF6B4A; }
+.home-archival .archival-tier-p {
+  font-size: 14px;
+  color: #e5e2e1;
+  margin: 0;
+  line-height: 1.55;
+}
+
+/* ── Lists — common uses, what\'s coming, your photo, honest limits ── */
+.home-archival .archival-list {
+  padding-left: 24px;
+  margin: 0 0 16px;
+  font-size: 16px;
+  color: #e5e2e1;
+  line-height: 1.55;
+}
+.home-archival .archival-list li { margin: 0 0 8px; }
+
+/* ── FAQ — details/summary (§6.2 row 12) ──────────────────────────── */
+.home-archival .archival-faq {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 16px 0 0;
+}
+.home-archival .archival-faq-item {
+  background: #201f1f;
+  border: 1px solid #262626;
+  border-radius: 8px;
+  padding: 12px 16px;
+}
+.home-archival .archival-faq-q {
+  cursor: pointer;
+  font-weight: 500;
+  font-size: 16px;
+  color: #fff;
+  list-style: none;
+  padding: 4px 0;
+}
+.home-archival .archival-faq-q::-webkit-details-marker { display: none; }
+.home-archival .archival-faq-q::before {
+  content: '+';
+  display: inline-block;
+  width: 16px;
+  color: #FF6B4A;
+  font-weight: 700;
+}
+.home-archival .archival-faq-item[open] .archival-faq-q::before { content: '−'; }
+.home-archival .archival-faq-a {
+  font-size: 14px;
+  line-height: 1.6;
+  color: #e5e2e1;
+  margin: 8px 0 0;
+}
+
+/* ── Pricing teaser (§6.2 row 13) ─────────────────────────────────── */
+.home-archival .archival-pricing-teaser-cta {
+  display: inline-block;
+  background: #FF6B4A;
+  color: #fff;
+  font-weight: 700;
+  padding: 14px 24px;
+  border-radius: 4px;
+  text-decoration: none;
+  min-height: 48px;
+  line-height: 1.2;
+}
+.home-archival .archival-pricing-teaser-cta:hover { opacity: 0.9; }
+
+/* ── Footer — Stage 12C-R2 (P0-2) ────────────────────────────────────
+   The page-local `.archival-footer` block is removed along with the
+   duplicated `<footer role="contentinfo">` markup it styled. The shared
+   `.site-footer` (re-skinned below under `.archival-shell`) is the sole
+   contentinfo on every route.
+   ------------------------------------------------------------------ */
+
+/* ── Stage 12C-R2 (P0-1) — the resolved dark base ────────────────────
+   Independent QA proved the whole archival sheet was silently dropped
+   (unresolvable `@import url('@/styles/archival.css')`), so the browser
+   computed the Pilot ivory `#F4EFE6` body on every route. Now that the
+   bundle resolves, the archival authority owns `html` / `body` directly
+   instead of relying on a wrapper element — a wrapper can only paint its
+   own box, and the QA gate measures `getComputedStyle(document.body)`.
+   The Pilot tokens stay defined in tokens.css (Stage 11B/11C contracts
+   still reference them) but they no longer paint page chrome.
+   ------------------------------------------------------------------ */
+html {
+  background-color: var(--archival-surface);
+}
+
+body {
+  background-color: var(--archival-surface);
+  color: var(--archival-text-primary);
+  font-family: var(--archival-font-body);
+}
+
+/* ── Global chrome (header / footer / shell) ────────────────────────
+   Applied to the shared shell so EVERY route (Pricing, Privacy, Terms,
+   Refund, Contact, About, FAQ) gets the dark archival frame. Per-page
+   content (tier cards, legal grid, contact form) keeps its existing
+   Pilot styling so per-route Stage 11B/11C contracts are not
+   disturbed. The dark tokens override ONLY the shell-level surfaces.
+   ------------------------------------------------------------------ */
+.site-shell.archival-shell {
+  background: #131313;
+  color: #e5e2e1;
+}
+.archival-shell > .site-main {
+  background: #131313;
+  color: #e5e2e1;
+}
+.archival-shell .site-header {
+  background: #121212;
+  border-bottom-color: #262626;
+}
+.archival-shell .site-header-inner { padding: 12px 24px; }
+.archival-shell .site-brand { color: #fff; }
+.archival-shell .site-brand-mark { color: #FF6B4A; }
+.archival-shell .site-brand-wordmark { color: #e5e2e1; }
+.archival-shell .site-nav-link { color: #e5e2e1; }
+.archival-shell .site-nav-link:hover { color: #fff; }
+.archival-shell .site-nav-link.is-active {
+  color: #FF6B4A;
+  border-bottom-color: #FF6B4A;
+}
+.archival-shell .site-footer {
+  background: #0A0A0A;
+  color: #e5e2e1;
+  border-top: 1px solid #262626;
+}
+.archival-shell .site-footer-col a { color: #e5e2e1; }
+.archival-shell .site-footer-col a:hover { color: #FF6B4A; }
+.archival-shell .site-footer-heading { color: #A3A3A3; }
+.archival-shell .site-footer-safehat,
+.archival-shell .site-footer-microcopy { color: #A3A3A3; }
+@media (max-width: 800px) {
+  .archival-shell .site-footer { padding: 32px 20px 24px; }
+  .archival-shell .site-header-inner { padding: 12px 20px; }
+}
+
+/* ── Stage 12C-R2 (P0-1) — per-route surfaces under the dark shell ───
+   Once the archival sheet actually loads, the legacy Pilot rules that
+   painted warm-paper panels (`rgba(255,255,255,.5)` cards, ivory page
+   heroes, `#fff` form fields) would sit as bright blocks on the dark
+   canvas. These overrides re-skin the *surfaces* only; every string,
+   layout, aria hook and per-route Stage 11B/11C contract is untouched.
+   ------------------------------------------------------------------ */
+.archival-shell h1,
+.archival-shell h2,
+.archival-shell h3,
+.archival-shell h4 {
+  color: #fff;
+  font-family: var(--archival-font-display);
+}
+.archival-shell a { color: var(--archival-accent-coral); }
+.archival-shell a:hover { color: var(--archival-accent-coral-soft); }
+.archival-shell code {
+  background: rgba(255, 107, 74, 0.1);
+  color: #e5e2e1;
+}
+
+/* Generic page hero (Pricing / Privacy / Terms / Refund / Contact / About / FAQ) */
+.archival-shell .page-hero { background: transparent; }
+.archival-shell .page-subhead,
+.archival-shell .block-body,
+.archival-shell .block-subhead,
+.archival-shell .legal-p,
+.archival-shell .tier-credits,
+.archival-shell .callout-body,
+.archival-shell .callout-title,
+.archival-shell .how-steps p,
+.archival-shell .faq-a,
+.archival-shell .form-row label,
+.archival-shell .form-row-checkbox label,
+.archival-shell .hero-subhead,
+.archival-shell .hero-definition { color: #e5e2e1; }
+.archival-shell .page-safehat,
+.archival-shell .page-meta-line,
+.archival-shell .block-safehat,
+.archival-shell .hero-helper,
+.archival-shell .hero-safehat,
+.archival-shell .tier-detail,
+.archival-shell .ba-figcaption,
+.archival-shell .form-helper,
+.archival-shell .legal-toc-heading,
+.archival-shell .tier-cta-disabled { color: var(--archival-text-muted); }
+.archival-shell .page-stub-marker {
+  background: var(--archival-surface-container);
+  border-color: var(--archival-border-hairline);
+  color: #e5e2e1;
+}
+
+/* Cards, panels and tables → archival containers instead of warm paper */
+.archival-shell .hero { background: transparent; }
+.archival-shell .how-steps li,
+.archival-shell .tier-card,
+.archival-shell .faq-item,
+.archival-shell .legal-toc,
+.archival-shell .callout-card {
+  background: var(--archival-surface-container);
+  border-color: var(--archival-border-hairline);
+}
+.archival-shell .tier-card-free { background: var(--archival-surface-container-low); }
+.archival-shell .tier-card-default,
+.archival-shell .tier-card-popular { border-color: var(--archival-accent-coral); }
+.archival-shell .tier-tag,
+.archival-shell .tier-card-default .tier-tag,
+.archival-shell .tier-card-popular .tier-tag {
+  background: var(--archival-accent-coral);
+  color: #fff;
+}
+.archival-shell .tier-price,
+.archival-shell .tier-name { color: #fff; }
+.archival-shell .faq-item summary { color: #fff; }
+.archival-shell .faq-item summary::marker { color: var(--archival-accent-coral); }
+.archival-shell .legal-toc a { color: #e5e2e1; }
+.archival-shell .legal-toc a:hover { color: var(--archival-accent-coral); }
+.archival-shell .legal-section { border-bottom-color: var(--archival-border-hairline); }
+.archival-shell .legal-code {
+  border-color: var(--archival-border-hairline);
+  background: var(--archival-surface-container-lowest);
+  color: #e5e2e1;
+}
+.archival-shell .legal-table th,
+.archival-shell .legal-table td {
+  border-color: var(--archival-border-hairline);
+  color: #e5e2e1;
+}
+.archival-shell .legal-table th { background: var(--archival-surface-container-high); }
+
+/* Forms + upload tool + hero art keep contrast on the dark canvas */
+.archival-shell .form-row input[type="text"],
+.archival-shell .form-row input[type="email"],
+.archival-shell .form-row select,
+.archival-shell .form-row textarea {
+  background: var(--archival-surface-container-lowest);
+  border-color: var(--archival-border-hairline);
+  color: #e5e2e1;
+}
+.archival-shell .contact-fieldset { border-color: var(--archival-border-hairline); }
+.archival-shell .contact-fieldset-legend { color: var(--archival-text-muted); }
+.archival-shell .contact-thanks {
+  background: rgba(255, 107, 74, 0.1);
+  border-color: var(--archival-accent-coral);
+  color: var(--archival-accent-coral-deep);
+}
+.archival-shell .contact-error,
+.archival-shell .upload-tool-issue { color: var(--archival-accent-error); }
+.archival-shell .upload-tool-issue {
+  background: rgba(255, 180, 171, 0.1);
+  border-color: var(--archival-accent-error);
+}
+.archival-shell .upload-tool {
+  background: var(--archival-surface-container-low);
+  border-color: var(--archival-border-hairline);
+  color: #e5e2e1;
+}
+.archival-shell .upload-tool-title { color: #fff; }
+.archival-shell .upload-tool-label { color: #e5e2e1; }
+.archival-shell .upload-tool-input {
+  background: var(--archival-surface-container-lowest);
+  border-color: var(--archival-border-hairline);
+  color: #e5e2e1;
+}
+.archival-shell .upload-tool-input::file-selector-button {
+  background: var(--archival-accent-coral);
+  color: #fff;
+}
+.archival-shell .upload-tool-helper,
+.archival-shell .upload-tool-safehat,
+.archival-shell .upload-tool-dev,
+.archival-shell .upload-tool-codes { color: var(--archival-text-muted); }
+.archival-shell .upload-tool-codes { background: var(--archival-surface-container-lowest); }
+.archival-shell .upload-tool-filename,
+.archival-shell .upload-tool-provider-disabled,
+.archival-shell .upload-tool-paywall-detail { color: var(--archival-accent-coral-soft); }
+.archival-shell .upload-tool-link { color: var(--archival-accent-coral); }
+.archival-shell .hero-art-figure,
+.archival-shell .ba-figure .ba-slider {
+  background: var(--archival-surface-container-lowest);
+  border-color: var(--archival-border-hairline);
+}
+.archival-shell .not-found h1 { color: #fff; }
+
+/* ── Stage 12C-R2 (P0-1) — single coral accent on shared CTAs ────────
+   The Pilot oxide-red (#A6533C) and desaturated teal must not resurface
+   as a second accent under the dark authority (Stage 12A-R1 §4:
+   "single accent"). The disabled treatments stay visually inert so the
+   Stage 10-R1 honest-disabled contract is preserved.
+   ------------------------------------------------------------------ */
+.archival-shell .hero-cta-primary,
+.archival-shell .upload-tool-cta {
+  background: var(--archival-accent-coral);
+  border-color: var(--archival-accent-coral);
+  color: #fff;
+}
+.archival-shell .hero-cta-primary:hover,
+.archival-shell .upload-tool-cta:hover {
+  background: var(--archival-accent-coral);
+  border-color: var(--archival-accent-coral);
+  color: #fff;
+  opacity: 0.9;
+}
+.archival-shell .hero-cta-secondary {
+  background: var(--archival-accent-coral);
+  border-color: var(--archival-accent-coral);
+  color: #fff;
+}
+.archival-shell .hero-cta-secondary:hover {
+  background: var(--archival-accent-coral);
+  color: #fff;
+  opacity: 0.9;
+}
+.archival-shell button.hero-cta:disabled,
+.archival-shell button.hero-cta[aria-disabled="true"],
+.archival-shell button.hero-cta-primary:disabled,
+.archival-shell button.hero-cta-primary[aria-disabled="true"],
+.archival-shell .upload-tool-cta:disabled {
+  background: var(--archival-surface-container-high);
+  border-color: var(--archival-border-hairline);
+  color: var(--archival-text-muted);
+  opacity: 0.85;
+}
+
+/* ── Stage 12C-R2 (P1-5) — >= 44px shared interactive targets ────────
+   QA measured the shared brand at 28.8px and the nav links at 30px on
+   both desktop and 390px. `min-height` alone is inert on an inline box,
+   so each target also becomes a flex box that can grow.
+   ------------------------------------------------------------------ */
+.site-brand {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.site-nav-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 6px 8px;
+}
+.site-nav-list { align-items: center; }
+.hero-cta { min-height: 48px; }

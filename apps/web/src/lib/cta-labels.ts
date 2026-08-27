@@ -3,6 +3,11 @@
 // Future-state labels (Sign up to download HD, Choose Starter, etc.) are
 // design-source labels only; the runtime flow requires Owner G2 + payment
 // activation, neither of which is authorized at Stage 08A.
+//
+// Stage 12B-R3: `{max-mb-pending-Owner}` resolved to the Owner-bound
+// upload commitment `20` (the `MAX_UPLOAD_BYTES = 20 * 1024 * 1024`
+// runtime is 20 MiB; the user-facing commitment per Owner direction is
+// "20 MB"). See docs/compliance/stage-12b-r3-owner-decision-sync.md.
 
 export interface CtaContext {
   surface: 'home' | 'pricing' | 'contact';
@@ -25,7 +30,7 @@ export interface CtaContext {
 const HOME_LABELS: Record<string, string> = {
   idle: 'Try your one-time free preview',
   file_selected_valid: 'Restore this photo',
-  file_rejected: 'Choose a JPG / PNG / WEBP under {max-mb-pending-Owner} MB',
+  file_rejected: 'Choose a JPG / PNG / WEBP under 20 MB',
   mid_generation: 'Restoring…',
   succeeded: 'Compare before / after',
   succeeded_hd_click: 'Sign up to download HD',

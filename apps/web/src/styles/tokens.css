@@ -1,9 +1,22 @@
 /* Design tokens — single source of truth.
-   Mirrors docs/design/DESIGN.md. Edit here AND update DESIGN.md in lockstep.
+   Edit here AND update docs/design/stage-12-current-stitch-authority-handoff.md §4
+   in lockstep. Two coexisting palettes:
+
+     A. PILOT (light archival-utility) — kept alive for shared chrome and
+        non-Home pages (Pricing / Privacy / Terms / Refund / Contact /
+        About / FAQ). Do NOT remove these tokens; they are bound by
+        Stage 11B / 11C contracts and downstream tests
+        (e.g. tests/pricing-11c.test.tsx, tests/contact-11c.test.tsx).
+
+     B. ARCHIVAL-DARK (Stage 12A-R1) — the accepted current Stitch
+        visual authority for `/`. Applied via the `.home-archival`
+        wrapper on the Home page body so non-Home pages keep their
+        existing chrome. Tokens mirror the Tailwind `extend` block in
+        docs/design/evidence/stage-12-r1/desktop/desktop.html §4.1-§4.5.
    ------------------------------------------------------------------ */
 
 :root {
-  /* Color — near-black + warm ivory + oxide-red + desaturated teal */
+  /* A. Pilot light palette (legacy). Kept for shared shell + non-Home pages. */
   --color-ivory:       #F4EFE6;
   --color-near-black:  #0a0c10;
   --color-ink:         #18242B;
@@ -16,7 +29,60 @@
   --color-sepia:       #7A6A52;
   --color-error:       #8B2C24;
 
-  /* Typography */
   --font-headline: 'Newsreader', 'Iowan Old Style', 'Apple Garamond', Georgia, 'Times New Roman', serif;
   --font-body:     'Work Sans', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+
+  /* B. Stage 12A-R1 archival-dark palette (binding for /).
+     Mirror of §4.1 surface / structural palette. Defined here so a
+     `.home-archival` opt-in can re-skin the page; do NOT apply globally
+     — the shared Header / Footer / Pricing / Contact etc. surfaces
+     remain on the Pilot palette until they are explicitly re-skinned
+     in a future owner-authorized redesign pass. */
+  --archival-surface:               #131313; /* body bg */
+  --archival-surface-container-lowest: #0e0e0e;
+  --archival-surface-container-low:    #1c1b1b;
+  --archival-surface-container:        #201f1f;
+  --archival-surface-container-high:   #2a2a2a;
+  --archival-surface-container-highest:#353534;
+  --archival-surface-bright:           #3a3939;
+  --archival-surface-variant:          #353534;
+  --archival-header-mobile-bg:         #0A0A0A;
+  --archival-footer-bg:                #121212;
+  --archival-border-hairline:          #262626;
+  --archival-border-outline-variant:   #59413c;
+  --archival-outline:                  #a88a83;
+  --archival-text-primary:             #e5e2e1; /* on-surface */
+  --archival-text-on-surface-variant:  #e1bfb8;
+  --archival-text-muted:               #A3A3A3;
+  --archival-accent-coral:             #FF6B4A; /* single accent */
+  --archival-accent-coral-soft:        #ffb4a3;
+  --archival-accent-coral-deep:        #ffdad2;
+  --archival-accent-error:             #ffb4ab;
+  --archival-accent-error-deep:        #690005;
+  --archival-accent-warn:              #ae3115;
+  --archival-accent-tertiary:          #c6c6cf;
+  --archival-accent-secondary:         #c6c6c7;
+  --archival-accent-secondary-on:      #e5e2e1;
+  --archival-registration-desktop:     #D9CFBE;
+  --archival-registration-mobile:      #dac1bb;
+
+  /* Typography slots per §4.4 */
+  --archival-font-display: 'Newsreader', serif;
+  --archival-font-heading: 'Newsreader', serif;
+  --archival-font-body:    'Inter', system-ui, sans-serif;
+  --archival-font-label:   'Public Sans', sans-serif;
+
+  /* Spacing per §4.5 (Tailwind redefined `xl=32px` here). */
+  --archival-space-xs: 4px;
+  --archival-space-sm: 8px;
+  --archival-space-md: 16px;
+  --archival-space-lg: 24px;
+  --archival-space-xl: 32px;
+  --archival-space-2xl: 80px;
+  --archival-space-3xl: 120px;
+
+  --archival-radius-default: 4px;
+  --archival-radius-lg: 8px;
+  --archival-radius-xl: 12px;
+  --archival-radius-full: 9999px;
 }

@@ -7,6 +7,7 @@ import { queue as queueHandler } from './queue/consumer.js';
 import { createModerationAdapter, moderationReady, ModerationError } from './openai-moderation.js';
 import { createGrantService, createFalHttpTransport, createFalOutputFetcher, createOpenAIModerationTransport, isStrongGrantSecret } from './runtime-adapters.js';
 import { createStripeClient, StripeClientError, PLAN_CATALOG } from './stripe-client.js';
+import { PHOTO_RETENTION_SECONDS, processRetentionSweep } from './retention.js';
 export { D1Repository, STRIPE_PROCESSING_LEASE_SECONDS } from './store/d1.js';
 export { R2PrivateStore } from './store/r2.js';
 export { createSessionIssuer, verifySessionCookie, sessionCookieValue } from './session.js';
@@ -52,7 +53,13 @@ export class MemoryStore {
   constructor({ now = () => Math.floor(Date.now() / 1000), randomUUID = () => crypto.randomUUID() } = {}) { this.now = now; this.randomUUID = randomUUID; this.jobs = new Map(); this.objects = new Map(); this.transactions = []; this.settlements = new Map(); this.idempotency = new Map(); this.audit = []; this.visitors = new Map(); this.contacts = new Map(); this.stripeEvents = new Map(); this.subscriptions = new Map(); this.stripePaymentLinks = new Map(); }
   async saveContact(message) { this.contacts.set(message.id, message); this.audit.push({ event: 'contact_received', id: message.id, visitor_id: message.visitor_id }); }
   async getJob(jobId, visitorId) { const job = this.jobs.get(jobId); return job && (!visitorId || job.owner === visitorId || job.visitor_id === visitorId) ? job : null; }
-  async saveJob(job) { this.jobs.set(job.job_id, job); return job; }
+  async saveJob(job) { job.retention_deadline_at ??= this.now() + PHOTO_RETENTION_SECONDS; this.jobs.set(job.job_id, job); return job; }
+  async listDueRetentionJobs(now = this.now(), limit = 100) { return [...this.jobs.values()].filter((job) => job.retention_deadline_at <= now && !['deleted', 'expired'].includes(job.state)).sort((a, b) => a.retention_deadline_at - b.retention_deadline_at).slice(0, limit); }
+  async deleteJob(jobOrId) {
+    const retentionJob = typeof jobOrId === 'object' ? jobOrId : this.jobs.get(jobOrId);
+    for (const key of [retentionJob?.input_object_key, retentionJob?.output_object_key].filter(Boolean)) this.objects.delete(key);
+  }
+  async markRetentionExpired(jobId, now = this.now()) { const job = this.jobs.get(jobId); if (!job || ['deleted', 'expired'].includes(job.state) || job.retention_deadline_at > now) return false; Object.assign(job, { state: 'expired', input_object_key: `deleted/${jobId}`, output_object_key: null, provider_request_id: null, provider_status_raw: null, error_code: 'ASSET_EXPIRED', debit_outcome: 'zero', retention_deleted_at: now, updated_at: now }); return true; }
   async updateJob(jobId, patch) { const job = this.jobs.get(jobId); if (job) Object.assign(job, patch); return job; }
   async transitionJob(jobId, from, to) { const job = this.jobs.get(jobId); if (!job || job.state !== from) return false; job.state = to; return true; }
   async getQuota(visitorId) { return this.visitors.get(visitorId) || { free_trial_succeeded_total: 0, credits: 0 }; }
@@ -271,7 +278,7 @@ export function createApp({ store = new MemoryStore(), providerEnabled = false, 
       const key = request.headers.get('Idempotency-Key'); if (key && store.idempotency?.has(`${owner}:${key}`)) return json(store.idempotency.get(`${owner}:${key}`), 202);
       const parsed = await uploadFile(request); if (parsed.error) return error(parsed.error, rid);
       if (key && durable && typeof store.claimIdempotency === 'function') { const prior = await store.claimIdempotency(`${owner}:upload:${key}`, 'POST', '/uploads', null); if (!prior.inserted) { if (prior.existing?.pending) return error('IDEMPOTENCY_CONFLICT', rid, { reason: 'request_in_progress' }); return json(prior.existing, prior.status || 202); } }
-      const id = jobId(); const j = { job_id: id, owner, visitor_id: owner, state: 'queued', debit_outcome: 'zero', retry_count: 0, output_tier: 'sd', input: { mime: parsed.mime, width: parsed.width, height: parsed.height }, input_mime: parsed.mime, input_width: parsed.width, input_height: parsed.height, input_object_key: `fpr_input/${id}.${parsed.mime.split('/')[1]}`, analytics: { referrer_host: (()=>{try{return new URL(request.headers.get('referer')||'').hostname||null}catch{return null}})() } };
+      const id = jobId(); const j = { job_id: id, owner, visitor_id: owner, state: 'queued', debit_outcome: 'zero', retry_count: 0, retention_deadline_at: Math.floor(now() / 1000) + PHOTO_RETENTION_SECONDS, output_tier: 'sd', input: { mime: parsed.mime, width: parsed.width, height: parsed.height }, input_mime: parsed.mime, input_width: parsed.width, input_height: parsed.height, input_object_key: `fpr_input/${id}.${parsed.mime.split('/')[1]}`, analytics: { referrer_host: (()=>{try{return new URL(request.headers.get('referer')||'').hostname||null}catch{return null}})() } };
       if (durable) {
         if (!assets?.putInput) { await store.releaseIdempotency?.(`${owner}:upload:${key}`, 'POST', '/uploads'); return error('DURABLE_ROUTE_UNAVAILABLE', rid, { reason: 'input_r2_unavailable' }); }
         if (!moderationReady(moderation)) { await store.releaseIdempotency?.(`${owner}:upload:${key}`, 'POST', '/uploads'); return error('DURABLE_ROUTE_UNAVAILABLE', rid, { reason: 'moderation_unavailable' }); }
@@ -371,10 +378,16 @@ export function createCloudflareRuntime(env = {}, dependencies = {}) {
       const components = initial;
       return queueHandler(batch, { REPOSITORY: components.store, INPUT_BUCKET: env.fpr_input, OUTPUT_BUCKET: env.fpr_output, INPUT_SIGNER: components.inputSigner, OUTPUT_FETCHER: components.outputFetcher, MODERATION: components.moderation, PROVIDER: components.provider, PROVIDER_POLL_INTERVAL_MS: env.PROVIDER_POLL_INTERVAL_MS, PROVIDER_POLL_DEADLINE_MS: env.PROVIDER_POLL_DEADLINE_MS, NOW: dependencies.now, SLEEP: dependencies.sleep }, ctx);
     },
+    async scheduled(controller, _env = env, ctx) {
+      const components = initial;
+      const work = processRetentionSweep({ repository: components.store, assets: components.assets, now: Math.floor((dependencies.now?.() ?? Date.now()) / 1000) });
+      return ctx?.waitUntil ? ctx.waitUntil(work) : work;
+    },
   };
 }
 
 export default {
   fetch: (request, env, ctx) => createCloudflareRuntime(env).fetch(request, env, ctx),
   queue: (batch, env, ctx) => createCloudflareRuntime(env).queue(batch, env, ctx),
+  scheduled: (controller, env, ctx) => createCloudflareRuntime(env).scheduled(controller, env, ctx),
 };

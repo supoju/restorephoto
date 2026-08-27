@@ -1,10 +1,16 @@
 // Shared site footer. Per docs/copy/site-copy-freeze.md §6 + §4.1 Block 13.
 // Three columns: Product / Support / Legal. Safe-hat line. © microcopy.
+//
+// Stage 12B-R3: `{Brand}` resolved to `RestorePhoto` and `{Year}` to the
+// Owner-bound copyright year `2026` (matching the §6 §4.1 Block 13
+// footer microcopy). No literal `{Brand}` / `{Year}` placeholder
+// remains on the public surface. See
+// docs/compliance/stage-12b-r3-owner-decision-sync.md.
 
 import * as React from 'react';
 
 export interface FooterProps {
-  /** Optional year; defaults to 2026 (kept explicit per copy-freeze §6). */
+  /** Copyright year. Stage 12B-R3: pinned to 2026 (Owner freeze). */
   year?: number;
 }
 
@@ -41,7 +47,7 @@ export function Footer({ year = 2026 }: FooterProps) {
       </div>
       <p className="site-footer-safehat">{SAFE_HAT_FOOTER}</p>
       <p className="site-footer-microcopy">
-        © {year} {'{Brand}'}. All trademarks belong to their owners.
+        © {year} RestorePhoto. All trademarks belong to their owners.
       </p>
     </footer>
   );

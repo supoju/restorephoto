@@ -4,8 +4,8 @@
 
 ## 0. Document control
 
-- Effective date: `pending-Owner-Release-Gate`
-- Last updated: `2026-08-18`
+- Effective date: `2026-08-25`
+- Last updated: `2026-08-25`
 - Owner of record: `pending-Owner-Operator-Entity`
 - Companion documents: `privacy-draft.md`, `terms-draft.md`
 
@@ -98,7 +98,7 @@ Each field below is forbidden in analytics events. The rationale for each ban is
 
 ## 4. Where we process analytics
 
-`pending-Owner-Data-Residency-Decision`. Plausible, Umami, and Cloudflare Web Analytics can be self-hosted. Google Analytics 4 processes in Google's regions per their ToS. The Service will not load GA4 in a region that requires affirmative consent unless consent has been obtained.
+Plausible, Umami, and Cloudflare Web Analytics can be self-hosted. Google Analytics 4 processes in Google's regions per their ToS. The Service will not load GA4 in a region that requires affirmative consent unless consent has been obtained.
 
 ## 5. Consent and your choices
 
@@ -144,7 +144,7 @@ We will post the change log on this page. For material changes that affect the a
 
 ## 10. Contact
 
-- Cookie / analytics questions: `privacy@restorephoto.org` (placeholder until Owner wires the address and verifies inbound delivery with a smoke test), or the form on `/contact`
+- Cookie, analytics, privacy, legal, billing, and every other question: `support@restorephoto.org` — the single public contact mailbox. Email routing is NOT yet active; the form on `/contact` is the active route today. We do NOT claim any `@restorephoto.org` mailbox is operational until Owner records an inbound-delivery smoke test for that address.
 - Data subject requests: see `privacy-draft.md` §9
 
 ---

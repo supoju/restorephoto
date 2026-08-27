@@ -10,9 +10,12 @@
 //     status) uses aria-live="polite" so assistive tech picks up
 //     transitions
 //   - no Owner-pending placeholder values are REPLACED with invented
-//     values (frozen `{Brand}`, `{final-domain}`, `{privacy-contact-
-//     pending-Owner}`, `{min-age-pending-Owner-and-Legal}` etc. are
-//     preserved verbatim)
+//     values (Stage 12B-R3, 2026-08-25): every prior `{Brand}` /
+//     `{final-domain}` / `{privacy-contact-pending-Owner}` /
+//     `{min-age-pending-Owner-and-Legal}` / `{max-mb-pending-Owner}` /
+//     etc. token is now resolved or removed — the assertion flips
+//     from "placeholder is preserved" to "placeholder is gone"
+//     (see apps/web/tests/stage-12b-r3-zero-placeholder.test.tsx)
 //
 // The 390px gate is enforced by computing the rendered document body's
 // scrollWidth at jsdom's synthetic viewport and asserting it stays
@@ -135,23 +138,32 @@ describe('accessibility — labels and live regions', () => {
 });
 
 describe('placeholder discipline — no invented values', () => {
-  test('apps/web source does not invent values for frozen placeholders', async () => {
+  test('apps/web source requires the Owner-bound support mailbox and forbids invented payment claims', async () => {
     const fs = await import('node:fs');
     const path = await import('node:path');
     const here = __dirname;
     function read(...parts: string[]): string {
       return fs.readFileSync(path.resolve(here, ...parts), 'utf8');
     }
-    // We only need to confirm that the source files we modified still
-    // render the frozen placeholders verbatim and do not invent
-    // a real brand / domain / contact email.
+    // Stage 12B-R3 (2026-08-25) Owner-decision sync:
+    //   - The contact surface now REQUIRES the Owner-bound
+    //     `support@restorephoto.org` mailbox.
+    //   - Pricing must not introduce any `@restorephoto.org` mailbox
+    //     (no invented contact, no invented billing).
+    //   - Stripe / live-payment claims remain FORBIDDEN: pricing +
+    //     contact source must not mention `stripe.com` or any
+    //     live-charge / `paymentEnabled=true` / live-API-key language.
     const pricing = read('../src/pages/Pricing.tsx');
     const contact = read('../src/pages/Contact.tsx');
-    // No invented Stripe domain in pricing or contact source.
+    // Owner-bound contact mailbox is present.
+    expect(contact).toContain('support@restorephoto.org');
+    // Pricing must not invent any restorephoto.org mailbox
+    // (the only Owner-bound mailbox is contact-only today).
+    expect(pricing).not.toMatch(/[\w.+-]+@restorephoto\.org/);
+    // No invented Stripe / live-payment claim in pricing or contact.
     expect(pricing).not.toMatch(/stripe\.com/);
     expect(contact).not.toMatch(/stripe\.com/);
-    // No invented email address for the privacy contact.
-    expect(pricing).not.toMatch(/[\w.+-]+@restorephoto\.org/);
-    expect(contact).not.toMatch(/[\w.+-]+@restorephoto\.org/);
+    expect(pricing).not.toMatch(/paymentEnabled\s*[:=]\s*true/);
+    expect(contact).not.toMatch(/paymentEnabled\s*[:=]\s*true/);
   });
 });

@@ -42,7 +42,7 @@ identity preservation while keeping the original character of the photo.
 
 Source: `seo-ia-strategy.md` §1 + `prd-v7.md` §4.2 definition sentence. Identity-preservation wording uses `designed to prioritize` per `claims-and-forbidden-language.md` §1 replacement map.
 
-Public-facing placeholder: `{Brand}` resolves to the value frozen by Owner. Until Owner freezes the brand name, all copy is parameterized as `{Brand}`; no template may hard-code a domain or product name (per `seo-ia-strategy.md` §6.2).
+Public-facing placeholder: `{Brand}` resolves to `RestorePhoto` (Stage 12B-R3, 2026-08-25, Owner-bound). The historical `{Brand}` parameterization remains in this document for traceability; the runtime, the legal-public-content freeze, and the typed freeze generator all now emit the Owner-resolved value literally. See `docs/compliance/stage-12b-r3-owner-decision-sync.md` for the binding decision matrix.
 
 ---
 
@@ -50,16 +50,16 @@ Public-facing placeholder: `{Brand}` resolves to the value frozen by Owner. Unti
 
 | Placeholder | Resolves to | Status |
 |---|---|---|
-| `{Brand}` | Brand name (Owner-frozen) | `pending-Owner` |
-| `{final-domain}` | Production domain | `pending-Owner` |
-| `{Operator-Legal-Name}` | Legal entity name | `pending-Owner-Operator-Entity` (per `privacy-draft.md` §1) |
-| `{Jurisdiction}` | Country/state of incorporation | `pending-Owner` |
-| `{privacy-contact-pending-Owner}` | Privacy contact channel | `pending-Owner` |
-| `{max-mb-pending-Owner}` | Upload size limit (MB) | `pending-Owner` (P0 PRD §5.1) |
-| `{max-pixel-pending-Owner}` | Pixel-dimension limit | `pending-Owner` (P0 PRD §5.1) |
-| `{min-age-pending-Owner-and-Legal}` | Minimum age | `pending-Owner-and-Legal` |
-| `{retention-days-pending-Owner}` | Default retention window | `pending-Owner` (OD-06/07) |
-| `{legal-effective-date}` | Legal-page effective date | `pending-Owner-Release-Gate` |
+| `{Brand}` | Brand name | `RestorePhoto` (Owner-frozen, Stage 12B-R3, 2026-08-25) |
+| `{final-domain}` | Production domain | `restorephoto.org` (Owner-frozen, Stage 12B-R3) |
+| `{Operator-Legal-Name}` | Legal entity name | REMOVED (Owner direction: not published on public body) |
+| `{Jurisdiction}` | Country/state of incorporation | REMOVED (Owner direction: not published on public body) |
+| `{privacy-contact-pending-Owner}` | Privacy contact channel | `support@restorephoto.org` (Owner-bound, smoke-test disclaimer preserved) |
+| `{max-mb-pending-Owner}` | Upload size limit (MB) | `20` (Owner-bound) |
+| `{max-pixel-pending-Owner}` | Pixel-dimension limit | `16,777,216` (Owner-bound; max side `8,192 px`) |
+| `{min-age-pending-Owner-and-Legal}` | Minimum age | REMOVED (Owner direction: no public minimum-age statement) |
+| `{retention-days-pending-Owner}` | Default retention window | `24 hours` (Owner-bound; applied across all `{retention-*-pending-OD-*}` tokens) |
+| `{legal-effective-date}` | Legal-page effective date | `2026-08-25` (Owner-bound) |
 
 Rule for downstream: `Stitch` / `Frontend` may keep these placeholders verbatim; they MUST NOT be replaced with invented values; once Owner freezes them, the freeze is regenerated.
 
@@ -350,7 +350,7 @@ Footer columns:
 - Safe-hat line: Designed to prioritize identity. AI may add plausible details
                  not in the original.
 
-Footer microcopy: © {Year} {Brand}. All trademarks belong to their owners.
+Footer microcopy: © 2026 RestorePhoto. All trademarks belong to their owners.
 ```
 
 Internal-link contract (per `seo-ia-strategy.md` §6.1 + §4 IA rules):
@@ -1311,7 +1311,7 @@ The CTA labels in this freeze come from the product contract (PRD v7 §14 ST-001
 |---|---|---|---|
 | `/` upload tool | `idle` (fresh) | `Try your one-time free preview` | Anchor scroll to upload |
 | `/` upload tool | file selected, valid | `Restore this photo` | Submit next click |
-| `/` upload tool | file rejected | `Choose a JPG / PNG / WEBP under {max-mb-pending-Owner} MB` | Inline error |
+| `/` upload tool | file rejected | `Choose a JPG / PNG / WEBP under 20 MB` | Inline error |
 | `/` upload tool | mid-generation (free preview) | `Restoring…` (disabled) | Disabled with progress hint |
 | `/` result block | `generation_succeeded` (free preview) | `Compare before / after` | Anchor scroll to slider |
 | `/` result block | preview done → user clicks HD | `Sign up to download HD` | Link to `/pricing` (design-source only; not a runtime claim) |
@@ -1446,7 +1446,7 @@ Source of truth: `docs/compliance/claims-and-forbidden-language.md`.
 
 ### 11.3 What they MUST NOT do
 
-- Replace `{Brand}`, `{final-domain}`, `{Operator-Legal-Name}`, `{Jurisdiction}`, `{privacy-contact-pending-Owner}`, `{max-mb-pending-Owner}`, `{max-pixel-pending-Owner}`, `{min-age-pending-Owner-and-Legal}`, `{retention-days-pending-Owner}`, `{legal-effective-date}` with invented values. These are `pending-Owner` placeholders.
+- Replace the historical `{Brand}`, `{final-domain}`, `{Operator-Legal-Name}`, `{Jurisdiction}`, `{privacy-contact-pending-Owner}`, `{max-mb-pending-Owner}`, `{max-pixel-pending-Owner}`, `{min-age-pending-Owner-and-Legal}`, `{retention-days-pending-Owner}`, `{legal-effective-date}` tokens with invented values that differ from the Stage 12B-R3 Owner-resolution table in §2. The Owner-resolved values (`RestorePhoto` / `restorephoto.org` / `support@restorephoto.org` / `20` / `16,777,216` / `8,192 px` / `24 hours` / `2026-08-25`) are binding; the previously-pending tokens listed here are retained in this document for traceability only — no live runtime, freeze, JSON-LD, or page may re-introduce them as `{...}` literals on the public body. The remaining `REMOVED` tokens (`{Operator-Legal-Name}`, `{Jurisdiction}`, `{min-age-pending-Owner-and-Legal}`) MUST NOT be re-introduced at all. See `docs/compliance/stage-12b-r3-owner-decision-sync.md`.
 - Insert `aggregateRating`, `review`, `reviewCount`, `offers.price`, `userCount`, or `featureList` containing banned entries in any JSON-LD (`claims-and-forbidden-language.md` §4).
 - Name `CodeFormer` in any user-facing text. Use `third-party model` per §6 substitution rule.
 - Use `100% accurate`, `perfect restoration`, `forensic-grade`, `unlimited`, `always free`, `instant`, `works on every photo`, `restore any photo`, `guaranteed`, `endorsed by`, `official`, or `the only AI` in any user-facing text (`claims-and-forbidden-language.md` §1).

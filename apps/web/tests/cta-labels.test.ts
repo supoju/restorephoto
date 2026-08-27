@@ -12,9 +12,9 @@ describe('CTA labels (matches site-copy-freeze.md §5)', () => {
     expect(labelForCta({ surface: 'home', state: 'file_selected_valid' })).toBe('Restore this photo');
   });
 
-  test('file_rejected home CTA = Choose a JPG / PNG / WEBP under {max-mb-pending-Owner} MB', () => {
+  test('file_rejected home CTA = Choose a JPG / PNG / WEBP under 20 MB (Stage 12B-R3)', () => {
     expect(labelForCta({ surface: 'home', state: 'file_rejected' }))
-      .toBe('Choose a JPG / PNG / WEBP under {max-mb-pending-Owner} MB');
+      .toBe('Choose a JPG / PNG / WEBP under 20 MB');
   });
 
   test('mid_generation home CTA = Restoring…', () => {

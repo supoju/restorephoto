@@ -21,8 +21,13 @@ export class D1Repository {
   }
   async saveJob(job) {
     const ts = this.now();
-    await this.run(`INSERT INTO jobs(job_id,visitor_id,state,input_object_key,output_object_key,output_tier,fidelity,upscale_factor,face_upscale,seed,input_mime,input_width,input_height,input_moderation_passed_at,provider_request_id,provider_status_raw,error_code,debit_outcome,retry_count,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`, job.job_id, job.visitor_id, job.state, job.input_object_key, job.output_object_key ?? null, job.output_tier ?? 'sd', job.fidelity ?? 0.5, 2, job.face_upscale ? 1 : 0, job.seed ?? 0, job.input_mime, job.input_width, job.input_height, job.input_moderation_passed_at ?? 0, job.provider_request_id ?? null, job.provider_status_raw ?? null, job.error_code ?? null, job.debit_outcome ?? 'zero', job.retry_count ?? 0, ts, ts);
+    await this.run(`INSERT INTO jobs(job_id,visitor_id,state,input_object_key,output_object_key,output_tier,fidelity,upscale_factor,face_upscale,seed,input_mime,input_width,input_height,input_moderation_passed_at,provider_request_id,provider_status_raw,error_code,debit_outcome,retry_count,retention_deadline_at,retention_deleted_at,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`, job.job_id, job.visitor_id, job.state, job.input_object_key, job.output_object_key ?? null, job.output_tier ?? 'sd', job.fidelity ?? 0.5, 2, job.face_upscale ? 1 : 0, job.seed ?? 0, job.input_mime, job.input_width, job.input_height, job.input_moderation_passed_at ?? 0, job.provider_request_id ?? null, job.provider_status_raw ?? null, job.error_code ?? null, job.debit_outcome ?? 'zero', job.retry_count ?? 0, job.retention_deadline_at ?? ts + 86400, null, ts, ts);
     return this.getJob(job.job_id, job.visitor_id);
+  }
+  async listDueRetentionJobs(now = this.now(), limit = 100) { return (await this.db.prepare("SELECT * FROM jobs WHERE retention_deadline_at IS NOT NULL AND retention_deadline_at <= ? AND state NOT IN ('deleted','expired') ORDER BY retention_deadline_at ASC LIMIT ?").bind(now, limit).all()).results || []; }
+  async markRetentionExpired(jobId, now = this.now()) {
+    const result = await this.run("UPDATE jobs SET state='expired',input_object_key=?,output_object_key=NULL,provider_request_id=NULL,provider_status_raw=NULL,error_code='ASSET_EXPIRED',debit_outcome='zero',retention_deleted_at=?,updated_at=? WHERE job_id=? AND state NOT IN ('deleted','expired') AND retention_deadline_at IS NOT NULL AND retention_deadline_at <= ?", `deleted/${jobId}`, now, now, jobId, now);
+    return result?.meta?.changes === 1;
   }
   async updateJob(jobId, patch) {
     const keys = Object.keys(patch).filter((key) => ['state','output_object_key','error_code','debit_outcome','retry_count','provider_request_id','provider_status_raw'].includes(key));

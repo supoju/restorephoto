@@ -38,7 +38,12 @@ export class R2PrivateStore {
     return { asset_id: key, url: signed.url, expires_at: advertisedExpiresAt, debit_outcome: 'zero' };
   }
   async deleteObject(key) { return bucketFor(this, key).delete(key); }
-  async deleteJob(jobId) {
+  async deleteJob(jobOrId) {
+    if (jobOrId && typeof jobOrId === 'object') {
+      for (const key of [jobOrId.input_object_key, jobOrId.output_object_key].filter(Boolean)) await this.deleteObject(key);
+      return;
+    }
+    const jobId = jobOrId;
     const keys = [`fpr_input/${jobId}.jpg`, `fpr_input/${jobId}.jpeg`, `fpr_input/${jobId}.png`, `fpr_input/${jobId}.webp`, `fpr_output/result_${jobId}.jpg`, `fpr_output/result_${jobId}.jpeg`, `fpr_output/result_${jobId}.png`, `fpr_output/result_${jobId}.webp`, `fpr_output/thumb_${jobId}.webp`];
     await Promise.all([this.input.delete(keys.filter((key) => key.startsWith('fpr_input/'))), this.output.delete(keys.filter((key) => key.startsWith('fpr_output/')))]);
   }

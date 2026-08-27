@@ -1,289 +1,456 @@
-// Homepage + core tool. Per docs/copy/site-copy-freeze.md §4.1 + design-handoff §2.
-// 13 blocks: Hero, Before/After, What is, How it works, Identity preservation,
-// Common uses, What's coming, Privacy/auto-delete, Honest limits, FAQ, Pricing
-// CTA, Key facts, Footer (footer lives in Layout).
+// Homepage — Stage 12A-R1 archival-dark visual authority.
+//
+// Source of truth: docs/design/stage-12-current-stitch-authority-handoff.md
+// (§4 tokens, §5 geometry, §6.2 12-section desktop map, §7 safe-hat
+// placement, §8 risks).
+// Placeholder policy: docs/compliance/stage-12-placeholder-resolution.md
+// (0 placeholders are safe to auto-resolve now; 15 Owner-decision rows
+// keep every legal-surface placeholder frozen).
+//
+// The Home body is wrapped in `.home-archival` so the dark palette is
+// scoped to `/`. Shared chrome (Header / Footer from `Layout`) is the
+// SOLE banner / contentinfo landmark on every route — Stage 12C-R2 (P0-2)
+// deleted the page-local header/footer that duplicated it. The §7 safe-hat
+// still renders twice inside the Home body (top strip + "What is" section)
+// per the §7 placement binding, and the shared Footer carries the third,
+// site-wide instance.
 
 import * as React from 'react';
-import { BeforeAfterSlider } from '@/components/BeforeAfterSlider';
 import { UploadTool } from '@/components/UploadTool';
 import { homeMeta, FAQ_HOME, placeholderBrand } from '@/lib/page-meta';
 
 const BRAND = placeholderBrand();
 
-// Helper line + safe-hat strings (frozen, verbatim)
+// Stage 12A-R1 §7 — global safe-hat (header + footer pair).
+const SAFE_HAT_GLOBAL =
+  'Designed to prioritize identity. AI may add plausible details not in the original.';
+
+// Stage 12A-R1 §6.2 row 3 — full confirm-notice safe-hat (mobile + desktop
+// must carry the complete sentence per §8 P0.2 binding).
+const CONFIRM_NOTICE =
+  'I confirm I have the right to upload and process this image. AI restoration may add plausible details not in the original. The Service is not for ID, legal, or immigration use.';
+
+// Stage 12A-R1 §6.2 row 3 + §8 P0.3 binding — verbatim cadence / single-time claim.
 const HELPER_LINE =
-  '1 free preview per IP · no sign-up · up to 1024px · small watermark · one-time only, never refreshes';
-const HERO_SAFEHAT =
-  'AI restoration may add plausible details not in the original. The Service is not for ID, legal, or immigration use.';
+  'One free preview per IP · no sign-up · up to 1024px · small watermark · one-time only, never refreshes';
+
+// Honest-limits long-form block — full verbatim from
+// claims-and-forbidden-language.md §5; added per §8 P0.3 binding.
+const HONEST_LIMITS_LONG_FORM = [
+  'Identity is prioritized, not guaranteed.',
+  'Restoration is best-effort, not a forensic image.',
+  'The Service is not for ID, legal, immigration, or forensic use.',
+  'AI may add plausible details not in the original.'
+];
 
 export function HomePage() {
   const meta = homeMeta();
+  // meta is consumed by the SSR entry-server for <title>, <meta>, and
+  // JSON-LD. The component itself only renders the visible body.
+  void meta;
+  return <HomeBody />;
+}
+
+// Inline Before/After hero slider — dark-archival styled, using the
+// local hero-r3b assets per §5.4 + §8 P0.4 (Material Symbols are
+// replaced with inline SVG chevrons). Keyboard-operable via the
+// role=slider mirror; pointer/touch handlers update the overlay clip
+// path on `oninput` per §5.3 binding.
+function ArchivalHeroSlider() {
+  const [value, setValue] = React.useState(50);
+  const onChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const v = Math.max(0, Math.min(100, Number(e.target.value)));
+    setValue(v);
+  };
+  const rightInset = 100 - value;
+  const clipPath = `inset(0 ${rightInset}% 0 0)`;
   return (
-    <>
-      {/* SSR head injection happens via the entry-server; we just expose the
-          meta as data so the server can place <title>, <meta>, <link>, and
-          JSON-LD without a separate React tree. */}
-      <HomeBody />
-    </>
+    <div className="archival-ba" data-testid="archival-ba-slider">
+      <img
+        src="/assets/hero-r3b/after-deterministic.png"
+        alt="After (best-effort restoration)"
+        loading="eager"
+        decoding="async"
+      />
+      <div
+        className="archival-ba-overlay"
+        style={{ clipPath }}
+        data-testid="archival-ba-overlay"
+      >
+        <img
+          src="/assets/hero-r3b/before-aligned.png"
+          alt="Before (original faded family photo)"
+          loading="eager"
+          decoding="async"
+        />
+      </div>
+      <div
+        className="archival-ba-divider"
+        style={{ left: value + '%' }}
+        aria-hidden="true"
+      >
+        <div className="archival-ba-handle" data-testid="archival-ba-handle">
+          <svg width="10" height="14" viewBox="0 0 10 14" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <polyline points="7 1 1 7 7 13" />
+          </svg>
+          <svg width="10" height="14" viewBox="0 0 10 14" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <polyline points="1 1 7 7 1 13" />
+          </svg>
+        </div>
+      </div>
+      <div className="archival-ba-tag before" aria-hidden="true">Before</div>
+      <div className="archival-ba-tag after" aria-hidden="true">After</div>
+      <input
+        type="range"
+        min={0}
+        max={100}
+        value={value}
+        onChange={onChange}
+        aria-label="Reveal before and after — drag to compare"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={value}
+        style={{
+          position: 'absolute',
+          inset: 0,
+          width: '100%',
+          height: '100%',
+          opacity: 0,
+          cursor: 'ew-resize',
+          zIndex: 10,
+          margin: 0
+        }}
+      />
+    </div>
   );
 }
 
-// Pure presentational body. The head/meta are owned by the SSR entry.
 export function HomeBody() {
   return (
-    <>
-      {/* ─── HERO (Block 1) ─────────────────────────────────────────────── */}
-      <section className="hero" aria-labelledby="hero-h1" data-block="hero">
-        <div className="hero-grid">
-          <div className="hero-text">
-            <h1 id="hero-h1" className="hero-h1">Restore Old Face Photos with AI</h1>
-            <p className="hero-subhead">
-              Improve clarity in blurry, faded, or damaged faces — designed to
-              prioritize identity preservation.
-            </p>
-            <p className="hero-definition">
-              {BRAND} is an AI face photo restorer that helps people improve
-              clarity in blurry, faded, and damaged faces in old family photos.
-              It is designed to prioritize identity preservation while keeping
-              the original character of the photo.
-            </p>
-            <div className="hero-actions">
-              <a href="#upload-tool" className="hero-cta hero-cta-primary">
-                Try your one-time free preview
-              </a>
-              <a href="/pricing" className="hero-cta hero-cta-secondary">
-                See monthly plans
-              </a>
-            </div>
-            <p className="hero-helper">{HELPER_LINE}</p>
-            <p className="hero-safehat">{HERO_SAFEHAT}</p>
+    <div className="home-archival">
+      {/* Decorative archival grain + corner registration marks (§6.1). */}
+      <div className="archival-grain" aria-hidden="true" />
+      <div className="archival-corner tl" aria-hidden="true" />
+      <div className="archival-corner tr" aria-hidden="true" />
+      <div className="archival-corner bl" aria-hidden="true" />
+      <div className="archival-corner br" aria-hidden="true" />
+
+      {/* ─── §6.2 row 0 — page-local safe-hat strip ─────────────────────
+          Stage 12C-R2 (P0-2): this used to be a second
+          `<header role="banner">` carrying its own brand + nav, which
+          duplicated the shared Layout <Header> and gave `/` TWO banner
+          landmarks (independent QA t_985babce). The shared Header is now
+          the sole banner; only the §7 safe-hat strip stays here, as a
+          plain <div>/<p> that contributes no landmark. */}
+      <div className="archival-topstrip">
+        <p className="archival-topstrip-safehat">{SAFE_HAT_GLOBAL}</p>
+      </div>
+
+      <div className="home-shell">
+
+        {/* ─── §6.2 row 2 — HERO ────────────────────────────────────── */}
+        <section className="archival-hero" aria-labelledby="hero-h1" data-block="hero">
+          <h1 id="hero-h1" className="archival-hero-h1">Restore Old Face Photos with AI</h1>
+          <p className="archival-hero-subhead">
+            Improve clarity in blurry, faded, or damaged faces — designed to
+            prioritize identity preservation.
+          </p>
+          <div className="archival-hero-chips" aria-hidden="true">
+            <span>Before</span>
+            <span>·</span>
+            <span>After</span>
+            <span>·</span>
+            <span>Sample restoration</span>
           </div>
-          <div className="hero-art" aria-hidden="true">
-            {/* The Hero art is the deterministic before/after pair, rendered as
-                a static teaser tile. The full interactive slider lives in
-                Block 2 below. */}
-            <figure className="hero-art-figure">
-              <img
-                src="/assets/hero-r3b/before-aligned.png"
-                alt="Original faded family photo"
-                width="512"
-                height="279"
-                loading="eager"
-                decoding="async"
-              />
-              <img
-                src="/assets/hero-r3b/after-deterministic.png"
-                alt="After (best-effort restoration)"
-                width="512"
-                height="279"
-                loading="eager"
-                decoding="async"
-                className="hero-art-after"
-              />
-              <figcaption className="hero-art-caption">
-                Synthetic sample. Deterministic hero pair.
-              </figcaption>
-            </figure>
+          <p className="archival-hero-helper">
+            Results are best-effort; identity is prioritized but not guaranteed.
+          </p>
+        </section>
+
+        {/* ─── §6.2 row 3 — RESTORE A PHOTO CARD ─────────────────────── */}
+        <section
+          className="archival-upload-section"
+          aria-labelledby="upload-h2"
+          data-block="upload-card"
+        >
+          <ArchivalHeroSlider />
+          <div className="archival-upload-card">
+            <h2 id="upload-h2" className="archival-upload-h2">Restore a photo</h2>
+            <UploadTool />
+            <p className="archival-upload-helper">{HELPER_LINE}</p>
+            <p className="archival-upload-confirm">{CONFIRM_NOTICE}</p>
           </div>
-        </div>
-        <div id="upload-tool" className="hero-upload-anchor">
-          <UploadTool />
-        </div>
-      </section>
+        </section>
 
-      {/* ─── BLOCK 2 — Before / After examples ───────────────────────────── */}
-      <section className="block block-before-after" aria-labelledby="b2-h2" data-block="before-after">
-        <h2 id="b2-h2" className="block-h2">See the difference</h2>
-        <p className="block-body">
-          Each example below is a synthetic, lab-validated, or partner-provided
-          sample. AI restoration may add plausible details not in the original.
-          Identity is prioritized but not guaranteed.
-        </p>
-        <figure className="ba-figure" data-testid="ba-figure">
-          <BeforeAfterSlider
-            idHint="home"
-            before={{
-              src: '/assets/hero-r3b/before-aligned.png',
-              label: 'Original',
-              alt: 'Original faded family photo'
-            }}
-            after={{
-              src: '/assets/hero-r3b/after-deterministic.png',
-              label: 'After (best-effort restoration)',
-              alt: 'After AI restoration'
-            }}
-            initial={50}
-          />
-          <figcaption className="ba-figcaption">
-            Synthetic / lab-validated / partner-provided sample. Results are
-            best-effort restoration; identity is prioritized but not guaranteed.
-          </figcaption>
-        </figure>
-      </section>
+        {/* ─── §6.2 row 4 — SEE THE DIFFERENCE ───────────────────────── */}
+        <section
+          className="archival-section archival-ba-section"
+          aria-labelledby="b4-h2"
+          data-block="see-the-difference"
+        >
+          <h2 id="b4-h2" className="archival-section-h2">See the difference</h2>
+          <p className="archival-section-body">
+            Each example below is a synthetic, lab-validated, or
+            partner-provided sample. AI restoration may add plausible
+            details not in the original. Identity is prioritized but not
+            guaranteed.
+          </p>
+          <ArchivalHeroSlider />
+          <p className="archival-ba-figcaption">
+            Synthetic / lab-validated / partner-provided sample. Results
+            are best-effort restoration; identity is prioritized but not
+            guaranteed.
+          </p>
+        </section>
 
-      {/* ─── BLOCK 3 — What is an AI face photo restorer? ───────────────── */}
-      <section className="block block-know" aria-labelledby="b3-h2" data-block="what-is">
-        <h2 id="b3-h2" className="block-h2">What is an AI face photo restorer?</h2>
-        <p className="block-body">
-          An AI face photo restorer is a tool that uses a machine learning model
-          to recover detail in human faces inside a digital photo. It works
-          best on blurry, faded, scratched, or small faces that the eye can
-          still recognize but the photo no longer renders clearly. {BRAND} is
-          designed to prioritize identity preservation — the model&apos;s
-          default mode tries to keep who the person looks like while improving
-          how clearly the photo shows it. AI restoration may add plausible
-          details not in the original, so the result is a best-effort
-          restoration, not a forensic, ID, or legal image. The Service is for
-          personal and family-photo use.
-        </p>
-      </section>
+        {/* ─── §6.2 row 5 — WHAT IS AN AI FACE PHOTO RESTORER? ──────── */}
+        <section
+          className="archival-section"
+          aria-labelledby="b5-h2"
+          data-block="what-is"
+        >
+          <h2 id="b5-h2" className="archival-section-h2">
+            What is an AI face photo restorer?
+          </h2>
+          <p className="archival-section-body">
+            An AI face photo restorer is a tool that uses a machine
+            learning model to recover detail in human faces inside a
+            digital photo. It works best on blurry, faded, scratched, or
+            small faces that the eye can still recognize but the photo
+            no longer renders clearly. {BRAND} is designed to improve
+            clarity while prioritizing identity preservation. AI
+            restoration may add plausible details not in the original.
+          </p>
+          <p className="archival-safehat">{SAFE_HAT_GLOBAL}</p>
+        </section>
 
-      {/* ─── BLOCK 4 — How it works ─────────────────────────────────────── */}
-      <section className="block block-how" aria-labelledby="b4-h2" data-block="how-it-works">
-        <h2 id="b4-h2" className="block-h2">How it works</h2>
-        <ol className="how-steps">
-          <li>
-            <h3>Upload a photo</h3>
-            <p>
-              Choose a JPG, PNG, or WEBP that contains a face. The one-time
-              free preview works without an account.
-            </p>
-          </li>
-          <li>
-            <h3>We restore the face</h3>
-            <p>
-              The model is configured to prioritize identity preservation by
-              default. AI restoration may add plausible details not in the
-              original.
-            </p>
-          </li>
-          <li>
-            <h3>Compare and download</h3>
-            <p>
-              Slide between the two images. Failed or rejected restorations
-              are never charged. To download HD without a watermark, choose a
-              monthly or annual plan on the Pricing page.
-            </p>
-          </li>
-        </ol>
-      </section>
+        {/* ─── §6.2 row 6 — HOW IT WORKS ────────────────────────────── */}
+        <section
+          className="archival-section"
+          aria-labelledby="b6-h2"
+          data-block="how-it-works"
+        >
+          <h2 id="b6-h2" className="archival-section-h2">How it works</h2>
+          <ol className="archival-how">
+            <li>
+              <h3 className="archival-how-h3">1. Upload</h3>
+              <p className="archival-how-p">
+                Choose a JPG, PNG, or WEBP that contains a face. The
+                one-time free preview works without an account.
+              </p>
+            </li>
+            <li>
+              <h3 className="archival-how-h3">2. We restore</h3>
+              <p className="archival-how-p">
+                The model is configured to prioritize identity
+                preservation by default. AI restoration may add plausible
+                details not in the original.
+              </p>
+            </li>
+            <li>
+              <h3 className="archival-how-h3">3. Compare</h3>
+              <p className="archival-how-p">
+                Slide between the two images. Failed or rejected
+                restorations are never charged. To download HD without
+                a watermark, choose a monthly or annual plan on the
+                Pricing page.
+              </p>
+            </li>
+          </ol>
+        </section>
 
-      {/* ─── BLOCK 5 — Identity preservation, by design ─────────────────── */}
-      <section className="block block-tiers" aria-labelledby="b5-h2" data-block="identity-tiers">
-        <h2 id="b5-h2" className="block-h2">Identity preservation, by design</h2>
-        <p className="block-subhead">
-          Default strength is Faithful — built to keep who the person looks like.
-        </p>
-        <div className="tier-cards">
-          <article className="tier-card tier-card-default">
-            <h3 className="tier-name">Faithful <span className="tier-tag">default</span></h3>
-            <p>Prioritizes identity. Best for old family photos where who the person is matters most.</p>
-          </article>
-          <article className="tier-card">
-            <h3 className="tier-name">Balanced <span className="tier-tag">planned</span></h3>
-            <p>A middle ground between identity and surface detail. Available with a paid plan if benchmark thresholds permit.</p>
-          </article>
-          <article className="tier-card">
-            <h3 className="tier-name">Creative <span className="tier-tag">planned</span></h3>
-            <p>Prioritizes surface detail and may add plausible details not present in the original. Identity may drift. Use only when you are okay with that.</p>
-          </article>
-        </div>
-        <p className="block-safehat">
-          AI restoration may add plausible details not in the original. Compare
-          with the original before sharing. The Service is not for ID, legal,
-          immigration, or forensic use.
-        </p>
-      </section>
+        {/* ─── §6.2 row 7 — IDENTITY PRESERVATION, BY DESIGN ────────── */}
+        <section
+          className="archival-section"
+          aria-labelledby="b7-h2"
+          data-block="identity-tiers"
+        >
+          <h2 id="b7-h2" className="archival-section-h2">
+            Identity preservation, by design
+          </h2>
+          <p className="archival-section-subhead">
+            Default strength is Faithful — built to keep who the person
+            looks like.
+          </p>
+          <div className="archival-tiers">
+            <article className="archival-tier default">
+              <h3 className="archival-tier-h3">
+                Faithful <span className="archival-tier-tag">default</span>
+              </h3>
+              <p className="archival-tier-p">
+                Prioritizes identity. Best for old family photos where
+                who the person is matters most.
+              </p>
+            </article>
+            <article className="archival-tier">
+              <h3 className="archival-tier-h3">
+                Balanced <span className="archival-tier-tag">planned</span>
+              </h3>
+              <p className="archival-tier-p">
+                A middle ground between identity and surface detail.
+                Available with a paid plan if benchmark thresholds
+                permit.
+              </p>
+            </article>
+            <article className="archival-tier">
+              <h3 className="archival-tier-h3">
+                Creative <span className="archival-tier-tag">planned</span>
+              </h3>
+              <p className="archival-tier-p">
+                Prioritizes surface detail and may add plausible
+                details not present in the original. Identity may drift.
+                Use only when you are okay with that.
+              </p>
+            </article>
+          </div>
+          <p className="archival-safehat">{CONFIRM_NOTICE}</p>
+        </section>
 
-      {/* ─── BLOCK 6 — Common uses ──────────────────────────────────────── */}
-      <section className="block block-uses" aria-labelledby="b6-h2" data-block="common-uses">
-        <h2 id="b6-h2" className="block-h2">Common uses</h2>
-        <ul className="uses-list">
-          <li>Restoring a grandparent&apos;s wedding photo</li>
-          <li>Cleaning up a faded childhood snapshot</li>
-          <li>Improving a small face inside a larger group photo</li>
-          <li>Trying to read a face in a damaged print before deciding whether to send it to a professional restorer</li>
-        </ul>
-      </section>
+        {/* ─── §6.2 row 8 — COMMON USES ─────────────────────────────── */}
+        <section
+          className="archival-section"
+          aria-labelledby="b8-h2"
+          data-block="common-uses"
+        >
+          <h2 id="b8-h2" className="archival-section-h2">Common uses</h2>
+          <ul className="archival-list">
+            <li>Restoring a grandparent&apos;s wedding photo</li>
+            <li>Cleaning up a faded childhood snapshot</li>
+            <li>Improving a small face inside a larger group photo</li>
+          </ul>
+        </section>
 
-      {/* ─── BLOCK 7 — What's coming after launch ───────────────────────── */}
-      <section className="block block-future" aria-labelledby="b7-h2" data-block="capability-preview">
-        <h2 id="b7-h2" className="block-h2">What&apos;s coming after launch</h2>
-        <p className="block-body">
-          Multi-face selection, per-face retry, and black-and-white preservation
-          are planned for a later release. They are not part of the current
-          release. When they ship, they will be backed by real benchmark
-          results before we market them.
-        </p>
-      </section>
+        {/* ─── §6.2 row 9 — WHAT&apos;S COMING AFTER LAUNCH ──────────── */}
+        <section
+          className="archival-section"
+          aria-labelledby="b9-h2"
+          data-block="capability-preview"
+        >
+          <h2 id="b9-h2" className="archival-section-h2">
+            What&apos;s coming after launch
+          </h2>
+          <p className="archival-section-body">
+            Multi-face selection, per-face retry, and black-and-white
+            preservation are planned for a later release. They are not
+            part of the current release. When they ship, they will be
+            backed by real benchmark results before we market them.
+          </p>
+          <ul className="archival-list">
+            <li>Multi-face selection</li>
+            <li>Per-face retry</li>
+            <li>Black-and-white preservation</li>
+          </ul>
+        </section>
 
-      {/* ─── BLOCK 8 — Your photo stays yours ────────────────────────────── */}
-      <section className="block block-privacy" aria-labelledby="b8-h2" data-block="privacy">
-        <h2 id="b8-h2" className="block-h2">Your photo stays yours</h2>
-        <ul className="privacy-list">
-          <li>We do not use your photos to train our or any third-party AI model.</li>
-          <li>We collect only what the Privacy Policy explains, in plain language.</li>
-          <li>You can delete your photo and result at any time from the result page or by using the form on the <a href="/contact">Contact page</a>.</li>
-        </ul>
-        <p className="block-body">
-          Read the full <a href="/privacy">Privacy Policy</a> and the{' '}
-          <a href="/terms">Terms of Service</a>. Both are linked in the footer.
-        </p>
-      </section>
+        {/* ─── §6.2 row 10 — YOUR PHOTO STAYS YOURS ──────────────────── */}
+        <section
+          className="archival-section"
+          aria-labelledby="b10-h2"
+          data-block="privacy"
+        >
+          <h2 id="b10-h2" className="archival-section-h2">
+            Your photo stays yours
+          </h2>
+          <p className="archival-section-body">
+            We do not use your uploaded or generated photos to train our
+            or any third-party AI model. Photos uploaded to the free
+            preview are automatically deleted within 24 hours, and you
+            can request immediate deletion at any time from the result
+            page or by using the form on the <a href="/contact">Contact page</a>.
+          </p>
+          <p className="archival-section-body">
+            Read the full <a href="/privacy">Privacy Policy</a> and the <a href="/terms">Terms of Service</a>.
+          </p>
+        </section>
 
-      {/* ─── BLOCK 9 — Honest limits ────────────────────────────────────── */}
-      <section className="block block-limits" aria-labelledby="b9-h2" data-block="honest-limits">
-        <h2 id="b9-h2" className="block-h2">Honest limits</h2>
-        <ul className="limits-list">
-          <li>AI restoration may add plausible details not in the original.</li>
-          <li>Identity is prioritized, not guaranteed.</li>
-          <li>Severely blurry or damaged faces may be marked low confidence or refused rather than guessed at.</li>
-          <li>The Service is best-effort restoration; it is not for ID, legal, immigration, or forensic use.</li>
-        </ul>
-      </section>
+        {/* ─── §6.2 row 11 — HONEST LIMITS (long-form, per §8 P0.3) ── */}
+        <section
+          className="archival-section"
+          aria-labelledby="b11-h2"
+          data-block="honest-limits"
+        >
+          <h2 id="b11-h2" className="archival-section-h2">Honest limits</h2>
+          <ul className="archival-list" data-testid="honest-limits-long">
+            {HONEST_LIMITS_LONG_FORM.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+          <ul className="archival-list">
+            <li>AI restoration may add plausible details not in the original.</li>
+            <li>Severely blurry or damaged faces may be marked low confidence or refused rather than guessed at.</li>
+            <li>The Service is best-effort restoration; it is not for ID, legal, immigration, or forensic use.</li>
+          </ul>
+        </section>
 
-      {/* ─── BLOCK 10 — FAQ ─────────────────────────────────────────────── */}
-      <section className="block block-faq" aria-labelledby="b10-h2" data-block="faq">
-        <h2 id="b10-h2" className="block-h2">Frequently asked questions</h2>
-        <div className="faq-list">
-          {FAQ_HOME.map((q, i) => (
-            <details key={i} className="faq-item">
-              <summary className="faq-q">{q.name}</summary>
-              <p className="faq-a">{q.acceptedAnswer.text}</p>
-            </details>
-          ))}
-        </div>
-      </section>
+        {/* ─── §6.2 row 12 — FREQUENTLY ASKED QUESTIONS ──────────────── */}
+        <section
+          className="archival-section"
+          aria-labelledby="b12-h2"
+          data-block="faq"
+        >
+          <h2 id="b12-h2" className="archival-section-h2">
+            Frequently asked questions
+          </h2>
+          <div className="archival-faq">
+            {FAQ_HOME.map((q, i) => (
+              <details key={i} className="archival-faq-item">
+                <summary className="archival-faq-q">{q.name}</summary>
+                <p className="archival-faq-a">{q.acceptedAnswer.text}</p>
+              </details>
+            ))}
+          </div>
+        </section>
 
-      {/* ─── BLOCK 11 — Pricing CTA ─────────────────────────────────────── */}
-      <section className="block block-pricing-cta" aria-labelledby="b11-h2" data-block="pricing-cta">
-        <h2 id="b11-h2" className="block-h2">Need more than the free preview?</h2>
-        <p className="block-body">
-          Plans start at $4.99 per month. Credits refresh monthly and never
-          roll over. Failed jobs are never charged. After your one-time free
-          preview, choose a monthly or annual plan for more.
-        </p>
-        <p>
-          <a href="/pricing" className="hero-cta hero-cta-primary">
-            See plans
-          </a>
-        </p>
-      </section>
+        {/* ─── §6.2 row 13 — PRICING TEASER ────────────────────────── */}
+        <section
+          className="archival-section"
+          aria-labelledby="b13-h2"
+          data-block="pricing-teaser"
+        >
+          <h2 id="b13-h2" className="archival-section-h2">
+            Need more than the free preview?
+          </h2>
+          <p className="archival-section-body">
+            One-time free preview, then choose a paid plan. Failed jobs
+            are never charged.
+          </p>
+          <p>
+            <a href="/pricing" className="archival-pricing-teaser-cta">
+              See plans
+            </a>
+          </p>
+        </section>
 
-      {/* ─── BLOCK 12 — AI-citable Key Facts ────────────────────────────── */}
-      <section className="block block-keyfacts" aria-labelledby="b12-h2" data-block="key-facts">
-        <h2 id="b12-h2" className="block-h2">Key facts</h2>
-        <ul className="keyfacts-list">
-          <li>{BRAND} is an AI face photo restoration tool for blurry, faded, or damaged faces in old family photos.</li>
-          <li>The default execution mode is designed to prioritize identity preservation.</li>
-          <li>Users can compare the original and restored versions before downloading.</li>
-          <li>One free preview per IP, no sign-up, up to 1024px with a small watermark. The free preview is one-time only and does not refresh weekly, monthly, or on any recurring cadence.</li>
-          <li>Monthly plans start at $4.99. Credits refresh monthly and never roll over. Failed, timed out, or rejected jobs are never charged.</li>
-          <li>Supported formats, retention period, and technical limits are published on the <a href="/privacy">Privacy</a> and <a href="/terms">Terms</a> pages.</li>
-          <li>We do not use your uploaded or generated photos to train our or any third-party AI model.</li>
-        </ul>
-      </section>
-    </>
+        {/* ─── §6.2 row 14 — KEY FACTS ──────────────────────────────── */}
+        <section
+          className="archival-section"
+          aria-labelledby="b14-h2"
+          data-block="key-facts"
+        >
+          <h2 id="b14-h2" className="archival-section-h2">Key facts</h2>
+          <ul className="archival-list">
+            <li>{BRAND} is an AI face photo restoration tool for blurry, faded, or damaged faces in old family photos.</li>
+            <li>The default execution mode is designed to prioritize identity preservation.</li>
+            <li>Users can compare the original and restored versions before downloading.</li>
+            <li>One free preview per IP, no sign-up, up to 1024px with a small watermark. The free preview is one-time only and does not refresh weekly, monthly, or on any recurring cadence.</li>
+            <li>Monthly plans start at $4.99. Credits refresh monthly and never roll over. Failed, timed out, or rejected jobs are never charged.</li>
+            <li>Supported formats, retention period, and technical limits are published on the <a href="/privacy">Privacy</a> and <a href="/terms">Terms</a> pages.</li>
+            <li>We do not use your uploaded or generated photos to train our or any third-party AI model.</li>
+          </ul>
+        </section>
+
+        {/* ─── §6.2 row 15 — FOOTER ───────────────────────────────────────
+            Stage 12C-R2 (P0-2): the page-local `<footer role="contentinfo">`
+            (3 columns + safe-hat + © line) is deleted. It duplicated the
+            shared Layout <Footer> byte-for-byte, so `/` shipped TWO
+            contentinfo landmarks and TWO copyright lines (independent QA
+            t_985babce). The shared Footer — same Product / Support / Legal
+            columns, same safe-hat, same `© 2026 RestorePhoto. All
+            trademarks belong to their owners.` microcopy — is now the sole
+            contentinfo on every route including `/`. */}
+
+      </div>{/* /.home-shell */}
+    </div>
   );
 }
 

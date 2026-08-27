@@ -1,5 +1,12 @@
 // About page. Per docs/copy/site-copy-freeze.md §4.7.
 // "third-party model" wording — CodeFormer is NEVER named in user-facing copy.
+//
+// Stage 12B-R3: `{Brand}` resolved to `RestorePhoto`, and the operator
+// identity / jurisdiction sentence in the "How it is operated" section
+// is rewritten so that NO operator legal name or registration
+// jurisdiction is published on the public body (per Owner direction).
+// `{Operator-Legal-Name}` and `{Jurisdiction}` literals are gone from
+// this page. See docs/compliance/stage-12b-r3-owner-decision-sync.md.
 
 import * as React from 'react';
 import { aboutMeta, placeholderBrand } from '@/lib/page-meta';
@@ -44,7 +51,7 @@ export function AboutPage() {
 
       <section className="block block-about-operated" aria-labelledby="about-operated-h2" data-block="how-operated">
         <h2 id="about-operated-h2" className="block-h2">How it is operated</h2>
-        <LegalText text={`{Operator-Legal-Name}, a {Jurisdiction} entity, operates ${BRAND}. The Service runs on Cloudflare edge. AI restoration is performed by a third-party model. We do not use your uploaded or generated photos to train our or any third-party AI model.`} className="legal-p" />
+        <LegalText text={`${BRAND} is operated by the operator of the Service (legal-entity name and registration jurisdiction are not published). The Service runs on Cloudflare edge. AI restoration is performed by a third-party model. We do not use your uploaded or generated photos to train our or any third-party AI model.`} className="legal-p" />
         <p>
           <a href="/privacy">Privacy</a>,{' '}
           <a href="/terms">Terms</a>, and <a href="/refund">Refund</a> policies apply and

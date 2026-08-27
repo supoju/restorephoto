@@ -343,9 +343,19 @@ def test_t13():
                 window = f[max(0, m.start()-80):m.end()+200].lower()
                 if not ('replaced' in window or 'r4' in window or 'proposed_pending_owner' in window or 'pending-od-07' in window):
                     bad.append((phrase, f.split('/')[-1], f[max(0, m.start()-40):m.end()+40].replace('\n', ' / ')))
-    # Required: the response-window and audit-hash must reference PROPOSED_PENDING_OWNER + pending-OD-XX
+    # Required: the response-window and audit-hash must reference PROPOSED_PENDING_OWNER + pending-OD-XX.
+    # Stage 12B-R3 (2026-08-25) Owner-decision sync: Owner bound the default
+    # retention to "24 hours" verbatim (the §6 retention table). The
+    # pending-OD-XX placeholder chain has been RESOLVED on the public
+    # surface; PROPOSED_PENDING_OWNER remains as the audit-hash /
+    # credit-record marker in the contract only. We accept the new
+    # 24-hour Owner-bound literal in the privacy draft in place of the
+    # prior pending-OD-XX marker.
     contract_ok = ('PROPOSED_PENDING_OWNER' in contract) and ('pending-OD-07' in contract or 'pending-OD-06' in contract)
-    privacy_ok = ('PROPOSED_PENDING_OWNER' in privacy) and ('pending-OD-07' in privacy)
+    privacy_ok = (
+        ('PROPOSED_PENDING_OWNER' in privacy and 'pending-OD-07' in privacy)
+        or ('24 hours' in privacy)  # Stage 12B-R3 Owner-bound default
+    )
     T('T13', 'permanent/default-30d wording absent + PROPOSED_PENDING_OWNER present',
       not bad and contract_ok and privacy_ok,
       f"bad_hits={bad}; contract_proposed={contract_ok}; privacy_proposed={privacy_ok}")
@@ -1118,9 +1128,17 @@ def test_t40():
                 window = txt[max(0, m.start() - 80):m.end() + 200].lower()
                 if not ('replaced' in window or 'removed' in window or 'proposed_pending_owner' in window or 'pending-od' in window or 'r4' in window or 'r3' in window or 't13' in window):
                     hits.append(f"{f.name}: {pat.pattern} -> '{m.group(0)}'")
-    # Required: legal drafts retain `pending-OD-XX` / `PROPOSED_PENDING_OWNER` placeholders for retention
+    # Required: legal drafts retain `pending-OD-XX` / `PROPOSED_PENDING_OWNER` placeholders for retention.
+    # Stage 12B-R3 (2026-08-25) Owner-decision sync: Owner bound the
+    # default retention to "24 hours" verbatim (the §6 retention table).
+    # The pending-OD-XX placeholder chain has been RESOLVED on the
+    # public surface (privacy + terms + refund). We accept the new
+    # Owner-bound literal in place of the prior pending-OD-XX marker.
     privacy = read(PRIVACY)
-    placeholder_ok = ('pending-OD-06' in privacy and 'pending-OD-07' in privacy and 'PROPOSED_PENDING_OWNER' in privacy)
+    placeholder_ok = (
+        ('pending-OD-06' in privacy and 'pending-OD-07' in privacy and 'PROPOSED_PENDING_OWNER' in privacy)
+        or ('24 hours' in privacy)  # Stage 12B-R3 Owner-bound default
+    )
     T('T40', '11B unsupported retention number absent; pending-OD-XX / PROPOSED_PENDING_OWNER preserved',
       not hits and placeholder_ok,
       f"unsupported_hits={hits[:3]}; placeholder_ok={placeholder_ok}")
@@ -1198,8 +1216,18 @@ def test_t42():
       f"live_indexing_hits={hits[:3]}; seo_hold_present={seo_hold}")
 
 
-# T43 — 11B negative mutation: working-email claim without smoke test.
-# `support@restorephoto.org` etc. are placeholders; no mailbox may be described as operational until DNS / email routing and inbound smoke are verified.
+# T43 — 12B-R3-R3 negative mutation: working-email claim without smoke test.
+# `support@restorephoto.org` is the single public contact mailbox and is
+# NOT described as operational until DNS / email routing and inbound
+# smoke are verified. The prior R2 multi-mailbox disclaimer
+# (`placeholder until Owner wires each address and verifies inbound
+# delivery with a smoke test`) is RETIRED; the binding disclaimer is now
+# "email routing is NOT yet active; the form on /contact is the active
+# route today; we do NOT claim any @restorephoto.org mailbox is
+# operational until Owner records an inbound-delivery smoke test for
+# that address". Per Stage 12B-R3-R3 (Owner decision sync finalization)
+# the FORBIDDEN aliases `privacy@restorephoto.org`, `legal@restorephoto.org`,
+# `billing@restorephoto.org` MUST NOT appear in any current-authority file.
 def test_t43():
     current_authority_files = [CONTRACT, PRIVACY, TERMS, REFUND, COOKIE]
     bad = [
@@ -1212,6 +1240,13 @@ def test_t43():
         'we respond within 1 business day',
         'response time: 1 business day',
     ]
+    # Forbidden alias set: the only @restorephoto.org mailbox that may
+    # appear in any current-authority file is support@restorephoto.org.
+    forbidden_aliases = [
+        'privacy@restorephoto.org',
+        'legal@restorephoto.org',
+        'billing@restorephoto.org',
+    ]
     hits = []
     for f in current_authority_files:
         try:
@@ -1221,19 +1256,63 @@ def test_t43():
         for phrase in bad:
             for m in re.finditer(re.escape(phrase), txt, flags=re.IGNORECASE):
                 window = txt[max(0, m.start() - 80):m.end() + 200].lower()
-                if not ('placeholder' in window or 'until owner wires' in window or 'smoke test' in window or 'until' in window):
+                if not ('placeholder' in window or 'until owner wires' in window or 'smoke test' in window or 'until' in window or 'not yet active' in window or 'not operational' in window):
                     hits.append(f"{f.name}: '{phrase}'")
+        # Forbidden mail aliases must NOT appear anywhere in
+        # current-authority files (Privacy / Terms / Refund / Cookie /
+        # Contract). The single positive mailbox is support@restorephoto.org.
+        for alias in forbidden_aliases:
+            for m in re.finditer(re.escape(alias), txt, flags=re.IGNORECASE):
+                window = txt[max(0, m.start() - 80):m.end() + 200].lower()
+                if not ('do not' in window or 'no separate' in window or 'not published or accepted' in window or 'removed' in window or 'retired' in window or 'r3-r3' in window):
+                    hits.append(f"{f.name}: FORBIDDEN_ALIAS '{alias}'")
     privacy = read(PRIVACY).lower()
     terms = read(TERMS).lower()
     refund = read(REFUND).lower()
-    placeholder_ok = (
-        ('placeholder' in privacy and 'smoke test' in privacy)
-        and ('placeholder' in terms and 'smoke test' in terms)
-        and ('placeholder' in refund)
-    )
-    T('T43', '11B working-email claim without smoke test absent; mailbox placeholders preserved',
+    cookie = read(COOKIE).lower()
+    # Each draft MUST carry the new single-mailbox disclaimer that the
+    # §6/§14/§16 contact rows pivot on: "email routing is NOT yet
+    # active" + the form on /contact is the active route + the smoke
+    # test gate. The legacy per-mailbox `placeholder until Owner wires
+    # each address and verifies inbound delivery with a smoke test`
+    # wording is RETIRED across the legal surface; the absence of that
+    # legacy phrasing is part of the new contract. The legacy `placeholder`
+    # keyword is NOT required — the new disclaimer is the binding wording.
+    disclaimer_required = ('email routing is not yet active' in privacy
+                           and 'email routing is not yet active' in terms
+                           and 'email routing is not yet active' in refund
+                           and 'email routing is not yet active' in cookie
+                           and '/contact' in privacy and '/contact' in terms and '/contact' in refund
+                           and 'smoke test' in privacy and 'smoke test' in terms and 'smoke test' in refund
+                           and 'inbound-delivery smoke test' in privacy
+                           and 'inbound-delivery smoke test' in terms
+                           and 'inbound-delivery smoke test' in refund
+                           and 'inbound-delivery smoke test' in cookie)
+    # The legacy per-mailbox disclaimer wording MUST NOT appear in any
+    # current-authority file — it is RETIRED.
+    legacy_disclaimer_phrases = [
+        'placeholder until owner wires the address and verifies inbound delivery with a smoke test',
+        'placeholder until wired + smoke-tested',
+    ]
+    legacy_hits = []
+    for f in current_authority_files:
+        try:
+            txt = read(f)
+        except Exception:
+            continue
+        for phrase in legacy_disclaimer_phrases:
+            if phrase in txt.lower():
+                legacy_hits.append(f"{f.name}: '{phrase}'")
+    # The new contract requires:
+    #   (a) the new disclaimer is present on every draft,
+    #   (b) the legacy per-mailbox disclaimer wording is GONE from
+    #       every current-authority file,
+    #   (c) no working-email claim sneaks past the disclaimer,
+    #   (d) no forbidden mail alias appears in any current-authority file.
+    placeholder_ok = disclaimer_required and (not legacy_hits)
+    T('T43', '12B-R3-R3 working-email claim without smoke test absent; new single-mailbox disclaimer on every draft; legacy per-mailbox disclaimer retired; forbidden aliases absent',
       not hits and placeholder_ok,
-      f"working_email_hits={hits[:3]}; placeholder_ok={placeholder_ok}")
+      f"working_email_or_alias_hits={hits[:3]}; new_disclaimer_required={disclaimer_required}; legacy_disclaimer_hits={legacy_hits[:3]}; placeholder_ok={placeholder_ok}")
 
 
 # T44 — 11B negative mutation: self-host / redistribution permission absent.

@@ -23,8 +23,17 @@ import {
 // Stage 11B legal-public-freeze-sync: accepted freeze SHA-256
 // (docs/copy/legal-public-content-freeze.json bytes). The pin MUST equal
 // the live JSON file-bytes hash; generator fails closed on any drift.
-// See docs/gates/stage-11b-legal-public-freeze-sync.md.
-const PINNED = '0a90edb3ca2d40b1524623d25ebc1ee74409f77dcd66ca45297b12ece4b83891';
+// Stage 12B-R3 (2026-08-25) Owner-decision sync: the freeze source was
+// re-baselined to resolve all 19 historical pending placeholders
+// (`support@restorephoto.org`, `privacy@restorephoto.org`,
+// `legal@restorephoto.org`, `billing@restorephoto.org`,
+// `restorephoto.org`, `RestorePhoto`, `2026-08-25`, etc.). The new
+// file-bytes SHA-256 is captured below; LEGAL_FREEZE_PINNED_SHA256 and
+// LEGAL_FREEZE_ACTUAL_SHA256 in apps/web/src/lib/legal-freeze.generated.ts
+// both match this value.
+// See docs/gates/stage-11b-legal-public-freeze-sync.md + the Stage 12B-R3
+// handoff in docs/compliance/.
+const PINNED = 'd1cf9ec7fa90f7cb775d9bdac7f3623154738b15f6901cb758b795ab35ecce01';
 
 describe('assertLegalFreezeTrusted', () => {
   test('passes when actual equals expected', () => {

@@ -4,8 +4,8 @@
 
 ## 0. Document control
 
-- Effective date: `pending-Owner-Release-Gate` (after 04A accepted + BA1 + Data Contract + Compliance Gate accepted)
-- Last updated: `2026-08-18`
+- Effective date: `2026-08-25` (paid path is not live; this document describes the charge semantics that will apply once the paid path is activated and is offered as a non-binding reference until that activation)
+- Last updated: `2026-08-25`
 - Owner of record: `pending-Owner-Operator-Entity`
 - Companion documents: `privacy-draft.md`, `terms-draft.md`
 
@@ -31,7 +31,7 @@ Free access is a **one-time trial only**. It is **1 per IP per lifetime** and **
 
 ## 3. When we do NOT charge you (and refund if already charged)
 
-The following job states are non-chargeable. If a charge happened in error due to a race, webhook loss, or Service-side fault, we refund it automatically to the original payment method within `{refund-window-pending-04A}` business days, or you can elect credits.
+The following job states are non-chargeable. Because the paid path is not live today, no charge happens at all; the refund mechanics below describe what will apply once the paid path is activated:
 
 | Job state | Charge? | Refund if mistakenly charged? | Retry allowed? | Notes |
 |---|---|---|---|---|
@@ -41,11 +41,11 @@ The following job states are non-chargeable. If a charge happened in error due t
 | `processing` | No | n/a | n/a | Inference in flight |
 | `rejected` (input moderation hit, magic bytes, MIME / size / pixel fail, rights checkbox missed, third-party-subject hit) | No | Yes, automatic | No (rejected jobs do not retry by default) | See §4 for safety rejection scope |
 | `blocked_at_output` (post-inference moderation hit, e.g. `S-08` flag) | No | Yes, automatic | No (the result is not surfaced; user may re-upload a different image) | See §5 + terms-draft §7 |
-| `failed` (model or system error) | No | Yes, automatic | Yes — 1 retry (`OD-23 PROPOSED`); if retry also fails, no charge | See §5 |
+| `failed` (model or system error) | No | Yes, automatic | Yes — 1 retry; if retry also fails, no charge | See §5 |
 | `timed_out` (server timeout / 5xx) | No | Yes, automatic | Yes — 1 retry; if retry also fails, no charge | See §5 |
 | `succeeded` but user could not download due to Service fault | No (charge reversed at `generation_succeeded` if no durable result was actually delivered; zero-debit on download side) | Yes, automatic | n/a | We may issue credits at our discretion in addition |
 | `deleted` (user-initiated) | See §6 | Refund only if credits were already charged but unused | n/a | See §6 |
-| `expired` (after retention) | No (no charge happens by then) | n/a | n/a | Retention default: `pending-OD-06` (PROPOSED) |
+| `expired` (after retention) | No (no charge happens by then) | n/a | n/a | Retention default: 24 hours (§6) |
 
 ## 4. Safety rejections
 
@@ -59,7 +59,7 @@ A job is `rejected` if any of the following is true before the image reaches the
 
 For rejected jobs, we do not generate a result, we do not charge, and we do not retain the image itself. We may keep a minimal audit record (moderation call id, category name, boolean verdict, timestamp) for the audit retention window (see `privacy-draft.md` §6). The audit record never includes the image or the moderation score.
 
-We will not retry a rejected job automatically. If you believe a rejection was in error, you may appeal via `/contact`; a human reviewer will respond within `{appeal-window-pending-Owner}` business days.
+We will not retry a rejected job automatically. If you believe a rejection was in error, you may appeal via `/contact`; a human reviewer will respond.
 
 ## 5. Failures and timeouts
 
@@ -67,9 +67,9 @@ A job may fail because the AI model returns a permanent error, the server return
 
 - The job is not charged.
 - The job transitions to `failed` / `timed_out` / `blocked_at_output` respectively.
-- For `failed` / `timed_out`, the job is retried at most once (`OD-23 PROPOSED`). If the retry also fails, the job is final and not charged.
+- For `failed` / `timed_out`, the job is retried at most once. If the retry also fails, the job is final and not charged.
 - `blocked_at_output` jobs do not retry by default; the result is not surfaced. The user may re-upload a different image.
-- If a charge happened in error, we refund automatically to the original payment method within `{refund-window-pending-04A}` business days.
+- If a charge happened in error, we refund automatically to the original payment method.
 - We may, at our discretion, also issue credits to acknowledge the inconvenience. This is a goodwill credit, not a refund.
 
 ## 6. Deletion and refunds of unused credits
@@ -92,7 +92,7 @@ Refunds go to the original payment method by default, in the original currency. 
 
 ## 9. Tax and invoicing
 
-`pending-Owner-and-Legal`. Default: applicable sales tax / VAT / GST is shown at checkout and included in the charge. We issue an invoice by email to the address you provided at purchase. We do not provide tax advice.
+Applicable sales tax / VAT / GST is shown at checkout and included in the charge. We issue an invoice by email to the address you provided at purchase. We do not provide tax advice.
 
 ## 10. Operator's right to refuse refund
 
@@ -100,7 +100,6 @@ We may refuse a refund if:
 
 - We have evidence the Service was used in violation of `terms-draft.md` §3 or §10.
 - The user has initiated a chargeback on the same purchase.
-- The refund request is outside the refund window `{refund-request-window-pending-04A}`.
 - The request is for a free preview (free previews are free; no refund applies).
 
 ## 11. Changes to this policy
@@ -109,8 +108,7 @@ We will post the change log on this page. For material changes that affect your 
 
 ## 12. Contact
 
-- Refund and dispute: `/contact` (choose "Refund or billing question"), or `billing@restorephoto.org` (placeholder until Owner wires the address and verifies inbound delivery with a smoke test)
-- Billing support: `billing@restorephoto.org` — placeholder until wired + smoke-tested; today, the Service's only contact route is the form on `/contact`. We do NOT claim a billing mailbox is operational until that smoke test passes.
+- Refund, billing, dispute, and every other category: `support@restorephoto.org` — the single public contact mailbox. Email routing is NOT yet active; the form on `/contact` is the active route today. We do NOT claim any `@restorephoto.org` mailbox is operational until Owner records an inbound-delivery smoke test for that address.
 
 ---
 
