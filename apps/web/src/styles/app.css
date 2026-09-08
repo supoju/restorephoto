@@ -206,7 +206,7 @@ button { font-family: inherit; }
 }
 .site-account-cta:hover { background: #f8f9fa; box-shadow: 0 1px 3px rgb(0 0 0 / 20%); }
 .site-account-cta:focus-visible { outline: 3px solid #8ab4f8; outline-offset: 2px; }
-.google-mark { color: #4285f4; font-size: 18px; font-weight: 700; line-height: 1; }
+.google-mark { display: block; flex: 0 0 auto; width: 18px; height: 18px; }
 
 .site-footer {
   background: var(--color-near-black);

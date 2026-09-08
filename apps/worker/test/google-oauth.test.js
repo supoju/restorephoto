@@ -19,7 +19,7 @@ test('Google bootstrap config exposes only the public Turnstile site key', async
   assert.deepEqual(await response.json(), { turnstile_site_key: '0xpublic-site-key' });
 });
 
-test('first visit requires verified Turnstile bootstrap before Google begin', async () => {
+test('app session bootstrap remains protected by Turnstile, while an existing app session may start Google OAuth', async () => {
   const sessionSecret = 'session-secret-'.repeat(3);
   const ipHashSecret = 'ip-secret-'.repeat(3);
   const store = new MemoryStore();
@@ -48,6 +48,18 @@ test('first visit requires verified Turnstile bootstrap before Google begin', as
   }));
   assert.equal(begin.status, 302);
   assert.match(begin.headers.get('location'), /^https:\/\/accounts\.google\.com\/o\/oauth2\/v2\/auth\?/);
+});
+
+test('Google OAuth can start without a Turnstile-backed app session, using an OAuth-only transient cookie', async () => {
+  const sessionSecret = 'session-secret-'.repeat(3);
+  const ipHashSecret = 'ip-secret-'.repeat(3);
+  const app = createApp({ store: new MemoryStore(), sessionSecret, ipHashSecret, turnstileSecret: 'turnstile-secret', googleEnv: env, now: () => 1_000_000 });
+  const response = await app.fetch(new Request('https://local.test/api/auth/google/begin', { headers: { 'CF-Connecting-IP': '203.0.113.20', 'User-Agent': 'oauth-only-test' } }));
+  assert.equal(response.status, 302);
+  assert.match(response.headers.get('location') || '', /^https:\/\/accounts\.google\.com\/o\/oauth2\/v2\/auth\?/);
+  const cookie = response.headers.get('set-cookie') || '';
+  assert.match(cookie, /^__Host-fpr_oauth=/);
+  assert.doesNotMatch(cookie, /^__Host-fpr_session=/);
 });
 
 test('authorization code transaction uses exact callback, PKCE and one-time expiry', async () => {

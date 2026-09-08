@@ -2,13 +2,14 @@ import * as React from 'react';
 import { render, screen, waitFor } from '@testing-library/react';
 import { Header } from '@/components/Header';
 
-test('Google sign-in entry is a conventional labelled button, not a bare OAuth link', () => {
+test('Google sign-in is a direct, standard OAuth button with no human-verification modal', () => {
   render(<Header currentPath="/" />);
   const signIn = screen.getByTestId('google-sign-in');
   expect(signIn.tagName).toBe('BUTTON');
-  expect(signIn).toHaveAccessibleName('Continue with Google');
+  expect(signIn).toHaveAccessibleName('Sign in with Google');
   expect(signIn).not.toHaveAttribute('href', '/api/auth/google/begin');
-  expect(signIn).toHaveAttribute('aria-haspopup', 'dialog');
+  expect(signIn).not.toHaveAttribute('aria-haspopup');
+  expect(screen.queryByRole('dialog')).toBeNull();
 });
 
 test('completion page presents generic signed-in success and safe actions without identity leakage', async () => {

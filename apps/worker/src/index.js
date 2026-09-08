@@ -211,6 +211,8 @@ async function uploadFile(request) {
 
 export function createApp({ store = new MemoryStore(), providerEnabled = false, paymentEnabled = false, stripeClient, sessionSecret = '', ipHashSecret = sessionSecret, turnstileSecret = '', allowAnonymousNoTurnstile = false, turnstileTransport, now = () => Date.now(), queue, bindings = {}, assets, moderation, googleEnv = {}, googleTokenTransport, googleJwksTransport, googleIdTokenVerifier } = {}) {
   const googleJwksResolver = createGoogleJwksResolver({ transport: googleJwksTransport || globalThis.fetch, now: () => now() });
+  const oauthFlowCookie = (request) => (request.headers.get('cookie') || '').match(/(?:^|;\s*)__Host-fpr_oauth=([^;]+)/)?.[1] || null;
+  const clearOAuthFlowCookie = '__Host-fpr_oauth=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax';
   async function fetch(request) {
     const rid = request.headers.get('x-request-id') || crypto.randomUUID();
     const url = new URL(request.url); const path = url.pathname.replace(/^\/api/, '');
@@ -227,18 +229,33 @@ export function createApp({ store = new MemoryStore(), providerEnabled = false, 
     if (request.method === 'GET' && path === '/auth/google/begin') {
       if (!googleOAuthReady(googleEnv)) return error('AUTH_REQUIRED', rid, { reason: 'google_oauth_disabled_or_unconfigured' });
       const verified = sessionSecret ? await (await import('./session.js')).verifySessionCookie(oauthSession, sessionSecret, now()) : null;
-      if (!verified) return error('AUTH_REQUIRED', rid, { reason: 'session_required' });
-      const transaction = await createOAuthTransaction({ visitorId: verified.visitor_id, sessionBinding: oauthSession, env: googleEnv, now: Math.floor(now() / 1000) });
+      let visitorId = verified?.visitor_id;
+      let sessionBinding = verified ? `session:${oauthSession}` : null;
+      let transientCookie = null;
+      if (!visitorId) {
+        if (!sessionSecret || !ipHashSecret) return error('SESSION_UNAVAILABLE', rid, { reason: 'session_secrets_unconfigured' });
+        const issuer = (await import('./session.js')).createSessionIssuer({ sessionSecret, ipHashSecret, now });
+        const transient = await issuer.issue({ ip: request.headers.get('CF-Connecting-IP') || '', userAgent: request.headers.get('User-Agent') || '' });
+        visitorId = transient.visitor_id;
+        try { await store.ensureVisitor?.(visitorId); } catch { return error('DURABLE_ROUTE_UNAVAILABLE', rid, { reason: 'visitor_persistence_failed' }); }
+        const binding = crypto.randomUUID();
+        sessionBinding = `oauth:${binding}`;
+        transientCookie = `__Host-fpr_oauth=${binding}; Path=/; Max-Age=600; HttpOnly; Secure; SameSite=Lax`;
+      }
+      const transaction = await createOAuthTransaction({ visitorId, sessionBinding, env: googleEnv, now: Math.floor(now() / 1000) });
       if (!transaction || await store.saveOAuthTransaction?.(transaction, googleEnv.GOOGLE_OAUTH_TRANSACTION_SECRET) !== true) return error('SESSION_UNAVAILABLE', rid, { reason: 'oauth_transaction_unavailable' });
-      return Response.redirect(authorizationUrl(transaction, googleEnv), 302);
+      return new Response(null, { status: 302, headers: { location: authorizationUrl(transaction, googleEnv), ...(transientCookie ? { 'set-cookie': transientCookie } : {}) } });
     }
     if (request.method === 'GET' && path === '/auth/google/callback') {
       if (!googleOAuthReady(googleEnv)) return error('AUTH_REQUIRED', rid, { reason: 'google_oauth_disabled_or_unconfigured' });
       const verified = sessionSecret ? await (await import('./session.js')).verifySessionCookie(oauthSession, sessionSecret, now()) : null;
+      const flowBinding = oauthFlowCookie(request);
+      const sessionBinding = verified ? `session:${oauthSession}` : (flowBinding ? `oauth:${flowBinding}` : null);
+      const legacySessionBinding = verified ? oauthSession : null;
       const state = url.searchParams.get('state'); const code = url.searchParams.get('code');
-      if (!verified || !state || !code) return error('AUTH_REQUIRED', rid, { reason: 'oauth_callback_invalid' });
+      if (!sessionBinding || !state || !code) return error('AUTH_REQUIRED', rid, { reason: 'oauth_callback_invalid' });
       const transaction = await store.consumeOAuthTransaction?.(await stateDigest(state, googleEnv), Math.floor(now() / 1000), googleEnv.GOOGLE_OAUTH_TRANSACTION_SECRET);
-      if (!transaction || transaction.sessionBinding !== oauthSession || transaction.visitorId !== verified.visitor_id) return error('AUTH_REQUIRED', rid, { reason: 'oauth_state_mismatch_or_replay' });
+      if (!transaction || (transaction.sessionBinding !== sessionBinding && transaction.sessionBinding !== legacySessionBinding) || (verified && transaction.visitorId !== verified.visitor_id)) return error('AUTH_REQUIRED', rid, { reason: 'oauth_state_mismatch_or_replay' });
       let identity = null;
       try {
         const config = googleOAuthConfig(googleEnv);
@@ -251,14 +268,17 @@ export function createApp({ store = new MemoryStore(), providerEnabled = false, 
           : await verifyGoogleIdToken(token.id_token, { clientId: config.clientId, nonce: transaction.stateDigest, now: Math.floor(now() / 1000), resolveJwks: googleJwksResolver });
       } catch { identity = null; }
       if (!identity) return error('AUTH_REQUIRED', rid, { reason: 'id_token_verification_failed' });
-      const linked = await store.linkGoogleIdentity?.(identity, verified.visitor_id, Math.floor(now() / 1000));
+      const linked = await store.linkGoogleIdentity?.(identity, transaction.visitorId, Math.floor(now() / 1000));
       if (!linked) return error('AUTH_REQUIRED', rid, { reason: 'identity_already_linked' });
       // A Google provider subject is an exact, verified account identity. If it
       // already belongs to an account, replace the temporary fresh-browser
       // visitor session with a session for that account instead of rejecting a
       // returning user. This never merges accounts by email.
       const accountSession = await (await import('./session.js')).createSessionIssuer({ sessionSecret, ipHashSecret, now }).issue({ visitorId: linked.visitorId });
-      return new Response(null, { status: 302, headers: { location: new URL('/auth/complete', url).toString(), 'set-cookie': accountSession.cookie } });
+      const headers = new Headers({ location: new URL('/auth/complete', url).toString() });
+      headers.append('set-cookie', accountSession.cookie);
+      if (flowBinding) headers.append('set-cookie', clearOAuthFlowCookie);
+      return new Response(null, { status: 302, headers });
     }
     if (request.method === 'POST' && path === '/auth/logout') return new Response(null, { status: 204, headers: { 'set-cookie': '__Host-fpr_session=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax', 'cache-control': 'no-store' } });
     if (request.method === 'GET' && path === '/auth/account') {

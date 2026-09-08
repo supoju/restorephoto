@@ -64,7 +64,7 @@ describe('FPR G3 operational checkout UI', () => {
 
   test('Google UI presents one standard provider CTA without internal linking-policy copy', () => {
     const { container } = render(<Header currentPath="/" />);
-    expect(screen.getByTestId('google-sign-in')).toHaveAccessibleName('Continue with Google');
+    expect(screen.getByTestId('google-sign-in')).toHaveAccessibleName('Sign in with Google');
     expect(container.textContent).not.toMatch(/provider subject|automatically merge accounts|account merge/i);
   });
 

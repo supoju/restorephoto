@@ -13,8 +13,6 @@ export interface HeaderProps {
   currentPath: string;
 }
 
-type TurnstileWidget = { render: (element: HTMLElement, options: { sitekey: string; callback: (token: string) => void; 'expired-callback': () => void; 'error-callback': () => void }) => string | number; reset: (id?: string | number) => void };
-declare global { interface Window { turnstile?: TurnstileWidget; } }
 
 function isActive(currentPath: string, target: string): boolean {
   if (target === '/') return currentPath === '/' || currentPath === '';
@@ -22,50 +20,6 @@ function isActive(currentPath: string, target: string): boolean {
 }
 
 export function Header({ currentPath }: HeaderProps) {
-  const [open, setOpen] = React.useState(false);
-  const [status, setStatus] = React.useState<'idle' | 'loading' | 'error'>('idle');
-  const [message, setMessage] = React.useState('');
-  const widgetRef = React.useRef<HTMLDivElement>(null);
-  const widgetId = React.useRef<string | number>();
-
-  React.useEffect(() => {
-    if (!open || !widgetRef.current) return;
-    let cancelled = false;
-    setStatus('loading');
-    fetch('/api/auth/google/bootstrap-config', { credentials: 'include' })
-      .then(async (response) => {
-        if (!response.ok) throw new Error('verification_unavailable');
-        const config = await response.json() as { turnstile_site_key?: string };
-        if (!config.turnstile_site_key) throw new Error('verification_unavailable');
-        if (!window.turnstile) {
-          await new Promise<void>((resolve, reject) => {
-            const script = document.querySelector('script[data-turnstile-api]') || document.createElement('script');
-            script.setAttribute('data-turnstile-api', 'true');
-            script.setAttribute('src', 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit');
-            script.addEventListener('load', () => resolve(), { once: true });
-            script.addEventListener('error', () => reject(new Error('verification_unavailable')), { once: true });
-            if (!script.parentNode) document.head.appendChild(script);
-          });
-        }
-        if (!cancelled && widgetRef.current && window.turnstile) {
-          widgetId.current = window.turnstile.render(widgetRef.current, {
-            sitekey: config.turnstile_site_key,
-            callback: async (token) => {
-              setStatus('loading'); setMessage('Starting Google sign-in…');
-              const response = await fetch('/api/session/start', { method: 'POST', credentials: 'include', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ 'cf-turnstile-token': token }) });
-              if (response.ok) window.location.assign('/api/auth/google/begin');
-              else { setStatus('error'); setMessage('Verification was not accepted. Please try again.'); }
-            },
-            'expired-callback': () => { setStatus('error'); setMessage('Verification expired. Please try again.'); },
-            'error-callback': () => { setStatus('error'); setMessage('Verification is unavailable. Please try again later.'); }
-          });
-          setStatus('idle'); setMessage('Complete the verification to continue.');
-        }
-      })
-      .catch(() => { if (!cancelled) { setStatus('error'); setMessage('Verification is unavailable. Please try again later.'); } });
-    return () => { cancelled = true; if (widgetId.current && window.turnstile) window.turnstile.reset(widgetId.current); widgetId.current = undefined; };
-  }, [open]);
-
   return (
     <header className="site-header" role="banner">
       <div className="site-header-inner">
@@ -105,21 +59,13 @@ export function Header({ currentPath }: HeaderProps) {
           </ul>
         </nav>
         <div className="site-account">
-          <button type="button" className="site-account-cta" data-testid="google-sign-in" aria-haspopup="dialog" onClick={() => { setOpen(true); setMessage(''); }}>
-            <span className="google-mark" aria-hidden="true">G</span>
-            Continue with Google
+          <button type="button" className="site-account-cta" data-testid="google-sign-in" onClick={() => window.location.assign('/api/auth/google/begin')}>
+            <svg className="google-mark" aria-hidden="true" viewBox="0 0 24 24"><path fill="#4285F4" d="M21.35 12.23c0-.71-.06-1.39-.18-2.05H12v3.88h5.24a4.48 4.48 0 0 1-1.94 2.94v2.52h3.15c1.84-1.7 2.9-4.2 2.9-7.29Z"/><path fill="#34A853" d="M12 21.75c2.63 0 4.84-.87 6.45-2.35L15.3 16.9c-.87.58-1.98.92-3.3.92-2.54 0-4.7-1.72-5.47-4.03H3.28v2.6A9.75 9.75 0 0 0 12 21.75Z"/><path fill="#FBBC05" d="M6.53 13.79A5.87 5.87 0 0 1 6.23 12c0-.62.11-1.21.3-1.79v-2.6H3.28A9.75 9.75 0 0 0 2.25 12c0 1.57.38 3.06 1.03 4.39l3.25-2.6Z"/><path fill="#EA4335" d="M12 6.18c1.43 0 2.71.49 3.72 1.46l2.79-2.79C16.83 3.28 14.63 2.25 12 2.25a9.75 9.75 0 0 0-8.72 5.36l3.25 2.6C7.3 7.9 9.46 6.18 12 6.18Z"/></svg>
+            Sign in with Google
           </button>
         </div>
       </div>
-      {open && <div className="auth-dialog-backdrop" role="presentation" onClick={(event) => { if (event.target === event.currentTarget) setOpen(false); }}>
-        <section className="auth-dialog" role="dialog" aria-modal="true" aria-labelledby="google-sign-in-title">
-          <h2 id="google-sign-in-title">Verify before Google sign-in</h2>
-          <p>Complete the security check to start Google sign-in. No Google credentials are entered here.</p>
-          <div ref={widgetRef} aria-label="Cloudflare security verification" />
-          <p role="status" aria-live="polite">{status === 'loading' ? 'Loading… ' : ''}{message}</p>
-          <button type="button" onClick={() => setOpen(false)}>Cancel</button>
-        </section>
-      </div>}
+
     </header>
   );
 }
