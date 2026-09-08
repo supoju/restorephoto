@@ -366,8 +366,8 @@ describe('Stage 12C-R2 — P0-3 zero placeholders across EVERY served text artif
     for (const expected of ['.html', '.txt', '.xml', '.css', '.js']) {
       expect([...suffixes]).toContain(expected);
     }
-    // 9 routes (including Cookies) + 404 = 10 HTML documents.
-    expect(files.filter((f) => f.endsWith('.html')).length).toBe(10);
+    // 10 routes (including Cookies and auth completion) + 404 = 11 HTML documents.
+    expect(files.filter((f) => f.endsWith('.html')).length).toBe(11);
   });
 
   test('public/llms.txt resolves the brand wordmark (no {Brand} literal)', () => {

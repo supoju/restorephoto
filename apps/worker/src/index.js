@@ -62,6 +62,7 @@ export class MemoryStore {
   async consumeOAuthTransaction(stateDigest, now = this.now(), secret = this.oauthTransactionSecret) { const transaction = this.oauthTransactions.get(stateDigest); if (!transaction || transaction.consumedAt || transaction.expiresAt <= now) return null; transaction.consumedAt = now; const codeVerifier = await decryptOAuthVerifier(transaction, secret); return codeVerifier ? { ...transaction, codeVerifier } : null; }
   async cleanupOAuthTransactions(now = this.now(), limit = 100) { const doomed = [...this.oauthTransactions.entries()].filter(([, transaction]) => transaction.expiresAt <= now || transaction.consumedAt).sort(([, a], [, b]) => a.expiresAt - b.expiresAt).slice(0, Math.max(1, Math.min(100, limit))); for (const [key] of doomed) this.oauthTransactions.delete(key); return doomed.length; }
   async linkGoogleIdentity(identity, visitorId, now = this.now()) { const key = `google:${identity.subject}`; const existing = this.accountIdentities.get(key); if (existing && existing.visitorId !== visitorId) return null; const value = existing || { identityId: this.randomUUID(), provider: 'google', subject: identity.subject, visitorId, email: identity.email, emailVerified: true, profileName: identity.profileName, createdAt: now }; this.accountIdentities.set(key, value); this.audit.push({ event: 'google_identity_linked', visitor_id: visitorId, identity_id: value.identityId, created_at: now }); return value; }
+  async getGoogleIdentityForVisitor(visitorId) { return [...this.accountIdentities.values()].find((identity) => identity.provider === 'google' && identity.visitorId === visitorId) || null; }
   async saveContact(message) { this.contacts.set(message.id, message); this.audit.push({ event: 'contact_received', id: message.id, visitor_id: message.visitor_id }); }
   async getJob(jobId, visitorId) { const job = this.jobs.get(jobId); return job && (!visitorId || job.owner === visitorId || job.visitor_id === visitorId) ? job : null; }
   async saveJob(job) { job.retention_deadline_at ??= this.now() + PHOTO_RETENTION_SECONDS; this.jobs.set(job.job_id, job); return job; }
@@ -252,10 +253,14 @@ export function createApp({ store = new MemoryStore(), providerEnabled = false, 
       if (!identity) return error('AUTH_REQUIRED', rid, { reason: 'id_token_verification_failed' });
       const linked = await store.linkGoogleIdentity?.(identity, verified.visitor_id, Math.floor(now() / 1000));
       if (!linked) return error('AUTH_REQUIRED', rid, { reason: 'identity_already_linked' });
-      return json({ account: googleAccountContract({ authenticated: true, identity: linked }) });
+      return Response.redirect(new URL('/auth/complete', url).toString(), 302);
     }
     if (request.method === 'POST' && path === '/auth/logout') return new Response(null, { status: 204, headers: { 'set-cookie': '__Host-fpr_session=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax', 'cache-control': 'no-store' } });
-    if (request.method === 'GET' && path === '/auth/account') return json(googleAccountContract({ authenticated: false }));
+    if (request.method === 'GET' && path === '/auth/account') {
+      const accountSession = sessionSecret ? await (await import('./session.js')).verifySessionCookie(oauthSession, sessionSecret, now()) : null;
+      const identity = accountSession ? await store.getGoogleIdentityForVisitor?.(accountSession.visitor_id) : null;
+      return json(googleAccountContract({ authenticated: Boolean(identity), identity }));
+    }
     if (request.method === 'POST' && path === '/session/start') {
       if (!sessionSecret || !ipHashSecret) return error('SESSION_UNAVAILABLE', rid, { reason: 'session_secrets_unconfigured' });
       const body = request.headers.get('content-type')?.includes('application/json') ? await request.json().catch(() => ({})) : {};

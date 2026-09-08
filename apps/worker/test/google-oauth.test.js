@@ -120,6 +120,36 @@ test('callback cannot authorize without an ID-token verifier', async () => {
   assert.equal((await response.json()).details.reason, 'id_token_verification_failed');
 });
 
+test('successful OAuth callback redirects to same-origin completion UI without identity in URL', async () => {
+  const sessionSecret = 'session-secret-'.repeat(3);
+  const ipHashSecret = 'ip-secret-'.repeat(3);
+  const issued = await createSessionIssuer({ secret: sessionSecret, ipHashSecret, now: () => 100000 }).issue({ ip: '127.0.0.1', userAgent: 'test' });
+  const cookie = issued.cookie.split(';', 1)[0];
+  const store = new MemoryStore({ now: () => 100 });
+  const tx = await createOAuthTransaction({ visitorId: issued.visitor_id, sessionBinding: cookie.split('=')[1], env, now: 100 });
+  await store.saveOAuthTransaction(tx, env.GOOGLE_OAUTH_TRANSACTION_SECRET);
+  const app = createApp({ store, sessionSecret, ipHashSecret, googleEnv: env, now: () => 100000, googleTokenTransport: async () => ({ id_token: 'opaque' }), googleIdTokenVerifier: async () => ({ iss: 'https://accounts.google.com', aud: env.GOOGLE_OAUTH_CLIENT_ID, sub: 'subject-1', exp: 1000, iat: 50, nonce: tx.stateDigest, email: 'person@example.com', email_verified: true, name: 'Person' }) });
+  const response = await app.fetch(new Request(`https://local.test/api/auth/google/callback?state=${encodeURIComponent(tx.state)}&code=c`, { headers: { cookie } }));
+  assert.equal(response.status, 302);
+  const location = new URL(response.headers.get('location'));
+  assert.equal(location.origin, 'https://local.test');
+  assert.equal(location.pathname, '/auth/complete');
+  assert.equal(location.search, '');
+  assert.equal(location.hash, '');
+});
+
+test('OAuth callback success never returns the raw account JSON payload', async () => {
+  const issuer = createSessionIssuer({ secret: 'session-secret', ipHashSecret: 'ip-secret', now: () => 100000 });
+  const issued = await issuer.issue({ visitorId: 'v1' });
+  const store = new MemoryStore({ now: () => 100 });
+  const tx = await createOAuthTransaction({ visitorId: 'v1', sessionBinding: issued.cookie.split('=')[1].split(';')[0], env, now: 100 });
+  await store.saveOAuthTransaction(tx, env.GOOGLE_OAUTH_TRANSACTION_SECRET);
+  const app = createApp({ store, sessionSecret: 'session-secret', googleEnv: env, now: () => 100000, googleTokenTransport: async () => ({ id_token: 'opaque' }), googleIdTokenVerifier: async () => ({ iss: 'https://accounts.google.com', aud: env.GOOGLE_OAUTH_CLIENT_ID, sub: 'sub-raw-json', exp: 1000, iat: 50, nonce: tx.stateDigest, email: 'person@example.com', email_verified: true }) });
+  const response = await app.fetch(new Request(`https://local.test/api/auth/google/callback?state=${encodeURIComponent(tx.state)}&code=c`, { headers: { cookie: issued.cookie } }));
+  assert.equal(response.headers.get('content-type'), null);
+  assert.equal(await response.text(), '');
+});
+
 test('Google ID-token claims reject issuer, audience and unverified email', async () => {
   const base = { iss: 'https://accounts.google.com', aud: 'client-id', sub: 'sub-1', exp: 200, iat: 100, nonce: 'nonce-1', email: 'a@example.com', email_verified: true };
   assert.equal((await verifyGoogleIdTokenClaims(base, { clientId: 'client-id', now: 100, nonce: 'nonce-1' })).subject, 'sub-1');

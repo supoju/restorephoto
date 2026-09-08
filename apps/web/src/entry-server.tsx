@@ -26,6 +26,7 @@ import { ContactPage } from '@/pages/Contact';
 import { AboutPage } from '@/pages/About';
 import { FaqPage } from '@/pages/Faq';
 import { CookiesPage } from '@/pages/Cookies';
+import { AuthCompletionPage } from '@/pages/AuthCompletion';
 import {
   homeMeta,
   pricingMeta,
@@ -99,6 +100,11 @@ const ROUTES: Record<string, RouteRender> = {
   '/cookies': {
     meta: { title: 'Cookie Policy | RestorePhoto', description: 'How RestorePhoto uses essential session cookies and provider services.', canonical: absoluteUrl('/cookies'), h1: 'Cookie Policy', jsonLd: JSON.stringify({ '@context': 'https://schema.org', '@type': 'WebPage', name: 'Cookie Policy', url: absoluteUrl('/cookies') }) },
     body: () => <CookiesPage />,
+    robots: 'noindex,follow'
+  },
+  '/auth/complete': {
+    meta: { title: 'Sign-in complete | RestorePhoto', description: 'RestorePhoto Google sign-in completion.', canonical: absoluteUrl('/auth/complete'), h1: 'Sign-in complete', jsonLd: JSON.stringify({ '@context': 'https://schema.org', '@type': 'WebPage', name: 'Sign-in complete', url: absoluteUrl('/auth/complete') }) },
+    body: () => <AuthCompletionPage />,
     robots: 'noindex,follow'
   }
 };

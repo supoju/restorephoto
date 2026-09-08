@@ -105,7 +105,7 @@ export function Header({ currentPath }: HeaderProps) {
           </ul>
         </nav>
         <div className="site-account">
-          <button type="button" className="site-nav-link" data-testid="google-sign-in" aria-haspopup="dialog" onClick={() => { setOpen(true); setMessage(''); }}>
+          <button type="button" className="site-nav-link site-account-cta" data-testid="google-sign-in" aria-haspopup="dialog" onClick={() => { setOpen(true); setMessage(''); }}>
             Sign in with Google
           </button>
           <p className="site-account-note">

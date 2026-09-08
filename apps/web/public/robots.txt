@@ -13,6 +13,7 @@ Disallow: /history
 Disallow: /api/
 Disallow: /faq
 Disallow: /cookies
+Disallow: /auth/complete
 Disallow: /build/
 Disallow: /assets/private-design/
 

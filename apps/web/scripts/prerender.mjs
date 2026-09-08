@@ -166,7 +166,8 @@ const ROUTE_TITLES = {
   '/contact': 'Contact',
   '/about': 'About',
   '/faq': 'FAQ',
-  '/cookies': 'Cookies'
+  '/cookies': 'Cookies',
+  '/auth/complete': 'Sign-in complete'
 };
 
 for (const route of accepted) {
