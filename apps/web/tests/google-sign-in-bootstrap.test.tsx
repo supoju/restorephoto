@@ -10,6 +10,7 @@ test('Google sign-in is a direct, standard OAuth button with no human-verificati
   expect(signIn).not.toHaveAttribute('href', '/api/auth/google/begin');
   expect(signIn).not.toHaveAttribute('aria-haspopup');
   expect(screen.queryByRole('dialog')).toBeNull();
+  expect(signIn.getAttribute('onClick')).toBeNull();
 });
 
 test('completion page presents generic signed-in success and safe actions without identity leakage', async () => {

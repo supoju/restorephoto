@@ -212,7 +212,20 @@ async function uploadFile(request) {
 export function createApp({ store = new MemoryStore(), providerEnabled = false, paymentEnabled = false, stripeClient, sessionSecret = '', ipHashSecret = sessionSecret, turnstileSecret = '', allowAnonymousNoTurnstile = false, turnstileTransport, now = () => Date.now(), queue, bindings = {}, assets, moderation, googleEnv = {}, googleTokenTransport, googleJwksTransport, googleIdTokenVerifier } = {}) {
   const googleJwksResolver = createGoogleJwksResolver({ transport: googleJwksTransport || globalThis.fetch, now: () => now() });
   const oauthFlowCookie = (request) => (request.headers.get('cookie') || '').match(/(?:^|;\s*)__Host-fpr_oauth=([^;]+)/)?.[1] || null;
+  const returnTargetCookie = (request) => {
+    const value = (request.headers.get('cookie') || '').match(/(?:^|;\s*)__Host-fpr_return_to=([^;]+)/)?.[1];
+    try { return value ? decodeURIComponent(value) : null; } catch { return null; }
+  };
+  const safeReturnTarget = (candidate, origin) => {
+    if (typeof candidate !== 'string' || !candidate.startsWith('/') || candidate.startsWith('//') || candidate.length > 2048) return '/';
+    try {
+      const target = new URL(candidate, origin);
+      if (target.origin !== origin || target.pathname === '/auth/complete' || target.pathname.startsWith('/api/auth/')) return '/';
+      return `${target.pathname}${target.search}${target.hash}`;
+    } catch { return '/'; }
+  };
   const clearOAuthFlowCookie = '__Host-fpr_oauth=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax';
+  const clearReturnTargetCookie = '__Host-fpr_return_to=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax';
   async function fetch(request) {
     const rid = request.headers.get('x-request-id') || crypto.randomUUID();
     const url = new URL(request.url); const path = url.pathname.replace(/^\/api/, '');
@@ -228,6 +241,8 @@ export function createApp({ store = new MemoryStore(), providerEnabled = false, 
     }
     if (request.method === 'GET' && path === '/auth/google/begin') {
       if (!googleOAuthReady(googleEnv)) return error('AUTH_REQUIRED', rid, { reason: 'google_oauth_disabled_or_unconfigured' });
+      const returnTarget = safeReturnTarget(url.searchParams.get('return_to'), url.origin);
+      const returnTargetSetCookie = `__Host-fpr_return_to=${encodeURIComponent(returnTarget)}; Path=/; Max-Age=600; HttpOnly; Secure; SameSite=Lax`;
       const verified = sessionSecret ? await (await import('./session.js')).verifySessionCookie(oauthSession, sessionSecret, now()) : null;
       let visitorId = verified?.visitor_id;
       let sessionBinding = verified ? `session:${oauthSession}` : null;
@@ -244,12 +259,16 @@ export function createApp({ store = new MemoryStore(), providerEnabled = false, 
       }
       const transaction = await createOAuthTransaction({ visitorId, sessionBinding, env: googleEnv, now: Math.floor(now() / 1000) });
       if (!transaction || await store.saveOAuthTransaction?.(transaction, googleEnv.GOOGLE_OAUTH_TRANSACTION_SECRET) !== true) return error('SESSION_UNAVAILABLE', rid, { reason: 'oauth_transaction_unavailable' });
-      return new Response(null, { status: 302, headers: { location: authorizationUrl(transaction, googleEnv), ...(transientCookie ? { 'set-cookie': transientCookie } : {}) } });
+      const headers = new Headers({ location: authorizationUrl(transaction, googleEnv) });
+      headers.append('set-cookie', returnTargetSetCookie);
+      if (transientCookie) headers.append('set-cookie', transientCookie);
+      return new Response(null, { status: 302, headers });
     }
     if (request.method === 'GET' && path === '/auth/google/callback') {
       if (!googleOAuthReady(googleEnv)) return error('AUTH_REQUIRED', rid, { reason: 'google_oauth_disabled_or_unconfigured' });
       const verified = sessionSecret ? await (await import('./session.js')).verifySessionCookie(oauthSession, sessionSecret, now()) : null;
       const flowBinding = oauthFlowCookie(request);
+      const returnTarget = safeReturnTarget(returnTargetCookie(request), url.origin);
       const sessionBinding = verified ? `session:${oauthSession}` : (flowBinding ? `oauth:${flowBinding}` : null);
       const legacySessionBinding = verified ? oauthSession : null;
       const state = url.searchParams.get('state'); const code = url.searchParams.get('code');
@@ -275,9 +294,10 @@ export function createApp({ store = new MemoryStore(), providerEnabled = false, 
       // visitor session with a session for that account instead of rejecting a
       // returning user. This never merges accounts by email.
       const accountSession = await (await import('./session.js')).createSessionIssuer({ sessionSecret, ipHashSecret, now }).issue({ visitorId: linked.visitorId });
-      const headers = new Headers({ location: new URL('/auth/complete', url).toString() });
+      const headers = new Headers({ location: new URL(returnTarget, url).toString() });
       headers.append('set-cookie', accountSession.cookie);
       if (flowBinding) headers.append('set-cookie', clearOAuthFlowCookie);
+      headers.append('set-cookie', clearReturnTargetCookie);
       return new Response(null, { status: 302, headers });
     }
     if (request.method === 'POST' && path === '/auth/logout') return new Response(null, { status: 204, headers: { 'set-cookie': '__Host-fpr_session=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax', 'cache-control': 'no-store' } });

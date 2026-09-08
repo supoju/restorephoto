@@ -5,6 +5,22 @@ import { processOAuthTransactionCleanup } from '../src/retention.js';
 
 const env = { GOOGLE_OAUTH_ENABLED: 'true', GOOGLE_OAUTH_CLIENT_ID: 'client-id', GOOGLE_OAUTH_CLIENT_SECRET: 'secret', GOOGLE_OAUTH_STATE_SECRET: 'x'.repeat(32), GOOGLE_OAUTH_TRANSACTION_SECRET: 'y'.repeat(32), GOOGLE_OAUTH_REDIRECT_URI: 'https://restorephoto.org/api/auth/google/callback' };
 
+function setCookies(response) {
+  const nativeCookies = response.headers.getSetCookie?.();
+  if (nativeCookies?.length) return nativeCookies;
+  return (response.headers.get('set-cookie') || '').split(/,\s*(?=__Host-fpr_[^=]+=)/).filter(Boolean);
+}
+
+function cookieByName(cookies, name) {
+  const cookie = cookies.find((value) => value.startsWith(`${name}=`));
+  assert.ok(cookie, `expected ${name} cookie`);
+  const [pair, ...attributes] = cookie.split(';').map((part) => part.trim());
+  return { value: pair.slice(name.length + 1), attributes: new Map(attributes.map((attribute) => {
+    const separator = attribute.indexOf('=');
+    return [attribute.slice(0, separator < 0 ? undefined : separator).toLowerCase(), separator < 0 ? true : attribute.slice(separator + 1)];
+  })) };
+}
+
 test('Google OAuth is default-off and advertises no credentials', async () => {
   const app = createApp({ store: new MemoryStore(), googleEnv: {} });
   const response = await app.fetch(new Request('https://local.test/api/auth/google/begin'));
@@ -50,16 +66,26 @@ test('app session bootstrap remains protected by Turnstile, while an existing ap
   assert.match(begin.headers.get('location'), /^https:\/\/accounts\.google\.com\/o\/oauth2\/v2\/auth\?/);
 });
 
-test('Google OAuth can start without a Turnstile-backed app session, using an OAuth-only transient cookie', async () => {
+test('direct Google OAuth bootstrap issues only bounded secure transient cookies before callback', async () => {
   const sessionSecret = 'session-secret-'.repeat(3);
   const ipHashSecret = 'ip-secret-'.repeat(3);
   const app = createApp({ store: new MemoryStore(), sessionSecret, ipHashSecret, turnstileSecret: 'turnstile-secret', googleEnv: env, now: () => 1_000_000 });
   const response = await app.fetch(new Request('https://local.test/api/auth/google/begin', { headers: { 'CF-Connecting-IP': '203.0.113.20', 'User-Agent': 'oauth-only-test' } }));
   assert.equal(response.status, 302);
   assert.match(response.headers.get('location') || '', /^https:\/\/accounts\.google\.com\/o\/oauth2\/v2\/auth\?/);
-  const cookie = response.headers.get('set-cookie') || '';
-  assert.match(cookie, /^__Host-fpr_oauth=/);
-  assert.doesNotMatch(cookie, /^__Host-fpr_session=/);
+  const cookies = setCookies(response);
+  const returnTarget = cookieByName(cookies, '__Host-fpr_return_to');
+  const oauth = cookieByName(cookies, '__Host-fpr_oauth');
+  for (const cookie of [returnTarget, oauth]) {
+    assert.equal(cookie.attributes.get('path'), '/');
+    assert.equal(cookie.attributes.get('max-age'), '600');
+    assert.equal(cookie.attributes.get('httponly'), true);
+    assert.equal(cookie.attributes.get('secure'), true);
+    assert.equal(cookie.attributes.get('samesite'), 'Lax');
+  }
+  assert.equal(returnTarget.value, '%2F');
+  assert.ok(oauth.value.length > 0);
+  assert.equal(cookies.some((cookie) => cookie.startsWith('__Host-fpr_session=')), false);
 });
 
 test('authorization code transaction uses exact callback, PKCE and one-time expiry', async () => {
@@ -132,7 +158,7 @@ test('callback cannot authorize without an ID-token verifier', async () => {
   assert.equal((await response.json()).details.reason, 'id_token_verification_failed');
 });
 
-test('successful OAuth callback redirects to same-origin completion UI without identity in URL', async () => {
+test('successful OAuth callback returns the user to the original same-origin page without identity in URL', async () => {
   const sessionSecret = 'session-secret-'.repeat(3);
   const ipHashSecret = 'ip-secret-'.repeat(3);
   const issued = await createSessionIssuer({ secret: sessionSecret, ipHashSecret, now: () => 100000 }).issue({ ip: '127.0.0.1', userAgent: 'test' });
@@ -141,13 +167,24 @@ test('successful OAuth callback redirects to same-origin completion UI without i
   const tx = await createOAuthTransaction({ visitorId: issued.visitor_id, sessionBinding: cookie.split('=')[1], env, now: 100 });
   await store.saveOAuthTransaction(tx, env.GOOGLE_OAUTH_TRANSACTION_SECRET);
   const app = createApp({ store, sessionSecret, ipHashSecret, googleEnv: env, now: () => 100000, googleTokenTransport: async () => ({ id_token: 'opaque' }), googleIdTokenVerifier: async () => ({ iss: 'https://accounts.google.com', aud: env.GOOGLE_OAUTH_CLIENT_ID, sub: 'subject-1', exp: 1000, iat: 50, nonce: tx.stateDigest, email: 'person@example.com', email_verified: true, name: 'Person' }) });
-  const response = await app.fetch(new Request(`https://local.test/api/auth/google/callback?state=${encodeURIComponent(tx.state)}&code=c`, { headers: { cookie } }));
+  const response = await app.fetch(new Request(`https://local.test/api/auth/google/callback?state=${encodeURIComponent(tx.state)}&code=c`, { headers: { cookie: `${cookie}; __Host-fpr_return_to=${encodeURIComponent('/pricing?source=header')}` } }));
   assert.equal(response.status, 302);
   const location = new URL(response.headers.get('location'));
   assert.equal(location.origin, 'https://local.test');
-  assert.equal(location.pathname, '/auth/complete');
-  assert.equal(location.search, '');
+  assert.equal(location.pathname, '/pricing');
+  assert.equal(location.search, '?source=header');
   assert.equal(location.hash, '');
+});
+
+test('OAuth return target rejects an external URL and falls back to the same-origin home page', async () => {
+  const sessionSecret = 'session-secret-'.repeat(3); const ipHashSecret = 'ip-secret-'.repeat(3);
+  const issued = await createSessionIssuer({ secret: sessionSecret, ipHashSecret, now: () => 100000 }).issue({ ip: '127.0.0.1', userAgent: 'test' });
+  const cookie = issued.cookie.split(';', 1)[0]; const store = new MemoryStore({ now: () => 100 });
+  const tx = await createOAuthTransaction({ visitorId: issued.visitor_id, sessionBinding: cookie.split('=')[1], env, now: 100 }); await store.saveOAuthTransaction(tx, env.GOOGLE_OAUTH_TRANSACTION_SECRET);
+  const app = createApp({ store, sessionSecret, ipHashSecret, googleEnv: env, now: () => 100000, googleTokenTransport: async () => ({ id_token: 'opaque' }), googleIdTokenVerifier: async () => ({ iss: 'https://accounts.google.com', aud: env.GOOGLE_OAUTH_CLIENT_ID, sub: 'return-target-subject', exp: 1000, iat: 50, nonce: tx.stateDigest, email: 'person@example.com', email_verified: true }) });
+  const response = await app.fetch(new Request(`https://local.test/api/auth/google/callback?state=${encodeURIComponent(tx.state)}&code=c`, { headers: { cookie: `${cookie}; __Host-fpr_return_to=${encodeURIComponent('https://evil.example/')}` } }));
+  assert.equal(response.status, 302);
+  assert.equal(response.headers.get('location'), 'https://local.test/');
 });
 
 test('OAuth callback success never returns the raw account JSON payload', async () => {

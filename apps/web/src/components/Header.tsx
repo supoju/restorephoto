@@ -59,7 +59,7 @@ export function Header({ currentPath }: HeaderProps) {
           </ul>
         </nav>
         <div className="site-account">
-          <button type="button" className="site-account-cta" data-testid="google-sign-in" onClick={() => window.location.assign('/api/auth/google/begin')}>
+          <button type="button" className="site-account-cta" data-testid="google-sign-in" onClick={() => window.location.assign(`/api/auth/google/begin?return_to=${encodeURIComponent(`${window.location.pathname}${window.location.search}${window.location.hash}`)}`)}>
             <svg className="google-mark" aria-hidden="true" viewBox="0 0 24 24"><path fill="#4285F4" d="M21.35 12.23c0-.71-.06-1.39-.18-2.05H12v3.88h5.24a4.48 4.48 0 0 1-1.94 2.94v2.52h3.15c1.84-1.7 2.9-4.2 2.9-7.29Z"/><path fill="#34A853" d="M12 21.75c2.63 0 4.84-.87 6.45-2.35L15.3 16.9c-.87.58-1.98.92-3.3.92-2.54 0-4.7-1.72-5.47-4.03H3.28v2.6A9.75 9.75 0 0 0 12 21.75Z"/><path fill="#FBBC05" d="M6.53 13.79A5.87 5.87 0 0 1 6.23 12c0-.62.11-1.21.3-1.79v-2.6H3.28A9.75 9.75 0 0 0 2.25 12c0 1.57.38 3.06 1.03 4.39l3.25-2.6Z"/><path fill="#EA4335" d="M12 6.18c1.43 0 2.71.49 3.72 1.46l2.79-2.79C16.83 3.28 14.63 2.25 12 2.25a9.75 9.75 0 0 0-8.72 5.36l3.25 2.6C7.3 7.9 9.46 6.18 12 6.18Z"/></svg>
             Sign in with Google
           </button>
