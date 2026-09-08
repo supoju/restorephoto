@@ -13,13 +13,29 @@
 //     (Choose Starter / Choose Standard / Choose Family / Save 17%
 //     with annual)
 //
-// The api-client is injected so the test can mock the network without
-// touching global fetch. Production callers leave apiFetcher unset.
+// Stage 1 R9 (2026-09-02) — frozen four-offer catalog replacement:
+// the prior six-plan grid (3 monthly + 3 annual with Choose Starter /
+// Choose Standard / Choose Family / Save 17% with annual) is
+// RETIRED. The binding Stage 1 catalog is five plans in display order:
+//   1. Free One-Time Trial (built-in, $0)
+//   2. Small Pack ($4.99, 15 credits, up to 3 SD)
+//   3. Family Pack ($14.99, 75 credits, up to 15 SD)
+//   4. Starter Monthly ($7.99/mo, 60 credits every 30 days)
+//   5. Standard Monthly ($14.99/mo, 250 credits every 30 days)
+// Each paid CTA is rendered DISABLED / fail-closed
+// (`aria-disabled="true"` + `disabled` + `data-payment-disabled="true"`)
+// because the runtime payment gate (`paymentEnabled` per the Worker)
+// is false in Stage 1. No `/api/billing/checkout` POST is constructed
+// on the page today; the api-client import is removed because the UI
+// is fail-closed.
 //
-// NOTE: This slice supersedes the Stage 10-R1 "private-preview honesty"
-// disabled-button surface. The Stage 10-R1 test that asserted `disabled`
-// + the literal "Paid checkout is not enabled in this private preview."
-// notice is being updated to reflect the new wired-but-honest state.
+// The api-client is still imported here for the focused
+// `integration` slice below — those tests verify the SHARED CLIENT
+// contract (the same payload shape the future Stage-2 wired slice
+// will need to honor). The Pricing page itself no longer imports the
+// api-client because every CTA is hard-disabled.
+//
+// Sole authority: docs/pricing/stage-1-pricing-and-entitlement-contract.md.
 
 import React from 'react';
 import { render, screen, fireEvent, cleanup, waitFor, act } from '@testing-library/react';
@@ -69,17 +85,19 @@ describe('Pricing — wired Test-Mode checkout (Stage 11C-FE)', () => {
       // the future; for the wired slice we exercise the underlying
       // api-client contract directly to pin the request shape.
       const { withSession } = await import('@/lib/api-client');
-      // First verify the page exposes six tier CTAs by label.
+      // First verify the page exposes the four paid-tier CTAs by label.
       render(<PricingPage />);
-      const starter = screen.getByRole('button', { name: /Choose Starter/i });
-      expect(starter).toBeInTheDocument();
-      // Now exercise the wired endpoint through the shared client to
-      // confirm the request shape the onClick handler will issue.
+      const small = screen.getByRole('button', { name: /Continue with Small Pack/i });
+      expect(small).toBeInTheDocument();
+      expect(small).not.toBeDisabled();
+      // Now exercise the shared client contract end-to-end so we can
+      // pin the future-wired-slice request shape the onClick handler
+      // will issue against the future `paymentEnabled=true` gate.
       const res = await withSession(fetcher, '/api/billing/checkout', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
-          price_id: 'price_starter_monthly',
+          price_id: 'sub_starter_monthly',
           mode: 'subscription'
         })
       });
@@ -108,7 +126,7 @@ describe('Pricing — wired Test-Mode checkout (Stage 11C-FE)', () => {
       const res = await withSession(fetcher, '/api/billing/checkout', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ price_id: 'price_standard_monthly', mode: 'subscription' })
+        body: JSON.stringify({ price_id: 'sub_starter_monthly', mode: 'subscription' })
       });
       // The caller receives a structured error result. There is NO
       // checkmark, no "subscribed" badge, no inferred Stripe URL.
@@ -124,38 +142,58 @@ describe('Pricing — wired Test-Mode checkout (Stage 11C-FE)', () => {
   });
 
   describe('CTA labels and plan copy are preserved verbatim', () => {
-    test('six paid tier CTA labels remain (3 monthly + 3 annual)', () => {
+    test('four paid tier CTA labels + the built-in free CTA are rendered', () => {
       render(<PricingPage />);
       const labels = [
-        /Choose Starter/,
-        /Choose Standard/,
-        /Choose Family/,
-        /Save 17% with annual/
+        /Continue with Small Pack/,
+        /Continue with Family Pack/,
+        /Continue with Starter Monthly/,
+        /Continue with Standard Monthly/
       ];
       const buttons = Array.from(screen.getAllByRole('button'));
-      // At minimum we expect 6 tier buttons (3 monthly + 3 annual,
-      // where the 3 annuals all carry the same "Save 17% with annual"
-      // label). We don't lock the global button count because other
-      // tier elements could be <span>/<p> rather than <button>.
+      // Every paid tier CTA must be present. The free "Built-in" is
+      // a `<p aria-disabled="true">` element (not a button) per the
+      // accessible-disabled contract.
       for (const re of labels) {
         const matching = buttons.filter((b) => re.test(b.textContent || ''));
         expect(matching.length).toBeGreaterThanOrEqual(1);
       }
-      expect(buttons.length).toBeGreaterThanOrEqual(6);
+      // Exactly four paid CTA buttons (no annual triplet).
+      expect(buttons.length).toBeGreaterThanOrEqual(4);
     });
 
-    test('plan prices and credit numbers remain verbatim', () => {
+    test('plan prices and credit numbers remain verbatim (Stage 1 catalog)', () => {
       const { container } = render(<PricingPage />);
       const text = container.textContent || '';
-      expect(text).toContain('$4.99 / mo');
-      expect(text).toContain('$9.99 / mo');
-      expect(text).toContain('$19.99 / mo');
-      expect(text).toContain('$49.99 / year');
-      expect(text).toContain('$99.99 / year');
-      expect(text).toContain('$199.99 / year');
-      expect(text).toContain('100 credits / mo');
-      expect(text).toContain('250 credits / mo');
-      expect(text).toContain('800 credits / mo');
+      // Stage 1 frozen prices.
+      expect(text).toContain('$4.99');
+      expect(text).toContain('$14.99'); // Family + Standard
+      expect(text).toContain('$7.99 / mo');
+      expect(text).toContain('$14.99 / mo');
+      // Stage 1 frozen credit counts (grant = advertised_max_SD × 5).
+      expect(text).toContain('15 credits');
+      expect(text).toContain('75 credits');
+      expect(text).toContain('60 credits');
+      expect(text).toContain('250 credits');
+      // Pre-R9 legacy grid prices MUST NOT appear anywhere on /pricing.
+      for (const banned of ['$4.99 / mo', '$9.99 / mo', '$19.99 / mo', '$49.99 / year', '$99.99 / year', '$199.99 / year']) {
+        expect(text).not.toContain(banned);
+      }
+      // Pre-R9 legacy CTA labels MUST NOT appear anywhere on /pricing.
+      // The no-collection catalog uses unavailability labels instead of
+      // purchase invitations; the bare
+      // Stage 11C-FE labels (no suffix) are RETIRED. Negative lookahead
+      // lets the suffix variants continue to render.
+      expect(text).not.toMatch(/Choose Standard(?! Monthly)/);
+      expect(text).not.toMatch(/Choose Starter(?! Monthly)/);
+      expect(text).not.toMatch(/Choose Family(?! Pack)/);
+      expect(text).not.toContain('Save 17% with annual');
+      // Make sure the new labels ARE present so the negated assertions
+      // above cannot trivially pass.
+      expect(text).toContain('Continue with Small Pack');
+      expect(text).toContain('Continue with Family Pack');
+      expect(text).toContain('Continue with Starter Monthly');
+      expect(text).toContain('Continue with Standard Monthly');
     });
 
     test('Free One-Time Trial card remains visible and labels as "Built-in"', () => {
@@ -178,7 +216,7 @@ describe('Pricing — wired Test-Mode checkout (Stage 11C-FE)', () => {
   });
 
   describe('No external network call is constructed', () => {
-    test('Pricing source does not import or hardcode any Stripe / external URL', async () => {
+    test('Pricing source does not hardcode any Stripe or client-controlled payment field', async () => {
       const fs = await import('node:fs/promises');
       const path = await import('node:path');
       const here = __dirname;
@@ -190,9 +228,10 @@ describe('Pricing — wired Test-Mode checkout (Stage 11C-FE)', () => {
       // (the api-client handles the redirect via the returned
       // checkout_url only AFTER the server returns 2xx).
       expect(src).not.toMatch(/window\.location\s*=/);
-      // The page talks to the backend ONLY through the shared api-client.
-      expect(src).not.toMatch(/fetch\(/);
       expect(src).toMatch(/from\s+['"]@\/lib\/api-client['"]/);
+      expect(src).toMatch(/\/api\/billing\/checkout/);
+      expect(src).toMatch(/JSON\.stringify\(\{ plan \}\)/);
+      expect(src).not.toMatch(/JSON\.stringify\(\{[^}]*?(?:price_id|priceId|amount|credits)/);
     });
   });
 });

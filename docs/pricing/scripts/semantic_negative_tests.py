@@ -30,6 +30,10 @@ Gates covered (current / Owner 2026-08-21 direction: one-time free trial):
   CURRENT-#15 — (R6 closeout) 1M IPs dimensional math: 3/day = $201,025/month
               1M IPs (NOT $314k/month)
 
+  Pack expiry authority: both one-time Packs are 365 days, subscriptions
+        are null, the durable server-side grant clock is required, and purchase
+        disclosure plus pre-expiry notice are required.
+
 If the document regresses (e.g. someone reintroduces `billing_event_for_charge=downloaded`,
 `pack_status=PROPOSAL_PENDING_OWNER`, or `1/week/IP` weekly cadence), this script
 exits non-zero with the failing test name.
@@ -42,6 +46,7 @@ CONTRACT_PATH = "/home/projects/face-photo-restorer/docs/pricing/pricing-contrac
 MONTHLY_PATH = "/home/projects/face-photo-restorer/docs/pricing/monthly-subscription-pricing-proposal.md"
 CSV_PATH = "/home/projects/face-photo-restorer/docs/pricing/cost-model.csv"
 PRICING_VALIDATION_PATH = "/home/projects/face-photo-restorer/docs/pricing/pricing-validation.md"
+STAGE1_CONTRACT_PATH = "/home/projects/face-photo-restorer/docs/pricing/stage-1-pricing-and-entitlement-contract.md"
 
 failures = []
 passed_subchecks = 0
@@ -64,8 +69,13 @@ def load_path(path):
         return f.read()
 
 
+
 def load_contract():
     return load_path(CONTRACT_PATH)
+
+
+def load_stage1_contract():
+    return load_path(STAGE1_CONTRACT_PATH)
 
 
 def load_csv_rows():
@@ -82,6 +92,7 @@ def main():
     contract = load_contract()
     monthly = load_path(MONTHLY_PATH)
     pricing_validation = load_path(PRICING_VALIDATION_PATH)
+    stage1 = load_stage1_contract()
     rows = load_csv_rows()
     csv_by_var = {(r["section"], r["variable_name"]): r for r in rows}
     combined = contract + "\n" + monthly
@@ -367,10 +378,111 @@ def main():
           "CSV note must list $201,025/month for 3/day comparison (NOT $314k/month)")
     print()
 
+    # R9 (04A-R9): Stage 1 credit-unit repair. The R7/R8 pricing audit baseline remains
+    # month-only (monthly-subscription-pricing-proposal.md). Stage 1 adds an explicit
+    # contract (stage-1-pricing-and-entitlement-contract.md) that supersedes the
+    # t_2b085e44 candidate. These assertions pin the new R9 invariants.
+    print("[R9] Stage 1 credit-unit repair (t_61d3b3c1)")
+    check("R9.a stage-1 contract exists and is non-empty",
+          bool(stage1) and len(stage1) > 1000,
+          "stage-1-pricing-and-entitlement-contract.md must exist and contain the full R9 contract")
+    check("R9.b stage-1 contract states credit_grant_rule = advertised_max_SD_restorations × 5",
+          "advertised_max_SD" in stage1 and "× 5" in stage1 or "* 5" in stage1,
+          "stage-1 contract must state the R9 credit-unit rule explicitly")
+    check("R9.c stage-1 contract lists Small=15 credits, Family=75, Starter=60, Standard=250",
+          all(s in stage1 for s in ["15 credits", "75 credits", "60 credits", "250 credits"]),
+          "stage-1 contract must list the corrected credit grants for every paid plan")
+    check("R9.d stage-1 contract keeps debit_table = 5 / 10 / 20 SD / HD / HD-premium",
+          "5 / 10 / 20" in stage1 or "5/10/20" in stage1,
+          "stage-1 contract must keep the unchanged 5/10/20 debit table on generation_succeeded")
+    check("R9.e stage-1 contract explicitly supersedes the t_2b085e44 candidate",
+          "t_2b085e44" in stage1 and "supersede" in stage1.lower(),
+          "stage-1 contract must include the supersession notice for t_2b085e44")
+    check("R9.f CSV pricing_tier/pack_small_credits_granted = 15 (R9 credit-unit rule)",
+          csv_by_var.get(("pricing_tier", "pack_small_credits_granted"), {}).get("value") == "15",
+          "CSV must carry the corrected 15-credit Small Pack under pricing_tier (R9)")
+    check("R9.g CSV pricing_tier/pack_family_credits_granted = 75 (R9 credit-unit rule)",
+          csv_by_var.get(("pricing_tier", "pack_family_credits_granted"), {}).get("value") == "75",
+          "CSV must carry the corrected 75-credit Family Pack under pricing_tier (R9)")
+    check("R9.h CSV pricing_tier/sub_starter_monthly_credits_granted = 60 (R9 credit-unit rule)",
+          csv_by_var.get(("pricing_tier", "sub_starter_monthly_credits_granted"), {}).get("value") == "60",
+          "CSV must carry the corrected 60-credit Starter Monthly under pricing_tier (R9)")
+    check("R9.i CSV pricing_tier/sub_standard_monthly_credits_granted = 250 (R9 credit-unit rule)",
+          csv_by_var.get(("pricing_tier", "sub_standard_monthly_credits_granted"), {}).get("value") == "250",
+          "CSV must carry the corrected 250-credit Standard Monthly under pricing_tier (R9)")
+    check("R9.j CSV pricing_tier/r9_pack_small_credits_expected sentinel = 15",
+          csv_by_var.get(("pricing_tier", "r9_pack_small_credits_expected"), {}).get("value") == "15",
+          "CSV must carry the R9 mutation-guard sentinel row r9_pack_small_credits_expected=15")
+    check("R9.k CSV pricing_tier/r9_pack_small_advertised_max_SD sentinel = 3",
+          csv_by_var.get(("pricing_tier", "r9_pack_small_advertised_max_SD"), {}).get("value") == "3",
+          "CSV must carry the R9 mutation-guard sentinel row r9_pack_small_advertised_max_SD=3")
+    check("R9.l CSV stage1_* modeled_stress_case margins all >= 70% floor",
+          all(
+              float(csv_by_var.get(("pricing_breakeven", k), {}).get("value", "0")) >= 70.0
+              for k in [
+                  "stage1_small_3_pack_modeled_stress_margin_pct",
+                  "stage1_family_15_pack_modeled_stress_margin_pct",
+                  "stage1_starter_12_monthly_modeled_stress_margin_pct",
+                  "stage1_standard_50_monthly_modeled_stress_margin_pct",
+              ]
+          ),
+          "all four Stage 1 modeled_stress_case margins must be >= 70% floor (conservative HD-premium worst-mix)")
+    print()
+
+    # Pack-expiry authority invariants.
+    print("[PACK-EXPIRY] authority")
+    check("PACK-EXPIRY.a CSV pack_small_expiry_days == 365",
+          csv_by_var.get(("pricing_tier", "pack_small_expiry_days"), {}).get("value") == "365",
+          "pricing_tier/pack_small_expiry_days must be 365")
+    check("PACK-EXPIRY.a purchase disclosure states the authority",
+          "Purchase disclosure is required" in stage1 and "expire 12 months after the durable successful server-side grant" in stage1,
+          "stage-1 contract §4.3 must state the Pack expiry authority")
+    # pack_family 365 + same disclosure present
+    check("PACK-EXPIRY.b CSV pack_family_expiry_days == 365",
+          csv_by_var.get(("pricing_tier", "pack_family_expiry_days"), {}).get("value") == "365",
+          "pricing_tier/pack_family_expiry_days must be 365")
+    check("PACK-EXPIRY.b contract applies disclosure to both Packs",
+          "Small Pack and Family Pack" in stage1,
+          "stage-1 contract must explicitly apply the R10 disclosure to Family Pack")
+    # subscriptions do not use the Pack rule
+    check("PACK-EXPIRY.c CSV sub_starter_monthly_expiry_days == 'null'",
+          csv_by_var.get(("pricing_tier", "sub_starter_monthly_expiry_days"), {}).get("value") == "null",
+          "pricing_tier/sub_starter_monthly_expiry_days must be 'null' (subscription MUST NOT carry 12-month expiry)")
+    check("PACK-EXPIRY.c CSV sub_standard_monthly_expiry_days == 'null'",
+          csv_by_var.get(("pricing_tier", "sub_standard_monthly_expiry_days"), {}).get("value") == "null",
+          "pricing_tier/sub_standard_monthly_expiry_days must be 'null' (subscription MUST NOT carry 12-month expiry)")
+    check("PACK-EXPIRY.c contract excludes subscription credits",
+          "Subscription credits do not use this" in stage1,
+          "stage-1 contract §4.1 must exclude subscription credits")
+    check("PACK-EXPIRY.c contract subs JSON entries carry expiry_days: null sentinel",
+          re.search(r'"id"\s*:\s*"sub_starter_monthly"', stage1) is not None
+          and re.search(r'"expiry_days"\s*:\s*null', re.sub(r'\s+', ' ', stage1)) is not None,
+          "stage-1 contract JSON sub_starter_monthly MUST carry expiry_days: null")
+    check("PACK-EXPIRY.d CSV pack_grant_clock == 'successful_pack_grant_timestamp'",
+          csv_by_var.get(("pricing_tier", "pack_grant_clock"), {}).get("value") == "successful_pack_grant_timestamp",
+          "pricing_tier/pack_grant_clock must be 'successful_pack_grant_timestamp'")
+    check("PACK-EXPIRY.d contract §4.2 forbids redirect / client_reference_id as grant clock",
+          "client_reference_id" in stage1
+          and "MUST\nNOT use a checkout redirect" in stage1,
+          "stage-1 contract §4.2 must forbid Stripe Checkout redirect / client_reference_id as grant clock")
+    check("PACK-EXPIRY.d contract §4.2 forbids browser and frontend clocks",
+          "browser time" in stage1 and "frontend-computed" in stage1,
+          "stage-1 contract §4.2 must forbid browser and frontend clocks")
+    check("PACK-EXPIRY.e Pack policy status is specified",
+          csv_by_var.get(("pricing_tier", "pack_small_expiry_policy_status"), {}).get("value") == "PACK_EXPIRY_SPECIFIED"
+          and csv_by_var.get(("pricing_tier", "pack_family_expiry_policy_status"), {}).get("value") == "PACK_EXPIRY_SPECIFIED",
+          "both Pack policy rows must identify the authority")
+    check("PACK-EXPIRY.f pre-expiry notice is required",
+          csv_by_var.get(("pricing_tier", "pack_pre_expiry_notice_required"), {}).get("value") == "TRUE"
+          and "A pre-expiry notice is required" in stage1,
+          "CSV and contract must require the notice")
+    print()
+
     # Final report
     print("=" * 78)
     if not failures:
-        print(f"OK  all 15 current gates satisfied ({passed_subchecks}/{total_subchecks} sub-checks passed)")
+        print(f"OK  all 15 current gates + R9 + pack-expiry authority satisfied "
+              f"({passed_subchecks}/{total_subchecks} sub-checks passed)")
         sys.exit(0)
     print(f"FAIL  {len(failures)} of {total_subchecks} sub-checks failed: {failures}")
     sys.exit(1)

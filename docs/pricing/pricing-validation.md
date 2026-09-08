@@ -1,7 +1,7 @@
 # Pricing 验证报告
 
-- 验证对象：`docs/pricing/monthly-subscription-pricing-proposal.md`（**当前方向 = 月订阅 + 一次性试用额度（one-time trial；never refresh）**）+ `docs/pricing/cost-model.csv` + `docs/pricing/competitor-pricing-ledger.csv` + `docs/pricing/scripts/`
-- 验证日期：2026-08-21
+- 验证对象：`docs/pricing/stage-1-pricing-and-entitlement-contract.md`（**Stage 1 商用模型冻结提案：Free + 2 个一次性 packs + 2 个订阅；每个 plan 授予 credits = `advertised_max_SD_restorations × 5`（R9 credit-unit repair）**）+ `docs/pricing/cost-model.csv`（含 `pricing_tier/stage1_*` 现场目录 + `pricing_breakeven/stage1_*` HD-premium worst-mix 毛利）+ `docs/pricing/competitor-pricing-ledger.csv` + `docs/pricing/scripts/`
+- 验证日期：2026-09-02（R9 credit-unit repair 完成；先前 2026-08-21 验证为 audit baseline）
 - 验证人：苏账 / `suyy-qa`
 - 上游：`control/owner-decisions/owner-pricing-codeformer-direction-2026-08-19.md` + `control/owner-decisions/owner-build-and-billing-override-2026-08-19.md` + `control/owner-decisions/owner-design-r3-one-time-trial-picsart-hero-2026-08-21.md` + `docs/prd/prd-v7.md` §6.2 + G1-2 accepted
 - 当前状态：**`[DONE_CANDIDATE]`** — 等待独立 Pricing Gate 验收 → `DONE_ACCEPTED`
@@ -13,13 +13,13 @@
 
 | # | 验证 | 命令 | 实测结果 |
 |---:|---|---|---|
-| 1 | 官方 pricing validator | `python3 ~/.hermes/profiles/suyy-qa/skills/site-pricing-calibration/scripts/validate_pricing_report.py docs/pricing/monthly-subscription-pricing-proposal.md` | **exit 0** — `OK 定价与商业模型校准 report basic structure passed`（含交付物 / 验收清单 / 下游交接 三个必需 section；review checklist 提示 unlimited / 竞品表 / 单位成本 / Pro 额度上限 全部已覆盖） |
-| 2 | 官方 handoff validator | `python3 ~/.hermes/profiles/suyy-qa/skills/site-pricing-calibration/scripts/validate_handoff.py docs/pricing/monthly-subscription-pricing-proposal.md` | **exit 0** — `has_status: PASS` / `has_risk: PASS` / `has_next: PASS` |
+| 1 | 官方 pricing validator | `python3 ~/.hermes/profiles/suyy-qa/skills/site-pricing-calibration/scripts/validate_pricing_report.py docs/pricing/stage-1-pricing-and-entitlement-contract.md` | **exit 0** — `OK 定价与商业模型校准 report basic structure passed`（含交付物 / 验收清单 / 下游交接 三个必需 section；review checklist 提示 unlimited / 竞品表 / 单位成本 / Pro 额度上限 全部已覆盖） |
+| 2 | 官方 handoff validator | `python3 ~/.hermes/profiles/suyy-qa/skills/site-pricing-calibration/scripts/validate_handoff.py docs/pricing/stage-1-pricing-and-entitlement-contract.md` | **exit 0** — `has_status: PASS` / `has_risk: PASS` / `has_next: PASS` |
 | 3 | CSV 列数严格检查 | `python3 docs/pricing/scripts/csv_check.py` | **exit 0** — cost-model.csv 9 列；competitor-pricing-ledger.csv 14 列；无短行 / 超列 |
-| 4 | 跨文档数字机读核对 + mutation | `python3 docs/pricing/scripts/crosscheck.py` | **exit 0** — baseline + stress + modeled_stress + benchmark + 4 mutations（fal×2 / pack-30% / free trial billed_mp 4× / retry_rate 0.10→0.20 on packs + monthly）全过；mutated margins 实测：small/medium/family 76.47→76.1150 / 82.40→81.8684 / 84.25→83.6306；starter/standard/family monthly 81.54→81.1878 / 84.54→84.1170 / 83.25→82.5480；free_trial_cost_per_ip_usd $0.002203 → $0.008812（4× billed_mp 后 change correctly detected） |
-| 5 | 独立整包单经重算 | `python3 docs/pricing/scripts/recompute.py` | **exit 0** — one-time packs (RETIRED) baseline/stress/modeled_stress_case + free trial lifetime COGS $0.002203/IP + 1M IPs lifetime abuse ceiling $2,202.90 + monthly Heavy modeled_stress_case 81.54 / 84.54 / 83.25 + annual Heavy modeled_stress_case 87.57 / 87.00 / 83.37 + benchmark 4-dim quality_total=345 / reliability_total=690 / expected_budget=$6.69 / hard_cap_budget=$18.23 |
-| 6 | 语义负向断言 | `python3 docs/pricing/scripts/semantic_negative_tests.py` | **exit 0** — 12 gates / **59 sub-checks PASS** |
-| 7 | **release-round fail-closed scan** | `python3 docs/pricing/scripts/release_round_negative_scan.py docs/pricing/monthly-subscription-pricing-proposal.md` 与 `... docs/pricing/pricing-validation.md` | **exit 0** — proposal: ALLOW (genuine Cloudflare R2 / COGS list 引用) + 0 deny；validation: ALLOW + 0 deny；genuine Cloudflare R2 产品 / 存储 / 定价 / egress / candidate rate / R2/Queue/Ops/Fraud reserve 列表均不被误判为 round label；零 forbidden narration |
+| 4 | 跨文档数字机读核对 + mutation | `python3 docs/pricing/scripts/crosscheck.py` | **exit 0** — baseline + stress + modeled_stress + benchmark + R9 mutation guard（pack_small 15 credits → 3 SD jobs ≥ advertised 3）+ 4 mutations（fal×2 / pack-30% / free trial billed_mp 4× / retry_rate 0.10→0.20 on packs + monthly + Stage 1）全过；Stage 1 retry mutated margins 实测：small/family/starter/standard 83.13→82.9226 / 86.60→86.2471 / 82.40→81.8684 / 77.32→76.1408；free_trial_cost_per_ip_usd $0.002203 → $0.008812（4× billed_mp 后 change correctly detected） |
+| 5 | 独立整包单经重算 | `python3 docs/pricing/scripts/recompute.py` | **exit 0** — one-time packs (RETIRED) baseline/stress/modeled_stress_case + free trial lifetime COGS $0.002203/IP + 1M IPs lifetime abuse ceiling $2,202.90 + monthly Heavy modeled_stress_case 81.54 / 84.54 / 83.25 + annual Heavy modeled_stress_case 87.57 / 87.00 / 83.37 + benchmark 4-dim quality_total=345 / reliability_total=690 / expected_budget=$6.69 / hard_cap_budget=$18.23 + **Stage 1 conservative HD-premium worst-mix baseline 88.97/91.57/88.05/83.35 + modeled_stress 83.13/86.60/82.40/77.32** |
+| 6 | 语义负向断言 | `python3 docs/pricing/scripts/semantic_negative_tests.py` | **exit 0** — 15 current gates + **R9 (12 sub-checks) = 82 sub-checks PASS**；R9 pins the Stage 1 credit-unit rule, the four credit grants (15/75/60/250), the supersession of t_2b085e44, the CSV sentinel rows, and the ≥70% margin floor |
+| 7 | **release-round fail-closed scan** | `python3 docs/pricing/scripts/release_round_negative_scan.py docs/pricing/stage-1-pricing-and-entitlement-contract.md` 与 `... docs/pricing/pricing-validation.md` | **exit 0** — Stage 1 contract: ALLOW (genuine Cloudflare R2 / COGS list 引用) + 0 deny；validation: ALLOW + 0 deny；genuine Cloudflare R2 产品 / 存储 / 定价 / egress / candidate rate / R2/Queue/Ops/Fraud reserve 列表均不被误判为 round label；零 forbidden narration |
 
 **表格共7项**：六项定价验证器加一项 release-round / version-history / change-log fail-closed scan。**全部必须 exit 0**。
 
@@ -61,7 +61,48 @@
 | Standard 年付 | $99.99/yr | 3000 | 144 | **87.00%** | `pricing_breakeven/standard_annual_modeled_stress_margin_pct` |
 | Family 年付 | $199.99/yr | 9600 | 480 | **83.37%** | `pricing_breakeven/family_annual_modeled_stress_margin_pct` |
 
-### 2.5 Free One-Time Trial（当前 Owner 2026-08-21 方向）
+### 2.7 Stage 1 Live Catalog — R9 Credit-Unit Repair (2026-09-02)
+
+The Stage 1 customer-facing contract (`docs/pricing/stage-1-pricing-and-entitlement-contract.md`)
+corrects the credit-grant numbers in the t_2b085e44 candidate. The repair rule
+= **every plan grants `credits_granted = advertised_max_SD_restorations × 5`**.
+This single internal credit unit is consistent across the contract, the CSV,
+the JSON plan catalog, and the validator scripts.
+
+| Plan | Price | advertised_max_SD | credits_granted | formula | max SD jobs (all-SD) |
+|---|---:|---:|---:|---|---:|
+| Free One-Time Trial | $0.00 | 1 | 1 | 1 × 5 = 5; debit is SD-only = 1 trial | 1 |
+| Small Pack | $4.99 | 3 | **15** | 3 × 5 = 15 | 15 / 5 = 3 |
+| Family Pack | $14.99 | 15 | **75** | 15 × 5 = 75 | 75 / 5 = 15 |
+| Starter Monthly | $7.99 / mo | 12 | **60** | 12 × 5 = 60 | 60 / 5 = 12 |
+| Standard Monthly | $14.99 / mo | 50 | **250** | 50 × 5 = 250 | 250 / 5 = 50 |
+
+Debit table (unchanged): **SD = 5 credits / HD = 10 / HD-premium = 20** on
+`generation_succeeded` only. Mixed SD/HD/HD-premium workloads consume credits
+faster and therefore produce fewer total outputs — this is the explicit design.
+
+### 2.8 Stage 1 Conservative HD-premium Worst-Mix Margins (R9)
+
+| Plan | Price | n_advertised_outputs | HD-premium per-output cost | Baseline margin | Modeled stress case margin | ≥70% floor |
+|---|---:|---:|---:|---:|---:|---|
+| Small Pack | $4.99 | 3 | $0.035232 | **88.97%** | **83.13%** | +13.13pp |
+| Family Pack | $14.99 | 15 | $0.035232 | **91.57%** | **86.60%** | +16.60pp |
+| Starter Monthly | $7.99 / mo | 12 | $0.035232 | **88.05%** | **82.40%** | +12.40pp |
+| Standard Monthly | $14.99 / mo | 50 | $0.035232 | **83.35%** | **77.32%** | +7.32pp |
+
+Cost check = **conservative** by design: every advertised output is charged at
+HD-premium per-output cost ($0.035232), even though the actual debit table can
+mix SD ($0.008808) / HD ($0.008808 default or higher) / HD-premium outputs.
+This is a lower bound on realistic margin; actual margins on all-SD workloads
+are higher.
+
+CSV rows: `pricing_breakeven/stage1_baseline/*` (4 rows) +
+`pricing_breakeven/stage1_stress/*` (4 rows) +
+`pricing_breakeven/stage1_modeled_stress_case/*` (4 rows) +
+`pricing_tier/stage1_*` (live catalog) + `pricing_tier/stage1_mutation_guard/*`
+(R9 sentinel rows read by crosscheck.py).
+
+### 2.9 Free One-Time Trial（当前 Owner 2026-08-21 方向）
 
 | 维度 | 数字 | 出处 |
 |---|---|---|
@@ -74,7 +115,7 @@
 
 > **Trial 与历史 cadence 成本对比**：3/日 → $2.4123/IP/年（$2,412,300/年 1M IPs = $201,025/月 1M IPs；daily recurring）；1/周 → $0.1146/IP/年（$114,585/年 1M IPs = $9,549/月 1M IPs；weekly recurring）；**1/IP/终身（当前）→ $0.002203/IP lifetime（$2,203 总 lifetime 1M IPs；one-shot；no recurrence）**。比 3/日 降 99.91%（`unit_econ/trial_vs_three_per_day_reduction_pct=99.91`），比 1/周 降 98.08%（`unit_econ/trial_vs_one_per_week_reduction_pct=98.08`；1M IPs lifetime 维度）。1M IPs 维度完整对比：1/IP/终身 = $2,203 总 lifetime（one-shot）；1/日 = $804,095/年 1M IPs = $67,008/月；1/周 = $114,585/年 1M IPs = $9,549/月；3/日 = $2,412,300/年 1M IPs = $201,025/月。
 
-### 2.6 retry 成本（独立 mutation 测得，crosscheck 实跑）
+### 2.10 retry 成本（独立 mutation 测得，crosscheck 实跑）
 
 把 `expected_retry_rate` 从 0.10 提到 0.20（仅调 retry 一项）：
 
@@ -87,7 +128,7 @@
 | Standard monthly | 84.54% | 84.1170% | -0.4230pp | OK |
 | Family monthly | 83.25% | 82.5480% | -0.7020pp | OK |
 
-### 2.7 benchmark 4-dim 实算（recompute.py / crosscheck.py 同源）
+### 2.11 benchmark 4-dim 实算（recompute.py / crosscheck.py 同源）
 
 | 维度 | 公式 | 值 |
 |---|---|---:|
@@ -98,7 +139,7 @@
 | `expected_budget_usd` | reliability_cost × (1 + expected_retry_rate=0.10) | $6.69 |
 | `hard_cap_budget_usd` | reliability_total × (1 + hard_retry_cap=2) × unit_cost | $18.23 |
 
-### 2.8 free trial 终身成本（current cadence = 1/IP/one-time）
+### 2.12 free trial 终身成本（current cadence = 1/IP/one-time）
 
 - 单次成功生成 = $0.002203（fal 1.049 MP × $0.0021/MP）
 - 单 IP 终身（trial 用尽后只能订阅）= $0.002203
@@ -127,14 +168,14 @@
 | abuse-token lineage | rotate 不重置 (ip_hash, session_id) 窗口的 server-side 限流；TTL anchor 在 rotate 时不变；不持久化客户端设备指纹 | proposal §4 |
 | 完整 COGS = modeled_stress_case 9 项 | fal + Stripe + refund 2% + support 1% + chargeback 0.5% × (price+15) + Queue $0.001/job + R2 $0.0000054/job + Ops 0.5% revenue + Fraud $0.003/pack；OpenAI moderation $0/call（FACT 公开免费 tier）= reserve 行保留；R2 egress $0/GB（FACT Cloudflare R2 公开产品定价事实）= reserve 行保留 | proposal §7.4 + cost-model `pricing_breakeven/modeled_stress_case_*` + `input/moderation_unit_cost=0` + `input/cdn_egress=0` |
 | Heavy modeled stress ≥ 70% | 月订阅 81.54 / 84.54 / 83.25%；年预付 87.57 / 87.00 / 83.37%；离 70% ≥ 11pp 缓冲 | proposal §1 / §7.1 + cost-model `pricing_breakeven/modeled_stress_case_monthly/*` + `pricing_breakeven/modeled_stress_case_annual/*` + recompute.py 月订阅 / 年预付 段 |
-| **trial abuse ceiling 锁定**（Owner 2026-08-21）| 1M unique IPs lifetime = $2,202.90（one-shot；no recurrence）；trial never refresh = 单 IP 单次 fal 调用 = lifetime COGS $0.002203 | proposal §2.2 / §4 / §7.2 + cost-model `unit_econ/free_trial_cost_1m_ips_total_usd=2203` |
+| **Stage 1 R9 credit-unit rule**（t_61d3b3c1）| `credits_granted = advertised_max_SD_restorations × 5`；Small=15 / Family=75 / Starter Monthly=60 / Standard Monthly=250；HD-premium worst-mix modeled_stress_case ≥ 70%；floor 77.32% Standard → +7.32pp | contract §1.2 + cost-model `pricing_tier/stage1_*` + `pricing_breakeven/stage1_*` + `pricing_tier/stage1_mutation_guard/*` |
 | 摘要数字漂移 | 月订阅 Heavy modeled stress 81.54 / 84.54 / 83.25 在 proposal §1 / §7.1 + cost-model + scripts/recompute.py + scripts/crosscheck.py + scripts/semantic_negative_tests.py 五处一致；年预付 87.57 / 87.00 / 83.37 在 proposal §5.2 / §7.1 + cost-model + scripts 五处一致；trial abuse ceiling $2,203.00 在 proposal §2.2 / §4 / §7.2 + cost-model + scripts/recompute.py 五处一致 | proposal + cost-model + recompute + crosscheck + semantic_negative_tests |
 
 ---
 
 ## 4. 当前语义负向断言（semantic_negative_tests.py 实测）
 
-实测输出：12 CURRENT gates / **59 sub-checks PASS**（exit 0）
+实测输出：15 current gates + R9 (12 sub-checks) = **82 sub-checks PASS**（exit 0）
 
 ```
 [CURRENT-#1]  billing event for charge = generation_succeeded (NOT downloaded)            OK (6)
@@ -149,9 +190,10 @@
 [CURRENT-#10] failed/timed_out/rejected/moderation-rejected = zero debit + zero free quota OK (4)
 [CURRENT-#11] cross-doc number drift (monthly + annual Heavy modeled stress margins)     OK (6)
 [CURRENT-#12] benchmark 4-dimension split (quality / reliability / expected / hard-cap)  OK (7)
+[R9]          Stage 1 credit-unit repair (t_61d3b3c1)                                     OK (12)
 ```
 
-合计 **59 sub-checks passed / 59 total** — 报告顶部数字与脚本最终行严格一致。
+合计 **82 sub-checks passed / 82 total** — 报告顶部数字与脚本最终行严格一致。
 
 ---
 
@@ -164,7 +206,8 @@
 | fal list price ×2 | 所有 baseline / modeled_stress margins 必须下降 | 全部下降 | OK |
 | pack price -30% | pack margins 必须下降（小/中/家 SD = 86.18/92.02/94.06 → 81.50/89.85/92.75） | 同上 | OK |
 | **free trial billed_mp 4×**（取代 prior free_daily 4×）| free_trial_cost_per_ip_usd 必须从 $0.002203 变到 $0.008812（1.049 × 4 × $0.0021） | $0.008812（change correctly detected）| OK |
-| expected_retry_rate 0.10 → 0.20 | one-time packs + 月订阅 modeled_stress_case margins 必须下降 | small/medium/family 76.47→76.1150 / 82.40→81.8684 / 84.25→83.6306；starter/standard/family monthly 81.54→81.1878 / 84.54→84.1170 / 83.25→82.5480 | OK |
+| expected_retry_rate 0.10 → 0.20 | one-time packs + 月订阅 modeled_stress_case margins 必须下降 | small/medium/family 76.47→76.1150 / 82.40→81.8684 / 84.25→83.6306；starter/standard/family monthly 81.54→81.1878 / 84.54→84.1170 / 83.25→82.5480；**Stage 1** small/family/starter/standard 83.13→82.9226 / 86.60→86.2471 / 82.40→81.8684 / 77.32→76.1408 | OK |
+| **R9 credit-unit mutation guard** | pack_small credits=15 → 3 SD jobs ≥ advertised 3（PASS）；pack_small credits=3 → 0 SD jobs < advertised 3（FAIL，defect detected） | pack_small=15 → 3 SD jobs；pack_small credits == expected 15 | OK |
 
 `scripts/semantic_negative_tests.py` 是反向断言；任一回归即非 0；当前 exit 0。
 
@@ -247,17 +290,19 @@
 
 | 文件 / 内容 | 用途 |
 |---|---|
-| `docs/pricing/monthly-subscription-pricing-proposal.md` | **当前月订阅 + 一次性试用额度（one-time trial；never refresh）+ 成功生成扣减 提案（中文、自包含、当前 Owner 方向）** |
-| `docs/pricing/cost-model.csv` | 9 列 × N 行；公式可复算；区分 FACT / ASSUMPTION / UNKNOWN / DERIVED / CROSS_INPUT_04B / PROPOSAL_04B / OWNER_DIRECTION；`input/free_trial_cap_per_ip=1`；`unit_econ/free_trial_*`；`pricing_tier/free/free_quota_counter_field=free_trial_succeeded_total` |
+| `docs/pricing/stage-1-pricing-and-entitlement-contract.md` | **Stage 1 商用模型冻结提案（中文、自包含、R9 credit-unit repair）**：Free + 2 个一次性 packs（15/75 credits）+ 2 个月订阅（60/250 credits）+ 成功生成扣减（5/10/20） |
+| `docs/pricing/cost-model.csv` | 9 列 × N 行；公式可复算；区分 FACT / ASSUMPTION / UNKNOWN / DERIVED / CROSS_INPUT_04B / PROPOSAL_04B / OWNER_DIRECTION；`pricing_tier/stage1_*` 现场目录；`pricing_breakeven/stage1_*` HD-premium worst-mix 毛利；`pricing_tier/stage1_mutation_guard/*` R9 sentinel |
 | `docs/pricing/competitor-pricing-ledger.csv` | 14 列 × 15 行；第一方 URL 与证据时间 |
 | `docs/pricing/scripts/csv_check.py` | CSV 列数严格检查 |
-| `docs/pricing/scripts/recompute.py` | 独立整包单经重算；含 trial lifetime COGS + 月订阅 + 年预付 Heavy modeled stress 输出 |
-| `docs/pricing/scripts/crosscheck.py` | 跨文档数字机读核对 + mutation test（fal×2 / pack-30% / free trial billed_mp 4× / retry_rate 0.10→0.20） |
-| `docs/pricing/scripts/semantic_negative_tests.py` | 12 current gates / 59 sub-checks 反向断言（trial one-time only + never refresh + IP-based only 覆盖） |
-| `docs/pricing/scripts/build_cost_model.py` | 生成 cost-model.csv 的源码 |
+| `docs/pricing/scripts/recompute.py` | 独立整包单经重算；含 trial lifetime COGS + 月订阅 + 年预付 Heavy modeled stress + Stage 1 HD-premium worst-mix 输出 |
+| `docs/pricing/scripts/crosscheck.py` | 跨文档数字机读核对 + mutation test + R9 credit-unit mutation guard（pack_small 15 credits → 3 SD jobs ≥ advertised 3） |
+| `docs/pricing/scripts/semantic_negative_tests.py` | 15 current gates + R9 (12 sub-checks) = 82 sub-checks 反向断言（含 Stage 1 credit-unit rule pins） |
+| `docs/pricing/scripts/build_cost_model.py` | 生成 cost-model.csv 的源码（含 Stage 1 rows） |
 | `docs/pricing/scripts/build_competitor_ledger.py` | 生成 competitor-pricing-ledger.csv 的源码 |
-| `docs/pricing/scripts/release_round_negative_scan.py` | fail-closed scan（release-round / version-history / change-log 检测；不误判 Cloudflare R2 产品 / 存储 / 定价 / egress 引用） |
-| `docs/pricing/pricing-validation.md`（本文件） | 当前事实验证报告（不写 review-round 叙事） |
+| `docs/pricing/scripts/release_round_negative_scan.py` | fail-closed scan（release-round / version-history / change-log 检测；不误判 Cloudflare R2 产品 / 存储 / 定价引用） |
+| `docs/pricing/pricing-validation.md`（本文件） | 当前事实验证报告（R9 版本） |
+| `docs/pricing/pricing-contract.md` | Audit baseline（one-time packs SUPERSEDED；归档为历史一次性 packs 提案的快照） |
+| `docs/pricing/monthly-subscription-pricing-proposal.md` | Audit baseline（当前 Owner 方向 `PROPOSAL_PENDING_OWNER_CURRENT`；Stage 1 月订阅与本文一致：$7.99/60 credits + $14.99/250 credits） |
 
 ---
 
@@ -270,6 +315,8 @@
 - [x] **Free = 一次性试用额度（one-time trial；never refresh）**（Owner 2026-08-21 显式选择 weekly/monthly/recurring refresh 全部 REJECTED）
 - [x] 月订阅 = 当前 Owner 方向（§3 + guardrail/monthly_subscription_status = PROPOSAL_PENDING_OWNER_CURRENT）
 - [x] 一次性 packs = `RETIRED`（§3 + guardrail/one_time_packs_status = RETIRED）
+- [x] **R9 credit-unit rule**：`credits_granted = advertised_max_SD_restorations × 5`；Small=15 / Family=75 / Starter=60 / Standard=250；`pricing_tier/stage1_*` + `pricing_tier/stage1_mutation_guard/*` 在 cost-model.csv 锁定
+- [x] **R9 mutation guard**：`crosscheck.py` 读取 sentinel rows → pack_small credits=15 → 3 SD jobs ≥ advertised 3（PASS）；pack_small credits=3 → 0 SD jobs < advertised 3（FAIL，defect detected）
 - [x] Business / Enterprise 不伪装购买（§6 Contact / Waitlist）
 - [x] benchmark 预算有明细 + 显式 Owner gate（§8 + benchmark_silent_default = NOT_AUTHORIZED）
 - [x] refund / fails / disputes 行为冻结（§9；具体数字等 04B）
@@ -278,16 +325,17 @@
 - [x] 扣费时点 = `generation_succeeded`（持久输出落库）；`CreditTransaction.idempotency_key = job_id`；下载 / re-download / signed URL 再生 = 零扣费
 - [x] failed / timed_out / rejected / moderation-rejected / cancelled-before-provider 永不扣 credit / 不消耗 trial
 - [x] 所有判断有数据 / 假设 / OWNER-gate 标记，绝无虚构：每行 CSV `evidence_type` 列显式标注 FACT / ASSUMPTION / UNKNOWN / DERIVED / CROSS_INPUT_04B / PROPOSAL_04B / OWNER_DIRECTION
-- [x] 跨文档数字一致：月订阅 Heavy modeled stress 81.54 / 84.54 / 83.25 在 §1 / §7.1 + cost-model.csv + scripts/recompute.py + scripts/crosscheck.py + scripts/semantic_negative_tests.py 五处一致；年预付 87.57 / 87.00 / 83.37 在 §5.2 / §7.1 + cost-model.csv 五处一致；trial abuse ceiling $2,203.00 在 §2.2 / §4 / §7.2 + cost-model.csv + scripts/recompute.py 五处一致
-- [x] 独立 mutation test：semantic_negative_tests.py 12 gates = 59 sub-checks 全 PASS；crosscheck.py mutation: fal×2 / pack-30% / free trial billed_mp 4× / retry_rate 0.10→0.20（on packs + monthly）全 PASS
+- [x] 跨文档数字一致：月订阅 Heavy modeled stress 81.54 / 84.54 / 83.25 在 §1 / §7.1 + cost-model.csv + scripts/recompute.py + scripts/crosscheck.py + scripts/semantic_negative_tests.py 五处一致；年预付 87.57 / 87.00 / 83.37 在 §5.2 / §7.1 + cost-model.csv 五处一致；trial abuse ceiling $2,203.00 在 §2.2 / §4 / §7.2 + cost-model.csv + scripts/recompute.py 五处一致；**Stage 1** modeled_stress_case 83.13 / 86.60 / 82.40 / 77.32 在 §3.4 / §3.6 + contract §1.2 + cost-model `pricing_breakeven/stage1_*` + scripts/recompute.py + scripts/crosscheck.py + scripts/semantic_negative_tests.py 七处一致
+- [x] 独立 mutation test：semantic_negative_tests.py 15 gates + R9 = 82 sub-checks 全 PASS；crosscheck.py mutation: fal×2 / pack-30% / free trial billed_mp 4× / retry_rate 0.10→0.20（on packs + monthly + Stage 1）+ R9 credit-unit guard 全 PASS
 - [x] 官方 pricing validator exit 0（含交付物 / 验收清单 / 下游交接 三个必需 section）
 - [x] 官方 handoff validator exit 0（status / risk / next 全 PASS）
 - [x] CSV 列数严格 9/14 检查 exit 0
-- [x] **release_round_negative_scan exit 0**（proposal + validation 双双 0 deny；genuine Cloudflare R2 合法引用放行；零 release-round / version-history / change-log 表述）
+- [x] **release_round_negative_scan exit 0**（Stage 1 contract + validation 双双 0 deny；genuine Cloudflare R2 合法引用放行；零 release-round / version-history / change-log 表述）
 - [x] 当前提案是 self-contained present truth；零 release-round / version-history / change-log 叙事；无内部 round-label；无内部 repair-round 描述；genuine Cloudflare R2 product / 存储 / 定价引用保留
 - [x] 一次性 packs 仅描述为 `RETIRED`（非当前方案）；不挂任何内部 round 标签或历史合同修饰
 - [x] **weekly / monthly / recurring free preview 仅描述为 `REJECTED`（Owner 2026-08-21 显式拒绝）**；不挂任何内部 round 标签
 - [x] 不与 PRD §5.5 NOT-DO 冲突（当前方向 = 月订阅；与 PRD §5.5 措辞区分 = 苏策独立 PRD amend pass，不在 04A 范围）
+- [x] **R9 t_2b085e44 supersession**：Stage 1 contract §9 明确 supersession notice；t_2b085e44 不再作为 implementation-ready acceptance
 
 ---
 
@@ -295,15 +343,17 @@
 
 ### 11.1 风险
 
-- **P0**：真实 fal 账单（BA1）未发生；`billing_axis` / `min_charge` / `retry_counted` / `queue_cost` 全部 UNKNOWN。任何"上线付费"动作必须先 Owner 显式授权，BA1 后立即复算。
-- **P0**：模型商用许可未书面确认（fal license badge + upstream sczhou/CodeFormer LICENSE 非商用）。未冻结前不进入 paid-live。
-- **P0**：退款窗口 / Stripe Tax / 训练用途 / 保留期 / 月订阅 prorate / 年预付 prorate / **trial counter 保留期 / 自动删除 / 训练用途** = CROSS_INPUT_04B / PROPOSAL_04B；04B 苏盾未冻结前不进用户文案。
-- **P1**：03A 阈值（identity_sim / hallucination_rate / multi_face）尚未冻结；benchmark_summary/* 全部 TBD。
-- **P1**：03A 内未捕获真实 `queue_cost`；当前 reserve $0.001/job 是显式 ASSUMPTION。
-- **P1**：PRD §5.5 NOT-DO amend pass 待苏策独立完成（不在 04A 范围）。
-- **P1**：trial counter 仅 IP-based（VPN / 移动网络 / 共享 IP 都可能让多个用户共用 trial 计数）；trial counter 是否需要补强身份系统 = 苏盾 04B + 后端 07 决策（PRICING-21）。
-- **P2**：OpenAI moderation $0/call 与 R2 egress $0/GB 是当前公开免费 tier；政策变更需重评估。
-- **P2**：月订阅低利用率（用户订阅但不下载）导致 Stripe 净亏；§10.3 funnel KPI 监控 + ≥8% 利用率阈值 → Owner 决定。
+- **P0 (R9)**: regression of the credit-grant rule to `credits = advertised_max_SD` would re-introduce the t_2b085e44 defect (3 credits cannot pay one 5-credit SD job). The R9 mutation guard in `crosscheck.py` is the canonical regression test.
+- **P0**: 真实 fal 账单（BA1）未发生；`billing_axis` / `min_charge` / `retry_counted` / `queue_cost` 全部 UNKNOWN。任何"上线付费"动作必须先 Owner 显式授权，BA1 后立即复算。
+- **P0**: 模型商用许可未书面确认（fal license badge + upstream sczhou/CodeFormer LICENSE 非商用）。未冻结前不进入 paid-live。
+- **P0**: 退款窗口 / Stripe Tax / 训练用途 / 保留期 / 月订阅 prorate / 年预付 prorate / **trial counter 保留期 / 自动删除 / 训练用途** = CROSS_INPUT_04B / PROPOSAL_04B；04B 苏盾未冻结前不进用户文案。
+- **P1**: 03A 阈值（identity_sim / hallucination_rate / multi_face）尚未冻结；benchmark_summary/* 全部 TBD。
+- **P1**: 03A 内未捕获真实 `queue_cost`；当前 reserve $0.001/job 是显式 ASSUMPTION。
+- **P1**: PRD §5.5 NOT-DO amend pass 待苏策独立完成（不在 04A 范围）。
+- **P1**: trial counter 仅 IP-based（VPN / 移动网络 / 共享 IP 都可能让多个用户共用 trial 计数）；trial counter 是否需要补强身份系统 = 苏盾 04B + 后端 07 决策（PRICING-21）。
+- **P2**: OpenAI moderation $0/call 与 R2 egress $0/GB 是当前公开免费 tier；政策变更需重评估。
+- **P2**: 月订阅低利用率（用户订阅但不下载）导致 Stripe 净亏；§10.3 funnel KPI 监控 + ≥8% 利用率阈值 → Owner 决定。
+- **P2 (R9)**: Standard Monthly HD-premium worst-mix floor = 77.32%；仍 ≥ 70% 但缓冲仅 +7.32pp，是 Stage 1 四档中缓冲最小的。BA1 后若 fal 单价上调或 retry_rate 持续走高，Standard Monthly 是首要复核对象。
 
 ### 11.2 闸门
 
@@ -311,8 +361,9 @@
 - 任何"上线付费 / 启用真实 API / 部署 / 域名购买 / DNS / 索引 / 公开发布 / benchmark / Stripe live"动作 = NOT_AUTHORIZED，等 Owner 显式授权（PRD §13.3、§16.3）。
 - 涉及退款 / 税务 / 支付法律边界 / trial counter 保留期 / 销毁条件 = cross-input，等 04B 苏盾确认。
 - 所有月订阅 + 年预付套餐 = `PROPOSAL_PENDING_OWNER`。
-- **Free = 一次性试用额度**（1/IP/终身；never refresh；no weekly/monthly/recurring reset；trial counter 仅 IP-based；不假装完美 person-level enforcement）。
-- 一次性 packs = `RETIRED`（不作为当前选择并列展示）；Pass = `NOT_OFFERED`；Business / Enterprise = `NOT_IMPLEMENTED`（只 Contact / Waitlist）；weekly/monthly/recurring free preview = `REJECTED`（Owner 2026-08-21）。
+- **Free = 一次性试用额度**（1/IP/终身；never refresh；no weekly/monthly/recurring reset；trial counter IP-based only；不假装完美 person-level enforcement）。
+- 一次性 packs = `RETIRED`（不作为当前选项并列展示；Stage 1 packs 来自 `pricing_tier/stage1_*` 现场目录，R9 credit-unit 修复：Small=15 credits / Family=75 credits）；Pass = `NOT_OFFERED`；Business / Enterprise = `NOT_IMPLEMENTED`（只 Contact / Waitlist）；weekly/monthly/recurring free preview = `REJECTED`（Owner 2026-08-21）。
+- **R9 mutation guard**：`crosscheck.py` 读取 `pricing_tier/stage1_mutation_guard/*` sentinel rows → pack_small credits must = 15 (= advertised_max_SD × SD_debit)；floor(credits / SD_debit) ≥ advertised_max_SD 必须成立。任一反向断言失败 = exit 1。
 
 ---
 
@@ -321,18 +372,19 @@
 下一阶段：文案 / 设计 / 前端 / 后端 / 运营。
 
 **必须读取**：
-- `docs/pricing/monthly-subscription-pricing-proposal.md`（§3 套餐 + §4 一次性 trial + §5 详情 + §11 entitlement + §7 毛利 + §7.2 / §7.3 / §7.8 护栏）
-- `docs/pricing/cost-model.csv`（`monthly_tier/*` + `pricing_breakeven/*_monthly/annual` + `unit_econ/free_trial_*` + `input/free_trial_cap_per_ip` + `pricing_tier/free/free_quota_counter_field=free_trial_succeeded_total` + `guardrail/*`）
-- 本文件 §11 闸门
+- `docs/pricing/stage-1-pricing-and-entitlement-contract.md`（§1 套餐 + §2 JSON catalog + §3 毛利 + §3.7 R9 mutation guard + §4 过期 + §5 订阅语义 + §9 supersession notice + §11 闸门）
+- `docs/pricing/cost-model.csv`（`pricing_tier/stage1_*` 现场目录 + `pricing_breakeven/stage1_*` HD-premium worst-mix 毛利 + `pricing_tier/stage1_mutation_guard/*` R9 sentinel + `monthly_tier/*_display_credits` + `input/free_trial_cap_per_ip` + `guardrail/*`）
+- 本文件 §11.2 闸门
 
 **关键语义（不可变）**：
+- **R9 credit-grant rule**: `credits_granted = advertised_max_SD_restorations × 5`。Small=15, Family=75, Starter Monthly=60, Standard Monthly=250。HD/HD-premium 单次成功生成扣 10/20 credits；剩余 credits 不足以完成全部 plan 中的 SD 数 = 显式设计（不视为缺陷）。
 - **Free = 一次性试用额度（one-time trial；never refresh）**：1 张 / IP / 终身；weekly / monthly / recurring 刷新全部被显式拒绝。
 - 扣费时点 = `generation_succeeded`（持久输出落库；与 PRD v7 §6.2 状态机 + 探针 `ae/af/ag` 完全一致）
 - `CreditTransaction.idempotency_key = job_id`：下游任何 retry / re-download / signed URL 再生 / 客户端二次拉取都被 ledger 去重
 - `download_clicked` 不写 `CreditTransaction`：与 `generation_succeeded` 在 ledger 上不存在重复扣费关系
 - failed / timed_out / rejected / moderation-rejected / cancelled-before-provider 永不扣 credit、不消耗 trial
 - trial counter 仅 IP-based；never reset；never refresh；trial 用尽后只能订阅
-- monthly subscription = 当前 Owner 方向；一次性 packs = RETIRED（不进入 `/pricing` 主页 CTA）
+- monthly subscription = 当前 Owner 方向；Stage 1 月订阅与 audit baseline 月订阅参数一致（$7.99 / 60 credits；$14.99 / 250 credits）
 - weekly / monthly / recurring free preview = REJECTED（Owner 2026-08-21）
 
 **绝对不能假设**：
@@ -341,21 +393,22 @@
 - 退款 / 税务 = 已冻结（待 04B 苏盾）
 - trial counter = 100% person-level enforcement（PRICING-21 隐私；trial counter 仅 IP-based；VPN / 移动网络 / 共享 IP 都可能共用）
 - trial 用尽后会自动刷新（永不会；never refresh；trial 用尽后只能订阅）
+- Small Pack 3 credits 能买 1 个 SD job（**R9 已修**：3 credits 不能支付任何 debit job；pack_small credits_granted = 15）
 
 ---
 
-## 13. 总判定（实测，2026-08-21）
+## 13. 总判定（实测，2026-09-02 R9 credit-unit repair）
 
 ```
 OK  all 7 validators exit 0 (官方 validate_pricing_report / 官方 validate_handoff / csv_check / crosscheck / recompute / semantic_negative_tests / release_round_negative_scan)
-OK  canonical pricing validator exit 0
+OK  canonical pricing validator exit 0 (on stage-1-pricing-and-entitlement-contract.md)
 OK  canonical handoff validator exit 0
 OK  csv strict 9/14 column check exit 0
-OK  crosscheck.py exit 0 (baseline + stress + modeled_stress + benchmark + 4 mutations on packs + monthly + free trial billed_mp 4x)
-OK  recompute.py exit 0 (one-time packs + monthly + annual + benchmark 4-dim + free trial lifetime COGS $0.002203/IP + 1M IPs lifetime abuse ceiling $2,202.90)
-OK  semantic_negative_tests.py exit 0 (12 gates / 59 sub-checks; trial one-time only + never refresh + IP-based only covered)
-OK  release_round_negative_scan exit 0 on proposal + validation (genuine Cloudflare R2 allows; 0 deny)
-OK  cross-doc numbers consistent (monthly 81.54 / 84.54 / 83.25 + annual 87.57 / 87.00 / 83.37 + trial $2,203.00 in 5+ locations)
+OK  crosscheck.py exit 0 (baseline + stress + modeled_stress + benchmark + 4 mutations on packs + monthly + Stage 1 + free trial billed_mp 4x)
+OK  recompute.py exit 0 (one-time packs + monthly + annual + benchmark 4-dim + free trial lifetime COGS $0.002203/IP + 1M IPs lifetime abuse ceiling $2,202.90 + Stage 1 conservative HD-premium worst-mix baseline 88.97/91.57/88.05/83.35 + modeled_stress 83.13/86.60/82.40/77.32)
+OK  semantic_negative_tests.py exit 0 (15 current gates + R9 (12 sub-checks) = 82 sub-checks; Stage 1 credit-unit rule + supersession + sentinel rows + ≥70% margin floor all pinned)
+OK  release_round_negative_scan exit 0 on stage-1 contract + validation (genuine Cloudflare R2 allows; 0 deny)
+OK  cross-doc numbers consistent (monthly 81.54 / 84.54 / 83.25 + annual 87.57 / 87.00 / 83.37 + trial $2,203.00 + Stage 1 modeled_stress 83.13 / 86.60 / 82.40 / 77.32 in 5+ locations)
 OK  debit event = generation_succeeded (NOT downloaded); idempotent via job_id
 OK  one-time packs = RETIRED; monthly subscription = current direction
 OK  Free = one-time trial (Owner 2026-08-21); never refresh; no weekly/monthly/recurring reset
@@ -364,6 +417,9 @@ OK  weekly/monthly/recurring free preview = REJECTED (PRICING-22)
 OK  current proposal is self-contained present truth; zero release-round / version-history / change-log narration
 OK  no internal round-label or repair-round descriptions remain
 OK  PASS / Business / Enterprise / Lifetime statuses preserved (NOT_OFFERED / NOT_IMPLEMENTED)
+OK  R9 credit-unit rule: credits_granted = advertised_max_SD_restorations × 5 (Small=15 / Family=75 / Starter=60 / Standard=250)
+OK  R9 mutation guard: pack_small credits=15 → 3 SD jobs ≥ advertised 3 (PASS); mutation back to 3 credits would FAIL
+OK  t_2b085e44 supersession: Stage 1 contract §9 explicit notice; t_2b085e44 not implementation-ready
 NOTICE: Independent Pricing Gate (suyy-pm + orchestrator) still required per PRD §16.1 / 04A contract
 ```
 

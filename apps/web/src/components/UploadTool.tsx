@@ -236,12 +236,11 @@ export function UploadTool({
         <section className="upload-tool upload-tool--disabled" data-testid="upload-tool" data-state={simulatedState} data-view={view}>
           <h2 className="upload-tool-title">Restoration unavailable</h2>
           <p className="upload-tool-provider-disabled" data-testid="provider-disabled">
-            Provider unavailable. The restoration model is gated by a pending
-            license decision and is not currently serving requests.
+            Provider unavailable. The restoration provider is temporarily unavailable; please try again later. No charge was made.
           </p>
           <p className="upload-tool-safehat">{SafeHatUpload}</p>
           <p className="upload-tool-codes" data-testid="codes">
-            Reference code: PROVIDER_DISABLED_LICENSE_GATE
+            Reference code: PROCESSING_UNAVAILABLE
           </p>
           <div className="upload-tool-actions">
             <a href="/contact" className="upload-tool-link">Contact us</a>
@@ -259,13 +258,13 @@ export function UploadTool({
       const detail =
         codes[0] === 'INSUFFICIENT_CREDITS'
           ? 'You have used all the credits on your current plan. Choose a plan to add more. Reference code: INSUFFICIENT_CREDITS'
-          : 'Your one-time free preview has already been used. Choose a monthly or annual plan to continue. Reference code: TRIAL_EXHAUSTED';
+          : 'Your one-time free preview has already been used. Start live checkout from Pricing to add credits. Reference code: TRIAL_EXHAUSTED';
       return (
         <section className="upload-tool upload-tool--paywall" data-testid="upload-tool" data-state={simulatedState} data-view={view}>
           <h2 className="upload-tool-title">{label}</h2>
           <p data-testid="paywall-codes" className="upload-tool-paywall-detail">{detail}</p>
           <div className="upload-tool-actions">
-            <a href="/pricing" className="upload-tool-cta">See monthly plans</a>
+            <a href="/pricing" className="upload-tool-cta">View payment availability</a>
           </div>
           {showDevBlock && (
             <DevBlock state={simulatedState} codes={codes} debit={debit} />
@@ -711,8 +710,7 @@ export function UploadTool({
       <section className="upload-tool upload-tool--disabled" data-testid="upload-tool" data-view="provider_disabled">
         <h2 className="upload-tool-title">Restoration unavailable</h2>
         <p className="upload-tool-provider-disabled">
-          Provider unavailable. The restoration model is gated by a pending
-          license decision and is not currently serving requests.
+          Provider unavailable. The restoration provider is temporarily unavailable; please try again later. No charge was made.
         </p>
         {live.errorCode && (
           <p className="upload-tool-codes">Reference code: {live.errorCode}</p>
@@ -734,13 +732,13 @@ export function UploadTool({
     const detail =
       code === 'INSUFFICIENT_CREDITS'
         ? 'You have used all the credits on your current plan. Choose a plan to add more. Reference code: INSUFFICIENT_CREDITS'
-        : 'Your one-time free preview has already been used. Choose a monthly or annual plan to continue. Reference code: TRIAL_EXHAUSTED';
+        : 'Your one-time free preview has already been used. Start live checkout from Pricing to add credits. Reference code: TRIAL_EXHAUSTED';
     return (
       <section className="upload-tool upload-tool--paywall" data-testid="upload-tool" data-view="paywall">
         <h2 className="upload-tool-title">{label}</h2>
         <p className="upload-tool-paywall-detail">{detail}</p>
         <div className="upload-tool-actions">
-          <a href="/pricing" className="upload-tool-cta">See monthly plans</a>
+          <a href="/pricing" className="upload-tool-cta">View payment availability</a>
           <button type="button" className="upload-tool-link" onClick={reset}>
             Try another photo
           </button>
@@ -820,7 +818,7 @@ export function UploadTool({
           >
             {ctaLabel}
           </button>
-          <a href="/pricing" className="upload-tool-link">See monthly plans</a>
+          <a href="/pricing" className="upload-tool-link">View payment availability</a>
         </div>
         <p className="upload-tool-safehat">{SafeHatUpload}</p>
       </form>

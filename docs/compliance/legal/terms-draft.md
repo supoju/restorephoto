@@ -8,7 +8,7 @@
 - Last updated: `2026-08-25`
 - Owner of record: `pending-Owner-Operator-Entity`
 - Authoritative upstream: `docs/prd/prd-owner-review.md` §2, §5.5, §9, §10, §13
-- Companion documents: `privacy-draft.md`, `refund-draft.md`, `cookie-analytics-draft.md`
+- Companion documents: Privacy Policy, Refund Policy, `cookie-analytics-draft.md`
 
 ## 1. Acceptance
 
@@ -45,40 +45,41 @@ The Service runs an AI model. AI restoration is a probabilistic process. The res
 
 - May add plausible details that were not in the original photo. We surface this in the upload flow and the FAQ.
 - Is NOT a forensic-grade or 100% identity-preserving result. We do not warrant the result is suitable for any identity-verification purpose.
-- May fail, in which case no charge is made (see `refund-draft.md`).
+- May fail, in which case no charge is made (see Refund Policy).
 - Is the product of the upstream `sczhou/CodeFormer` model, accessed only through the `fal.ai` hosted API endpoint (`fal-ai/codeformer`) under `fal.ai`'s first-party `Commercial use` model label and `fal.ai` Terms of Service §4(b). The Service does NOT download, self-host, modify, or redistribute the `fal-ai/codeformer` source code, weights, or container images. The upstream `sczhou/CodeFormer` repository LICENSE remains "non-commercial use only; commercial use requires contacting contributors"; the Service's hosted-API integration does NOT substitute for the upstream LICENSE authority.
 
-**Commercial-launch posture (at runtime, when the Service is offered to users)**: The Service is accessed by users through the `fal.ai` hosted-API integration. The hosted-API access is commercially usable under the `fal.ai` first-party model label and Terms. The Service is NOT a self-hosted, modified, downloaded, or redistributed instance of the model. Any future feature that would require self-hosting (on-prem deployment, source distribution, weights redistribution, model fine-tuning or retraining) requires a separate written grant from `sczhou` / S-Lab (the upstream LICENSE authority) before implementation. The Service does NOT advertise, index, or demo CodeFormer inference on any public landing page outside the bound marketing surface; provider identification appears only in the legal surface (this page §4 + §8.4, `/privacy` §4, `/refund` §5) per `claims-and-forbidden-language.md` §2.1.
+**Current processing**: The Service sends restoration requests to the `fal.ai` hosted API. It does not self-host, download, modify, or redistribute the model or its weights. The Service does not claim endorsement by any provider. Any change to the processing method will be described in an updated version of these Terms before it is offered.
 
-The `S-06` / `S-16` provenance in `third-party-service-matrix.csv` records `owner_override_not_licensed=true` for the upstream LICENSE authority; this marker is preserved verbatim and is NOT a representation that any Owner decision is a license grant. The Service does NOT claim endorsement by any provider named in §8.4. See `compliance-contract.md` §4.5 for the binding §4.5 hard-bans (no download / self-host / modify / redistribute / fine-tune of CodeFormer source code, weights, container images, or derivative binaries); see `compliance-contract.md` §4.7 for the Owner override scoping (internal authoring pipeline only; stops at Owner G2).
+The Service's upstream model licensing terms remain applicable. The Service does not claim endorsement by any provider.
 
 ## 5. Fees and credits
 
-The Service's pricing structure is `DONE_ACCEPTED_PRIVATE` for private copy and implementation under `docs/gates/monthly-subscription-pricing-gate-2026-08-22.md`. Stripe is the selected payment provider for the paid path; the Stripe integration is in Test Mode and is NOT live at the time this legal text is published. We do NOT claim that checkout, recurring billing, or paid downloads are available to users today. No checkout flow, payment activation, deployment, DNS, indexing, public release, or live `fal.ai` call is authorized until Owner dated signoff, Compliance release freeze, and BA1 real billing calibration are all recorded. Until those prerequisites are recorded, the public Service is offered without checkout.
+The live catalog is Small Pack ($4.99 one-time, 15 credits), Family Pack ($14.99 one-time, 75 credits), Starter Monthly ($7.99/month, 60 credits), and Standard Monthly ($14.99/month, 250 credits). Authenticated users can start live Stripe Checkout through the Service. Stripe confirms payment; checkout may still fail or be unavailable. This policy does not promise uninterrupted availability or a particular processing time.
 
-The rules below are the binding charge semantics that will apply once the paid path is live:
+The rules below are the current charge semantics for the live paid path:
 
 - We debit credits exactly once on durable `generation_succeeded` of a billable unit. Idempotency by `job_id`: one successful generation may debit at most once. The downloadable output and the durable result are produced at the same `generation_succeeded` event; the debit is not deferred to download.
 - Download, re-download, signed-URL regeneration, and signed-URL re-issue are **zero-debit** events. Replaying the same `job_id` does not debit again.
 - Failed, timed-out, rejected (input moderation), moderation-rejected, `blocked_at_output`, and cancelled-before-provider jobs are **zero-debit**. They do not produce a result, do not consume the one-time trial, and do not enter the paid-debit table.
 - A retry that creates a **new** `job_id` and reaches durable `generation_succeeded` is a new billable event; a retry that fails is zero-debit.
 - Free access is a **one-time trial** only. It is **1 per IP per lifetime** and **never refreshes** on any weekly, monthly, or recurring cadence. A failed, timed-out, cancelled-before-provider, or moderation-rejected job does not consume the trial; only a durable `generation_succeeded` consumes it once.
-- Credits, packs, refunds, and disputes are governed by `refund-draft.md` and the Data Contract.
+- Credits, packs, refunds, and disputes are governed by the Refund Policy on this site.
+- Remaining Pack credits expire 12 months after a successful grant. Subscriptions are excluded from this rule. Where a pre-expiry notice is available, the system records eligibility and delivery attempts; an eligibility record is not evidence that an email was sent.
 - We may change prices prospectively with reasonable notice.
 - We may refuse any purchase we suspect is fraudulent or abusive.
 
 ## 6. Refunds, failures, and disputes
 
-See `refund-draft.md`. In short: failed, timed-out, and rejected jobs are not charged. Charges that have already been made for a failed job are refunded automatically (default) or returned as credits at your election.
+See the Refund Policy on this site. In short: failed, timed-out, and rejected jobs are not charged. Charges already made for an eligible failed job are refunded through the unused-credit pro-rata refund pathway or returned as credits at your election.
 
 ## 7. Content moderation and removals
 
 We run `OpenAI omni-moderation-latest` on every uploaded image before the restoration model is invoked. This is the OpenAI image moderation endpoint (free, separate from ChatGPT Plus, images up to 20 MB). It is NOT a complete detection system for CSAM, illegal, or exploitative content — specifically:
 
 - The image-supported category set differs from the text-supported set: `sexual/minors` is supported in the text input path only; the image path does not flag this category reliably.
-- We supplement the endpoint with abuse handling, rate limits, takedown, and a restricted human-review back-office (`DF-17`).
+- We supplement the endpoint with abuse handling, rate limits, takedown, and restricted human review.
 
-We also run a **post-inference moderation pass**: after the AI model returns the generated image, the Service calls `OpenAI omni-moderation-latest` against the generated result (the same `S-07` endpoint, on the output side). This OpenAI output moderation is the primary signal. An optional secondary signal — `fal-ai/imageutils/nsfw` (`S-08`) when enabled — runs in addition, not as a substitute. A hit on either input-moderation or output-moderation:
+We also run a **post-inference moderation pass**: after the AI model returns the generated image, the Service calls `OpenAI omni-moderation-latest` against the generated result. This OpenAI output moderation is the primary signal. An optional supplementary signal from FAL may run in addition, not as a substitute. A hit on either input-moderation or output-moderation:
 
 - Refuses to process the image (input) or blocks display / download / sharing of the result (output).
 - Marks the job as `rejected` (input) or `blocked_at_output` (output). There is **no `low_confidence` UI state**; the result either passes the OpenAI output moderation + the safe-hat sentence or does not reach you.
@@ -86,13 +87,13 @@ We also run a **post-inference moderation pass**: after the AI model returns the
 - Unavailability, timeout, unvalidated-model-version, or malformed-body on the OpenAI output call → also `blocked_at_output`. An absent output signal is a hard block, not a logged note.
 - Suspends or terminates access for repeat abuse.
 
-The full image-vs-text category table lives in `compliance-contract.md` §4.3.
+The full image-vs-text category table is described in this Privacy Policy.
 
 ## 8. Intellectual property
 
 ### 8.1 Your content
 
-You retain all rights you already had in the image you upload. By uploading, you grant us a limited, worldwide, non-exclusive, royalty-free license to host, transmit, and process the image solely to operate the Service for you. This license ends when we delete the image per §6 of `privacy-draft.md`, except for the minimal audit metadata.
+You retain all rights you already had in the image you upload. By uploading, you grant us a limited, worldwide, non-exclusive, royalty-free license to host, transmit, and process the image solely to operate the Service for you. This license ends when we delete the image per §6 of Privacy Policy, except for the minimal audit metadata.
 
 You confirm you have the rights described in §3.
 
@@ -114,7 +115,8 @@ We claim no ownership of the generated restoration result. We grant you a licens
 ## 9. Account, suspension, termination
 
 - You may stop using the Service at any time.
-- If you have an account, you may delete it via `/account` or `/contact`. Account deletion triggers a cascade of asset deletion (see `privacy-draft.md` §6).
+- Google sign-in links a verified Google provider subject to the RestorePhoto session that initiated sign-in. We do not automatically match by email or merge accounts; a provider subject already linked to a different session is not linked.
+- If you have an account, you may delete it via `/account` or `/contact`. Account deletion triggers a cascade of asset deletion (see Privacy Policy §6).
 - We may suspend or terminate access for violations of these Terms, abuse, or legal requirements, with or without notice depending on severity.
 - Sections that by their nature should survive (intellectual property, disclaimers, limitation of liability, indemnity, governing law) survive termination.
 
@@ -147,7 +149,7 @@ You agree to defend, indemnify, and hold us harmless from any third-party claim 
 
 ## 14. Governing law and dispute resolution
 
-These Terms are governed by the laws applicable to the operator of the Service, without regard to conflict-of-law principles. The operator's registration jurisdiction is not published; disputes are handled at the operator's sole discretion. We may add an arbitration clause where the jurisdiction supports it.
+These Terms are governed by `Wyoming state law and applicable United States federal law.`, without regard to conflict-of-law principles. The operator's legal-entity name and registration jurisdiction are not published; you agree to the exclusive jurisdiction and venue of the state and federal courts located in Wyoming for any dispute arising out of or relating to these Terms or the Service, to the maximum extent permitted by applicable law. Where the jurisdiction in which you reside requires you to bring an action in your local courts, nothing in this section limits that right. Disputes are handled at the operator's discretion; we may add an arbitration clause in a separately published revision of these Terms where the law of the governing jurisdiction supports it.
 
 ## 15. Changes to these Terms
 
@@ -155,8 +157,6 @@ We will post the change log on this page and, for material changes, notify signe
 
 ## 16. Contact
 
-- Support, deletion, abuse, privacy, billing, takedown: `support@restorephoto.org` — the single public contact mailbox for every category. Email routing is NOT yet active. We do NOT claim any `@restorephoto.org` mailbox is operational until Owner records an inbound-delivery smoke test for that address.
+- Support, deletion, abuse, privacy, billing, takedown: `support@restorephoto.org` — the single public contact mailbox for every category. Cloudflare Email Routing to this mailbox is **operational and smoke-verified** (inbound-delivery smoke performed by Owner on 2026-09-02; Cloudflare MX/DKIM records resolve). The form on `/contact` remains an additional active route. No operator Gmail is published.
 
 ---
-
-**[DRAFT — REQUIRES OWNER + LAWYER REVIEW BEFORE GO-LIVE]**

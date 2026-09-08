@@ -279,10 +279,10 @@ describe('UploadTool — wired submission (Stage 11C-FE)', () => {
   });
 
   describe('simulated states are preserved (Stage 10-R1 surface)', () => {
-    test('simulatedState=blocked_at_output shows "Provider unavailable" notice', () => {
+    test('simulatedState=blocked_at_output shows current provider-unavailable notice', () => {
       render(<UploadTool simulatedState="blocked_at_output" />);
-      expect(screen.getByText(/provider unavailable/i)).toBeInTheDocument();
-      expect(document.body.textContent || '').toMatch(/PROVIDER_DISABLED_LICENSE_GATE/);
+      expect(screen.getByText(/restoration provider is temporarily unavailable/i)).toBeInTheDocument();
+      expect(document.body.textContent || '').toMatch(/PROCESSING_UNAVAILABLE/);
     });
 
     test('simulatedState=failed shows "Try another photo" + safe-hat', () => {

@@ -1,6 +1,16 @@
 export const PHOTO_RETENTION_SECONDS = 24 * 60 * 60;
 
 /**
+ * Removes only expired or already-consumed OAuth transactions. A failed
+ * cleanup is reported and left for the next scheduled invocation.
+ */
+export async function processOAuthTransactionCleanup({ repository, now = Math.floor(Date.now() / 1000), limit = 100 } = {}) {
+  if (!repository || typeof repository.cleanupOAuthTransactions !== 'function') return { scanned: 0, deleted: 0, failed: 0 };
+  try { return { scanned: Math.min(100, Math.max(1, limit)), deleted: await repository.cleanupOAuthTransactions(now, limit), failed: 0 }; }
+  catch { return { scanned: 0, deleted: 0, failed: 1 }; }
+}
+
+/**
  * Deletes private photo objects first and only then commits the D1 tombstone.
  * A failure leaves the job eligible for the next scheduled retry.
  */

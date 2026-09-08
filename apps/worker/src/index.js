@@ -7,12 +7,14 @@ import { queue as queueHandler } from './queue/consumer.js';
 import { createModerationAdapter, moderationReady, ModerationError } from './openai-moderation.js';
 import { createGrantService, createFalHttpTransport, createFalOutputFetcher, createOpenAIModerationTransport, isStrongGrantSecret } from './runtime-adapters.js';
 import { createStripeClient, StripeClientError, PLAN_CATALOG } from './stripe-client.js';
-import { PHOTO_RETENTION_SECONDS, processRetentionSweep } from './retention.js';
+import { PHOTO_RETENTION_SECONDS, processRetentionSweep, processOAuthTransactionCleanup } from './retention.js';
+import { authorizationUrl, createOAuthTransaction, createGoogleJwksResolver, googleAccountContract, googleOAuthReady, googleOAuthConfig, stateDigest, verifyGoogleIdToken, verifyGoogleIdTokenClaims, decryptOAuthVerifier, encryptOAuthVerifier } from './google-oauth.js';
 export { D1Repository, STRIPE_PROCESSING_LEASE_SECONDS } from './store/d1.js';
 export { R2PrivateStore } from './store/r2.js';
 export { createSessionIssuer, verifySessionCookie, sessionCookieValue } from './session.js';
 export { verifyTurnstile } from './turnstile.js';
-export { createStripeClient, verifyStripeWebhookSignature, PLAN_CATALOG } from './stripe-client.js';
+export { createStripeClient, verifyStripeWebhookSignature, PLAN_CATALOG, extractStripePackIdentity } from './stripe-client.js';
+export * from './google-oauth.js';
 
 export const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
 export const MAX_PIXELS = 16_777_216;
@@ -48,9 +50,18 @@ export const ERROR_CODES = {
 const JSON_HEADERS = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' };
 const states = new Set(['created','upload_validated','queued','processing','succeeded','failed','timed_out','moderation_rejected','blocked_at_output','downloaded','deleted','expired']);
 const debitByTier = { sd: 5, hd: 10, hd_premium: 20 };
+export const PACK_EXPIRY_SECONDS = 365 * 24 * 60 * 60;
+export function prorateRefundMinor(amountPaidMinor, refundableCredits, grantedCredits) {
+  if (![amountPaidMinor, refundableCredits, grantedCredits].every(Number.isSafeInteger) || amountPaidMinor < 0 || refundableCredits < 0 || grantedCredits <= 0 || refundableCredits > grantedCredits) return 0;
+  return Math.floor((amountPaidMinor * refundableCredits) / grantedCredits);
+}
 
 export class MemoryStore {
-  constructor({ now = () => Math.floor(Date.now() / 1000), randomUUID = () => crypto.randomUUID() } = {}) { this.now = now; this.randomUUID = randomUUID; this.jobs = new Map(); this.objects = new Map(); this.transactions = []; this.settlements = new Map(); this.idempotency = new Map(); this.audit = []; this.visitors = new Map(); this.contacts = new Map(); this.stripeEvents = new Map(); this.subscriptions = new Map(); this.stripePaymentLinks = new Map(); }
+  constructor({ now = () => Math.floor(Date.now() / 1000), randomUUID = () => crypto.randomUUID(), oauthTransactionSecret = '' } = {}) { this.now = now; this.randomUUID = randomUUID; this.oauthTransactionSecret = oauthTransactionSecret; this.jobs = new Map(); this.objects = new Map(); this.transactions = []; this.settlements = new Map(); this.idempotency = new Map(); this.audit = []; this.visitors = new Map(); this.contacts = new Map(); this.stripeEvents = new Map(); this.subscriptions = new Map(); this.stripePaymentLinks = new Map(); this.stripeCheckoutSessions = new Map(); this.stripePackPurchases = new Map(); this.packLots = new Map(); this.refundRequests = new Map(); this.oauthTransactions = new Map(); this.accountIdentities = new Map(); }
+  async saveOAuthTransaction(transaction, secret = this.oauthTransactionSecret) { if (this.oauthTransactions.has(transaction.stateDigest)) return false; const codeVerifierCiphertext = await encryptOAuthVerifier(transaction, secret); this.oauthTransactions.set(transaction.stateDigest, { transactionId: transaction.transactionId, provider: 'google', stateDigest: transaction.stateDigest, codeVerifierCiphertext, visitorId: transaction.visitorId, sessionBinding: transaction.sessionBinding, redirectUri: transaction.redirectUri, expiresAt: transaction.expiresAt, createdAt: transaction.createdAt }); return true; }
+  async consumeOAuthTransaction(stateDigest, now = this.now(), secret = this.oauthTransactionSecret) { const transaction = this.oauthTransactions.get(stateDigest); if (!transaction || transaction.consumedAt || transaction.expiresAt <= now) return null; transaction.consumedAt = now; const codeVerifier = await decryptOAuthVerifier(transaction, secret); return codeVerifier ? { ...transaction, codeVerifier } : null; }
+  async cleanupOAuthTransactions(now = this.now(), limit = 100) { const doomed = [...this.oauthTransactions.entries()].filter(([, transaction]) => transaction.expiresAt <= now || transaction.consumedAt).sort(([, a], [, b]) => a.expiresAt - b.expiresAt).slice(0, Math.max(1, Math.min(100, limit))); for (const [key] of doomed) this.oauthTransactions.delete(key); return doomed.length; }
+  async linkGoogleIdentity(identity, visitorId, now = this.now()) { const key = `google:${identity.subject}`; const existing = this.accountIdentities.get(key); if (existing && existing.visitorId !== visitorId) return null; const value = existing || { identityId: this.randomUUID(), provider: 'google', subject: identity.subject, visitorId, email: identity.email, emailVerified: true, profileName: identity.profileName, createdAt: now }; this.accountIdentities.set(key, value); this.audit.push({ event: 'google_identity_linked', visitor_id: visitorId, identity_id: value.identityId, created_at: now }); return value; }
   async saveContact(message) { this.contacts.set(message.id, message); this.audit.push({ event: 'contact_received', id: message.id, visitor_id: message.visitor_id }); }
   async getJob(jobId, visitorId) { const job = this.jobs.get(jobId); return job && (!visitorId || job.owner === visitorId || job.visitor_id === visitorId) ? job : null; }
   async saveJob(job) { job.retention_deadline_at ??= this.now() + PHOTO_RETENTION_SECONDS; this.jobs.set(job.job_id, job); return job; }
@@ -87,6 +98,14 @@ export class MemoryStore {
   }
   async recordAudit(event, details = {}) { this.audit.push({ event, ...details }); }
   async getBillingCustomer(visitorId) { return this.subscriptions.get(visitorId) || null; }
+  async recordStripeCheckoutSession(session, identity) {
+    if (!session?.session_id || !identity?.visitorId || !identity?.plan || !identity?.priceId || identity?.mode !== 'payment') return false;
+    const existing = this.stripeCheckoutSessions.get(session.session_id);
+    if (existing && (existing.visitorId !== identity.visitorId || existing.plan !== identity.plan || existing.priceId !== identity.priceId || existing.mode !== identity.mode)) return false;
+    this.stripeCheckoutSessions.set(session.session_id, { sessionId: session.session_id, visitorId: identity.visitorId, plan: identity.plan, priceId: identity.priceId, mode: identity.mode });
+    return true;
+  }
+  async getStripeCheckoutSession(sessionId) { return this.stripeCheckoutSessions.get(sessionId) || null; }
   async applyStripeInvoice(event, identity, credits, claimToken) {
     if (!this.ownsStripeClaim(event.id, claimToken)) return false;
     const current = this.visitors.get(identity.visitorId);
@@ -97,6 +116,18 @@ export class MemoryStore {
     current.subscription_id = identity.subscriptionId;
     this.subscriptions.set(identity.visitorId, { customer_id: identity.customerId, subscription_id: identity.subscriptionId, price_id: identity.priceId, plan: identity.plan });
     for (const key of [identity.paymentIntentId, identity.chargeId].filter(Boolean)) this.stripePaymentLinks.set(key, { visitor_id: identity.visitorId, customer_id: identity.customerId, subscription_id: identity.subscriptionId });
+    Object.assign(this.stripeEvents.get(event.id), { state: 'applied', processed_at: this.now(), result: 'applied', last_error_at: null, claim_token: null, lease_expires_at: null });
+    return true;
+  }
+  async applyStripePack(event, identity, claimToken) {
+    if (!this.ownsStripeClaim(event.id, claimToken) || !identity?.sessionId || this.stripePackPurchases.has(identity.sessionId)) return false;
+    const checkout = this.stripeCheckoutSessions.get(identity.sessionId);
+    const visitor = this.visitors.get(identity.visitorId);
+    if (!checkout || !visitor || checkout.visitorId !== identity.visitorId || checkout.plan !== identity.plan || checkout.priceId !== identity.priceId || checkout.mode !== 'payment') return false;
+    visitor.credits = (visitor.credits || 0) + identity.credits;
+    this.stripePackPurchases.set(identity.sessionId, { ...identity, eventId: event.id });
+    const grantedAt = this.now();
+    this.packLots.set(identity.sessionId, { lotId: `lot_${identity.sessionId}`, sessionId: identity.sessionId, visitorId: identity.visitorId, grantedAt, expiresAt: grantedAt + PACK_EXPIRY_SECONDS, paymentIntentId: identity.paymentIntentId, amountPaidMinor: identity.amountPaidMinor, currency: identity.currency || 'usd', creditsGranted: identity.credits, creditsRemaining: identity.credits, creditsUsed: 0, creditsReserved: 0, refundedMinor: 0, status: 'active' });
     Object.assign(this.stripeEvents.get(event.id), { state: 'applied', processed_at: this.now(), result: 'applied', last_error_at: null, claim_token: null, lease_expires_at: null });
     return true;
   }
@@ -123,12 +154,23 @@ export class MemoryStore {
     const visitor = this.visitors.get(j.owner) || { free_trial_succeeded_total: 0, credits: 0 };
     let result;
     if (visitor.free_trial_succeeded_total < 1) { visitor.free_trial_succeeded_total += 1; result = { debit_outcome: 'trial_consumed', delta: 1, job_id: jobId }; }
-    else if (visitor.credits >= debitByTier[j.output_tier]) { visitor.credits -= debitByTier[j.output_tier]; result = { debit_outcome: 'credits_debited', delta: -debitByTier[j.output_tier], job_id: jobId }; }
+    else if (visitor.credits >= debitByTier[j.output_tier]) {
+      const cost = debitByTier[j.output_tier]; let remaining = cost;
+      const lots = [...this.packLots.values()].filter((lot) => lot.visitorId === j.owner && lot.status === 'active' && lot.expiresAt > this.now() && lot.creditsRemaining > lot.creditsReserved).sort((a, b) => a.expiresAt - b.expiresAt || a.grantedAt - b.grantedAt || a.lotId.localeCompare(b.lotId));
+      for (const lot of lots) { const take = Math.min(remaining, lot.creditsRemaining - lot.creditsReserved); lot.creditsRemaining -= take; lot.creditsUsed += take; remaining -= take; this.transactions.push({ job_id: jobId, lot_id: lot.lotId, delta: -take, event: 'generation_succeeded', source: 'pack' }); if (!remaining) break; }
+      if (remaining) { visitor.credits -= remaining; this.transactions.push({ job_id: jobId, delta: -remaining, event: 'generation_succeeded', source: 'subscription' }); }
+      visitor.credits -= cost - remaining;
+      result = { debit_outcome: 'credits_debited', delta: -cost, job_id: jobId, lots: cost - remaining };
+    }
     else { result = { debit_outcome: 'zero', job_id: jobId }; }
     this.visitors.set(j.owner, visitor); this.settlements.set(jobId, result);
     if (result.debit_outcome !== 'zero') this.transactions.push({ ...result, idempotency_key: jobId, event: 'generation_succeeded' });
     return result;
   }
+  expirePackLots(now = this.now()) { let count = 0; for (const lot of this.packLots.values()) if (lot.status === 'active' && lot.expiresAt <= now) { lot.status = 'expired'; count += 1; } return count; }
+  refundQuote(lotId, visitorId) { const lot = this.packLots.get(lotId); if (!lot || lot.visitorId !== visitorId || lot.status !== 'active' || lot.creditsReserved) return null; const amountMinor = prorateRefundMinor(lot.amountPaidMinor, lot.creditsRemaining, lot.creditsGranted); return { lotId, refundableCredits: lot.creditsRemaining, amountMinor, paymentIntentId: lot.paymentIntentId }; }
+  reserveRefund(lotId, visitorId, refundId) { const quote = this.refundQuote(lotId, visitorId); if (!quote || quote.amountMinor <= 0) return null; const lot = this.packLots.get(lotId); lot.creditsReserved = quote.refundableCredits; lot.status = 'refund_pending'; const request = { refundId, ...quote, status: 'reserved' }; this.refundRequests.set(refundId, request); return request; }
+  finalizeRefund(refundId, stripeRefundId, status = 'succeeded') { const request = this.refundRequests.get(refundId); if (!request) return false; const lot = this.packLots.get(request.lotId); if (status === 'succeeded') { lot.refundedMinor += request.amountMinor; lot.creditsRemaining -= request.refundableCredits; lot.creditsReserved = 0; lot.status = 'refunded'; request.status = 'succeeded'; request.stripeRefundId = stripeRefundId; } else { lot.creditsReserved = 0; lot.status = 'active'; request.status = 'failed'; } return true; }
 }
 
 class OfflineStore extends MemoryStore {}
@@ -166,7 +208,8 @@ async function uploadFile(request) {
   return { file, width, height, mime: file.type };
 }
 
-export function createApp({ store = new MemoryStore(), providerEnabled = false, paymentEnabled = false, stripeClient, sessionSecret = '', ipHashSecret = sessionSecret, turnstileSecret = '', allowAnonymousNoTurnstile = false, turnstileTransport, now = () => Date.now(), queue, bindings = {}, assets, moderation } = {}) {
+export function createApp({ store = new MemoryStore(), providerEnabled = false, paymentEnabled = false, stripeClient, sessionSecret = '', ipHashSecret = sessionSecret, turnstileSecret = '', allowAnonymousNoTurnstile = false, turnstileTransport, now = () => Date.now(), queue, bindings = {}, assets, moderation, googleEnv = {}, googleTokenTransport, googleJwksTransport, googleIdTokenVerifier } = {}) {
+  const googleJwksResolver = createGoogleJwksResolver({ transport: googleJwksTransport || globalThis.fetch, now: () => now() });
   async function fetch(request) {
     const rid = request.headers.get('x-request-id') || crypto.randomUUID();
     const url = new URL(request.url); const path = url.pathname.replace(/^\/api/, '');
@@ -175,6 +218,44 @@ export function createApp({ store = new MemoryStore(), providerEnabled = false, 
       const ready = bindings.d1 !== false && bindings.r2_input !== false && bindings.r2_output !== false && bindings.queue !== false && bindings.moderation !== false && (bindings.d1 || store instanceof MemoryStore);
       return ready ? json({ ok: true }) : json({ ok: false }, 503);
     }
+    const oauthSession = session(request);
+    if (request.method === 'GET' && path === '/auth/google/bootstrap-config') {
+      if (!googleOAuthReady(googleEnv) || typeof googleEnv.TURNSTILE_SITE_KEY !== 'string' || !googleEnv.TURNSTILE_SITE_KEY) return error('SESSION_UNAVAILABLE', rid, { reason: 'turnstile_site_key_unconfigured' });
+      return json({ turnstile_site_key: googleEnv.TURNSTILE_SITE_KEY });
+    }
+    if (request.method === 'GET' && path === '/auth/google/begin') {
+      if (!googleOAuthReady(googleEnv)) return error('AUTH_REQUIRED', rid, { reason: 'google_oauth_disabled_or_unconfigured' });
+      const verified = sessionSecret ? await (await import('./session.js')).verifySessionCookie(oauthSession, sessionSecret, now()) : null;
+      if (!verified) return error('AUTH_REQUIRED', rid, { reason: 'session_required' });
+      const transaction = await createOAuthTransaction({ visitorId: verified.visitor_id, sessionBinding: oauthSession, env: googleEnv, now: Math.floor(now() / 1000) });
+      if (!transaction || await store.saveOAuthTransaction?.(transaction, googleEnv.GOOGLE_OAUTH_TRANSACTION_SECRET) !== true) return error('SESSION_UNAVAILABLE', rid, { reason: 'oauth_transaction_unavailable' });
+      return Response.redirect(authorizationUrl(transaction, googleEnv), 302);
+    }
+    if (request.method === 'GET' && path === '/auth/google/callback') {
+      if (!googleOAuthReady(googleEnv)) return error('AUTH_REQUIRED', rid, { reason: 'google_oauth_disabled_or_unconfigured' });
+      const verified = sessionSecret ? await (await import('./session.js')).verifySessionCookie(oauthSession, sessionSecret, now()) : null;
+      const state = url.searchParams.get('state'); const code = url.searchParams.get('code');
+      if (!verified || !state || !code) return error('AUTH_REQUIRED', rid, { reason: 'oauth_callback_invalid' });
+      const transaction = await store.consumeOAuthTransaction?.(await stateDigest(state, googleEnv), Math.floor(now() / 1000), googleEnv.GOOGLE_OAUTH_TRANSACTION_SECRET);
+      if (!transaction || transaction.sessionBinding !== oauthSession || transaction.visitorId !== verified.visitor_id) return error('AUTH_REQUIRED', rid, { reason: 'oauth_state_mismatch_or_replay' });
+      let identity = null;
+      try {
+        const config = googleOAuthConfig(googleEnv);
+        let token;
+        try { token = await (googleTokenTransport || (async () => { const body = new URLSearchParams({ code, client_id: config.clientId, client_secret: config.clientSecret, redirect_uri: config.redirectUri, grant_type: 'authorization_code', code_verifier: transaction.codeVerifier }); const response = await globalThis.fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body }); return response.json(); }))(); }
+        finally { transaction.codeVerifier = undefined; }
+        if (!token?.id_token) throw new Error('id_token_missing');
+        identity = googleIdTokenVerifier
+          ? await verifyGoogleIdTokenClaims(await googleIdTokenVerifier(token.id_token, config.clientId), { clientId: config.clientId, nonce: transaction.stateDigest, now: Math.floor(now() / 1000) })
+          : await verifyGoogleIdToken(token.id_token, { clientId: config.clientId, nonce: transaction.stateDigest, now: Math.floor(now() / 1000), resolveJwks: googleJwksResolver });
+      } catch { identity = null; }
+      if (!identity) return error('AUTH_REQUIRED', rid, { reason: 'id_token_verification_failed' });
+      const linked = await store.linkGoogleIdentity?.(identity, verified.visitor_id, Math.floor(now() / 1000));
+      if (!linked) return error('AUTH_REQUIRED', rid, { reason: 'identity_already_linked' });
+      return json({ account: googleAccountContract({ authenticated: true, identity: linked }) });
+    }
+    if (request.method === 'POST' && path === '/auth/logout') return new Response(null, { status: 204, headers: { 'set-cookie': '__Host-fpr_session=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax', 'cache-control': 'no-store' } });
+    if (request.method === 'GET' && path === '/auth/account') return json(googleAccountContract({ authenticated: false }));
     if (request.method === 'POST' && path === '/session/start') {
       if (!sessionSecret || !ipHashSecret) return error('SESSION_UNAVAILABLE', rid, { reason: 'session_secrets_unconfigured' });
       const body = request.headers.get('content-type')?.includes('application/json') ? await request.json().catch(() => ({})) : {};
@@ -182,7 +263,7 @@ export function createApp({ store = new MemoryStore(), providerEnabled = false, 
         try { await (await import('./turnstile.js')).verifyTurnstile({ token: body['cf-turnstile-token'], secret: turnstileSecret, remoteip: request.headers.get('CF-Connecting-IP') || undefined, transport: turnstileTransport }); }
         catch { return error('AUTH_REQUIRED', rid, { reason: 'turnstile_rejected' }); }
       } else if (allowAnonymousNoTurnstile !== true) return error('SESSION_UNAVAILABLE', rid, { reason: 'turnstile_unconfigured' });
-      const issuer = (await import('./session.js')).createSessionIssuer({ sessionSecret, ipHashSecret });
+      const issuer = (await import('./session.js')).createSessionIssuer({ sessionSecret, ipHashSecret, now });
       const issued = await issuer.issue({ ip: request.headers.get('CF-Connecting-IP') || '', userAgent: request.headers.get('User-Agent') || '' });
       if (typeof store.ensureVisitor === 'function') {
         try { await store.ensureVisitor(issued.visitor_id); } catch { return error('DURABLE_ROUTE_UNAVAILABLE', rid, { reason: 'visitor_persistence_failed' }); }
@@ -190,6 +271,7 @@ export function createApp({ store = new MemoryStore(), providerEnabled = false, 
       return new Response(JSON.stringify({ visitor_id: issued.visitor_id, session_expires_at: new Date(issued.expires_at).toISOString(), turnstile_required: Boolean(turnstileSecret) }), { status: 200, headers: { ...JSON_HEADERS, 'set-cookie': issued.cookie } });
     }
     if (request.method === 'POST' && path === '/billing/webhook') {
+      if (!paymentEnabled) return error('PAYMENT_DISABLED', rid);
       const signature = request.headers.get('Stripe-Signature');
       const rawBody = await request.text();
       if (!stripeClient?.verifyWebhook) return error('WEBHOOK_SIGNATURE_INVALID', rid);
@@ -197,6 +279,8 @@ export function createApp({ store = new MemoryStore(), providerEnabled = false, 
       try { event = await stripeClient.verifyWebhook(rawBody, signature, { now: () => Math.floor(now() / 1000) }); }
       catch { return error('WEBHOOK_SIGNATURE_INVALID', rid); }
       if (!event?.id || typeof event.type !== 'string') return error('WEBHOOK_SIGNATURE_INVALID', rid);
+      // Reject cross-mode events before claiming or mutating durable state.
+      if (typeof stripeClient.isExpectedEventMode === 'function' && !stripeClient.isExpectedEventMode(event)) return error('PAYMENT_PROVIDER_ERROR', rid, { reason: 'webhook_mode_mismatch' });
       const claim = await store.claimStripeEvent?.(event);
       const claimState = typeof claim === 'string' ? claim : claim?.state;
       const claimToken = typeof claim === 'object' ? claim?.claimToken : undefined;
@@ -208,7 +292,14 @@ export function createApp({ store = new MemoryStore(), providerEnabled = false, 
           if (!identity || await store.applyStripeInvoice?.(event, identity, PLAN_CATALOG[identity.plan].credits, claimToken) !== true) throw new Error('invoice_not_applied');
           return json({ received: true });
         }
-        if (event.livemode !== false) throw new Error('live_event_forbidden');
+        if (event.type === 'checkout.session.completed') {
+          const sessionId = event.data?.object?.id;
+          const checkout = typeof sessionId === 'string' ? await store.getStripeCheckoutSession?.(sessionId) : null;
+          const identity = stripeClient.packIdentity?.(event, checkout);
+          if (!identity || await store.applyStripePack?.(event, identity, claimToken) !== true) throw new Error('pack_not_applied');
+          return json({ received: true });
+        }
+        if (!stripeClient.isExpectedEventMode?.(event)) throw new Error('live_event_forbidden');
         if (event.type === 'charge.refunded' || event.type === 'charge.dispute.created') {
           const until = event.type === 'charge.refunded' ? Math.floor(now() / 1000) + 86400 : null;
           if (await store.applyStripeRiskEvent?.(event, until, claimToken) !== true) throw new Error('risk_event_not_applied');
@@ -231,11 +322,13 @@ export function createApp({ store = new MemoryStore(), providerEnabled = false, 
       const key = request.headers.get('Idempotency-Key');
       if (!key || key.length < 16 || key.length > 128) return error('INVALID_REQUEST', rid);
       const body = await request.json().catch(() => null);
-      if (!body || body.mode !== 'subscription' || typeof body.price_id !== 'string' || !PLAN_CATALOG[body.price_id]) return error('INVALID_REQUEST', rid);
+      if (!body || typeof body !== 'object' || Array.isArray(body) || Object.keys(body).length !== 1 || typeof body.plan !== 'string' || !PLAN_CATALOG[body.plan]) return error('INVALID_REQUEST', rid);
       const prior = await store.claimIdempotency?.(`${owner}:checkout:${key}`, 'POST', '/billing/checkout', null);
       if (prior && !prior.inserted) return prior.existing?.pending ? error('IDEMPOTENCY_CONFLICT', rid) : json(prior.existing, prior.status || 200);
       try {
-        const result = await stripeClient.createCheckoutSession({ plan: body.price_id, visitorId: owner, idempotencyKey: key });
+        const result = await stripeClient.createCheckoutSession({ plan: body.plan, visitorId: owner, idempotencyKey: key });
+        const catalog = PLAN_CATALOG[body.plan];
+        if (catalog.mode === 'payment' && await store.recordStripeCheckoutSession?.(result, { visitorId: owner, plan: body.plan, priceId: stripeClient.priceIdForPlan?.(body.plan), mode: catalog.mode }) !== true) throw new Error('checkout_persistence_failed');
         await store.setIdempotency?.(`${owner}:checkout:${key}`, 'POST', '/billing/checkout', result, 200);
         return json(result);
       } catch (failure) {
@@ -251,6 +344,26 @@ export function createApp({ store = new MemoryStore(), providerEnabled = false, 
       if (!customerId) return error('PAYMENT_CUSTOMER_REQUIRED', rid);
       try { return json(await stripeClient.createPortalSession({ customerId, idempotencyKey: key })); }
       catch (failure) { return error(failure instanceof StripeClientError ? failure.code : 'PAYMENT_PROVIDER_ERROR', rid); }
+    }
+    if (request.method === 'POST' && path === '/billing/refund') {
+      if (!paymentEnabled || !stripeClient?.paymentEnabled) return error('PAYMENT_DISABLED', rid);
+      const key = request.headers.get('Idempotency-Key');
+      if (!key || key.length < 16 || key.length > 128) return error('INVALID_REQUEST', rid);
+      const body = await request.json().catch(() => null);
+      if (!body || typeof body.lot_id !== 'string' || Object.keys(body).length !== 1) return error('INVALID_REQUEST', rid);
+      const refundId = `${owner}:refund:${key}`;
+      const existing = store.refundRequests?.get(refundId);
+      if (existing?.status === 'succeeded') return json({ refund_id: existing.stripeRefundId, status: existing.status, amount_minor: existing.amountMinor });
+      const reserved = await store.reserveRefund?.(body.lot_id, owner, refundId);
+      if (!reserved) return error('INVALID_REQUEST', rid, { reason: 'refund_not_eligible' });
+      try {
+        const result = await stripeClient.createRefund({ paymentIntentId: reserved.paymentIntentId, amountMinor: reserved.amountMinor, idempotencyKey: `refund:${reserved.lotId}:${reserved.amountMinor}` });
+        await store.finalizeRefund?.(refundId, result.refund_id, 'succeeded');
+        return json({ refund_id: result.refund_id, status: result.status, amount_minor: reserved.amountMinor }, 202);
+      } catch (failure) {
+        await store.finalizeRefund?.(refundId, null, 'failed');
+        return error(failure instanceof StripeClientError ? failure.code : 'PAYMENT_PROVIDER_ERROR', rid);
+      }
     }
     if (request.method === 'GET' && path === '/quota') {
       if (typeof store.getQuota !== 'function') return error('DURABLE_ROUTE_UNAVAILABLE', rid, { reason: 'quota_repository_not_integrated' });
@@ -337,7 +450,7 @@ export function createApp({ store = new MemoryStore(), providerEnabled = false, 
 export { queueHandler as queue };
 
 function runtimeComponents(env, { fetchImpl = globalThis.fetch, repository } = {}, origin = env?.PUBLIC_ORIGIN) {
-  const store = repository || (env?.fpr_db ? new D1Repository(env.fpr_db) : new OfflineStore());
+  const store = repository || (env?.fpr_db ? new D1Repository(env.fpr_db, { oauthTransactionSecret: env.GOOGLE_OAUTH_TRANSACTION_SECRET || '' }) : new OfflineStore({ oauthTransactionSecret: env.GOOGLE_OAUTH_TRANSACTION_SECRET || '' }));
   const hasPrivateRuntime = Boolean(env?.fpr_input && env?.fpr_output && env?.fpr_jobs && isStrongGrantSecret(env?.PRIVATE_GRANT_HMAC_SECRET) && origin);
   const grants = hasPrivateRuntime ? createGrantService({ secret: env.PRIVATE_GRANT_HMAC_SECRET, origin, input: env.fpr_input, output: env.fpr_output }) : undefined;
   const moderationTransport = env?.moderation_live === 'true' && env?.real_api_spend === 'true' && env?.OPENAI_MODERATION_KEY
@@ -356,8 +469,8 @@ function runtimeComponents(env, { fetchImpl = globalThis.fetch, repository } = {
       apiKey: env?.STRIPE_API_KEY || '', webhookSecret: env?.STRIPE_WEBHOOK_SECRET || '',
       paymentEnabled: env?.payment_enabled === 'true', liveMode: env?.stripe_live_mode === 'true', webhookLive: env?.stripe_webhook_live === 'true',
       origin, priceIds: {
-        starter_monthly: env?.STRIPE_PRICE_STARTER_MONTHLY, standard_monthly: env?.STRIPE_PRICE_STANDARD_MONTHLY, family_monthly: env?.STRIPE_PRICE_FAMILY_MONTHLY,
-        starter_annual: env?.STRIPE_PRICE_STARTER_ANNUAL, standard_annual: env?.STRIPE_PRICE_STANDARD_ANNUAL, family_annual: env?.STRIPE_PRICE_FAMILY_ANNUAL,
+        pack_small: env?.STRIPE_PRICE_PACK_SMALL, pack_family: env?.STRIPE_PRICE_PACK_FAMILY,
+        sub_starter_monthly: env?.STRIPE_PRICE_SUB_STARTER_MONTHLY, sub_standard_monthly: env?.STRIPE_PRICE_SUB_STANDARD_MONTHLY,
       }, transport: fetchImpl,
     });
   } catch { stripe = undefined; }
@@ -371,7 +484,11 @@ export function createCloudflareRuntime(env = {}, dependencies = {}) {
     async fetch(request, _env = env, ctx) {
       const components = env.PUBLIC_ORIGIN ? initial : runtimeComponents(env, dependencies, new URL(request.url).origin);
       if (new URL(request.url).pathname.startsWith('/api/private-grants/')) return components.grants ? components.grants.fetch(request) : new Response(null, { status: 403, headers: { 'cache-control': 'no-store' } });
-      const app = createApp({ store: components.store, assets: components.assets, moderation: components.moderation, queue: env.fpr_jobs, providerEnabled: Boolean(components.provider), paymentEnabled: Boolean(components.stripe?.paymentEnabled), stripeClient: components.stripe, sessionSecret: env.SESSION_SECRET || '', ipHashSecret: env.IP_HASH_HMAC_SECRET || '', turnstileSecret: env.TURNSTILE_SECRET_KEY || '', bindings: { d1: Boolean(env.fpr_db || dependencies.repository), r2_input: Boolean(env.fpr_input), r2_output: Boolean(env.fpr_output), queue: Boolean(env.fpr_jobs), moderation: moderationReady(components.moderation) }, allowAnonymousNoTurnstile: env.accounts_allow_anonymous_no_turnstile === true || env.accounts_allow_anonymous_no_turnstile === 'true' });
+      // A configured non-live moderation/provider hold is operationally ready:
+      // durable bindings are present, while processing remains fail-closed and
+      // cannot call external moderation or generation services.
+      const moderationReadyOrExplicitlyHeld = moderationReady(components.moderation) || env.moderation_live === 'false';
+      const app = createApp({ store: components.store, assets: components.assets, moderation: components.moderation, queue: env.fpr_jobs, providerEnabled: Boolean(components.provider), paymentEnabled: Boolean(components.stripe?.paymentEnabled), stripeClient: components.stripe, sessionSecret: env.SESSION_SECRET || '', ipHashSecret: env.IP_HASH_HMAC_SECRET || '', turnstileSecret: env.TURNSTILE_SECRET_KEY || '', bindings: { d1: Boolean(env.fpr_db || dependencies.repository), r2_input: Boolean(env.fpr_input), r2_output: Boolean(env.fpr_output), queue: Boolean(env.fpr_jobs), moderation: moderationReadyOrExplicitlyHeld }, allowAnonymousNoTurnstile: env.accounts_allow_anonymous_no_turnstile === true || env.accounts_allow_anonymous_no_turnstile === 'true', googleEnv: env, googleTokenTransport: dependencies.googleTokenTransport, googleIdTokenVerifier: dependencies.googleIdTokenVerifier });
       return app.fetch(request, env, ctx);
     },
     async queue(batch, _env = env, ctx) {
@@ -380,7 +497,11 @@ export function createCloudflareRuntime(env = {}, dependencies = {}) {
     },
     async scheduled(controller, _env = env, ctx) {
       const components = initial;
-      const work = processRetentionSweep({ repository: components.store, assets: components.assets, now: Math.floor((dependencies.now?.() ?? Date.now()) / 1000) });
+      const current = Math.floor((dependencies.now?.() ?? Date.now()) / 1000);
+      const work = processRetentionSweep({ repository: components.store, assets: components.assets, now: current });
+      const packExpiry = components.store.expirePackLots?.(current);
+      const oauthCleanup = processOAuthTransactionCleanup({ repository: components.store, now: current, limit: 100 });
+      if (ctx?.waitUntil) { ctx.waitUntil(oauthCleanup); if (packExpiry) ctx.waitUntil(packExpiry); }
       return ctx?.waitUntil ? ctx.waitUntil(work) : work;
     },
   };

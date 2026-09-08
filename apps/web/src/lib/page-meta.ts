@@ -143,7 +143,7 @@ export const FAQ_HOME = [
     name: 'Is the tool free to try?',
     acceptedAnswer: {
       '@type': 'Answer',
-      text: 'Yes. One free preview per IP, no sign-up, up to 1024px with a small watermark. The free preview is one-time only and does not refresh weekly, monthly, or on any recurring cadence. HD download without watermark requires a monthly or annual plan.'
+      text: 'One free preview per IP, no sign-up, up to 1024px with a small watermark. The free preview is one-time only and does not refresh. Live paid plans are available after sign-in.'
     }
   },
   {
@@ -186,15 +186,23 @@ export const FAQ_PRICING = [
     name: 'How much does a face photo restoration cost?',
     acceptedAnswer: {
       '@type': 'Answer',
-      text: 'The free one-time trial preview is $0 and is limited to 1 preview per IP for a lifetime (never refreshes). Monthly plans start at $4.99 (Starter, 100 credits) and go up to $19.99 (Family, 800 credits). Annual plans are 17% off.'
+      text: 'Authenticated users can start live Stripe Checkout. Server availability is confirmed at request time; checkout may fail or be unavailable. The four offers are Small Pack ($4.99 one-time, 15 credits), Family Pack ($14.99 one-time, 75 credits), Starter Monthly ($7.99/month, 60 credits), and Standard Monthly ($14.99/month, 250 credits).'
     }
   },
   {
     '@type': 'Question',
-    name: "Why don't unused credits roll over?",
+    name: 'How are credits used?',
     acceptedAnswer: {
       '@type': 'Answer',
-      text: 'Monthly credits refresh on the same day each month. Unused credits don\'t roll over to keep the cost predictable and to prevent credit hoarding.'
+      text: 'Each successful generation debits credits exactly once on the durable generation_succeeded event. The debit table is 5 credits per SD output, 10 per HD output, and 20 per HD-premium output. Downloads, re-downloads, and signed-URL regeneration never debit credits. Failed, timed-out, rejected, and blocked-at-output jobs are never charged.'
+    }
+  },
+  {
+    '@type': 'Question',
+    name: "Why don't unused monthly credits roll over?",
+    acceptedAnswer: {
+      '@type': 'Answer',
+      text: 'Monthly credits refresh every 30 days. Unused credits do not roll over to keep the cost predictable and to prevent credit hoarding. One-time packs last until used or expired per Terms.'
     }
   },
   {
@@ -202,7 +210,7 @@ export const FAQ_PRICING = [
     name: 'What if a restoration fails or is rejected?',
     acceptedAnswer: {
       '@type': 'Answer',
-      text: 'Failed, timed out, and rejected jobs are never charged. No credit is deducted for those jobs and they don\'t count against any free quota.'
+      text: 'Failed, timed-out, and rejected jobs are never charged. No credit is deducted for those jobs and they do not consume the free preview, the pack balance, or the monthly plan balance.'
     }
   },
   {
@@ -210,7 +218,7 @@ export const FAQ_PRICING = [
     name: 'Do I have to sign up to use the free preview?',
     acceptedAnswer: {
       '@type': 'Answer',
-      text: 'No. The one-time free preview works without sign-up. The free preview is one-time only and does not refresh weekly, monthly, or on any recurring cadence. HD download without watermark requires a monthly or annual plan.'
+      text: 'No. The one-time free preview works without sign-up. The free preview is one-time only and does not refresh weekly, monthly, or on any recurring cadence. HD download without watermark requires a one-time pack or a monthly plan.'
     }
   },
   {
@@ -218,7 +226,7 @@ export const FAQ_PRICING = [
     name: 'Can I cancel anytime?',
     acceptedAnswer: {
       '@type': 'Answer',
-      text: 'You can cancel a monthly or annual plan from your account. The Refund policy explains what happens to paid credits and current-period access.'
+      text: 'You can cancel a monthly plan from your account. The Refund policy explains what happens to paid credits and current-period access. One-time pack credits are not cancellable but remain usable until their expiry per Terms.'
     }
   },
   {
@@ -266,8 +274,7 @@ export function homeMeta(): PageMeta {
       {
         '@type': 'Organization',
         name: BRAND,
-        url: absoluteUrl('/'),
-        logo: `${absoluteUrl('/') }og/brand.png`
+        url: absoluteUrl('/')
       },
       {
         '@type': 'WebSite',
@@ -297,17 +304,17 @@ export function homeMeta(): PageMeta {
 
 export function pricingMeta(): PageMeta {
   return {
-    title: `Face Photo Restorer Pricing – Monthly Plans from $4.99 | ${BRAND}`,
+    title: `Pricing – Packs and Monthly Plans from $4.99 | ${BRAND}`,
     description:
-      'Plans from $4.99 per month. One free preview per IP, one-time only — no weekly, monthly, or recurring refresh. Failed jobs are never charged. See monthly, annual, and free-preview details.',
+      'A free one-time preview and four paid plans — Small Pack ($4.99), Family Pack ($14.99), Starter Monthly ($7.99 / mo), and Standard Monthly ($14.99 / mo). Each successful generation debits 5, 10, or 20 credits by output size. Failed jobs are never charged.',
     canonical: absoluteUrl('/pricing'),
-    h1: 'Restore memories every month, your way.',
+    h1: 'Pay only when you need more than the free preview.',
     jsonLd: jsonGraph([
       {
         '@type': 'WebPage',
         '@id': `${absoluteUrl('/pricing')}#webpage`,
         url: absoluteUrl('/pricing'),
-        name: `Face Photo Restorer Pricing – Monthly Plans from $4.99 | ${BRAND}`,
+        name: `Pricing – Packs and Monthly Plans from $4.99 | ${BRAND}`,
         isPartOf: { '@id': `${absoluteUrl('/')}#website` }
       },
       { '@type': 'FAQPage', mainEntity: FAQ_PRICING },
@@ -430,7 +437,6 @@ export function aboutMeta(): PageMeta {
         '@type': 'Organization',
         name: BRAND,
         url: absoluteUrl('/'),
-        logo: `${absoluteUrl('/')}og/brand.png`,
         description:
           'AI face photo restorer for old family photos. Designed to prioritize identity preservation.'
       },

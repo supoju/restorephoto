@@ -1,0 +1,131 @@
+{
+  "created_at_utc": "2026-08-27T15:20:48Z",
+  "source": {
+    "provider": "ChatGPT",
+    "prompt": "Create exactly one original synthetic image for a website before/after restoration demo.\n\nA horizontal 3:2 color photograph from the late 1970s showing one fictional adult woman, approximately 35 years old, waist-up, looking naturally toward the camera in a modest living room. Warm faded color-film palette, soft window light, simple muted clothing, uncluttered background. The entire photograph\u2014especially the face\u2014must be visibly soft, slightly out of focus, low-detail, and mildly faded like an old consumer print, while the person's identity and composition remain coherent enough for later face restoration.\n\nImportant constraints: no cracks, no tears, no scratches, no missing paper, no dust overlays, no black-and-white or sepia treatment, no split screen, no before/after labels, no text, no logo, no watermark, no child, no celebrity, no real identifiable person. Output a single image only, suitable as the blurry BEFORE input for an AI face-restoration model.",
+    "sha256": "dfe7bd34f2ad016748ac9f31914081d61b5a4dc879c7d9f917c5dd53db866624",
+    "dimensions": {
+      "width": 1536,
+      "height": 1024
+    },
+    "bytes": 1683128,
+    "color_mode": "RGB"
+  },
+  "restore": {
+    "provider": "fal",
+    "model": "fal-ai/codeformer",
+    "request_id": null,
+    "parameters": {
+      "fidelity": 0.5,
+      "upscale_factor": 2,
+      "face_upscale": true
+    }
+  },
+  "before_normalized": {
+    "path": "apps/web/public/assets/hero-restore-v2/before-chatgpt-blurry.png",
+    "sha256": "7482944fdde2327b81999a8186037df365e3f5e77e78377b32b925b94d3d359f",
+    "dimensions": {
+      "width": 1536,
+      "height": 1024
+    },
+    "bytes": 1476922,
+    "color_mode": "RGB"
+  },
+  "output": {
+    "path": "apps/web/public/assets/hero-restore-v2/after-fal-codeformer.png",
+    "sha256": "cc0180e68ce9bd8f72ef9c35069f33e72aab4f878e5087f61f2d7d718687d08c",
+    "dimensions": {
+      "width": 1536,
+      "height": 1024
+    },
+    "bytes": 1450418,
+    "color_mode": "RGB"
+  },
+  "comparison": {
+    "normalized_dimensions_equal": true,
+    "decoded_pixel_arrays_differ": true,
+    "pixel_diff_bbox": {
+      "x_min": 0,
+      "y_min": 0,
+      "x_max": 1535,
+      "y_max": 1023,
+      "width": 1536,
+      "height": 1024
+    },
+    "mean_absolute_rgb_difference": 0.9768522050645616,
+    "thresholded_pixel_percentages": {
+      "1": 74.71288045247395,
+      "5": 6.748517354329427,
+      "10": 1.9349416097005208,
+      "20": 0.40810902913411456,
+      "30": 0.13338724772135416
+    },
+    "global_grayscale_ssim": 0.998713584046835
+  },
+  "visual_assertions": {
+    "same_adult_person_pose_background_crop": true,
+    "before_visibly_blurry": true,
+    "after_visibly_clearer": true,
+    "clarity_detail_change_without_obvious_identity_or_scene_drift": true,
+    "no_cracks_labels_watermark_or_second_scene": true
+  },
+  "simulated_degradation_derivative": {
+    "generated_at_utc": "2026-09-08T00:13:24Z",
+    "rationale": "Owner reports deployed slider produces no meaningful clarity contrast; the prior v2 'before' was too mildly degraded for a casual visitor to identify the less-sharp half in under 2 seconds. This derivative is a deterministic simulated degradation of the APPROVED after asset, intended for visual demo only \u2014 never a real customer input.",
+    "source": {
+      "path": "apps/web/public/assets/hero-restore-v2/after-fal-codeformer.png",
+      "sha256": "cc0180e68ce9bd8f72ef9c35069f33e72aab4f878e5087f61f2d7d718687d08c",
+      "bytes": 1450418,
+      "dimensions": {
+        "width": 1536,
+        "height": 1024
+      },
+      "color_mode": "RGB"
+    },
+    "transformation": {
+      "pipeline": [
+        "gaussian_blur(radius=6.0)",
+        "jpeg_round_trip(quality=65)",
+        "skip:noise",
+        "saturation_factor(0.8, hsv.s)",
+        "contrast_factor(0.85, ycbcr.y)",
+        "skip:gamma",
+        "encode_png"
+      ],
+      "parameters": {
+        "downsample_w": null,
+        "downsample_h": null,
+        "downsample_resample": null,
+        "upscale_resample": null,
+        "gaussian_blur_radius": 6.0,
+        "saturation_factor": 0.8,
+        "contrast_factor": 0.85,
+        "jpeg_round_trip_quality": 65,
+        "noise_sigma": 0.0,
+        "noise_seed": 20260828,
+        "gamma_lift": 1.0,
+        "color_mode_out": "RGB",
+        "format_out": "PNG"
+      },
+      "seed": 20260828,
+      "timestamp_utc": "2026-09-08T00:13:24Z",
+      "tooling": [
+        "Pillow==12.2.0",
+        "numpy (stdlib-default RNG)",
+        "scripts/build_before_simulated_degraded.py"
+      ]
+    },
+    "output": {
+      "path": "apps/web/public/assets/hero-restore-v2/before-simulated-degraded.png",
+      "sha256": "67ed183ac9d6afec1dd1317e92c15cb1c9ad0625c128f6427013744d137d7bea",
+      "bytes": 399280,
+      "dimensions": {
+        "width": 1536,
+        "height": 1024
+      },
+      "color_mode": "RGB",
+      "format": "PNG"
+    },
+    "labelling": "Visible Home sample carries the explicit phrase \"Illustrative simulated degradation, not a real customer input.\" in the figcaption beside the slider. This entry is an internal-only audit row."
+  }
+}

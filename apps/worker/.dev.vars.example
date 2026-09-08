@@ -1,0 +1,34 @@
+# Google OAuth foundation — disabled by default. Owner fills secrets only after independent G4 acceptance.
+GOOGLE_OAUTH_ENABLED=false
+GOOGLE_OAUTH_REDIRECT_URI=https://restorephoto.org/api/auth/google/callback
+# GOOGLE_OAUTH_CLIENT_ID=
+# GOOGLE_OAUTH_CLIENT_SECRET=                 # Cloudflare Secret only
+# GOOGLE_OAUTH_STATE_SECRET=                 # Cloudflare Secret only; >=32 random bytes, never SESSION_SECRET
+# GOOGLE_OAUTH_TRANSACTION_SECRET=           # Cloudflare Secret only; >=32 random bytes, dedicated AES-GCM key material
+
+# Copy this file to `.dev.vars` only for local TEST-MODE development.
+# Production values must be stored as Cloudflare Worker secrets via `wrangler secret put`,
+# never in wrangler.toml, Git, chat, browser code, or a deployed static asset.
+
+# Keep all three switches false until a separate live-payment release gate passes.
+payment_enabled=false
+stripe_live_mode=false
+stripe_webhook_live=false
+
+# Test-mode only while the switches above remain false.
+# STRIPE_SECRET_KEY=sk_test_...
+# STRIPE_WEBHOOK_SECRET=whsec_...
+
+# Public key is deliberately not consumed by the current server-created Checkout flow.
+# Keep it out of source and browser bundles unless a later Stripe.js integration is approved.
+# STRIPE_PUBLISHABLE_KEY=pk_test_...
+
+# The four server allowlisted Stage 1 prices only. Do not substitute product
+# IDs, amounts, credits, currencies, or modes from the client request.
+# STRIPE_PRICE_PACK_SMALL=price_...
+# STRIPE_PRICE_PACK_FAMILY=price_...
+# STRIPE_PRICE_SUB_STARTER_MONTHLY=price_...
+# STRIPE_PRICE_SUB_STANDARD_MONTHLY=price_...
+
+# Required by the existing Worker billing endpoint for return URLs.
+PUBLIC_ORIGIN=https://restorephoto.org

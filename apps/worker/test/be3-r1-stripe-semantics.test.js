@@ -14,7 +14,7 @@ const req = (body, signature) => new Request('https://local.test/api/billing/web
 function client(overrides = {}) {
   return createStripeClient({
     apiKey: 'sk_test_fixture', webhookSecret: SECRET, paymentEnabled: true,
-    origin: 'https://local.test', priceIds: { starter_monthly: 'price_starter_test' },
+    origin: 'https://local.test', priceIds: { sub_starter_monthly: 'price_sub_starter_test' },
     transport: async () => new Response(JSON.stringify({ id: 'cs_test_1', url: 'https://checkout.test/1' }), { status: 200 }),
     ...overrides,
   });
@@ -27,7 +27,7 @@ function invoiceEvent(id = 'evt_invoice_1', overrides = {}) {
       id: 'in_1', customer: 'cus_1',
       parent: { type: 'subscription_details', subscription_details: {
         subscription: 'sub_1',
-        metadata: { visitor_id: 'visitor_1', plan: 'starter_monthly', price_id: 'price_starter_test' },
+        metadata: { visitor_id: 'visitor_1', plan: 'sub_starter_monthly', price_id: 'price_sub_starter_test' },
       } },
       payments: { data: [{ payment: { type: 'payment_intent', payment_intent: 'pi_1' } }] },
       ...overrides,
@@ -45,12 +45,12 @@ test('checkout duplicates server allowlisted identity into Session and Subscript
   await client({ transport: async (url, init) => {
     calls.push({ url, init });
     return new Response(JSON.stringify({ id: 'cs_test_1', url: 'https://checkout.test/1' }), { status: 200 });
-  } }).createCheckoutSession({ plan: 'starter_monthly', visitorId: 'visitor_1', idempotencyKey: 'idem_1' });
+  } }).createCheckoutSession({ plan: 'sub_starter_monthly', visitorId: 'visitor_1', idempotencyKey: 'idem_1' });
   const form = new URLSearchParams(calls[0].init.body);
   for (const prefix of ['metadata', 'subscription_data[metadata]']) {
     assert.equal(form.get(`${prefix}[visitor_id]`), 'visitor_1');
-    assert.equal(form.get(`${prefix}[plan]`), 'starter_monthly');
-    assert.equal(form.get(`${prefix}[price_id]`), 'price_starter_test');
+    assert.equal(form.get(`${prefix}[plan]`), 'sub_starter_monthly');
+    assert.equal(form.get(`${prefix}[price_id]`), 'price_sub_starter_test');
   }
   assert.equal(form.has('amount'), false);
   assert.equal(form.has('credits'), false);
@@ -81,7 +81,7 @@ test('paid invoice uses official subscription details metadata and applied dupli
   const app = createApp({ store, paymentEnabled: true, stripeClient: stripe, now: () => NOW * 1000 });
   assert.equal((await postEvent(app, stripe, invoiceEvent())).status, 200);
   assert.equal((await postEvent(app, stripe, invoiceEvent())).status, 200);
-  assert.equal(store.visitors.get('visitor_1').credits, 100);
+  assert.equal(store.visitors.get('visitor_1').credits, 60);
   assert.equal(store.subscriptions.get('visitor_1').customer_id, 'cus_1');
   assert.equal(store.stripeEvents.get('evt_invoice_1').state, 'applied');
   assert.equal(store.stripeEvents.get('evt_invoice_1').attempt_count, 1);
@@ -111,11 +111,15 @@ test('processing duplicate does not apply and invalid identity never becomes app
 
   const invalid = [
     { ...invoiceEvent('evt_live'), livemode: true },
-    invoiceEvent('evt_unknown_plan', { parent: { type: 'subscription_details', subscription_details: { subscription: 'sub_1', metadata: { visitor_id: 'visitor_1', plan: 'unknown', price_id: 'price_starter_test' } } } }),
-    invoiceEvent('evt_bad_price', { parent: { type: 'subscription_details', subscription_details: { subscription: 'sub_1', metadata: { visitor_id: 'visitor_1', plan: 'starter_monthly', price_id: 'price_other' } } } }),
+    invoiceEvent('evt_unknown_plan', { parent: { type: 'subscription_details', subscription_details: { subscription: 'sub_1', metadata: { visitor_id: 'visitor_1', plan: 'unknown', price_id: 'price_sub_starter_test' } } } }),
+    invoiceEvent('evt_bad_price', { parent: { type: 'subscription_details', subscription_details: { subscription: 'sub_1', metadata: { visitor_id: 'visitor_1', plan: 'sub_starter_monthly', price_id: 'price_other' } } } }),
   ];
   for (const event of invalid) {
     assert.equal((await postEvent(app, stripe, event)).status, 502);
+    if (event.livemode === true) {
+      assert.equal(processing.stripeEvents.has(event.id), false);
+      continue;
+    }
     assert.equal(processing.stripeEvents.get(event.id).state, 'failed');
   }
   processing.subscriptions.set('visitor_1', { customer_id: 'cus_other', subscription_id: 'sub_other' });

@@ -144,7 +144,7 @@ We will post the change log on this page. For material changes that affect the a
 
 ## 10. Contact
 
-- Cookie, analytics, privacy, legal, billing, and every other question: `support@restorephoto.org` — the single public contact mailbox. Email routing is NOT yet active; the form on `/contact` is the active route today. We do NOT claim any `@restorephoto.org` mailbox is operational until Owner records an inbound-delivery smoke test for that address.
+- Cookie, analytics, privacy, legal, billing, and every other question: `support@restorephoto.org` — the single public contact mailbox. Cloudflare Email Routing to this mailbox is **operational and smoke-verified** (inbound-delivery smoke performed by Owner on 2026-09-02; Cloudflare MX/DKIM records resolve). The form on `/contact` remains an additional active route. No operator Gmail is published.
 - Data subject requests: see `privacy-draft.md` §9
 
 ---

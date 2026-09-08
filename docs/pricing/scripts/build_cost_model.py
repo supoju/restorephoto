@@ -5,6 +5,7 @@ All notes/values that contain commas or double quotes are csv-quoted.
 04A build script. Sources:
   - pricing-contract.md (one-time packs baseline §3, §8, §9, §10)
   - monthly-subscription-pricing-proposal.md (current: monthly + annual subscriptions)
+  - stage-1-pricing-and-entitlement-contract.md (Stage 1 live catalog + R9 credit-unit rule)
   - scripts/{recompute,crosscheck,semantic_negative_tests}.py
 
 Subscription additions:
@@ -15,6 +16,14 @@ Subscription additions:
   - input/free_trial_cap_per_ip (current free cadence = 1/IP one-time; Owner 2026-08-21
     rejected weekly refresh; weekly + monthly + recurring cadence all superseded)
   - guardrail/subscription_no_rollover + guardrail/credit_debit_table
+
+Stage 1 (R9 credit-unit repair 2026-09-02):
+  - pricing_tier/stage1_* rows: live Stage 1 catalog values
+    (credits_granted = advertised_max_SD_restorations × 5)
+  - pricing_breakeven/stage1_baseline / stage1_stress / stage1_modeled_stress_case
+    rows: conservative HD-premium worst-mix margins per plan
+  - pricing_tier/stage1_mutation_guard sentinel rows: read by crosscheck.py
+    to enforce that 3-credit Small Pack cannot pass the up-to-3-SD claim
 """
 import csv
 
@@ -285,6 +294,66 @@ ROWS = [
     ("cross_input","cross_input","training_use_statement","CROSS_INPUT_04B","enum","FACT","FACT","control/tasks/04b-compliance-security-analysis-2026-08-18.md","user-photo training claim belongs to 04B"),
     ("cross_input","cross_input","retention_hours","CROSS_INPUT_04B","enum","FACT","FACT","control/tasks/04b-compliance-security-analysis-2026-08-18.md","PRD §7 default 24h pending Owner OD-06/07"),
     # R2: removed refund_rate_alarm_action_owner + cross_input "7/30 days" specific numbers; all replaced by PROPOSAL_04B pointer
+    # ---------- STAGE 1 LIVE CATALOG (R9 credit-unit repair 2026-09-02) ----------
+    # Live Stage 1 plan catalog values. Separate from pricing_tier/packs/* (RETIRED historical audit rows).
+    # credit_grant_rule = advertised_max_SD_restorations * 5. Stage 1 debit table = 5 SD / 10 HD / 20 HD-premium (monthly_tier/credit_debit_*).
+    ("pricing_tier","stage1_free","free_credits_granted","1","credits","=1*5","DERIVED","stage-1-pricing-and-entitlement-contract.md §1.2","R9 credit-unit rule: 1 advertised SD × 5 debit = 1 trial credit (SD-only output)"),
+    ("pricing_tier","stage1_pack_small","pack_small_price_usd","4.99","USD","fixed","DERIVED","stage-1-pricing-and-entitlement-contract.md §1.1","$4.99 / pack; published price"),
+    ("pricing_tier","stage1_pack_small","pack_small_advertised_max_SD","3","restorations","fixed","DERIVED","stage-1-pricing-and-entitlement-contract.md §1.1","Up to 3 restorations (all-SD ceiling)"),
+    ("pricing_tier","stage1_pack_small","pack_small_credits_granted","15","credits","=3*5","DERIVED","stage-1-pricing-and-entitlement-contract.md §1.2","R9 credit-unit rule: advertised_max_SD × 5 = 3 × 5 = 15"),
+    ("pricing_tier","stage1_pack_small","pack_small_max_SD_jobs_at_all_SD","3","jobs","=15/5","DERIVED","stage-1-pricing-and-entitlement-contract.md §1.2","15 credits / 5 debit = 3 SD jobs"),
+    ("pricing_tier","stage1_pack_family","pack_family_price_usd","14.99","USD","fixed","DERIVED","stage-1-pricing-and-entitlement-contract.md §1.1","$14.99 / pack; published price"),
+    ("pricing_tier","stage1_pack_family","pack_family_advertised_max_SD","15","restorations","fixed","DERIVED","stage-1-pricing-and-entitlement-contract.md §1.1","Up to 15 restorations (all-SD ceiling)"),
+    ("pricing_tier","stage1_pack_family","pack_family_credits_granted","75","credits","=15*5","DERIVED","stage-1-pricing-and-entitlement-contract.md §1.2","R9 credit-unit rule: advertised_max_SD × 5 = 15 × 5 = 75"),
+    ("pricing_tier","stage1_pack_family","pack_family_max_SD_jobs_at_all_SD","15","jobs","=75/5","DERIVED","stage-1-pricing-and-entitlement-contract.md §1.2","75 credits / 5 debit = 15 SD jobs"),
+    ("pricing_tier","stage1_sub_starter_monthly","sub_starter_monthly_price_usd","7.99","USD","fixed","DERIVED","stage-1-pricing-and-entitlement-contract.md §1.1","$7.99/mo; published price"),
+    ("pricing_tier","stage1_sub_starter_monthly","sub_starter_monthly_advertised_max_SD","12","restorations","fixed","DERIVED","stage-1-pricing-and-entitlement-contract.md §1.1","Up to 12 restorations / month (all-SD ceiling)"),
+    ("pricing_tier","stage1_sub_starter_monthly","sub_starter_monthly_credits_granted","60","credits","=12*5","DERIVED","stage-1-pricing-and-entitlement-contract.md §1.2","R9 credit-unit rule: advertised_max_SD × 5 = 12 × 5 = 60"),
+    ("pricing_tier","stage1_sub_starter_monthly","sub_starter_monthly_max_SD_jobs_at_all_SD","12","jobs","=60/5","DERIVED","stage-1-pricing-and-entitlement-contract.md §1.2","60 credits / 5 debit = 12 SD jobs"),
+    ("pricing_tier","stage1_sub_starter_monthly","sub_starter_monthly_period_days","30","days","fixed","DERIVED","stage-1-pricing-and-entitlement-contract.md §1.1","30-day billing cycle"),
+    ("pricing_tier","stage1_sub_standard_monthly","sub_standard_monthly_price_usd","14.99","USD","fixed","DERIVED","stage-1-pricing-and-entitlement-contract.md §1.1","$14.99/mo; published price"),
+    ("pricing_tier","stage1_sub_standard_monthly","sub_standard_monthly_advertised_max_SD","50","restorations","fixed","DERIVED","stage-1-pricing-and-entitlement-contract.md §1.1","Up to 50 restorations / month (all-SD ceiling)"),
+    ("pricing_tier","stage1_sub_standard_monthly","sub_standard_monthly_credits_granted","250","credits","=50*5","DERIVED","stage-1-pricing-and-entitlement-contract.md §1.2","R9 credit-unit rule: advertised_max_SD × 5 = 50 × 5 = 250"),
+    ("pricing_tier","stage1_sub_standard_monthly","sub_standard_monthly_max_SD_jobs_at_all_SD","50","jobs","=250/5","DERIVED","stage-1-pricing-and-entitlement-contract.md §1.2","250 credits / 5 debit = 50 SD jobs"),
+    ("pricing_tier","stage1_sub_standard_monthly","sub_standard_monthly_period_days","30","days","fixed","DERIVED","stage-1-pricing-and-entitlement-contract.md §1.1","30-day billing cycle"),
+    ("pricing_tier","stage1_pack_expiry","pack_small_expiry_days","365","days","fixed","DERIVED","stage-1-pricing-and-entitlement-contract.md §4.1","pack_small remaining credits expire 12 months after durable successful server-side grant"),
+    ("pricing_tier","stage1_pack_expiry","pack_family_expiry_days","365","days","fixed","DERIVED","stage-1-pricing-and-entitlement-contract.md §4.1","pack_family remaining credits expire 12 months after durable successful server-side grant"),
+    ("pricing_tier","stage1_pack_expiry","pack_small_expiry_policy_status","PACK_EXPIRY_SPECIFIED","enum","fixed","DERIVED","stage-1-pricing-and-entitlement-contract.md §4","authority-only Pack expiry rule"),
+    ("pricing_tier","stage1_pack_expiry","pack_family_expiry_policy_status","PACK_EXPIRY_SPECIFIED","enum","fixed","DERIVED","stage-1-pricing-and-entitlement-contract.md §4","authority-only Pack expiry rule"),
+    ("pricing_tier","stage1_pack_expiry","pack_small_pre_purchase_disclosure_required","TRUE","boolean","fixed","DERIVED","stage-1-pricing-and-entitlement-contract.md §4.3","purchase disclosure required"),
+    ("pricing_tier","stage1_pack_expiry","pack_family_pre_purchase_disclosure_required","TRUE","boolean","fixed","DERIVED","stage-1-pricing-and-entitlement-contract.md §4.3","purchase disclosure required"),
+    ("pricing_tier","stage1_pack_expiry","pack_pre_expiry_notice_required","TRUE","boolean","fixed","DERIVED","stage-1-pricing-and-entitlement-contract.md §4.4","pre-expiry notice required"),
+    ("pricing_tier","stage1_pack_expiry","pack_grant_clock","successful_pack_grant_timestamp","enum","fixed","DERIVED","stage-1-pricing-and-entitlement-contract.md §4.2","server-side grant timestamp only"),
+    ("pricing_tier","stage1_sub_expiry","sub_starter_monthly_expiry_days","null","days","fixed","DERIVED","stage-1-pricing-and-entitlement-contract.md §4.1","subscription credits do not use the Pack expiry rule"),
+    ("pricing_tier","stage1_sub_expiry","sub_standard_monthly_expiry_days","null","days","fixed","DERIVED","stage-1-pricing-and-entitlement-contract.md §4.1","subscription credits do not use the Pack expiry rule"),
+    ("guardrail","pack_expiry_disallowed_clocks","pack_expiry_disallowed_clocks","checkout_redirect_client_reference_id_browser_time_frontend_expires_at","enum","FACT","FACT","stage-1-pricing-and-entitlement-contract.md §4.2","disallowed grant-clock sources"),
+    ("pricing_tier","stage1_credit_grant_rule","credit_grant_formula","advertised_max_SD_times_5","enum","fixed","DERIVED","stage-1-pricing-and-entitlement-contract.md §1.2","single internal credit unit across every artifact"),
+    # ---------- STAGE 1 PRICING BREAKEVEN (R9 conservative HD-premium worst-mix) ----------
+    # Conservative cost check: every advertised output charged at HD-premium per-output cost.
+    # This is a lower bound on realistic margin (SD per-call $0.008808 < HD-premium $0.035232).
+    # Stage 1 modeled_stress_case = baseline + retry_cost + refund/support/chargeback/queue/r2/ops/fraud reserves
+    # retry_cost = n_outputs * $0.035232 * 0.10
+    ("pricing_breakeven","stage1_baseline","stage1_small_3_pack_baseline_hd_premium_margin_pct","88.97","pct","=((4.99-0.4447-3*0.035232)/4.99)*100","DERIVED","internal_recompute","R9 baseline: Small Pack $4.99 / 3 outputs at HD-premium worst-mix"),
+    ("pricing_breakeven","stage1_baseline","stage1_family_15_pack_baseline_hd_premium_margin_pct","91.57","pct","=((14.99-0.7347-15*0.035232)/14.99)*100","DERIVED","internal_recompute","R9 baseline: Family Pack $14.99 / 15 outputs at HD-premium worst-mix"),
+    ("pricing_breakeven","stage1_baseline","stage1_starter_12_monthly_baseline_hd_premium_margin_pct","88.05","pct","=((7.99-0.5317-12*0.035232)/7.99)*100","DERIVED","internal_recompute","R9 baseline: Starter Monthly $7.99/mo / 12 outputs at HD-premium worst-mix"),
+    ("pricing_breakeven","stage1_baseline","stage1_standard_50_monthly_baseline_hd_premium_margin_pct","83.35","pct","=((14.99-0.7347-50*0.035232)/14.99)*100","DERIVED","internal_recompute","R9 baseline: Standard Monthly $14.99/mo / 50 outputs at HD-premium worst-mix"),
+    # stress (refund + support + chargeback only) — kept for crosscheck parity with historical stress rows
+    ("pricing_breakeven","stage1_stress","stage1_small_3_pack_stress_hd_premium_margin_pct","83.97","pct","=((4.99-0.4447-3*0.035232-0.2246)/4.99)*100","DERIVED","internal_recompute","R9 stress: refund2+support1+chargeback0.5; HD-premium worst-mix"),
+    ("pricing_breakeven","stage1_stress","stage1_family_15_pack_stress_hd_premium_margin_pct","87.57","pct","=((14.99-0.7347-15*0.035232-0.7746)/14.99)*100","DERIVED","internal_recompute","R9 stress: refund2+support1+chargeback0.5; HD-premium worst-mix"),
+    ("pricing_breakeven","stage1_stress","stage1_starter_12_monthly_stress_hd_premium_margin_pct","83.62","pct","=((7.99-0.5317-12*0.035232-0.3546)/7.99)*100","DERIVED","internal_recompute","R9 stress: refund2+support1+chargeback0.5; HD-premium worst-mix"),
+    ("pricing_breakeven","stage1_stress","stage1_standard_50_monthly_stress_hd_premium_margin_pct","79.35","pct","=((14.99-0.7347-50*0.035232-0.7746)/14.99)*100","DERIVED","internal_recompute","R9 stress: refund2+support1+chargeback0.5; HD-premium worst-mix"),
+    # modeled_stress_case (full reserves + retry fal cost)
+    ("pricing_breakeven","stage1_modeled_stress_case","stage1_small_3_pack_modeled_stress_margin_pct","83.13","pct","=((4.99-0.4447-3*0.035232-3*0.035232*0.10-0.0998-0.0499-0.0999-0.003-0.0000162-0.02495-0.003)/4.99)*100","DERIVED","internal_recompute","R9 modeled_stress_case: Small Pack $4.99 / 3 outputs at HD-premium worst-mix; full reserves + retry_cost (>=70% floor; +13.13pp)"),
+    ("pricing_breakeven","stage1_modeled_stress_case","stage1_family_15_pack_modeled_stress_margin_pct","86.60","pct","=((14.99-0.7347-15*0.035232-15*0.035232*0.10-0.2998-0.1499-0.1499-0.015-0.000081-0.07495-0.003)/14.99)*100","DERIVED","internal_recompute","R9 modeled_stress_case: Family Pack $14.99 / 15 outputs at HD-premium worst-mix; full reserves + retry_cost (>=70% floor; +16.60pp)"),
+    ("pricing_breakeven","stage1_modeled_stress_case","stage1_starter_12_monthly_modeled_stress_margin_pct","82.40","pct","=((7.99-0.5317-12*0.035232-12*0.035232*0.10-0.1598-0.0799-0.1149-0.012-0.0000648-0.03995-0.003)/7.99)*100","DERIVED","internal_recompute","R9 modeled_stress_case: Starter Monthly $7.99/mo / 12 outputs at HD-premium worst-mix; full reserves + retry_cost (>=70% floor; +12.40pp)"),
+    ("pricing_breakeven","stage1_modeled_stress_case","stage1_standard_50_monthly_modeled_stress_margin_pct","77.32","pct","=((14.99-0.7347-50*0.035232-50*0.035232*0.10-0.2998-0.1499-0.1499-0.050-0.00027-0.07495-0.003)/14.99)*100","DERIVED","internal_recompute","R9 modeled_stress_case: Standard Monthly $14.99/mo / 50 outputs at HD-premium worst-mix; full reserves + retry_cost (>=70% floor; +7.32pp)"),
+    # ---------- R9 MUTATION GUARD SENTINEL ROWS (read by crosscheck.py) ----------
+    # The mutation guard flips pack_small_count_credits between 15 (correct) and 3 (broken t_2b085e44).
+    # When 15: 15 / 5 (SD debit) = 3 SD jobs ≥ advertised 3 → PASS.
+    # When 3:  3 / 5 = 0 SD jobs < advertised 3 → FAIL (crosscheck.py exits 1).
+    ("pricing_tier","stage1_mutation_guard","r9_pack_small_credits_expected","15","credits","fixed","DERIVED","stage-1-pricing-and-entitlement-contract.md §1.2","R9 credit-unit rule canonical value; mutation guard compares actual pack_small_credits_granted against this"),
+    ("pricing_tier","stage1_mutation_guard","r9_pack_small_advertised_max_SD","3","restorations","fixed","DERIVED","stage-1-pricing-and-entitlement-contract.md §1.1","Up to 3 restorations display promise; mutation guard requires floor(credits/SD_debit) >= advertised"),
+    ("pricing_tier","stage1_mutation_guard","r9_credit_debit_sd","5","credits","fixed","DERIVED","monthly_tier/credit_debit_sd","SD debit = 5 credits per successful generation"),
 ]
 
 # Sanity check: every row has exactly 9 columns

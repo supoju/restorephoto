@@ -2,5 +2,5 @@
   "name": "face-photo-restorer-worker",
   "private": true,
   "type": "module",
-  "scripts": {"test": "node --test test/*.test.js && npm run test:sqlite", "test:sqlite": "python3 test/be3-r1-sqlite-probe.py && python3 test/be3-r2-sqlite-probe.py", "lint": "node --check src/index.js && node --check src/runtime-adapters.js && node --check src/openai-moderation.js && node --check src/queue/consumer.js && node --check src/store/d1.js && node --check src/store/r2.js && node --check src/retention.js && node --check src/fal-codeformer.js && node --check src/stripe-client.js", "build": "npm run lint"}
+  "scripts": {"test": "node --test test/*.test.js && npm run test:sqlite", "test:sqlite": "python3 test/be3-r1-sqlite-probe.py && python3 test/be3-r2-sqlite-probe.py && python3 test/be3-r3-pack-sqlite-probe.py", "lint": "node --check src/index.js && node --check src/google-oauth.js && node --check src/runtime-adapters.js && node --check src/openai-moderation.js && node --check src/queue/consumer.js && node --check src/store/d1.js && node --check src/store/r2.js && node --check src/retention.js && node --check src/fal-codeformer.js && node --check src/stripe-client.js", "build": "npm run lint"}
 }

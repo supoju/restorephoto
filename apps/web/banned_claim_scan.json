@@ -58,63 +58,63 @@
     {
       "phrase": "forensic",
       "file": "src/pages/Home.tsx",
-      "line": 42,
+      "line": 41,
       "snippet": "'Restoration is best-effort, not a forensic image.',   'The Service is not for",
       "is_positive_phrase": false
     },
     {
       "phrase": "forensic",
       "file": "src/pages/Home.tsx",
-      "line": 43,
+      "line": 42,
       "snippet": "not for ID, legal, immigration, or forensic use.',   'AI may add plausible det",
       "is_positive_phrase": false
     },
     {
       "phrase": "forensic",
       "file": "src/pages/Home.tsx",
-      "line": 388,
+      "line": 426,
       "snippet": "not for ID, legal, immigration, or forensic use.</li>           </ul>",
       "is_positive_phrase": false
     },
     {
       "phrase": "guaranteed",
       "file": "src/pages/Home.tsx",
-      "line": 41,
+      "line": 40,
       "snippet": "[   'Identity is prioritized, not guaranteed.',   'Restoration is best-effort,",
       "is_positive_phrase": false
     },
     {
       "phrase": "guaranteed",
       "file": "src/pages/Home.tsx",
-      "line": 173,
-      "snippet": "t; identity is prioritized but not guaranteed.           </p>         </section>",
+      "line": 191,
+      "snippet": "t; identity is prioritized but not guaranteed.           </p>           <a href=",
       "is_positive_phrase": false
     },
     {
       "phrase": "guaranteed",
       "file": "src/pages/Home.tsx",
-      "line": 203,
+      "line": 225,
       "snippet": "is prioritized but not             guaranteed.           </p>           <Archiva",
       "is_positive_phrase": false
     },
     {
       "phrase": "guaranteed",
       "file": "src/pages/Home.tsx",
-      "line": 209,
-      "snippet": "is prioritized but not             guaranteed.           </p>         </section>",
+      "line": 232,
+      "snippet": "is prioritized             but not guaranteed.           </p>           <div cla",
       "is_positive_phrase": false
     },
     {
       "phrase": "forensic",
       "file": "src/pages/Pricing.tsx",
-      "line": 338,
+      "line": 341,
       "snippet": "is best-effort restoration, not a forensic, ID, legal, or immigration tool</l",
       "is_positive_phrase": false
     },
     {
       "phrase": "unlimited",
       "file": "src/pages/Pricing.tsx",
-      "line": 339,
+      "line": 342,
       "snippet": "n tool</li>           <li>No \"unlimited\" plan; the largest tier is Fa",
       "is_positive_phrase": false
     },
@@ -135,7 +135,7 @@
     {
       "phrase": "forensic",
       "file": "src/lib/page-meta.ts",
-      "line": 418,
+      "line": 417,
       "snippet": "otos. Best-effort restoration, not forensic, ID, or legal.`,     canonical: ab",
       "is_positive_phrase": false
     },

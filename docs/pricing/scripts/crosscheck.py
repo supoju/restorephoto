@@ -19,6 +19,13 @@ constants. Independently asserts:
   - hard rule: there must NOT be any pass_30_40_* row in the breakeven block
   - hard rule: there must NOT be any device_fingerprint_* row
   - hard rule: there must NOT be any buyable Pass price row
+  - Pack-expiry guard:
+      pack_small_expiry_days == 365, pack_family_expiry_days == 365,
+      sub_starter_monthly_expiry_days == 'null',
+      sub_standard_monthly_expiry_days == 'null',
+      pack_grant_clock == 'successful_pack_grant_timestamp',
+      guardrail/pack_expiry_disallowed_clocks contains
+        {checkout_redirect, client_reference_id, client_clock, frontend_param}
 
 If this script ever exits 0 while the documents are wrong, the documents
 are wrong. It uses its own hard-coded constants identical to the canonical
@@ -123,7 +130,49 @@ CHECKS = [
      lambda: r6_annual_heavy_margin(99.99, 3000)),
     ("family_annual_modeled_stress_margin_pct",   83.37,
      lambda: r6_annual_heavy_margin(199.99, 9600)),
+    # ---- Stage 1 (R9 credit-unit repair 2026-09-02) conservative HD-premium worst-mix ----
+    # Every advertised output charged at HD-premium per-output cost ($0.035232).
+    # SD debit = 5 credits. credit_grant_rule = advertised_max_SD_restorations × 5.
+    # Floor (≥70%) confirmed for all four plans (modeled_stress_case).
+    ("stage1_small_3_pack_baseline_hd_premium_margin_pct",          88.97, lambda: r9_stage1_baseline(4.99,  3)),
+    ("stage1_family_15_pack_baseline_hd_premium_margin_pct",        91.57, lambda: r9_stage1_baseline(14.99, 15)),
+    ("stage1_starter_12_monthly_baseline_hd_premium_margin_pct",    88.05, lambda: r9_stage1_baseline(7.99,  12)),
+    ("stage1_standard_50_monthly_baseline_hd_premium_margin_pct",   83.35, lambda: r9_stage1_baseline(14.99, 50)),
+    ("stage1_small_3_pack_stress_hd_premium_margin_pct",            83.97, lambda: r9_stage1_stress(4.99,  3)),
+    ("stage1_family_15_pack_stress_hd_premium_margin_pct",          87.57, lambda: r9_stage1_stress(14.99, 15)),
+    ("stage1_starter_12_monthly_stress_hd_premium_margin_pct",      83.62, lambda: r9_stage1_stress(7.99,  12)),
+    ("stage1_standard_50_monthly_stress_hd_premium_margin_pct",     79.35, lambda: r9_stage1_stress(14.99, 50)),
+    ("stage1_small_3_pack_modeled_stress_margin_pct",               83.13, lambda: r9_stage1_modeled_stress(4.99,  3)),
+    ("stage1_family_15_pack_modeled_stress_margin_pct",             86.60, lambda: r9_stage1_modeled_stress(14.99, 15)),
+    ("stage1_starter_12_monthly_modeled_stress_margin_pct",         82.40, lambda: r9_stage1_modeled_stress(7.99,  12)),
+    ("stage1_standard_50_monthly_modeled_stress_margin_pct",        77.32, lambda: r9_stage1_modeled_stress(14.99, 50)),
 ]
+
+
+def r9_stage1_baseline(price_usd, n_outputs):
+    """Stage 1 baseline: every output at HD-premium $0.035232."""
+    fal_total = n_outputs * HD_PREMIUM
+    return (price_usd - stripe(price_usd) - fal_total) / price_usd * 100
+
+
+def r9_stage1_stress(price_usd, n_outputs):
+    """Stage 1 stress: baseline + refund/support/chargeback only."""
+    fal_total = n_outputs * HD_PREMIUM
+    return (price_usd - stripe(price_usd) - fal_total - stress_overhead(price_usd)) / price_usd * 100
+
+
+def r9_stage1_modeled_stress(price_usd, n_outputs, retry_rate=EXPECTED_RETRY_RATE):
+    """Stage 1 modeled_stress_case: baseline + retry_cost + full reserves."""
+    fal_total = n_outputs * HD_PREMIUM
+    retry_cost = retry_rate * fal_total
+    overheads = (
+        stress_overhead(price_usd)
+        + QUEUE_RESERVE_PER_JOB * n_outputs
+        + R2_RESERVE_PER_JOB * n_outputs
+        + OPS_RESERVE_RATE * price_usd
+        + FRAUD_RESERVE_PER_PACK
+    )
+    return (price_usd - stripe(price_usd) - fal_total - retry_cost - overheads) / price_usd * 100
 
 
 def r6_monthly_heavy_margin(price_usd, display_credits, retry_rate=EXPECTED_RETRY_RATE):
@@ -283,17 +332,40 @@ def main():
     # 4. mutation: fal x2 must DROP margins (sanity check for the formula)
     print()
     print("--- MUTATION: fal list price x2 ---")
-    # Skip pure stress rows (no retry, no reserves); keep baseline + modeled_stress
+    # Skip pure stress rows (no retry, no reserves); keep baseline + modeled_stress.
+    # Stage 1 stress rows use `stage1_*_stress_hd_premium_margin_pct` (stress in middle);
+    # historical stress rows use `*_stress_margin_pct` (stress before margin).
+    # Both shapes are pure stress — skip any row whose name contains `_stress_`
+    # but NOT `_modeled_stress` (modeled stress = full reserves + retry cost).
+    # For each kept row, use its known (price, n) to compute the fal×2 margin
+    # via the matching function shape (baseline vs modeled_stress) and assert drop.
+    STAGE1_PARAMS = {
+        "stage1_small_3_pack":                 (4.99, 3),
+        "stage1_family_15_pack":               (14.99, 15),
+        "stage1_starter_12_monthly":           (7.99, 12),
+        "stage1_standard_50_monthly":          (14.99, 50),
+    }
     for var, expected, fn in CHECKS:
-        # `*_stress_margin_pct` (without modeled_stress prefix) is the no-retry stress row
-        if "_stress_margin_pct" in var and "_modeled_stress" not in var:
-            continue
-        if "small" in var:
-            price, n = 2.99, 3
-        elif "medium" in var:
-            price, n = 7.99, 12
-        else:
-            price, n = 19.99, 35
+        if "_modeled_stress" in var:
+            pass  # keep — modeled stress case (full reserves + retry)
+        elif "_stress_" in var:
+            continue  # skip — pure stress (no reserves)
+        # choose price + n per variable name
+        price, n = None, None
+        for prefix, (p, n_outputs) in STAGE1_PARAMS.items():
+            if var.startswith(prefix):
+                price, n = p, n_outputs
+                break
+        if price is None:
+            if "small" in var:
+                price, n = 2.99, 3
+            elif "medium" in var:
+                price, n = 7.99, 12
+            elif "family" in var or "starter" in var or "standard" in var:
+                price, n = 19.99, 35
+            else:
+                price, n = 19.99, 35
+        # modeled stress uses retry_cost → 2x fal also doubles retry_cost
         if "_modeled_stress" in var:
             m = modeled_stress_margin(price, HD_PREMIUM * 2, n)
         elif "_hd_premium_" in var and "_stress" not in var:
@@ -362,6 +434,124 @@ def main():
         else:
             print(f"  {var}: retry_rate=0.20 -> margin {m_retry_doubled:.4f} (dropped from {baseline_val:.2f}, drop {baseline_val - m_retry_doubled:.4f}pp)")
 
+    # Stage 1 (R9 credit-unit repair) conservative HD-premium worst-mix modeled_stress_case
+    stage1_retry_pairs = [
+        ("stage1_small_3_pack_modeled_stress_margin_pct",      83.13, 4.99,  3),
+        ("stage1_family_15_pack_modeled_stress_margin_pct",    86.60, 14.99, 15),
+        ("stage1_starter_12_monthly_modeled_stress_margin_pct",82.40, 7.99,  12),
+        ("stage1_standard_50_monthly_modeled_stress_margin_pct",77.32,14.99, 50),
+    ]
+    for var, baseline_val, price, n in stage1_retry_pairs:
+        m_retry_doubled = r9_stage1_modeled_stress(price, n, retry_rate=0.20)
+        if m_retry_doubled >= baseline_val - 0.01:
+            failures.append(
+                f"MUTATION_FAIL {var}: retry_rate=0.20 margin {m_retry_doubled:.4f} >= baseline {baseline_val:.4f} "
+                f"(retry_cost must DROP margin)"
+            )
+        else:
+            print(f"  {var}: retry_rate=0.20 -> margin {m_retry_doubled:.4f} (dropped from {baseline_val:.2f}, drop {baseline_val - m_retry_doubled:.4f}pp)")
+
+    # Stage 1 R9 mutation guard: when pack_small credits are mutated from 15 → 3 (the t_2b085e44 defect),
+    # the validator MUST exit non-zero and the mutation must be detected.
+    # The guard reads the LIVE pack_small_credits_granted value from CSV and checks:
+    #   (a) floor(live_credits / SD_debit) >= advertised_max_SD  — purchase power must cover the promise
+    #   (b) live_credits == expected credits (15)  — must equal advertised_max_SD × SD_debit
+    # If (a) fails with live_credits=3 and SD_debit=5: floor(3/5)=0 SD jobs, but promised 3 → DEFECT.
+    # If (b) fails: the credit_grant_rule was broken (credits ≠ advertised × 5).
+    print("--- MUTATION GUARD: R9 credit-unit repair (t_2b085e44 regression test) ---")
+    SD_DEBIT = 5
+    live_credits_raw = by_var.get(("pricing_tier", "pack_small_credits_granted"), {}).get("value")
+    if live_credits_raw is None:
+        failures.append("MUTATION_FAIL R9: pricing_tier/pack_small_credits_granted row missing from CSV (R9 sentinel)")
+        live_credits_int = 0
+    else:
+        try:
+            live_credits_int = int(live_credits_raw)
+        except (TypeError, ValueError):
+            failures.append(f"MUTATION_FAIL R9: pack_small_credits_granted not integer: {live_credits_raw!r}")
+            live_credits_int = 0
+    advertised_raw = by_var.get(("pricing_tier", "r9_pack_small_advertised_max_SD"), {}).get("value")
+    expected_raw = by_var.get(("pricing_tier", "r9_pack_small_credits_expected"), {}).get("value")
+    if advertised_raw is None or expected_raw is None:
+        failures.append("MUTATION_FAIL R9: r9_pack_small_advertised_max_SD / r9_pack_small_credits_expected sentinel rows missing from CSV")
+        advertised_int = 0
+        expected_int = 0
+    else:
+        advertised_int = int(advertised_raw)
+        expected_int = int(expected_raw)
+
+    if live_credits_int and advertised_int and SD_DEBIT:
+        sd_jobs_affordable = live_credits_int // SD_DEBIT
+        if sd_jobs_affordable < advertised_int:
+            failures.append(
+                f"MUTATION_FAIL R9 credit-unit defect: pack_small credits={live_credits_int} "
+                f"can pay {sd_jobs_affordable} SD jobs (SD debit={SD_DEBIT}) "
+                f"but advertises {advertised_int} SD restorations. "
+                f"3 credits cannot pay a single 5-credit SD job — this is the t_2b085e44 defect. "
+                f"Required: credits_granted = advertised_max_SD × {SD_DEBIT} = {advertised_int * SD_DEBIT}."
+            )
+            print(f"  R9 guard FAILED: pack_small credits={live_credits_int} < required {advertised_int * SD_DEBIT}")
+        else:
+            print(f"  R9 guard PASS: pack_small credits={live_credits_int} -> {sd_jobs_affordable} SD jobs >= advertised {advertised_int}")
+    if live_credits_int and expected_int and live_credits_int != expected_int:
+        failures.append(
+            f"MUTATION_FAIL R9 credit-grant rule violation: pack_small credits={live_credits_int} "
+            f"!= expected {expected_int} (= advertised_max_SD × SD_debit = {advertised_int} × {SD_DEBIT}). "
+            f"The single internal credit unit rule (advertised_max_SD × 5) is broken."
+        )
+        print(f"  R9 credit-grant rule FAILED: {live_credits_int} != {expected_int}")
+    elif live_credits_int and expected_int:
+        print(f"  R9 credit-grant rule PASS: pack_small credits={live_credits_int} == expected {expected_int} (advertised_max_SD × SD_debit)")
+
+    # Only remaining one-time Pack credits use the 12-month rule.
+    print("--- MUTATION GUARD: Pack-expiry authority ---")
+    PACK_EXPIRY_KEYS = {
+        "pack_small_expiry_days":                   ("365",   "MUST be 365"),
+        "pack_family_expiry_days":                  ("365",   "MUST be 365"),
+        "sub_starter_monthly_expiry_days":           ("null",  "MUST be 'null' (subscription MUST NOT carry 12-month)"),
+        "sub_standard_monthly_expiry_days":         ("null",  "MUST be 'null' (subscription MUST NOT carry 12-month)"),
+        "pack_grant_clock":                         ("successful_pack_grant_timestamp",
+                                                    "MUST be 'successful_pack_grant_timestamp' (client/redirect/frontend FORBIDDEN)"),
+        "pack_small_expiry_policy_status":          ("PACK_EXPIRY_SPECIFIED", "MUST identify the Pack-expiry authority"),
+        "pack_family_expiry_policy_status":         ("PACK_EXPIRY_SPECIFIED", "MUST identify the Pack-expiry authority"),
+    }
+    pack_expiry_failures = 0
+    for var, (expected_val, msg) in PACK_EXPIRY_KEYS.items():
+        actual = by_var.get(("pricing_tier", var), {}).get("value")
+        if actual is None:
+            failures.append(f"MUTATION_FAIL pack-expiry: pricing_tier/{var} row missing from CSV")
+            pack_expiry_failures += 1
+            continue
+        if str(actual).strip() != expected_val:
+            failures.append(
+                f"MUTATION_FAIL pack-expiry: pricing_tier/{var} = {actual!r} ; {msg}"
+            )
+            pack_expiry_failures += 1
+            print(f"  pack-expiry guard FAILED: pricing_tier/{var} = {actual!r} (expected {expected_val!r})")
+        else:
+            print(f"  pack-expiry guard PASS: pricing_tier/{var} = {expected_val!r}")
+    # Forbidden grant clocks (machine-readable disallow list)
+    forbidden_clocks_raw = by_var.get(("guardrail", "pack_expiry_disallowed_clocks"), {}).get("value", "")
+    expected_forbidden_substrings = [
+        "checkout_redirect", "client_reference_id", "browser_time", "frontend_expires_at",
+    ]
+    for sub in expected_forbidden_substrings:
+        if sub not in forbidden_clocks_raw:
+            failures.append(
+                f"MUTATION_FAIL pack-expiry: guardrail/pack_expiry_disallowed_clocks missing forbidden clock {sub!r}"
+            )
+            pack_expiry_failures += 1
+            print(f"  pack-expiry forbidden-clocks FAILED: missing {sub!r}")
+    notice_required = by_var.get(("pricing_tier", "pack_pre_expiry_notice_required"), {}).get("value")
+    if str(notice_required or "").strip() != "TRUE":
+        failures.append(
+            f"MUTATION_FAIL pack-expiry: pricing_tier/pack_pre_expiry_notice_required = {notice_required!r} "
+            f"(MUST be 'TRUE')"
+        )
+        pack_expiry_failures += 1
+    if pack_expiry_failures == 0:
+        print("  pack-expiry summary: pack expiry=365; subscription expiry=null; server-side grant clock; disclosure and notice required")
+
     # report
     print()
     if failures:
@@ -370,7 +560,7 @@ def main():
         print(f"---")
         print(f"FAIL  {len(failures)} cross-check / R2-gate failures")
         sys.exit(1)
-    print("OK  pricing cross-check + R2 negative tests passed")
+    print("OK  pricing cross-check + R9/pack-expiry negative tests passed")
     sys.exit(0)
 
 

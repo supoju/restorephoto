@@ -22,7 +22,7 @@
 //      published address.
 //   E. Local assets: every prerendered route references the same-origin
 //      `/build/styles.css` and `/build/client.js`; the Hero
-//      `<figure>` references local `/assets/hero-r3b/...` PNGs and
+//      `<figure>` references local `/assets/hero-restore-v2/...` PNGs and
 //      does NOT hot-link `lh3.googleusercontent.com`.
 //   F. noindex,follow (or noindex,noarchive for /404.html) on every
 //      prerendered route.
@@ -265,14 +265,17 @@ describe('Stage 12C-R1 — Full-site clean-checkout regression', () => {
 
   // ── E. Local assets + no third-party hot-links ──────────────────────
   describe('E. Local assets + no Stitch / Google hot-links on Home', () => {
-    test('apps/web/public/assets/hero-r3b/before-aligned.png exists and is non-empty', () => {
-      const p = join(PUBLIC_DIR, 'assets/hero-r3b/before-aligned.png');
-      expect(existsSync(p)).toBe(true);
-      expect(statSync(p).size).toBeGreaterThan(0);
+    test('apps/web/public/assets/hero-restore-v2/before-(chatgpt-blurry|simulated-degraded).png exists and is non-empty', () => {
+      const cands = [
+        join(PUBLIC_DIR, 'assets/hero-restore-v2/before-chatgpt-blurry.png'),
+        join(PUBLIC_DIR, 'assets/hero-restore-v2/before-simulated-degraded.png')
+      ];
+      const present = cands.filter((p) => existsSync(p) && statSync(p).size > 0);
+      expect(present.length).toBeGreaterThanOrEqual(1);
     });
 
-    test('apps/web/public/assets/hero-r3b/after-deterministic.png exists and is non-empty', () => {
-      const p = join(PUBLIC_DIR, 'assets/hero-r3b/after-deterministic.png');
+    test('apps/web/public/assets/hero-restore-v2/after-fal-codeformer.png exists and is non-empty', () => {
+      const p = join(PUBLIC_DIR, 'assets/hero-restore-v2/after-fal-codeformer.png');
       expect(existsSync(p)).toBe(true);
       expect(statSync(p).size).toBeGreaterThan(0);
     });

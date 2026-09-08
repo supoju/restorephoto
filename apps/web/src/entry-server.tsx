@@ -25,6 +25,7 @@ import { RefundPage } from '@/pages/Refund';
 import { ContactPage } from '@/pages/Contact';
 import { AboutPage } from '@/pages/About';
 import { FaqPage } from '@/pages/Faq';
+import { CookiesPage } from '@/pages/Cookies';
 import {
   homeMeta,
   pricingMeta,
@@ -93,6 +94,11 @@ const ROUTES: Record<string, RouteRender> = {
     // schema is emitted but the page-level meta robots is noindex,follow.
     meta: faqMeta(),
     body: () => <FaqPage />,
+    robots: 'noindex,follow'
+  },
+  '/cookies': {
+    meta: { title: 'Cookie Policy | RestorePhoto', description: 'How RestorePhoto uses essential session cookies and provider services.', canonical: absoluteUrl('/cookies'), h1: 'Cookie Policy', jsonLd: JSON.stringify({ '@context': 'https://schema.org', '@type': 'WebPage', name: 'Cookie Policy', url: absoluteUrl('/cookies') }) },
+    body: () => <CookiesPage />,
     robots: 'noindex,follow'
   }
 };
@@ -190,15 +196,7 @@ export default function render(pathname: string, ctx: RenderContext = {}): strin
 <link rel="canonical" href="${escapeAttr(meta.canonical)}">
 <link rel="icon" type="image/x-icon" href="/favicon.ico">
 <link rel="stylesheet" href="/build/styles.css">
-<!--
-  Project-owned Open Graph + Twitter card assets (contract §9 / SEO-D-03).
-  Local defaults served same-origin from the site assets directory; the
-  brand controls the asset surface until a final-domain Owner G3
-  decision is recorded. Asset URLs embed the Owner-bound production
-  domain restorephoto.org; no braces, no canonical-flag toggle, and
-  no unfilled parameter string appears in this comment or in the
-  rendered template.
--->
+<!-- Default Open Graph + Twitter card defaults are served same-origin. -->
 <meta property="og:image" content="${escapeAttr(absoluteUrl('/og/og-default.png'))}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">

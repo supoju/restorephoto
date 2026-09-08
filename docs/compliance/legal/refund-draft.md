@@ -4,20 +4,20 @@
 
 ## 0. Document control
 
-- Effective date: `2026-08-25` (paid path is not live; this document describes the charge semantics that will apply once the paid path is activated and is offered as a non-binding reference until that activation)
+- Effective date: `2026-08-25` (this policy describes the live paid Service)
 - Last updated: `2026-08-25`
 - Owner of record: `pending-Owner-Operator-Entity`
-- Companion documents: `privacy-draft.md`, `terms-draft.md`
+- Companion documents: Privacy Policy, Terms of Service
 
 ## 1. Summary in one paragraph
 
 A billable unit is debited exactly once on durable `generation_succeeded` (idempotency by `job_id`). The downloadable output is produced at the same `generation_succeeded` event; download is **not** the charge trigger and is **zero-debit**. Re-downloads and signed-URL regeneration are zero-debit. Failed, timed-out, rejected (input moderation), moderation-rejected, `blocked_at_output`, and cancelled-before-provider jobs are not charged and do not consume the one-time trial. A job that succeeds but produces a result you cannot download (due to a Service-side fault) is also not charged or is refunded automatically. Refunds are issued to the original payment method by default; you can elect to receive credits instead. This page is the human-readable mirror of the Data Contract job-failure logic; the Data Contract is the source of truth for engineering; this page is the source of truth for user-facing disclosure.
 
-Today the paid path is **not live**: Stripe is the selected payment provider and the integration is in Test Mode. The Service is offered to users without checkout, billing, recurring charges, account creation, or paid downloads until Owner dated signoff, Compliance release freeze, and BA1 real billing calibration are all recorded. Free previews and one-time trials still follow the binding charge semantics above (zero-debit events and no consumption of the trial on failure).
+The live catalog is Small Pack ($4.99 one-time, 15 credits), Family Pack ($14.99 one-time, 75 credits), Starter Monthly ($7.99/month, 60 credits), and Standard Monthly ($14.99/month, 250 credits). Authenticated users can start live Stripe Checkout through the Service. Stripe confirms payment; checkout may still fail or be unavailable. Free previews and one-time trials still follow the charge semantics above (zero-debit events and no consumption of the trial on failure).
 
 ## 2. When we charge you
 
-We debit a billable unit exactly once on durable `generation_succeeded` (see `quota-and-job-state-machine.md` and `prd-v7.md` §6.2). Specifically, all of the following must be true:
+We debit a billable unit exactly once on durable `generation_succeeded` (see the job state rules and `prd-v7.md` §6.2). Specifically, all of the following must be true:
 
 1. Your job reached `generation_succeeded` (the durable output exists and is bound to a single `job_id`).
 2. The job was not subsequently reversed for safety, legal, or abuse reasons.
@@ -31,7 +31,7 @@ Free access is a **one-time trial only**. It is **1 per IP per lifetime** and **
 
 ## 3. When we do NOT charge you (and refund if already charged)
 
-The following job states are non-chargeable. Because the paid path is not live today, no charge happens at all; the refund mechanics below describe what will apply once the paid path is activated:
+The following job states are non-chargeable. The refund mechanics below apply to a completed eligible purchase; a checkout request alone is not a completed payment:
 
 | Job state | Charge? | Refund if mistakenly charged? | Retry allowed? | Notes |
 |---|---|---|---|---|
@@ -40,7 +40,7 @@ The following job states are non-chargeable. Because the paid path is not live t
 | `queued` | No | n/a | n/a | Waiting for worker |
 | `processing` | No | n/a | n/a | Inference in flight |
 | `rejected` (input moderation hit, magic bytes, MIME / size / pixel fail, rights checkbox missed, third-party-subject hit) | No | Yes, automatic | No (rejected jobs do not retry by default) | See §4 for safety rejection scope |
-| `blocked_at_output` (post-inference moderation hit, e.g. `S-08` flag) | No | Yes, automatic | No (the result is not surfaced; user may re-upload a different image) | See §5 + terms-draft §7 |
+| `blocked_at_output` (post-inference moderation hit) | No | Yes, automatic | No (the result is not surfaced; user may re-upload a different image) | See §5 |
 | `failed` (model or system error) | No | Yes, automatic | Yes — 1 retry; if retry also fails, no charge | See §5 |
 | `timed_out` (server timeout / 5xx) | No | Yes, automatic | Yes — 1 retry; if retry also fails, no charge | See §5 |
 | `succeeded` but user could not download due to Service fault | No (charge reversed at `generation_succeeded` if no durable result was actually delivered; zero-debit on download side) | Yes, automatic | n/a | We may issue credits at our discretion in addition |
@@ -55,15 +55,15 @@ A job is `rejected` if any of the following is true before the image reaches the
 - The moderation endpoint is unavailable, times out, or returns a version we cannot validate.
 - The image fails one or more of: magic bytes, MIME, file size, or pixel dimension checks.
 - The user did not confirm the upload-rights checkbox.
-- The image depicts a third party and our human review determines the user does not have the right to process it (per `terms-draft.md` §3).
+- The image depicts a third party and our human review determines the user does not have the right to process it (per Terms of Service §3).
 
-For rejected jobs, we do not generate a result, we do not charge, and we do not retain the image itself. We may keep a minimal audit record (moderation call id, category name, boolean verdict, timestamp) for the audit retention window (see `privacy-draft.md` §6). The audit record never includes the image or the moderation score.
+For rejected jobs, we do not generate a result, we do not charge, and we do not retain the image itself. We may keep a minimal audit record (moderation call id, category name, boolean verdict, timestamp) for the audit retention window (see Privacy Policy §6). The audit record never includes the image or the moderation score.
 
 We will not retry a rejected job automatically. If you believe a rejection was in error, you may appeal via `/contact`; a human reviewer will respond.
 
 ## 5. Failures and timeouts
 
-A job may fail because the AI model returns a permanent error, the server returns 5xx, the job exceeds the timeout, or the post-inference moderation pass (`OpenAI omni-moderation-latest` on the generated image, plus optional `S-08` `fal-ai/imageutils/nsfw` supplementary signal) flags the generated result. In all of these cases:
+A job may fail because the AI model returns a permanent error, the server returns 5xx, the job exceeds the timeout, or the post-inference moderation pass flags the generated result. In all of these cases:
 
 - The job is not charged.
 - The job transitions to `failed` / `timed_out` / `blocked_at_output` respectively.
@@ -74,7 +74,7 @@ A job may fail because the AI model returns a permanent error, the server return
 
 ## 6. Deletion and refunds of unused credits
 
-If you delete an asset or your account, we run the cascade in `privacy-draft.md` §6 and `data-flow-inventory.csv` DF-11. Unused purchased credits are refunded to the original payment method by default. If you elect to receive credits, we issue them to a replacement account you nominate. We do not refund promotional or bonus credits.
+If you delete an asset or your account, we delete the associated content. Unused purchased credits are eligible for a pro-rata refund to the original payment method by default. If you elect to receive credits, we issue them to a replacement account you nominate. We do not refund promotional or bonus credits.
 
 ## 7. Disputes and chargebacks
 
@@ -92,13 +92,13 @@ Refunds go to the original payment method by default, in the original currency. 
 
 ## 9. Tax and invoicing
 
-Applicable sales tax / VAT / GST is shown at checkout and included in the charge. We issue an invoice by email to the address you provided at purchase. We do not provide tax advice.
+Any applicable sales tax / VAT / GST is calculated and shown by Stripe at checkout. We do not provide tax advice.
 
 ## 10. Operator's right to refuse refund
 
 We may refuse a refund if:
 
-- We have evidence the Service was used in violation of `terms-draft.md` §3 or §10.
+- We have evidence the Service was used in violation of Terms of Service §3 or §10.
 - The user has initiated a chargeback on the same purchase.
 - The request is for a free preview (free previews are free; no refund applies).
 
@@ -108,8 +108,6 @@ We will post the change log on this page. For material changes that affect your 
 
 ## 12. Contact
 
-- Refund, billing, dispute, and every other category: `support@restorephoto.org` — the single public contact mailbox. Email routing is NOT yet active; the form on `/contact` is the active route today. We do NOT claim any `@restorephoto.org` mailbox is operational until Owner records an inbound-delivery smoke test for that address.
+- Refund, billing, dispute, and every other category: `support@restorephoto.org` — the single public contact mailbox. Cloudflare Email Routing to this mailbox is **operational and smoke-verified** (inbound-delivery smoke performed by Owner on 2026-09-02; Cloudflare MX/DKIM records resolve). The form on `/contact` remains an additional active route. No operator Gmail is published.
 
 ---
-
-**[DRAFT — REQUIRES 04A ACCEPTED + OWNER + LAWYER REVIEW BEFORE GO-LIVE]**

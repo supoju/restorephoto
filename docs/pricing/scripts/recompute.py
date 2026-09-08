@@ -19,6 +19,14 @@ Current state:
   - OpenAI moderation = $0 (public free tier FACT)
   - R2 storage reserve $0.0000054/job (candidate rate)
   - R2 egress $0/GB = Cloudflare R2 public product fact
+
+Stage 1 (R9 credit-unit repair 2026-09-02):
+  - Live Stage 1 plan catalog values: credits_granted = advertised_max_SD_restorations × 5
+  - Conservative cost check: every advertised output charged at HD-premium worst-mix
+  - Small Pack $4.99 / 3 outputs HD-premium baseline = 88.97%, modeled_stress = 83.13%
+  - Family Pack $14.99 / 15 outputs HD-premium baseline = 91.57%, modeled_stress = 86.60%
+  - Starter Monthly $7.99/mo / 12 outputs HD-premium baseline = 88.05%, modeled_stress = 82.40%
+  - Standard Monthly $14.99/mo / 50 outputs HD-premium baseline = 83.35%, modeled_stress = 77.32%
 """
 import sys
 
@@ -116,6 +124,46 @@ def stress_margin(price_usd, credits, scenario_key, axis="output_mp"):
                 + SUPPORT_RATE_ASSUMED * price_usd
                 + CHARGEBACK_RATE_ASSUMED * (price_usd + CHARGEBACK_FEE_USD))
     return (price_usd - stripe_fee(price_usd) - credits * fal_per - overhead) / price_usd * 100
+
+
+# Stage 1 (R9) helpers — conservative HD-premium worst-mix.
+# Every advertised output is charged at HD-premium per-output cost.
+# This is a lower bound on the realistic margin (SD per-call < HD-premium).
+_HD_PREMIUM_PER_OUTPUT = FAL_USD_PER_MP * (4096*4096/1000000)  # 0.0352321536
+
+
+def baseline_margin_hd_premium(price_usd, n_outputs):
+    """Stage 1 baseline: every output charged at HD-premium per-output cost.
+    No reserves, no retry cost. Lower bound on realistic margin."""
+    fal_total = n_outputs * _HD_PREMIUM_PER_OUTPUT
+    return (price_usd - stripe_fee(price_usd) - fal_total) / price_usd * 100
+
+
+def stress_margin_hd_premium(price_usd, n_outputs):
+    """Stage 1 stress: baseline + refund/support/chargeback only (no retry, no other reserves)."""
+    fal_total = n_outputs * _HD_PREMIUM_PER_OUTPUT
+    overhead = (REFUND_RATE_ASSUMED * price_usd
+                + SUPPORT_RATE_ASSUMED * price_usd
+                + CHARGEBACK_RATE_ASSUMED * (price_usd + CHARGEBACK_FEE_USD))
+    return (price_usd - stripe_fee(price_usd) - fal_total - overhead) / price_usd * 100
+
+
+def modeled_stress_margin_hd_premium(price_usd, n_outputs, retry_rate=0.10):
+    """Stage 1 modeled_stress_case: baseline + retry_cost + full reserves.
+    retry_cost = n_outputs * HD-premium per-call * retry_rate (since every
+    advertised output is conservatively charged at HD-premium cost)."""
+    fal_total = n_outputs * _HD_PREMIUM_PER_OUTPUT
+    retry_cost = retry_rate * fal_total
+    overheads = (
+        REFUND_RATE_ASSUMED * price_usd
+        + SUPPORT_RATE_ASSUMED * price_usd
+        + CHARGEBACK_RATE_ASSUMED * (price_usd + CHARGEBACK_FEE_USD)
+        + QUEUE_RESERVE_PER_JOB * n_outputs
+        + R2_RESERVE_PER_JOB * n_outputs
+        + OPS_RESERVE_RATE * price_usd
+        + FRAUD_RESERVE_PER_PACK
+    )
+    return (price_usd - stripe_fee(price_usd) - fal_total - retry_cost - overheads) / price_usd * 100
 
 
 def modeled_stress_margin(price_usd, credits, scenario_key, retry_rate=0.10):
@@ -223,6 +271,24 @@ def main():
     for tier_id, t in ANNUAL.items():
         m = annual_heavy_modeled_stress(t["price_usd"], t["display_credits"])
         print(f"  {tier_id:24s} ${t['price_usd']:>6.2f}/yr {t['display_credits']:>5d} credits  margin {m:>6.2f}%")
+    print()
+
+    # Stage 1 (R9 credit-unit repair 2026-09-02): conservative HD-premium worst-mix.
+    # Every advertised output charged at HD-premium per-output cost ($0.035232).
+    # This is a lower bound on realistic margin (SD per-call $0.008808 < HD-premium).
+    print("---- Stage 1 conservative HD-premium worst-mix (R9) ----")
+    # n_outputs = advertised_max_SD_restorations (all-SD ceiling).
+    STAGE1_PLANS = [
+        ("pack_small",               4.99,  3,  "Small Pack $4.99 / up to 3 SD = 15 credits"),
+        ("pack_family",             14.99, 15,  "Family Pack $14.99 / up to 15 SD = 75 credits"),
+        ("sub_starter_monthly",      7.99, 12,  "Starter Monthly $7.99/mo / up to 12 SD = 60 credits"),
+        ("sub_standard_monthly",    14.99, 50,  "Standard Monthly $14.99/mo / up to 50 SD = 250 credits"),
+    ]
+    for plan_id, price, n_outputs, note in STAGE1_PLANS:
+        b = baseline_margin_hd_premium(price, n_outputs)
+        s = stress_margin_hd_premium(price, n_outputs)
+        m = modeled_stress_margin_hd_premium(price, n_outputs)
+        print(f"  {plan_id:24s} ${price:>6.2f}  n_outputs={n_outputs:>2d}  baseline={b:>6.2f}%  stress={s:>6.2f}%  modeled_stress={m:>6.2f}%  -- {note}")
     print()
 
     # benchmark 4-dimension split

@@ -1,0 +1,55 @@
+# RestorePhoto isolated production API Worker.
+# Owner-authorized operational runtime. Public indexing remains disabled.
+name = "restorephoto-api"
+main = "src/index.js"
+compatibility_date = "2026-08-21"
+workers_dev = false
+preview_urls = false
+
+[triggers]
+crons = ["*/15 * * * *"]
+
+[[d1_databases]]
+binding = "fpr_db"
+database_name = "restorephoto-prod-db"
+database_id = "d2ccc912-c063-464b-a71d-b187e1b2d6ca"
+migrations_dir = "migrations"
+
+[[r2_buckets]]
+binding = "fpr_input"
+bucket_name = "restorephoto-prod-input"
+
+[[r2_buckets]]
+binding = "fpr_output"
+bucket_name = "restorephoto-prod-output"
+
+[[queues.producers]]
+binding = "fpr_jobs"
+queue = "restorephoto-prod-jobs"
+
+[[queues.consumers]]
+queue = "restorephoto-prod-jobs"
+max_batch_size = 1
+max_batch_timeout = 1
+max_retries = 1
+max_concurrency = 1
+
+[vars]
+# Owner-ordered launch gates. Secrets remain external and missing secrets fail closed.
+provider_live = "true"
+real_api_spend = "true"
+licensed_hosted_boundary_accepted = "true"
+moderation_live = "true"
+payment_enabled = "true"
+stripe_live_mode = "true"
+stripe_webhook_live = "true"
+accounts_allow_anonymous_no_turnstile = "false"
+TURNSTILE_SITE_KEY = "0x4AAAAAAEsGd__XNgahXMZ_"
+public_indexing = "false"
+PUBLIC_ORIGIN = "https://restorephoto.org"
+# OAuth is held with the other operational gates pending compliance repair.
+GOOGLE_OAUTH_ENABLED="true"
+GOOGLE_OAUTH_REDIRECT_URI = "https://restorephoto.org/api/auth/google/callback"
+FAL_RESULT_HOSTS = "fal.media"
+PROVIDER_POLL_INTERVAL_MS = "1000"
+PROVIDER_POLL_DEADLINE_MS = "120000"

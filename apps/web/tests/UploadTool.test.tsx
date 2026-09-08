@@ -68,7 +68,7 @@ describe('UploadTool', () => {
     // The CTA must NOT be the "Restore" button when provider is disabled
     const restoreBtn = screen.queryByRole('button', { name: /restore this photo/i });
     expect(restoreBtn).toBeNull();
-    expect(screen.getByText(/PROVIDER_DISABLED_LICENSE_GATE/)).toBeInTheDocument();
+    expect(screen.getByText(/PROCESSING_UNAVAILABLE/)).toBeInTheDocument();
   });
 
   test('failed state shows "Try another photo" CTA', () => {
@@ -85,14 +85,15 @@ describe('UploadTool', () => {
     render(<UploadTool simulatedState="trial_exhausted" />);
     expect(screen.getByText(/TRIAL_EXHAUSTED/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /restore this photo/i })).toBeNull();
-    const planLink = screen.getByRole('link', { name: /see monthly plans|see plans/i });
+    const planLink = screen.getByRole('link', { name: /view payment availability/i });
     expect(planLink).toBeInTheDocument();
   });
 
   test('payment CTAs are present as links but no live Stripe flow is implied', () => {
     render(<UploadTool />);
-    // The "see monthly plans" link goes to /pricing — not a fake Stripe URL
-    const planLink = screen.getByRole('link', { name: /see monthly plans/i });
+    // The availability link goes to /pricing — not a fake Stripe URL or a
+    // purchase invitation while collection is disabled.
+    const planLink = screen.getByRole('link', { name: /view payment availability/i });
     expect(planLink).toHaveAttribute('href', '/pricing');
   });
 });

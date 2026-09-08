@@ -12,7 +12,7 @@ function enabledClient(overrides = {}) {
     webhookSecret: 'whsec_placeholder',
     paymentEnabled: true,
     origin: 'https://local.test',
-    priceIds: { starter_monthly: 'price_starter_test', ...overrides.priceIds },
+    priceIds: { sub_starter_monthly: 'price_sub_starter_test', ...overrides.priceIds },
     transport: async () => new Response(JSON.stringify({ id: 'cs_test_123', url: 'https://checkout.test/session' }), { status: 200, headers: { 'content-type': 'application/json' } }),
     ...overrides,
   });
@@ -27,15 +27,15 @@ test('Stripe client is fail-closed by default and rejects live keys', async () =
   assert.throws(() => createStripeClient({ apiKey: 'sk_live_never' }), /live/i);
 });
 
-test('checkout is session-bound, allowlisted and never accepts client amount or credits', async () => {
+test('checkout is session-bound and derives the allowlisted subscription price from the plan slug', async () => {
   const calls = [];
   const stripe = enabledClient({ transport: async (url, init) => { calls.push({ url, init }); return new Response(JSON.stringify({ id: 'cs_test_123', url: 'https://checkout.test/session' }), { status: 200, headers: { 'content-type': 'application/json' } }); } });
   const app = createApp({ store: new MemoryStore(), paymentEnabled: true, stripeClient: stripe });
-  const response = await app.fetch(req('/api/billing/checkout', { method: 'POST', headers: { ...headers, 'content-type': 'application/json', 'Idempotency-Key': 'checkout-idempotency-1' }, body: JSON.stringify({ price_id: 'starter_monthly', mode: 'subscription', amount: 1, credits: 999999 }) }));
+  const response = await app.fetch(req('/api/billing/checkout', { method: 'POST', headers: { ...headers, 'content-type': 'application/json', 'Idempotency-Key': 'checkout-idempotency-1' }, body: JSON.stringify({ plan: 'sub_starter_monthly' }) }));
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), { checkout_url: 'https://checkout.test/session', session_id: 'cs_test_123' });
   const form = new URLSearchParams(calls[0].init.body);
-  assert.equal(form.get('line_items[0][price]'), 'price_starter_test');
+  assert.equal(form.get('line_items[0][price]'), 'price_sub_starter_test');
   assert.equal(form.get('line_items[0][quantity]'), '1');
   assert.equal(form.has('amount'), false);
   assert.equal(form.has('credits'), false);
@@ -44,7 +44,7 @@ test('checkout is session-bound, allowlisted and never accepts client amount or 
 test('disabled payment returns honest PAYMENT_DISABLED for checkout and portal', async () => {
   const app = createApp({ store: new MemoryStore() });
   for (const path of ['/api/billing/checkout', '/api/billing/portal']) {
-    const response = await app.fetch(req(path, { method: 'POST', headers: { ...headers, 'content-type': 'application/json', 'Idempotency-Key': 'disabled-idempotency-1' }, body: JSON.stringify({ price_id: 'starter_monthly', mode: 'subscription' }) }));
+    const response = await app.fetch(req(path, { method: 'POST', headers: { ...headers, 'content-type': 'application/json', 'Idempotency-Key': 'disabled-idempotency-1' }, body: JSON.stringify({ plan: 'sub_starter_monthly' }) }));
     assert.equal(response.status, 503);
     assert.equal((await response.json()).error_code, 'PAYMENT_DISABLED');
   }
@@ -61,7 +61,7 @@ test('signed paid webhook is idempotent and never writes a generation debit', as
   store.visitors.set('sess-a', { free_trial_succeeded_total: 0, credits: 0 });
   const stripe = enabledClient();
   const app = createApp({ store, paymentEnabled: true, stripeClient: stripe });
-  const body = JSON.stringify({ id: 'evt_paid_1', type: 'invoice.paid', livemode: false, data: { object: { id: 'in_1', customer: 'cus_1', parent: { type: 'subscription_details', subscription_details: { subscription: 'sub_1', metadata: { visitor_id: 'sess-a', plan: 'starter_monthly', price_id: 'price_starter_test' } } }, payments: { data: [{ payment: { type: 'payment_intent', payment_intent: 'pi_1' } }] } } } });
+  const body = JSON.stringify({ id: 'evt_paid_1', type: 'invoice.paid', livemode: false, data: { object: { id: 'in_1', customer: 'cus_1', parent: { type: 'subscription_details', subscription_details: { subscription: 'sub_1', metadata: { visitor_id: 'sess-a', plan: 'sub_starter_monthly', price_id: 'price_sub_starter_test' } } }, payments: { data: [{ payment: { type: 'payment_intent', payment_intent: 'pi_1' } }] } } } });
   const signature = await stripe.signWebhook(body);
   const make = () => app.fetch(req('/api/billing/webhook', { method: 'POST', headers: { 'Stripe-Signature': signature, 'content-type': 'application/json' }, body }));
   assert.equal((await make()).status, 200);
@@ -85,4 +85,4 @@ test('settlement debits 5/10/20 once, failed jobs and downloads are zero debit',
   assert.equal(store.settle(failed.job_id).debit_outcome, 'zero');
 });
 
-assert.equal(PLAN_CATALOG.starter_monthly.credits, 100);
+assert.equal(PLAN_CATALOG.sub_starter_monthly.credits, 60);

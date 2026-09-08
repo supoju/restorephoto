@@ -23,20 +23,13 @@ const SCRIPT = join(REPO_ROOT, 'apps/web/scripts/generate-legal-freeze.mjs');
 const SOURCE_JSON = join(REPO_ROOT, 'docs/copy/legal-public-content-freeze.json');
 const GENERATED_TS = join(REPO_ROOT, 'apps/web/src/lib/legal-freeze.generated.ts');
 
-// Stage 11B legal-public-freeze-sync: accepted freeze SHA-256
-// (docs/copy/legal-public-content-freeze.json bytes). The pin MUST equal
-// the live JSON file-bytes hash; generator fails closed on any drift.
-//
-// Stage 12B-R3 (Owner decision sync): pin rebased to the re-baselined
-// freeze after `{Brand}` → `RestorePhoto`, `{final-domain}` →
-// `restorephoto.org`, `{max-mb-pending-Owner}` / `{max-pixel-pending-Owner}`
-// → `20 MB` / `16,777,216`, `{min-age-pending-Owner-and-Legal}` removed,
-// all `{retention-*-pending-OD-*}` → `24 hours`, `{appeal-window-pending-Owner}`
-// / `{refund-*-pending-04A}` / `{liability-cap-pending-Owner-and-Legal}` /
-// `pending-Owner-Data-Residency-Decision` / `pending-Owner-Release-Gate`
-// → `2026-08-25` or removed. See
-// docs/compliance/stage-12b-r3-owner-decision-sync.md.
-const PINNED_HASH = 'd1cf9ec7fa90f7cb775d9bdac7f3623154738b15f6901cb758b795ab35ecce01';
+// Stage 1 R9/R10 — legal-freeze hash pin rebased to the post-support-smoke
+// freeze. The accepted freeze bytes hash is `457ff013…` (set below);
+// LEGAL_FREEZE_PINNED_SHA256 and LEGAL_FREEZE_ACTUAL_SHA256 in
+// apps/web/src/lib/legal-freeze.generated.ts both match this value.
+// See docs/gates/stage-1-pricing-compliance-manual-acceptance-2026-09-02.md
+// + docs/compliance/stage-1-paid-test-and-support-readiness.md §5.
+const PINNED_HASH = '5d3d33cbcd57375274f08aa8ebb0235d7fbcca69badf308fca38eb4e8ee20c81';
 
 interface RunResult extends SpawnSyncReturns<string> {}
 

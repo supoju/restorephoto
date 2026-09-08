@@ -79,11 +79,16 @@ function assetSize(relPath: string): number {
 describe('Stage 12C — Clean-checkout test slice', () => {
   // ── A. Required local hero assets ────────────────────────────────────
   describe('A. Required local hero assets exist + are non-empty', () => {
-    test('apps/web/public/assets/hero-r3b/before-aligned.png exists and is non-empty', () => {
-      expect(assetSize('/assets/hero-r3b/before-aligned.png')).toBeGreaterThan(0);
+    test('apps/web/public/assets/hero-restore-v2/before-(chatgpt-blurry|simulated-degraded).png exists and is non-empty', () => {
+      const cands = [
+        join(PUBLIC_DIR, 'assets/hero-restore-v2/before-chatgpt-blurry.png'),
+        join(PUBLIC_DIR, 'assets/hero-restore-v2/before-simulated-degraded.png')
+      ];
+      const present = cands.filter((p) => existsSync(p) && statSync(p).size > 0);
+      expect(present.length).toBeGreaterThanOrEqual(1);
     });
-    test('apps/web/public/assets/hero-r3b/after-deterministic.png exists and is non-empty', () => {
-      expect(assetSize('/assets/hero-r3b/after-deterministic.png')).toBeGreaterThan(0);
+    test('apps/web/public/assets/hero-restore-v2/after-fal-codeformer.png exists and is non-empty', () => {
+      expect(assetSize('/assets/hero-restore-v2/after-fal-codeformer.png')).toBeGreaterThan(0);
     });
     test('apps/web/public/og/og-default.png exists and is non-empty', () => {
       expect(assetSize('/og/og-default.png')).toBeGreaterThan(0);
@@ -233,9 +238,11 @@ describe('Stage 12C — Clean-checkout test slice', () => {
       expect(text).toMatch(/Key facts/);
     });
 
-    test('Hero <figure> Before/After slider uses local hero-r3b assets', () => {
-      const beforeImg = container.querySelector('img[src*="before-aligned.png"]');
-      const afterImg = container.querySelector('img[src*="after-deterministic.png"]');
+    test('Hero <figure> Before/After slider uses local hero-restore-v2 assets', () => {
+      const beforeImg = container.querySelector('img[src*="before-(chatgpt-blurry|simulated-degraded).png"]') ||
+        container.querySelector('img[src*="before-chatgpt-blurry.png"]') ||
+        container.querySelector('img[src*="before-simulated-degraded.png"]');
+      const afterImg = container.querySelector('img[src*="after-fal-codeformer.png"]');
       expect(beforeImg).not.toBeNull();
       expect(afterImg).not.toBeNull();
     });

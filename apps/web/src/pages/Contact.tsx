@@ -18,17 +18,28 @@
 // — the form is genuinely wired and the UI surfaces real server
 // responses.
 //
-// Stage 12B-R3-R3: `{Brand}` resolved to `RestorePhoto` (H1). The hard-
-// coded `{privacy-contact-pending-Owner}` literal in the "How to reach
-// us" bullet is resolved to `support@restorephoto.org` per Owner
-// decision (the single public contact mailbox is support@restorephoto.org
-// only — no separate `privacy@` / `legal@` / `billing@` alias is
-// published or accepted). The "How to reach us" bullet is rewritten to
-// state honestly that email routing to support@restorephoto.org is NOT
-// yet active and that the form below is the active contact route today;
-// the prior "placeholder until Owner wires + smoke-tests the address"
-// wording is removed. See
+// Stage 12B-R3: `{Brand}` resolved to `RestorePhoto` (H1) and the
+// hard-coded `{privacy-contact-pending-Owner}` literal in the "How
+// to reach us" bullet is resolved to `support@restorephoto.org` per
+// Owner decision (the single public contact mailbox is
+// support@restorephoto.org only — no separate `privacy@` / `legal@` /
+// `billing@` alias is published or accepted). See
 // docs/compliance/stage-12b-r3-owner-decision-sync.md.
+//
+// Stage 1 R10 (2026-09-02 — support-mail smoke closeout): the prior
+// "email routing is NOT yet active" and "until Owner records an
+// inbound-delivery smoke test" disclaimers are REMOVED. The "How to
+// reach us" bullet now states that Cloudflare Email Routing to
+// `support@restorephoto.org` is operational and smoke-verified
+// (Owner-performed inbound smoke on 2026-09-02; Cloudflare MX/DKIM
+// resolve), and that the form below is an additional active route.
+// No private Gmail address is published anywhere on this page.
+// See docs/compliance/stage-1-paid-test-and-support-readiness.md §5.
+//
+// Sole authorities for this page:
+//   - docs/pricing/stage-1-pricing-and-entitlement-contract.md (catalog)
+//   - docs/gates/stage-1-pricing-compliance-manual-acceptance-2026-09-02.md
+//   - docs/copy/legal-public-content-freeze.json (legal surface)
 
 import * as React from 'react';
 import { contactMeta } from '@/lib/page-meta';
@@ -199,10 +210,21 @@ export function ContactPage({ apiFetcher }: ContactPageProps = {}) {
 
       <section className="block block-contact-reach" aria-labelledby="contact-reach-h2" data-block="reach-us">
         <h2 id="contact-reach-h2" className="block-h2">How to reach us</h2>
-        <ul>
-          <li>Email: <a href="mailto:support@restorephoto.org">support@restorephoto.org</a> (email routing is not yet active; the form below is the active route)</li>
-          <li>Form: the support form below (no image attachments)</li>
-          <li>For law-enforcement requests, follow the process in the <a href="/privacy">Privacy Policy</a></li>
+        <ul data-testid="contact-reach-list">
+          <li>
+            <a href="mailto:support@restorephoto.org" data-testid="contact-mailbox-link">support@restorephoto.org</a>
+            {' '}— the single public contact mailbox for every category
+            (support, privacy, legal, billing, deletion, takedown). Cloudflare
+            Email Routing to this mailbox is <strong>operational and
+            smoke-verified</strong> (inbound-delivery smoke performed by the
+            Owner on 2026-09-02; Cloudflare MX/DKIM records resolve). No
+            operator Gmail is published.
+          </li>
+          <li>Form: the support form below (no image attachments).</li>
+          <li>
+            Authenticated users can start live Stripe Checkout. Server availability is confirmed at request time; checkout may fail or be unavailable. The four offers are Small Pack ($4.99 one-time, 15 credits), Family Pack ($14.99 one-time, 75 credits), Starter Monthly ($7.99/month, 60 credits), and Standard Monthly ($14.99/month, 250 credits).
+          </li>
+          <li>For law-enforcement requests, follow the process in the <a href="/privacy">Privacy Policy</a>.</li>
         </ul>
       </section>
 

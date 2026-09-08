@@ -1,9 +1,3 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!--
-  Stage 11C-FE technical SEO hold (contract section 6.6): the urlset is
-  empty while public_indexing=false. The file remains HTTP 200 + valid
-  XML so crawlers can reach it without error. URL entries are
-  intentionally omitted until sitemap_indexable=true is flipped by an
-  Owner G3 decision. Adding any url element requires su yin signoff.
--->
+<!-- While indexing is held, no URLs are listed. The file remains reachable so crawlers can fetch it without error. -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"></urlset>

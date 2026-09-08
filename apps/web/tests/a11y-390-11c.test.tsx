@@ -118,11 +118,19 @@ describe('accessibility — labels and live regions', () => {
   });
 
   test('Pricing — every paid tier CTA is a real <button> with a non-empty accessible name', () => {
+    // Stage 1 R9 (2026-09-02): the frozen catalog is five plans —
+    // Free One-Time Trial (Built-in) + 2 one-time packs + 2 monthly
+    // subscriptions = four paid CTAs. The pre-R9 six-plan grid
+    // (3 monthly + 3 annual) is RETIRED.
     render(<PricingPage />);
     const ctas = Array.from(document.querySelectorAll('button.tier-cta')) as HTMLButtonElement[];
-    expect(ctas.length).toBeGreaterThanOrEqual(6);
+    expect(ctas.length).toBeGreaterThanOrEqual(4);
+    // Every paid CTA must be a real enabled request button with a non-empty
+    // accessible name. The server, not the browser, decides availability.
     for (const cta of ctas) {
       expect((cta.textContent || '').trim().length).toBeGreaterThan(0);
+      expect(cta.getAttribute('aria-disabled')).toBeNull();
+      expect(cta.hasAttribute('disabled')).toBe(false);
     }
   });
 

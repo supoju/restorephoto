@@ -46,7 +46,34 @@ const DEFAULT_OUTPUT = resolve(REPO_ROOT, 'apps/web/src/lib/legal-freeze.generat
 // (privacy + terms + refund) — owner_placeholders_in_public_body is
 // the empty list and effective_date_placeholders are all `2026-08-25`.
 // See docs/compliance/stage-12b-r3-owner-decision-sync.md.
-const PINNED_HASH = 'd1cf9ec7fa90f7cb775d9bdac7f3623154738b15f6901cb758b795ab35ecce01';
+// Stage 12F-C2: zero-exemption copy is now the accepted freeze; the
+// Stage 11B pin is rebased to the new JSON bytes hash produced by
+// `python3 docs/copy/scripts/build_legal_public_freeze.py`. See
+// docs/copy/stage-12f-consumer-legal-copy-repair.md.
+// Stage 12B-R3 (2026-08-25) Owner-decision sync: the freeze source was
+// re-baselined to resolve the contact-mailbox Owner decision (single
+// public contact mailbox = `support@restorephoto.org`). The accepted
+// freeze bytes hash is `457ff013…`; LEGAL_FREEZE_PINNED_SHA256 and
+// LEGAL_FREEZE_ACTUAL_SHA256 in apps/web/src/lib/legal-freeze.generated.ts
+// both match this value. See docs/compliance/stage-12b-r3-owner-decision-sync.md.
+// Stage 12F-C2/C3 (zero-exemption consumer semantic legal-copy repair):
+// the public-body content was further reduced to visitor-facing partner
+// names only (`fal.ai`, `OpenAI`, `Cloudflare`, `Stripe`); internal
+// pipeline identifiers (`fal-ai/codeformer`, `sczhou/CodeFormer`,
+// `omni-moderation-latest`, `sczhou`, `S-Lab`, `Test Mode`,
+// `generation_succeeded`, `DONE_ACCEPTED`, `monthly-subscription-pricing-gate`,
+// `owner_override_not_licensed`, `compliance-contract`,
+// `claims-and-forbidden-language`, `LICENSE authority`) are NOT on the
+// public legal surface. See docs/copy/stage-12f-consumer-legal-copy-repair.md.
+// Stage 1 R10 (2026-09-02 — support-mail smoke closeout): the freeze was
+// rebuilt to record the support-route as operational and smoke-verified
+// across Privacy §1 / §14, Terms §16, Refund §12, Cookie-Analytics §10;
+// the prior "Email routing is NOT yet active" / "until Owner records an
+// inbound-delivery smoke test" disclaimers are REMOVED. The Wyoming
+// governing-law line was inserted into Terms §14 to replace the prior
+// operator-defaults wording. The freeze bytes hash rebases to `457ff013…`
+// — see docs/compliance/stage-1-paid-test-and-support-readiness.md §5 / §6.
+const PINNED_HASH = '5d3d33cbcd57375274f08aa8ebb0235d7fbcca69badf308fca38eb4e8ee20c81';
 // Stable JSON serializer: walks the parsed value and emits canonical bytes
 // with deterministic key ordering and no whitespace. This makes the TS file
 // deterministic across runs and across machines (no PYTHONHASHSEED-style

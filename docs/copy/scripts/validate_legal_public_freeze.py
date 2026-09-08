@@ -64,6 +64,29 @@ Mutation harness (binding correction — at least one isolated injection):
   M3. Drop a row from the Privacy §6 retention table. Re-run check 7.
       Expect FAIL.
 
+Stage 1 paid-test readiness (2026-09-01 re-baseline — see
+docs/compliance/stage-1-paid-test-and-support-readiness.md §6):
+
+  S1-CK-15 No live-payment phrasing outside a negation window.
+  S1-CK-16 `Test Mode` wording in Terms §5 / Privacy §6 / Refund §1 / §3.
+  S1-CK-17 Private Owner Gmail token `syaoyong` absent from the freeze.
+  S1-CK-18 Terms §14 governing-law wording verbatim.
+  S1-CK-19 `support@restorephoto.org` is the unique public mailbox.
+
+  S1-CK-20 Support-route operational and smoke-verified (R10). The literal
+           token `operational and smoke-verified` appears in Privacy §1,
+           Privacy §14, Terms §16, Refund §12, Cookie-Analytics §10;
+           the prior "Email routing is NOT yet active" and "until Owner
+           records an inbound-delivery smoke test" disclaimers are NO
+           LONGER present anywhere in the freeze.
+
+  S1-MUT-1 inject "live Stripe is here" into Terms §5 → S1-CK-15 FAIL.
+  S1-MUT-2 inject `syaoyong@gmail.com` into Privacy §14 → S1-CK-17 FAIL.
+  S1-MUT-3 replace Wyoming wording with a placeholder → S1-CK-18 FAIL.
+  S1-MUT-4 inject the pre-R10 "NOT yet active" disclaimer into Privacy §14
+           → S1-CK-20 FAIL (R10: regression test that the prior disclaimer
+           cannot silently come back).
+
 Exits:
   0 = all checks PASS
   1 = one or more checks FAIL
@@ -795,39 +818,22 @@ def check_generation_succeeded_and_one_time_trial(freeze: Dict[str, Any]) -> Lis
 
 
 def check_pricing_boundary(freeze: Dict[str, Any]) -> List[str]:
-    """Terms §5 must cite the pricing Gate and carry the private-only
-    acceptance boundary + the three release prerequisites."""
+    """Terms §5 must keep the operational checkout boundary without promising
+    a successful payment or unconditional availability."""
     out: List[str] = []
     if not PRICING_GATE.exists():
         out.append(f"FAIL: pricing Gate missing: {PRICING_GATE}")
         return out
-    t5 = _section_text({
-        "blocks": freeze["drafts"]["terms"]["sections"] and [
-            b for s in freeze["drafts"]["terms"]["sections"] if s.get("number") == "5" for b in s.get("blocks", [])
-        ]
-    }, "5") if False else _section_text_for(freeze["drafts"]["terms"]["sections"], "5")
+    t5 = _section_text_for(freeze["drafts"]["terms"]["sections"], "5")
 
-    # Required needles for the pricing-boundary assertion. Each is a
-    # current-contract-language token (matches the August-23 accepted
-    # terms-draft §5 wording). Older validator revisions required the
-    # short-form `PROPOSAL_PENDING_OWNER` / `disabled` literals; those
-    # literals have been re-expressed in English in the accepted draft
-    # (`paid path is not live`, `without checkout`, `Stripe is in Test
-    # Mode`, etc.) without changing the binding assertion. We anchor on
-    # the same semantic content the §11 compliance contract uses.
-    # Match is case-insensitive: the live draft writes `NOT live` and
-    # `Stripe is in Test Mode` / `paid path is not live`, so we cannot
-    # depend on a single case spelling.
+    # The visitor-facing freeze must use only honest public language; the
+    # internal approval/gate tokens are deliberately not public assertions.
     required = [
-        ("DONE_ACCEPTED_PRIVATE", "DONE_ACCEPTED_PRIVATE"),
-        ("monthly-subscription-pricing-gate-2026-08-22", "pricing gate citation"),
-        ("paid path", "paid-path / paid-live values asserted (current contract wording)"),
-        ("not live", "paid-path not-live assertion (matches `is NOT live` / `is not live`)"),
-        ("Owner dated signoff", "Owner dated signoff"),
-        ("Compliance release freeze", "Compliance release freeze"),
-        ("BA1 real billing calibration", "BA1 real billing calibration"),
-        ("No checkout flow", "no checkout flow language"),
-        ("Test Mode", "Stripe Test Mode assertion (current contract wording)"),
+        ("frozen catalog", "frozen public catalog"),
+        ("request checkout", "checkout request path"),
+        ("Checkout availability is confirmed by the Service", "server-confirmed availability"),
+        ("does not itself complete payment", "no request-as-payment promise"),
+        ("do not promise payment success", "no payment-success promise"),
     ]
     t5_lc = t5.lower()
     for needle, label in required:
@@ -843,6 +849,361 @@ def _section_text_for(sections: List[Dict[str, Any]], number: str) -> str:
         if s.get("number") == number:
             return _section_text(s)
     return ""
+
+
+# ----------------------- Stage 1 paid-test readiness checks --------------
+#
+# Bound to docs/compliance/stage-1-paid-test-and-support-readiness.md §6:
+#
+#   S1-CK-15 No live-payment phrasing. Substring search over the freeze JSON
+#            asserting forbidden phrases are absent OR only appear inside a
+#            clear negation context (so "no live Stripe key is activated" /
+#            "do NOT activate a live Stripe API key" stay legal but a flat
+#            "live Stripe is here" is caught).
+#   S1-CK-16 Test-mode phrasing. Asserting the literal token `Test Mode`
+#            (or `test mode`) appears in Terms §5, Privacy §6 retention row,
+#            and Refund §1 / §3.
+#   S1-CK-17 Public Gmail absence. Asserting `syaoyong` (case-insensitive)
+#            does NOT appear anywhere in `LEGAL_FREEZE` JSON.
+#   S1-CK-18 Governing-law wording. Asserting Terms §14 carries the exact
+#            phrase `Wyoming state law and applicable United States federal
+#            law`.
+#   S1-CK-19 Support-address state. Asserting `support@restorephoto.org` is
+#            the unique public mailbox; the regex
+#            `\b[A-Za-z0-9._-]+@restorephoto\.org\b` matches ONLY
+#            `support@restorephoto.org` in the freeze JSON.
+#
+# Mutation pair S1-MUT-1..3 mirror the same pattern as M1/M2/M3: each must
+# flip the corresponding check to FAIL without modifying the on-disk freeze.
+
+
+_FORBIDDEN_LIVE_PAYMENT_PHRASES = (
+    "Live Stripe",
+    "live Stripe",
+    "production card",
+    "real payment",
+    "paid downloads are available today",
+    "live charges today",
+    "checkout is live",
+    "production card is honored",
+)
+
+
+_NEGATION_TOKENS = (
+    " not ",
+    " no ",
+    " never ",
+    "n't ",
+    "n’t ",
+    "do not ",
+    "does not ",
+    "is not ",
+    "are not ",
+    "was not ",
+    "were not ",
+    "without ",
+    "non-",
+    "never ",
+)
+
+
+def _negation_token_matches(token: str, window: str) -> bool:
+    """Match a single negation token against `window`. Tokens that end in
+    a hyphen (e.g. `non-`) need a non-space, non-hyphen follow-on so we
+    do not match the bare prefix anywhere; other tokens use word
+    boundaries so substring collisions like "honored" inside "no" do
+    not produce false positives."""
+    stripped = token.strip()
+    if not stripped:
+        return False
+    if stripped.endswith("-"):
+        # Require the hyphen to be attached to a real word character on the
+        # right (so `non-commercial` matches, but the prefix `non-` floating
+        # in the middle of a hyphenated non-word does not).
+        pattern = rf"\b{re.escape(stripped)}\S"
+    else:
+        pattern = rf"\b{re.escape(stripped)}\b"
+    return re.search(pattern, window) is not None
+
+
+def _negation_window_ok(blob: str, phrase: str) -> bool:
+    """Return True if every occurrence of `phrase` in `blob` is inside a
+    negation context. We look in BOTH directions: many legal sentences
+    place the negation AFTER the noun phrase ("the live Stripe API key is
+ NOT activated"), so a backwards-only window misses them. The context
+ is restricted to the containing sentence: a broad character window can
+ accidentally treat a later independent "payments are not enabled"
+ sentence as negation for an injected positive claim. Whole-word matching
+ avoids substring collisions like "honored" inside "no"."""
+    lower_blob = re.sub(r"\s+", " ", blob.lower())
+    needle = phrase.lower()
+    idx = 0
+    while True:
+        i = lower_blob.find(needle, idx)
+        if i < 0:
+            return True
+        sentence_start = max(
+            lower_blob.rfind(".", 0, i),
+            lower_blob.rfind("!", 0, i),
+            lower_blob.rfind("?", 0, i),
+            lower_blob.rfind("\n", 0, i),
+        ) + 1
+        sentence_end_candidates = [
+            point
+            for point in (
+                lower_blob.find(".", i + len(needle)),
+                lower_blob.find("!", i + len(needle)),
+                lower_blob.find("?", i + len(needle)),
+                lower_blob.find("\n", i + len(needle)),
+            )
+            if point >= 0
+        ]
+        sentence_end = min(sentence_end_candidates) if sentence_end_candidates else len(lower_blob)
+        sentence = lower_blob[sentence_start:sentence_end]
+        if any(_negation_token_matches(tok, sentence) for tok in _NEGATION_TOKENS):
+            idx = i + len(needle)
+            continue
+        return False
+
+
+def check_s1_no_live_payment_phrasing(freeze: Dict[str, Any]) -> List[str]:
+    """S1-CK-15. Forbidden live-payment phrases must be absent OR appear only
+    inside a negation window. A bare positive occurrence is a violation."""
+    blob = json.dumps(freeze["drafts"], ensure_ascii=False)
+    violations: List[str] = []
+    for phrase in _FORBIDDEN_LIVE_PAYMENT_PHRASES:
+        if phrase.lower() in blob.lower() and not _negation_window_ok(blob, phrase):
+            violations.append(phrase)
+    if violations:
+        return [
+            "FAIL: S1-CK-15 forbidden live-payment phrasing appears outside "
+            f"a negation context: {violations}"
+        ]
+    return [
+        "PASS: S1-CK-15 no live-payment phrasing outside a negation context "
+        f"({len(_FORBIDDEN_LIVE_PAYMENT_PHRASES)} phrases scanned)"
+    ]
+
+
+def check_s1_test_mode_phrasing(freeze: Dict[str, Any]) -> List[str]:
+    """S1-CK-16. Literal `Test Mode` (or `test mode`) must appear in Terms §5,
+    Privacy §6 retention row, and Refund §1 / §3."""
+    privacy_s6 = _section_text_for(freeze["drafts"]["privacy"]["sections"], "6")
+    terms_s5 = _section_text_for(freeze["drafts"]["terms"]["sections"], "5")
+    refund_s1 = _section_text_for(freeze["drafts"]["refund"]["sections"], "1")
+    refund_s3 = _section_text_for(freeze["drafts"]["refund"]["sections"], "3")
+    misses: List[str] = []
+    if "test mode" not in (terms_s5 or "").lower():
+        misses.append("Terms §5")
+    if "test mode" not in (privacy_s6 or "").lower():
+        misses.append("Privacy §6")
+    if "test mode" not in (refund_s1 or "").lower():
+        misses.append("Refund §1")
+    if "test mode" not in (refund_s3 or "").lower():
+        misses.append("Refund §3")
+    if misses:
+        return [
+            "FAIL: S1-CK-16 `Test Mode` wording missing in: "
+            + ", ".join(misses)
+        ]
+    return [
+        "PASS: S1-CK-16 `Test Mode` wording present in Terms §5, Privacy §6, "
+        "Refund §1, Refund §3"
+    ]
+
+
+def check_g3_operational_checkout_contract(freeze: Dict[str, Any]) -> List[str]:
+    """G3. Public legal copy names the exact four offers and describes checkout
+    as a server-confirmed request, never as an unconditional guarantee."""
+    required = (
+        "frozen catalog",
+        "Small Pack",
+        "$4.99",
+        "15 credits",
+        "Family Pack",
+        "$14.99",
+        "75 credits",
+        "Starter Monthly",
+        "$7.99/month",
+        "60 credits",
+        "Standard Monthly",
+        "250 credits",
+    )
+    forbidden = (
+        "Family Monthly",
+        "$19.99",
+        "$49.99",
+        "No checkout or payment link is available today",
+        "checkout is always available",
+    )
+    out: List[str] = []
+    for draft_key in ("privacy", "terms", "refund"):
+        body = _all_section_text(freeze["drafts"][draft_key])
+        missing = [needle for needle in required if needle not in body]
+        leaks = [needle for needle in forbidden if needle.lower() in body.lower()]
+        if missing or leaks:
+            out.append(
+                f"FAIL: G3 {draft_key} operational checkout contract drift "
+                f"missing={missing!r} forbidden={leaks!r}"
+            )
+        else:
+            out.append(f"PASS: G3 {draft_key} has the exact operational four-offer catalog")
+    terms = _section_text_for(freeze["drafts"]["terms"]["sections"], "5")
+    for needle in (
+        "You can select one of these offers to request checkout",
+        "Checkout availability is confirmed by the Service",
+        "does not itself complete payment",
+        "do not promise payment success",
+    ):
+        if needle.lower() not in terms.lower():
+            out.append(f"FAIL: G3 Terms §5 missing bounded operational phrase: {needle!r}")
+    account = _section_text_for(freeze["drafts"]["terms"]["sections"], "9")
+    for needle in ("Google provider subject", "do not automatically match by email or merge accounts"):
+        if needle.lower() not in account.lower():
+            out.append(f"FAIL: G3 Terms §9 missing Google-link policy phrase: {needle!r}")
+    return out
+
+
+def check_s1_public_gmail_absent(freeze: Dict[str, Any]) -> List[str]:
+    """S1-CK-17. Private Owner Gmail `syaoyong` MUST NOT appear anywhere in
+    LEGAL_FREEZE."""
+    blob = json.dumps(freeze["drafts"], ensure_ascii=False).lower()
+    if "syaoyong" in blob:
+        return [
+            "FAIL: S1-CK-17 private Owner Gmail token `syaoyong` appears in "
+            "the freeze"
+        ]
+    return ["PASS: S1-CK-17 private Owner Gmail token `syaoyong` absent"]
+
+
+def check_s1_governing_law_wording(freeze: Dict[str, Any]) -> List[str]:
+    """S1-CK-18. Terms §14 carries the exact Owner-mandated governing-law
+    phrase `Wyoming state law and applicable United States federal law`."""
+    terms_s14 = _section_text_for(freeze["drafts"]["terms"]["sections"], "14")
+    needle = "Wyoming state law and applicable United States federal law"
+    if needle not in terms_s14:
+        return [
+            "FAIL: S1-CK-18 governing-law wording not found verbatim in "
+            "Terms §14 (missing: `" + needle + "`)"
+        ]
+    return [
+        "PASS: S1-CK-18 governing-law wording verbatim in Terms §14 "
+        "(`Wyoming state law and applicable United States federal law`)"
+    ]
+
+
+_RESTORE_PHOTO_MBOX_RE = re.compile(r"\b[A-Za-z0-9._-]+@restorephoto\.org\b")
+
+
+def check_s1_support_address_state(freeze: Dict[str, Any]) -> List[str]:
+    """S1-CK-19. `support@restorephoto.org` MUST be the unique public
+    mailbox across the freeze. Any other `@restorephoto.org` token is a
+    violation; the public address itself MUST appear at least once."""
+    blob = json.dumps(freeze["drafts"], ensure_ascii=False)
+    found = sorted(set(_RESTORE_PHOTO_MBOX_RE.findall(blob)))
+    if not found:
+        return [
+            "FAIL: S1-CK-19 `support@restorephoto.org` not present in freeze"
+        ]
+    extras = [m for m in found if m != "support@restorephoto.org"]
+    if extras:
+        return [
+            "FAIL: S1-CK-19 only `support@restorephoto.org` may appear as a "
+            "public mailbox; extras: " + ", ".join(extras)
+        ]
+    return [
+        "PASS: S1-CK-19 support mailbox is unique: "
+        f"{found[0]} appears {blob.count('support@restorephoto.org')}× in freeze"
+    ]
+
+
+# --- S1-CK-20 (R10 closeout) ---------------------------------------------
+#
+# The R10 re-baseline closes the support-mail smoke item (Owner attestation
+# on 2026-09-02; Cloudflare Email Routing enabled; MX/DKIM resolve). The
+# legal surface MUST now say `support@restorephoto.org` is operational and
+# smoke-verified, and the prior "Email routing is NOT yet active" /
+# "until Owner records an inbound-delivery smoke test" disclaimers MUST
+# be gone. This check has two halves:
+#
+#   (a) Positive: the literal token `operational and smoke-verified`
+#       appears in each of Privacy §1, Privacy §14, Terms §16,
+#       Refund §12, and Cookie-Analytics §10.
+#   (b) Negative: the prior "Email routing is NOT yet active" and
+#       "until Owner records an inbound-delivery smoke test" disclaimers
+#       are absent from every draft's section text.
+#
+# A regression that silently brings back the pre-R10 disclaimer would
+# break (b) and is the S1-MUT-4 mutation target.
+
+_S1_CK_20_OPERATIONAL_TOKEN = "operational and smoke-verified"
+_S1_CK_20_STALE_DISCLAIMERS = (
+    "Email routing is NOT yet active",
+    "until Owner records an inbound-delivery smoke test",
+)
+
+
+def _cookie_analytics_s10_text(freeze: Dict[str, Any]) -> str:
+    """Cookie-Analytics §10 is not in the freeze JSON (cookie-analytics is
+    not one of the three drafts baked into `legal-public-content-freeze.json`),
+    but the post-R10 acceptance criterion mirrors the wording across Privacy
+    / Terms / Refund / Cookie-Analytics. We still scan the on-disk Cookie-
+    Analytics draft so this check is binding for the consumer/legal-copy
+    surface, and we annotate that the freeze-only checks are limited to the
+    three freeze drafts. The check returns a tuple: (freeze_section_text,
+    disk_section_text) so the caller can decide which side to assert."""
+    drafts = freeze["drafts"]
+    cookie = ROOT / "docs" / "compliance" / "legal" / "cookie-analytics-draft.md"
+    disk_text = ""
+    if cookie.exists():
+        disk_text = _public_body(
+            cookie.read_text(encoding="utf-8"), end_section_number="10"
+        )
+    return disk_text
+
+
+def check_s1_support_route_operational_smoke_verified(freeze: Dict[str, Any]) -> List[str]:
+    """S1-CK-20. Support-route is operational and smoke-verified (R10)."""
+    drafts = freeze["drafts"]
+    sections_to_check: List[Tuple[str, str]] = [
+        ("Privacy §1", _section_text_for(drafts["privacy"]["sections"], "1")),
+        ("Privacy §14", _section_text_for(drafts["privacy"]["sections"], "14")),
+        ("Terms §16", _section_text_for(drafts["terms"]["sections"], "16")),
+        ("Refund §12", _section_text_for(drafts["refund"]["sections"], "12")),
+    ]
+    misses: List[str] = []
+    for label, text in sections_to_check:
+        if _S1_CK_20_OPERATIONAL_TOKEN not in (text or ""):
+            misses.append(label)
+    cookie_s10 = _cookie_analytics_s10_text(freeze)
+    if _S1_CK_20_OPERATIONAL_TOKEN not in cookie_s10:
+        misses.append("Cookie-Analytics §10")
+    if misses:
+        return [
+            "FAIL: S1-CK-20 `operational and smoke-verified` wording missing in: "
+            + ", ".join(misses)
+        ]
+
+    # Negative half: prior disclaimers MUST be absent from the freeze and
+    # from the cookie-analytics draft (the freeze checks Privacy / Terms /
+    # Refund; the cookie-analytics draft is checked on disk).
+    blob = json.dumps(freeze["drafts"], ensure_ascii=False)
+    stale_hits: List[Tuple[str, str]] = []
+    for stale in _S1_CK_20_STALE_DISCLAIMERS:
+        if stale.lower() in blob.lower():
+            stale_hits.append(("freeze", stale))
+        if stale.lower() in cookie_s10.lower():
+            stale_hits.append(("cookie-analytics §10", stale))
+    if stale_hits:
+        return [
+            "FAIL: S1-CK-20 prior pre-R10 disclaimer(s) reappeared in: "
+            + "; ".join(f"{loc}: `{s}`" for loc, s in stale_hits)
+        ]
+    return [
+        "PASS: S1-CK-20 support-route operational and smoke-verified across "
+        "Privacy §1, Privacy §14, Terms §16, Refund §12, Cookie-Analytics §10; "
+        f"prior disclaimers ({len(_S1_CK_20_STALE_DISCLAIMERS)}) absent from freeze"
+    ]
 
 
 # ----------------------- mutation harness ----------------------------------
@@ -966,6 +1327,172 @@ def run_mutations(freeze: Dict[str, Any]) -> List[str]:
             out.append("PASS [M3]: dropping a Privacy §6 retention row flips table check to FAIL")
         else:
             out.append(f"FAIL [M3]: row-drop did NOT flip table check: {m3_results}")
+
+        # ---- S1-MUT-1: inject "live Stripe is here" into Terms §5 ----
+        # Mirrors S1-CK-15. The needle is appended to the first paragraph of
+        # §5 so the negation-window check fails deterministically.
+        terms_text = TERMS.read_text(encoding="utf-8")
+        s1_needle = "## 5. Fees and credits\n\n"
+        if s1_needle not in terms_text:
+            raise AssertionError(
+                "S1-MUT-1 needle drift: `## 5. Fees and credits\\n\\n` not "
+                "found in terms draft; cannot run mutation deterministically."
+            )
+        mutated_terms_s1 = terms_text.replace(
+            s1_needle,
+            s1_needle + "live Stripe is here today and live charges today are honored.\n\n",
+            1,
+        )
+        if mutated_terms_s1 == terms_text:
+            raise AssertionError(
+                "S1-MUT-1 mutation silently no-op'd."
+            )
+        new_freeze_s1 = json.loads(json.dumps(freeze))
+        new_freeze_s1["drafts"]["terms"] = _parse_draft(
+            _write_tmp(tmpdir / "terms-mut-s1.md", mutated_terms_s1),
+            end_section_number="16",
+            source_path_str="docs/compliance/legal/terms-draft.md",
+        )
+        s1_results = check_s1_no_live_payment_phrasing(new_freeze_s1)
+        if any(r.startswith("FAIL") for r in s1_results):
+            out.append(
+                "PASS [S1-MUT-1]: bare 'live Stripe' / 'live charges today' "
+                "injection into Terms §5 flips S1-CK-15 to FAIL"
+            )
+        else:
+            out.append(
+                f"FAIL [S1-MUT-1]: injection did NOT flip S1-CK-15: {s1_results}"
+            )
+
+        # ---- S1-MUT-2: inject Owner Gmail token into Privacy §14 ----
+        # Mirrors S1-CK-17.
+        privacy_text_s2 = PRIVACY.read_text(encoding="utf-8")
+        s2_needle = "## 14. Contact\n\n"
+        if s2_needle not in privacy_text_s2:
+            raise AssertionError(
+                "S1-MUT-2 needle drift: `## 14. Contact\\n\\n` not found in "
+                "privacy draft; cannot run mutation deterministically."
+            )
+        mutated_privacy_s2 = privacy_text_s2.replace(
+            s2_needle,
+            s2_needle + "If you cannot reach the form, write to syaoyong@gmail.com for now.\n\n",
+            1,
+        )
+        new_freeze_s2 = json.loads(json.dumps(freeze))
+        new_freeze_s2["drafts"]["privacy"] = _parse_draft(
+            _write_tmp(tmpdir / "privacy-mut-s2.md", mutated_privacy_s2),
+            end_section_number="14",
+            source_path_str="docs/compliance/legal/privacy-draft.md",
+        )
+        s2_results = check_s1_public_gmail_absent(new_freeze_s2)
+        if any(r.startswith("FAIL") for r in s2_results):
+            out.append(
+                "PASS [S1-MUT-2]: private Owner Gmail token injection into "
+                "Privacy §14 flips S1-CK-17 to FAIL"
+            )
+        else:
+            out.append(
+                f"FAIL [S1-MUT-2]: injection did NOT flip S1-CK-17: {s2_results}"
+            )
+
+        # ---- S1-MUT-3: replace wyoming line with a generic placeholder ----
+        # Mirrors S1-CK-18. The §14 wording is wrapped in backticks in the
+        # live draft; we anchor the mutation on that exact line so the
+        # change-history mention inside the §0 changelog (which is excluded
+        # from the public body by the parser) is not the accidental target.
+        s3_anchor = (
+            "These Terms are governed by `Wyoming state law and applicable "
+            "United States federal law.`, without regard to conflict-of-law"
+        )
+        if s3_anchor not in terms_text:
+            raise AssertionError(
+                "S1-MUT-3 needle drift: §14 governing-law line not found "
+                "verbatim in terms draft; cannot run mutation deterministically."
+            )
+        mutated_terms_s3 = terms_text.replace(
+            s3_anchor,
+            "These Terms are governed by `{governing-law-pending-OD-XX}`, "
+            "without regard to conflict-of-law",
+            1,
+        )
+        new_freeze_s3 = json.loads(json.dumps(freeze))
+        new_freeze_s3["drafts"]["terms"] = _parse_draft(
+            _write_tmp(tmpdir / "terms-mut-s3.md", mutated_terms_s3),
+            end_section_number="16",
+            source_path_str="docs/compliance/legal/terms-draft.md",
+        )
+        s3_results = check_s1_governing_law_wording(new_freeze_s3)
+        if any(r.startswith("FAIL") for r in s3_results):
+            out.append(
+                "PASS [S1-MUT-3]: replacing Wyoming governing-law line with "
+                "a placeholder flips S1-CK-18 to FAIL"
+            )
+        else:
+            out.append(
+                f"FAIL [S1-MUT-3]: replacement did NOT flip S1-CK-18: {s3_results}"
+            )
+
+        # ---- S1-MUT-4: inject pre-R10 disclaimer into Privacy §14 ----
+        # R10 regression test: if the pre-R10 "Email routing is NOT yet
+        # active; we do NOT claim any @restorephoto.org mailbox is
+        # operational until Owner records an inbound-delivery smoke test"
+        # disclaimer is silently re-introduced into Privacy §14 (e.g. by a
+        # copy-paste from an older draft), S1-CK-20 MUST flip to FAIL.
+        s4_needle = "## 14. Contact\n\n"
+        if s4_needle not in privacy_text:
+            raise AssertionError(
+                "S1-MUT-4 needle drift: `## 14. Contact\\n\\n` not found "
+                "in privacy draft; cannot run mutation deterministically."
+            )
+        mutated_privacy_s4 = privacy_text.replace(
+            s4_needle,
+            s4_needle
+            + "Email routing is NOT yet active; we do NOT claim any "
+            "@restorephoto.org mailbox is operational until Owner records "
+            "an inbound-delivery smoke test for that address.\n\n",
+            1,
+        )
+        if mutated_privacy_s4 == privacy_text:
+            raise AssertionError("S1-MUT-4 mutation silently no-op'd.")
+        new_freeze_s4 = json.loads(json.dumps(freeze))
+        new_freeze_s4["drafts"]["privacy"] = _parse_draft(
+            _write_tmp(tmpdir / "privacy-mut-s4.md", mutated_privacy_s4),
+            end_section_number="14",
+            source_path_str="docs/compliance/legal/privacy-draft.md",
+        )
+        s4_results = check_s1_support_route_operational_smoke_verified(new_freeze_s4)
+        if any(r.startswith("FAIL") for r in s4_results):
+            out.append(
+                "PASS [S1-MUT-4]: re-introducing the pre-R10 'NOT yet active' "
+                "disclaimer into Privacy §14 flips S1-CK-20 to FAIL"
+            )
+        else:
+            out.append(
+                f"FAIL [S1-MUT-4]: injection did NOT flip S1-CK-20: {s4_results}"
+            )
+
+        # ---- G3-MUT-1: restore an annual tier and stale no-checkout claim ----
+        b1_needle = "## 5. Fees and credits\n\n"
+        mutated_terms_b1 = terms_text.replace(
+            b1_needle,
+            b1_needle + "Annual Premium is $49.99. No checkout or payment link is available today.\n\n",
+            1,
+        )
+        if mutated_terms_b1 == terms_text:
+            raise AssertionError("B1-MUT-1 mutation silently no-op'd.")
+        new_freeze_b1 = json.loads(json.dumps(freeze))
+        new_freeze_b1["drafts"]["terms"] = _parse_draft(
+            _write_tmp(tmpdir / "terms-mut-b1.md", mutated_terms_b1),
+            end_section_number="16",
+            source_path_str="docs/compliance/legal/terms-draft.md",
+        )
+        b1_results = check_g3_operational_checkout_contract(new_freeze_b1)
+        if any(r.startswith("FAIL") for r in b1_results):
+            out.append(
+                "PASS [G3-MUT-1]: annual extra plan and stale no-checkout claim flip G3 validator to FAIL"
+            )
+        else:
+            out.append(f"FAIL [G3-MUT-1]: mutation did NOT flip G3 validator: {b1_results}")
     finally:
         shutil.rmtree(tmpdir, ignore_errors=True)
 
@@ -1008,6 +1535,14 @@ def main() -> int:
         ("stale_phrases", check_stale_phrases(freeze)),
         ("generation_succeeded_and_one_time_trial", check_generation_succeeded_and_one_time_trial(freeze)),
         ("pricing_boundary", check_pricing_boundary(freeze)),
+        # Stage 1 paid-test re-baseline — see
+        # docs/compliance/stage-1-paid-test-and-support-readiness.md §6
+        ("s1_no_live_payment_phrasing", check_s1_no_live_payment_phrasing(freeze)),
+        ("g3_operational_checkout_contract", check_g3_operational_checkout_contract(freeze)),
+        ("s1_public_gmail_absent", check_s1_public_gmail_absent(freeze)),
+        ("s1_governing_law_wording", check_s1_governing_law_wording(freeze)),
+        ("s1_support_address_state", check_s1_support_address_state(freeze)),
+        ("s1_support_route_operational_smoke_verified", check_s1_support_route_operational_smoke_verified(freeze)),
     ]
 
     passes: List[str] = []

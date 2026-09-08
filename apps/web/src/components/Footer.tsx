@@ -42,6 +42,7 @@ export function Footer({ year = 2026 }: FooterProps) {
             <li><a href="/privacy">Privacy</a></li>
             <li><a href="/terms">Terms</a></li>
             <li><a href="/refund">Refund</a></li>
+            <li><a href="/cookies">Cookies</a></li>
           </ul>
         </div>
       </div>

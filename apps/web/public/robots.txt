@@ -1,10 +1,5 @@
 User-agent: *
-# Stage 11C-FE technical SEO hold (contract §6.6): while
-# `public_indexing=false`, only the root path is allowed. All other
-# HTML routes move from Allow: to Disallow: until Owner G3 lifts the
-# hold. Disallow entries for /account, /history, /api/, /faq, /build/,
-# and /assets/private-design/ remain unchanged. The Sitemap: line is
-# retained so the (intentionally empty) sitemap stays reachable.
+# While indexing is held, only the root path is allowed.
 Allow: /
 
 Disallow: /pricing
@@ -17,6 +12,7 @@ Disallow: /account
 Disallow: /history
 Disallow: /api/
 Disallow: /faq
+Disallow: /cookies
 Disallow: /build/
 Disallow: /assets/private-design/
 

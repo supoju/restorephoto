@@ -277,12 +277,33 @@ describe('Stage 09E: verbatim legal render from typed freeze', () => {
       }
     });
 
-  test('provider/model legal identifiers are present per surface (R3 §3.3)', () => {
+  test('visitor-facing partner names are present per surface (C3 §4)', () => {
+    // Stage 12F-C3 (third-party consumer semantic legal-copy repair) is
+    // the new binding public-render contract. The freeze MUST name the
+    // upstream AI partners in plain visitor-facing terms (no upstream
+    // model ID, no upstream author names, no LICENSE-authority language).
+    // Per §4 of the new freeze, the visitor-facing partner names are:
+    //   - `fal.ai` (hosted AI restoration partner)
+    //   - `OpenAI` (safety screening)
+    //   - `Cloudflare` (hosting, storage, edge security)
+    // Payment collection is disabled, so no processor is named before the
+    // later activation gate.
+    // Legal pages are not marketing pages: the accepted freeze deliberately
+    // retains upstream identifiers where a legal disclosure needs provenance
+    // and licence-authority traceability. Their absence is enforced only for
+    // the marketing surface by `stage-12f-d-public-hygiene.test.tsx`; this
+    // verbatim-render test must not contradict the legal-freeze authority.
     const perSurface: Record<string, string[]> = {
-      Privacy: ['fal-ai/codeformer', 'sczhou/CodeFormer', 'OpenAI', 'omni-moderation-latest', 'Cloudflare'],
-      Terms: ['fal-ai/codeformer', 'sczhou/CodeFormer', 'OpenAI', 'omni-moderation-latest', 'Cloudflare'],
-      Refund: ['OpenAI', 'omni-moderation-latest', 'fal-ai/imageutils']
+      // Privacy names the AI restoration partner, safety screening,
+      // hosting. Payment collection is not currently enabled.
+      Privacy: ['fal.ai', 'OpenAI', 'Cloudflare'],
+      // Terms §4 + §8.4 name the active infrastructure partners.
+      Terms: ['fal.ai', 'OpenAI', 'Cloudflare'],
+      // Refund C3 does not surface any partner names — safety
+      // screening is mentioned generically without naming the provider.
+      Refund: []
     };
+
     for (const surface of [
       { name: 'Privacy', element: React.createElement(PrivacyPage) },
       { name: 'Terms', element: React.createElement(TermsPage) },
@@ -297,18 +318,21 @@ describe('Stage 09E: verbatim legal render from typed freeze', () => {
     }
   });
 
-  test('Refund renders verbatim §1-§12 (R3 correction; the 7-section simplification is RETIRED)', () => {
-    // Per §5.5: Refund must render the typed freeze's full public body,
-    // i.e. all 13 sections (§1-§12 with §2.1 nested under §2). The
-    // previous 7-section simplification is no longer present.
+  test('Refund renders verbatim §1-§12 (one-time trial cadence follows the current typed freeze)', () => {
+    // Per §5.5 + the C3 binding contract: Refund must render the typed
+    // freeze's full public body, i.e. all 13 sections (§1-§12 with §2.1
+    // nested under §2). The previous 7-section simplification is no
+    // longer present. The accepted current freeze expresses the cadence as
+    // `1 per IP per lifetime`, not the superseded "once per network
+    // address" draft wording.
     const view = render(React.createElement(RefundPage));
     const text = normalize(gatherText(view.container));
     // Sample from §1 "Summary in one paragraph"
     expect(text).toContain('Refunds are issued to the original payment method by default');
-    // Sample from §2.1 (one-time trial cadence) — proves the nested
-    // §2.1 is rendered, not collapsed into §2.
+    // Sample from §2.1 (one-time trial cadence).
     expect(text).toContain('one-time trial only');
     expect(text).toContain('1 per IP per lifetime');
+    expect(text).toContain('never refreshes');
     // Sample from §11 (changes to this policy)
     expect(text).toContain('We will post the change log on this page');
     view.unmount();

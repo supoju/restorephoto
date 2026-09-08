@@ -4,8 +4,9 @@
 //     "not a forensic image." verbatim).
 //   - SEO-RISK-09B-R1-03 (/about meta description ends with
 //     "not forensic, ID, or legal." verbatim).
-//   - SEO-RISK-09B-R1-04 (/pricing "What's not in scope" bullets match the
-//     freeze §4.5 lines 558 + 560 verbatim).
+//   - SEO-RISK-09B-R1-04 (/pricing "What's not in scope" retains its
+//     safety boundary while the paid-offer line follows the frozen Stage 1
+//     catalog, not the retired R3 six-plan grid).
 
 import { FAQ_HOME, aboutMeta } from '@/lib/page-meta';
 import { render } from '@testing-library/react';
@@ -66,15 +67,15 @@ describe('Stage 09E: SEO R3 repairs', () => {
       second = (items[1].textContent || '').trim();
     });
 
-    test('first bullet reads verbatim', () => {
+    test('first bullet retains the frozen safety boundary verbatim', () => {
       expect(first).toBe(
-        'The Service is best-effort restoration, not a forensic, ID, legal, or immigration tool'
+        'The Service is best-effort restoration, not a forensic, ID, legal, or immigration tool.'
       );
     });
 
-    test('second bullet reads verbatim', () => {
+    test('second bullet states the frozen catalog ceiling without advertising retired tiers', () => {
       expect(second).toBe(
-        'No "unlimited" plan; the largest tier is Family at 800 credits per month'
+        'The largest planned tier is Standard Monthly at 250 credits per 30 days.'
       );
     });
 

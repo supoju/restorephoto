@@ -98,6 +98,17 @@ test('default export accepts function-free Cloudflare env and runtime passes rea
   }
 });
 
+test('production readiness accepts the explicit non-live provider and moderation hold when durable bindings exist', async () => {
+  const runtime = createCloudflareRuntime({
+    fpr_db: {}, fpr_input: {}, fpr_output: {}, fpr_jobs: {},
+    provider_live: 'false', real_api_spend: 'false', moderation_live: 'false',
+    PUBLIC_ORIGIN: 'https://restorephoto.org',
+  }, { repository: new MemoryStore() });
+  const response = await runtime.fetch(request('/api/readyz'));
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { ok: true });
+});
+
 test('pending upload/contact idempotency conflicts and moderation failures release reservations', async () => {
   const store = new MemoryStore(); delete store.jobs;
   store.getJob = async () => null; store.saved = []; store.saveJob = async (job) => { store.saved.push({ ...job }); }; store.updateJob = async () => {};

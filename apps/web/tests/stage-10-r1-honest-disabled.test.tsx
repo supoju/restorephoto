@@ -65,16 +65,35 @@ describe('Stage 10-R1 — Pricing preserved honesty guards', () => {
     expect(builtIn.getAttribute('aria-disabled')).toBe('true');
   });
 
-  test('plan names and prices are preserved verbatim', () => {
-    expect(text).toContain('Starter');
-    expect(text).toContain('Standard');
-    expect(text).toContain('Family');
-    expect(text).toContain('$4.99 / mo');
-    expect(text).toContain('$9.99 / mo');
-    expect(text).toContain('$19.99 / mo');
-    expect(text).toContain('$49.99 / year');
-    expect(text).toContain('$99.99 / year');
-    expect(text).toContain('$199.99 / year');
+  test('plan names and prices are preserved verbatim (Stage 1 catalog)', () => {
+    // Stage 1 R9 (2026-09-02): the frozen Stage 1 catalog is five
+    // plans in display order — Free One-Time Trial, Small Pack,
+    // Family Pack, Starter Monthly, Standard Monthly. The pre-R9
+    // grid (Starter / Standard / Family × monthly + annual) is
+    // RETIRED.
+    expect(text).toContain('Free One-Time Trial');
+    expect(text).toContain('Small Pack');
+    expect(text).toContain('Family Pack');
+    expect(text).toContain('Starter Monthly');
+    expect(text).toContain('Standard Monthly');
+    // Stage 1 frozen prices (subscriptions only — packs are one-time).
+    expect(text).toContain('$4.99'); // Small Pack
+    expect(text).toContain('$14.99'); // Family Pack + Standard Monthly
+    expect(text).toContain('$7.99 / mo'); // Starter Monthly
+    // Pre-R9 legacy prices MUST NOT appear anywhere on /pricing.
+    for (const banned of ['$4.99 / mo', '$9.99 / mo', '$19.99 / mo', '$49.99 / year', '$99.99 / year', '$199.99 / year']) {
+      expect(text).not.toContain(banned);
+    }
+    // Pre-R9 legacy CTA labels MUST NOT appear anywhere on /pricing
+    // (the bare `Choose Starter` / `Choose Standard` / `Choose Family`
+    //  are RETIRED — the Stage 1 catalog uses the `Monthly` / `Pack`
+    //  suffix variants). Negative lookahead lets the suffix variants
+    // `Choose Starter Monthly` / `Choose Standard Monthly` /
+    //  `Choose Family Pack` continue to render.
+    expect(text).not.toMatch(/Choose Starter(?! Monthly)/);
+    expect(text).not.toMatch(/Choose Standard(?! Monthly)/);
+    expect(text).not.toMatch(/Choose Family(?! Pack)/);
+    expect(text).not.toContain('Save 17% with annual');
   });
 
   test('no honest-disable drift: no <button> inside any <a> on /pricing', () => {

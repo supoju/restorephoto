@@ -145,7 +145,10 @@ button { font-family: inherit; }
   font-size: 14px;
   color: var(--color-ink);
   text-decoration: none;
-  padding: 6px 4px;
+  padding: 10px 8px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
   border-bottom: 2px solid transparent;
 }
 
@@ -153,6 +156,50 @@ button { font-family: inherit; }
 .site-nav-link.is-active {
   border-bottom-color: var(--color-oxide);
   color: var(--color-oxide);
+}
+
+.auth-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgb(24 22 19 / 65%);
+}
+
+.auth-dialog {
+  width: min(100%, 440px);
+  padding: 24px;
+  background: var(--color-ivory);
+  color: var(--color-ink);
+  border: 1px solid var(--color-ink);
+  box-shadow: 8px 8px 0 var(--color-oxide);
+}
+
+.auth-dialog h2 { margin-top: 0; }
+.auth-dialog [role='status'] { min-height: 24px; }
+.auth-dialog > button { min-height: 44px; padding: 8px 16px; }
+
+.site-account {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 36px;
+  padding: 7px 12px;
+  border: 1px solid var(--color-ink);
+  border-radius: 3px;
+  color: var(--color-ink);
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.site-account:hover,
+.site-account:focus-visible {
+  background: var(--color-ink);
+  color: var(--color-ivory);
 }
 
 .site-footer {
@@ -190,9 +237,21 @@ button { font-family: inherit; }
 }
 
 .site-footer-col a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   color: var(--color-ivory);
   text-decoration: none;
   font-size: 14px;
+}
+
+.site-account-note {
+  max-width: 220px;
+  margin: 4px 0 0;
+  font-size: 11px;
+  line-height: 1.3;
+  color: var(--color-soft-gray);
+  text-align: center;
 }
 
 .site-footer-col a:hover {
@@ -728,6 +787,9 @@ button.hero-cta-primary[aria-disabled="true"] {
 }
 
 .legal-toc a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   font-size: 13px;
   color: var(--color-ink);
   text-decoration: none;
@@ -1101,7 +1163,12 @@ button.hero-cta-primary[aria-disabled="true"] {
 @media (max-width: 800px) {
   .site-footer-columns { grid-template-columns: 1fr; }
   .site-footer { padding: 32px 20px 24px; }
-  .site-header-inner { padding: 12px 20px; }
-  .site-nav-list { gap: 8px; }
+  .site-header-inner { align-items: flex-start; gap: 8px; padding: 8px 12px; }
+  .site-brand { flex: 0 0 auto; }
+  .site-nav { min-width: 0; }
+  .site-nav-list { gap: 0; flex-wrap: wrap; justify-content: flex-end; }
+  .site-nav-link { padding: 8px 6px; }
+  .site-account { flex: 0 0 auto; min-height: 44px; padding: 0; border: 0; }
+  .site-account-note { display: none; }
   .site-brand-wordmark { display: none; }
 }

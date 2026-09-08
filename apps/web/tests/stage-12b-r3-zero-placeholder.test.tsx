@@ -313,47 +313,49 @@ describe('Stage 12B-R3 — Owner-decision-sync zero-visible-placeholder', () => 
     });
   });
 
-  describe('G. Owner-resolved mailboxes keep their smoke-test disclaimer', () => {
-      test('Privacy / Terms / Refund preserve the single "email routing is not yet active" disclaimer', () => {
-        const freeze = JSON.parse(readFileSync(FREEZE_JSON, 'utf8'));
-        const drafts = freeze.drafts;
-        // Stage 12B-R3-R3 (Owner decision sync finalization): the legal
-        // surface carries ONE neutral disclaimer that applies to the
-        // single public contact mailbox — there is NO per-mailbox
-        // smoke-test disclaimer anymore because there is no longer more
-        // than one mailbox. The disclaimer pivots on:
-        //   (a) `support@restorephoto.org` is the single public contact
-        //       mailbox;
-        //   (b) `Email routing ... is NOT yet active` (Privacy §1 says
-        //       "to that mailbox"; §14 / §16 / §12 say `is NOT yet
-        //       active; the form on /contact is the active route today`);
-        //   (c) we do NOT claim any @restorephoto.org mailbox is
-        //       operational until Owner records an inbound-delivery
-        //       smoke test for that address.
-        const concat = JSON.stringify(drafts);
-        // Case-insensitive presence of the disclaimer pivot points on
-        // every draft (Privacy §1, §14; Terms §16; Refund §12).
-        const lc = concat.toLowerCase();
-        // The single-mailbox pivot MUST be present on every draft.
-        expect(lc).toMatch(/single public contact mailbox/);
-        // The "email routing is NOT yet active" pivot is case-sensitive
-        // for the "NOT" — drafts write "is NOT yet active" with the
-        // canonical capitalised NOT.
-        expect(concat).toMatch(/Email routing is NOT yet active/);
-        // The form-on-/contact route pivot must be present on at least
-        // Privacy §14, Terms §16 (implicit) and Refund §12.
-        expect(concat).toMatch(/the form on `\/contact` is the active route today/);
-        // The smoke-test gate pivot must be present on every draft.
-        expect(concat).toMatch(/do NOT claim any `@restorephoto\.org` mailbox is operational until Owner records an inbound-delivery smoke test/);
-        // The legacy per-mailbox smoke-test disclaimer is GONE — its
-        // absence is the new contract. Asserting `placeholder until
-        // Owner wires the address and verifies inbound delivery with a
-        // smoke test` does NOT appear anywhere in the freeze proves the
-        // R2-R3 binding multi-mailbox disclaimer has been retired.
-        expect(lc).not.toMatch(/placeholder until owner wires the address and verifies inbound delivery with a smoke test/);
-        expect(lc).not.toMatch(/placeholder until wired \+ smoke-tested/);
-      });
+  describe('G. Stage 1 R10 contact-route mailbox wording (replaces the legacy C3 disclaimer)', () => {
+    test('Privacy / Terms / Refund advertise the smoke-verified support route and the single public mailbox', () => {
+      const freeze = JSON.parse(readFileSync(FREEZE_JSON, 'utf8'));
+      const drafts = freeze.drafts;
+      // Stage 1 R10 (2026-09-02): the prior C3 visitor-facing disclaimers
+      // ("Email routing is NOT yet active", "until Owner records an
+      // inbound-delivery smoke test") are RETIRED. The Compliance-accepted
+      // freeze (validator `validate_legal_public_freeze.py` S1-CK-20) records
+      // the support route as `operational and smoke-verified`. The
+      // public-body wording MUST carry:
+      //
+      //   (a) `support@restorephoto.org` is the single public contact
+      //       mailbox (preserved verbatim from R3 / R10 across the
+      //       Stage 12F-C3 / Stage 1 R10 visitor-facing rewrites);
+      //   (b) the form on `/contact` is an additional active route
+      //       (preserved verbatim);
+      //   (c) the support route is `operational and smoke-verified`
+      //       (the R10 closeout) — the visitor-readable caveat that
+      //       the route is alive and has been Owner-performed smoke-
+      //       verified against Cloudflare MX/DKIM on 2026-09-02.
+      //
+      // The pre-R10 implementation-status phrasings (`Email routing is
+      // NOT yet active`, `until Owner records an inbound-delivery smoke
+      // test`, `placeholder until Owner wires the address and verifies
+      // inbound delivery with a smoke test`, `placeholder until wired
+      // + smoke-tested`) are RETIRED by R10 and MUST NOT reappear.
+      const concat = JSON.stringify(drafts);
+      const lc = concat.toLowerCase();
+      // The single-mailbox pivot MUST be present on every draft.
+      expect(lc).toMatch(/single public contact mailbox/);
+      // The R10 form-on-/contact line is preserved verbatim.
+      expect(concat).toMatch(/The form on `\/contact` remains an additional active route/);
+      // The R10 visitor-facing claim that the support route is alive.
+      expect(concat).toMatch(/operational and smoke-verified/);
+      // The pre-R10 implementation-status phrasings are GONE — their
+      // absence is the new contract. The validator S1-CK-20 enforces
+      // the same property end-to-end against the live freeze.
+      expect(lc).not.toMatch(/email routing is not yet active/);
+      expect(lc).not.toMatch(/inbound-delivery smoke test/);
+      expect(lc).not.toMatch(/placeholder until owner wires the address and verifies inbound delivery with a smoke test/);
+      expect(lc).not.toMatch(/placeholder until wired \+ smoke-tested/);
     });
+  });
 
   describe('H. Forbidden mail aliases (`privacy@` / `legal@` / `billing@`) are absent everywhere', () => {
     test('every page body carries ZERO forbidden mail aliases (rendered React tree)', () => {
@@ -401,15 +403,18 @@ describe('Stage 12B-R3 — Owner-decision-sync zero-visible-placeholder', () => 
       expect(tsSrc).toContain('support@restorephoto.org');
     });
 
-    test('the Contact page "How to reach us" bullet does NOT carry `placeholder until` wording', () => {
+    test('the Contact page "How to reach us" bullet advertises the smoke-verified support route', () => {
       const { container } = render(React.createElement(ContactPage));
       const text = gatherText(container);
-      // The bullet was rewritten to the honest "email routing is not
-      // yet active; the form below is the active route" wording.
+      // Stage 1 R10: the prior `placeholder until ...` wording is
+      // RETIRED. The bullet now advertises the smoke-verified
+      // support route and surfaces `support@restorephoto.org`.
       expect(text).not.toMatch(/placeholder until Owner wires/);
       expect(text).not.toMatch(/placeholder until wired/);
-      expect(text).toContain('email routing is not yet active');
+      expect(text).not.toMatch(/email routing is not yet active/i);
+      expect(text).not.toMatch(/email routing is NOT yet active/i);
       expect(text).toContain('support@restorephoto.org');
+      expect(text).toContain('operational and smoke-verified');
       // And the bullet must NOT mention any forbidden mail alias.
       for (const alias of FORBIDDEN_MAIL_ALIASES) {
         expect(text).not.toContain(alias);

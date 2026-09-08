@@ -73,6 +73,17 @@
   color: #e1bfb8;
 }
 
+/* Keep long comparison copy and controls inside narrow mobile viewports. */
+.home-archival,
+.home-archival .home-shell,
+.home-archival .archival-upload-section,
+.home-archival .archival-section,
+.home-archival .archival-ba {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
 /* ── Hero (§6.2 row 2) — 56px desktop, 34px mobile ─────────────────── */
 .home-archival .archival-hero {
   padding: 32px 24px;
@@ -122,6 +133,21 @@
   margin: 0 auto;
   max-width: 900px;
 }
+.home-archival .archival-hero-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  margin-top: 20px;
+  padding: 12px 22px;
+  border-radius: 4px;
+  background: #FF6B4A;
+  color: #fff;
+  font-weight: 700;
+  text-decoration: none;
+}
+.home-archival .archival-hero-cta:hover { color: #fff; opacity: 0.9; }
+.home-archival .archival-upload-section { scroll-margin-top: 20px; }
 
 /* ── Restore-a-photo card (§6.2 row 3) — bg-#121212, dashed border ── */
 .home-archival .archival-upload-card {
@@ -246,17 +272,22 @@
   line-height: 1.5;
 }
 
-/* ── Before/After slider (§6.2 row 4) — local hero-r3b assets only ── */
+/* ── Before/After slider (§6.2 row 4) — local hero-restore-v2 paired assets ── */
 .home-archival .archival-ba {
   aspect-ratio: 512 / 279;
   width: 100%;
-  max-width: 1024px;
+  max-width: 720px;
   margin: 0 auto;
   border: 1px solid #262626;
   border-radius: 8px;
   position: relative;
   overflow: hidden;
   background: #121212;
+}
+.home-archival .archival-ba-image {
+  position: absolute;
+  inset: 0;
+  display: block;
 }
 .home-archival .archival-ba img {
   position: absolute;
@@ -266,7 +297,12 @@
   object-fit: cover;
   pointer-events: none;
 }
-.home-archival .archival-ba-overlay { clip-path: inset(0 50% 0 0); }
+.home-archival .archival-ba-overlay {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  clip-path: inset(0 50% 0 0);
+}
 .home-archival .archival-ba-divider {
   position: absolute;
   top: 0;
@@ -320,6 +356,22 @@
   max-width: 1024px;
   margin-left: auto;
   margin-right: auto;
+}
+.home-archival .archival-example-secondary {
+  max-width: 1024px;
+  margin: 40px auto 0;
+  padding-top: 28px;
+  border-top: 1px solid #3a3838;
+}
+.home-archival .archival-example-h3 {
+  margin: 0 0 8px;
+  font-family: var(--archival-font-heading);
+  font-size: clamp(1.35rem, 2vw, 1.8rem);
+  color: #f5f1e8;
+}
+.home-archival .archival-example-secondary .archival-section-body {
+  margin-top: 0;
+  margin-bottom: 16px;
 }
 
 /* ── How-it-works 3-step row (§6.2 row 6) ─────────────────────────── */

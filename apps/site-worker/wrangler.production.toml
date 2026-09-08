@@ -1,0 +1,30 @@
+# RestorePhoto isolated production site Worker.
+# Serves static assets and forwards only same-origin /api/* to restorephoto-api.
+# The site remains noindex; API operational gates are managed by restorephoto-api.
+name = "restorephoto-site"
+main = "src/index.js"
+compatibility_date = "2026-08-21"
+workers_dev = false
+preview_urls = false
+
+[assets]
+directory = "../web/dist-static"
+binding = "ASSETS"
+run_worker_first = true
+html_handling = "auto-trailing-slash"
+not_found_handling = "none"
+
+[[services]]
+binding = "API"
+service = "restorephoto-api"
+
+[[routes]]
+pattern = "restorephoto.org"
+custom_domain = true
+
+[[routes]]
+pattern = "www.restorephoto.org"
+custom_domain = true
+
+[vars]
+public_indexing = "false"

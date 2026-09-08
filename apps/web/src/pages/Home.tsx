@@ -52,12 +52,37 @@ export function HomePage() {
 }
 
 // Inline Before/After hero slider — dark-archival styled, using the
-// local hero-r3b assets per §5.4 + §8 P0.4 (Material Symbols are
+// local hero-restore-v2 assets per §5.4 + §8 P0.4 (Material Symbols are
 // replaced with inline SVG chevrons). Keyboard-operable via the
 // role=slider mirror; pointer/touch handlers update the overlay clip
 // path on `oninput` per §5.3 binding.
-function ArchivalHeroSlider() {
+interface ArchivalSliderProps {
+  beforeSrc?: string;
+  afterSrc?: string;
+  beforeAlt?: string;
+  afterAlt?: string;
+  beforeLabel?: string;
+  ariaLabel?: string;
+  /** Only the first, above-the-fold comparison is fetched eagerly. */
+  priority?: boolean;
+}
+
+function ArchivalHeroSlider({
+  beforeSrc = '/assets/hero-restore-v2/before-simulated-degraded.png',
+  afterSrc = '/assets/hero-restore-v2/after-fal-codeformer.png',
+  beforeAlt = 'Before (illustrative simulated degradation)',
+  afterAlt = 'After (best-effort restoration)',
+  beforeLabel = 'Before · simulated',
+  ariaLabel = 'Reveal before and after — drag to compare. Sample is illustrative simulated degradation, not a real customer input.',
+  priority = false
+}: ArchivalSliderProps = {}) {
   const [value, setValue] = React.useState(50);
+  const beforeWebp = beforeSrc.endsWith('/before-simulated-degraded.png')
+    ? '/assets/hero-restore-v2/before-simulated-degraded-960.webp'
+    : null;
+  const afterWebp = afterSrc.endsWith('/after-fal-codeformer.png')
+    ? '/assets/hero-restore-v2/after-fal-codeformer-960.webp'
+    : null;
   const onChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const v = Math.max(0, Math.min(100, Number(e.target.value)));
     setValue(v);
@@ -66,23 +91,29 @@ function ArchivalHeroSlider() {
   const clipPath = `inset(0 ${rightInset}% 0 0)`;
   return (
     <div className="archival-ba" data-testid="archival-ba-slider">
-      <img
-        src="/assets/hero-r3b/after-deterministic.png"
-        alt="After (best-effort restoration)"
-        loading="eager"
-        decoding="async"
-      />
+      <picture className="archival-ba-image">
+        {afterWebp && <source srcSet={afterWebp} type="image/webp" />}
+        <img
+          src={afterSrc || '/assets/hero-restore-v2/after-fal-codeformer.png'}
+          alt={afterAlt}
+          loading={priority ? 'eager' : 'lazy'}
+          decoding="async"
+        />
+      </picture>
       <div
         className="archival-ba-overlay"
         style={{ clipPath }}
         data-testid="archival-ba-overlay"
       >
-        <img
-          src="/assets/hero-r3b/before-aligned.png"
-          alt="Before (original faded family photo)"
-          loading="eager"
-          decoding="async"
-        />
+        <picture className="archival-ba-image">
+          {beforeWebp && <source srcSet={beforeWebp} type="image/webp" />}
+          <img
+            src={beforeSrc || '/assets/hero-restore-v2/before-simulated-degraded.png'}
+            alt={beforeAlt}
+            loading={priority ? 'eager' : 'lazy'}
+            decoding="async"
+          />
+        </picture>
       </div>
       <div
         className="archival-ba-divider"
@@ -98,7 +129,7 @@ function ArchivalHeroSlider() {
           </svg>
         </div>
       </div>
-      <div className="archival-ba-tag before" aria-hidden="true">Before</div>
+      <div className="archival-ba-tag before" aria-hidden="true">{beforeLabel}</div>
       <div className="archival-ba-tag after" aria-hidden="true">After</div>
       <input
         type="range"
@@ -106,7 +137,7 @@ function ArchivalHeroSlider() {
         max={100}
         value={value}
         onChange={onChange}
-        aria-label="Reveal before and after — drag to compare"
+        aria-label={ariaLabel}
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={value}
@@ -165,15 +196,19 @@ export function HomeBody() {
           <p className="archival-hero-helper">
             Results are best-effort; identity is prioritized but not guaranteed.
           </p>
+          <a href="#restore-photo" className="archival-hero-cta">
+            Restore a photo
+          </a>
         </section>
 
         {/* ─── §6.2 row 3 — RESTORE A PHOTO CARD ─────────────────────── */}
         <section
+          id="restore-photo"
           className="archival-upload-section"
           aria-labelledby="upload-h2"
           data-block="upload-card"
         >
-          <ArchivalHeroSlider />
+          <ArchivalHeroSlider priority />
           <div className="archival-upload-card">
             <h2 id="upload-h2" className="archival-upload-h2">Restore a photo</h2>
             <UploadTool />
@@ -197,10 +232,26 @@ export function HomeBody() {
           </p>
           <ArchivalHeroSlider />
           <p className="archival-ba-figcaption">
-            Synthetic / lab-validated / partner-provided sample. Results
-            are best-effort restoration; identity is prioritized but not
-            guaranteed.
+            Illustrative simulated degradation, not a real customer
+            input. Synthetic / lab-validated / partner-provided sample.
+            Results are best-effort restoration; identity is prioritized
+            but not guaranteed.
           </p>
+          <div className="archival-example-secondary">
+            <h3 className="archival-example-h3">Second synthetic restoration example</h3>
+            <p className="archival-section-body">
+              A generated archival garden scene, shown only to demonstrate the comparison control.
+              No customer photo was used. This illustrative simulated sample is not a promise of a specific result.
+            </p>
+            <ArchivalHeroSlider
+              beforeSrc="/assets/examples/synthetic-cottage-v2/before.png"
+              afterSrc="/assets/examples/synthetic-cottage-v2/after.png"
+              beforeAlt="Before (synthetic aged cottage-garden photograph)"
+              afterAlt="After (synthetic restored cottage-garden photograph)"
+              beforeLabel="Before · synthetic simulated"
+              ariaLabel="Reveal the synthetic cottage-garden before and after example — drag to compare. No customer photo was used."
+            />
+          </div>
         </section>
 
         {/* ─── §6.2 row 5 — WHAT IS AN AI FACE PHOTO RESTORER? ──────── */}
@@ -252,8 +303,8 @@ export function HomeBody() {
               <p className="archival-how-p">
                 Slide between the two images. Failed or rejected
                 restorations are never charged. To download HD without
-                a watermark, choose a monthly or annual plan on the
-                Pricing page.
+                a watermark, see the planned payment options on the
+                Pricing page when payments are enabled.
               </p>
             </li>
           </ol>
@@ -411,8 +462,10 @@ export function HomeBody() {
             Need more than the free preview?
           </h2>
           <p className="archival-section-body">
-            One-time free preview, then choose a paid plan. Failed jobs
-            are never charged.
+            One free preview, then choose a one-time pack or a monthly plan.
+            Small Pack $4.99 · Family Pack $14.99 · Starter Monthly $7.99 /
+            mo · Standard Monthly $14.99 / mo. Failed jobs are never
+            charged.
           </p>
           <p>
             <a href="/pricing" className="archival-pricing-teaser-cta">
@@ -432,8 +485,8 @@ export function HomeBody() {
             <li>{BRAND} is an AI face photo restoration tool for blurry, faded, or damaged faces in old family photos.</li>
             <li>The default execution mode is designed to prioritize identity preservation.</li>
             <li>Users can compare the original and restored versions before downloading.</li>
-            <li>One free preview per IP, no sign-up, up to 1024px with a small watermark. The free preview is one-time only and does not refresh weekly, monthly, or on any recurring cadence.</li>
-            <li>Monthly plans start at $4.99. Credits refresh monthly and never roll over. Failed, timed out, or rejected jobs are never charged.</li>
+            <li>One free preview per network address, no sign-up, up to 1024px with a small watermark. The free preview is one-time only and does not refresh weekly, monthly, or on any recurring cadence.</li>
+            <li>Paid options: Small Pack $4.99 (15 credits, up to 3 restorations) and Family Pack $14.99 (75 credits, up to 15 restorations). Monthly: Starter $7.99/mo (60 credits every 30 days) and Standard $14.99/mo (250 credits every 30 days). Failed, timed-out, or rejected jobs are never charged.</li>
             <li>Supported formats, retention period, and technical limits are published on the <a href="/privacy">Privacy</a> and <a href="/terms">Terms</a> pages.</li>
             <li>We do not use your uploaded or generated photos to train our or any third-party AI model.</li>
           </ul>

@@ -15,6 +15,7 @@ import { RefundPage } from '@/pages/Refund';
 import { ContactPage } from '@/pages/Contact';
 import { AboutPage } from '@/pages/About';
 import { FaqPage } from '@/pages/Faq';
+import { CookiesPage } from '@/pages/Cookies';
 import {
   homeMeta,
   pricingMeta,
@@ -45,7 +46,8 @@ const ROUTES: Record<string, RouteDef> = {
   '/refund': { body: () => <RefundPage />, jsonLd: refundMeta().jsonLd },
   '/contact': { body: () => <ContactPage />, jsonLd: contactMeta().jsonLd },
   '/about': { body: () => <AboutPage />, jsonLd: aboutMeta().jsonLd },
-  '/faq': { body: () => <FaqPage />, jsonLd: faqMeta().jsonLd }
+  '/faq': { body: () => <FaqPage />, jsonLd: faqMeta().jsonLd },
+  '/cookies': { body: () => <CookiesPage />, jsonLd: JSON.stringify({ '@context': 'https://schema.org', '@type': 'WebPage', name: 'Cookie Policy', url: 'https://restorephoto.org/cookies' }) }
 };
 
 function boot(): void {

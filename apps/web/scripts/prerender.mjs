@@ -13,7 +13,8 @@
 //     refund/index.html               <- /refund/
 //     contact/index.html              <- /contact/
 //     about/index.html                <- /about/
-//     faq/index.html                  <- /faq/
+//     faq/index.html                  <- /faq
+//     cookies/index.html              <- /cookies/
 //     404.html                        <- unknown route fallback
 //     robots.txt                      <- copied from public/robots.txt
 //     sitemap.xml                     <- copied from public/sitemap.xml
@@ -164,7 +165,8 @@ const ROUTE_TITLES = {
   '/refund': 'Refund',
   '/contact': 'Contact',
   '/about': 'About',
-  '/faq': 'FAQ'
+  '/faq': 'FAQ',
+  '/cookies': 'Cookies'
 };
 
 for (const route of accepted) {
