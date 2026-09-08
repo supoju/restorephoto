@@ -211,10 +211,28 @@ async function uploadFile(request) {
 
 export function createApp({ store = new MemoryStore(), providerEnabled = false, paymentEnabled = false, stripeClient, sessionSecret = '', ipHashSecret = sessionSecret, turnstileSecret = '', allowAnonymousNoTurnstile = false, turnstileTransport, now = () => Date.now(), queue, bindings = {}, assets, moderation, googleEnv = {}, googleTokenTransport, googleJwksTransport, googleIdTokenVerifier } = {}) {
   const googleJwksResolver = createGoogleJwksResolver({ transport: googleJwksTransport || globalThis.fetch, now: () => now() });
-  const oauthFlowCookie = (request) => (request.headers.get('cookie') || '').match(/(?:^|;\s*)__Host-fpr_oauth=([^;]+)/)?.[1] || null;
+  const cookieValue = (request, name) => {
+    const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return (request.headers.get('cookie') || '').match(new RegExp(`(?:^|;\\s*)${escaped}=([^;]+)`))?.[1] || null;
+  };
   const returnTargetCookie = (request) => {
-    const value = (request.headers.get('cookie') || '').match(/(?:^|;\s*)__Host-fpr_return_to=([^;]+)/)?.[1];
+    const value = cookieValue(request, '__Host-fpr_return_to');
     try { return value ? decodeURIComponent(value) : null; } catch { return null; }
+  };
+  const scopedOAuthFlowCookie = (request, state) => {
+    if (typeof state === 'string' && /^[A-Za-z0-9_-]{20,256}$/.test(state)) {
+      const name = `__Host-fpr_oauth_${state}`;
+      const value = cookieValue(request, name);
+      if (value) {
+        const separator = value.indexOf('.');
+        if (separator >= 0) {
+          try { return { binding: value.slice(0, separator) || null, returnTarget: decodeURIComponent(value.slice(separator + 1)), cookieName: name }; } catch { return null; }
+        }
+      }
+    }
+    const legacyBinding = cookieValue(request, '__Host-fpr_oauth');
+    const legacyReturnTarget = returnTargetCookie(request);
+    return legacyBinding || legacyReturnTarget ? { binding: legacyBinding, returnTarget: legacyReturnTarget, cookieName: legacyBinding ? '__Host-fpr_oauth' : null } : null;
   };
   const safeReturnTarget = (candidate, origin) => {
     if (typeof candidate !== 'string' || !candidate.startsWith('/') || candidate.startsWith('//') || candidate.length > 2048) return '/';
@@ -224,7 +242,6 @@ export function createApp({ store = new MemoryStore(), providerEnabled = false, 
       return `${target.pathname}${target.search}${target.hash}`;
     } catch { return '/'; }
   };
-  const clearOAuthFlowCookie = '__Host-fpr_oauth=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax';
   const clearReturnTargetCookie = '__Host-fpr_return_to=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax';
   async function fetch(request) {
     const rid = request.headers.get('x-request-id') || crypto.randomUUID();
@@ -242,37 +259,34 @@ export function createApp({ store = new MemoryStore(), providerEnabled = false, 
     if (request.method === 'GET' && path === '/auth/google/begin') {
       if (!googleOAuthReady(googleEnv)) return error('AUTH_REQUIRED', rid, { reason: 'google_oauth_disabled_or_unconfigured' });
       const returnTarget = safeReturnTarget(url.searchParams.get('return_to'), url.origin);
-      const returnTargetSetCookie = `__Host-fpr_return_to=${encodeURIComponent(returnTarget)}; Path=/; Max-Age=600; HttpOnly; Secure; SameSite=Lax`;
       const verified = sessionSecret ? await (await import('./session.js')).verifySessionCookie(oauthSession, sessionSecret, now()) : null;
       let visitorId = verified?.visitor_id;
       let sessionBinding = verified ? `session:${oauthSession}` : null;
-      let transientCookie = null;
-      if (!visitorId) {
+      let binding = '';
+      if (!verified) {
         if (!sessionSecret || !ipHashSecret) return error('SESSION_UNAVAILABLE', rid, { reason: 'session_secrets_unconfigured' });
-        const issuer = (await import('./session.js')).createSessionIssuer({ sessionSecret, ipHashSecret, now });
-        const transient = await issuer.issue({ ip: request.headers.get('CF-Connecting-IP') || '', userAgent: request.headers.get('User-Agent') || '' });
-        visitorId = transient.visitor_id;
+        const issued = await (await import('./session.js')).createSessionIssuer({ sessionSecret, ipHashSecret, now }).issue({ ip: request.headers.get('CF-Connecting-IP') || '', userAgent: request.headers.get('User-Agent') || '' });
+        visitorId = issued.visitor_id;
         try { await store.ensureVisitor?.(visitorId); } catch { return error('DURABLE_ROUTE_UNAVAILABLE', rid, { reason: 'visitor_persistence_failed' }); }
-        const binding = crypto.randomUUID();
+        binding = crypto.randomUUID();
         sessionBinding = `oauth:${binding}`;
-        transientCookie = `__Host-fpr_oauth=${binding}; Path=/; Max-Age=600; HttpOnly; Secure; SameSite=Lax`;
       }
       const transaction = await createOAuthTransaction({ visitorId, sessionBinding, env: googleEnv, now: Math.floor(now() / 1000) });
       if (!transaction || await store.saveOAuthTransaction?.(transaction, googleEnv.GOOGLE_OAUTH_TRANSACTION_SECRET) !== true) return error('SESSION_UNAVAILABLE', rid, { reason: 'oauth_transaction_unavailable' });
       const headers = new Headers({ location: authorizationUrl(transaction, googleEnv) });
-      headers.append('set-cookie', returnTargetSetCookie);
-      if (transientCookie) headers.append('set-cookie', transientCookie);
+      headers.append('set-cookie', `__Host-fpr_oauth_${transaction.state}=${binding}.${encodeURIComponent(returnTarget)}; Path=/; Max-Age=600; HttpOnly; Secure; SameSite=Lax`);
       return new Response(null, { status: 302, headers });
     }
     if (request.method === 'GET' && path === '/auth/google/callback') {
       if (!googleOAuthReady(googleEnv)) return error('AUTH_REQUIRED', rid, { reason: 'google_oauth_disabled_or_unconfigured' });
       const verified = sessionSecret ? await (await import('./session.js')).verifySessionCookie(oauthSession, sessionSecret, now()) : null;
-      const flowBinding = oauthFlowCookie(request);
-      const returnTarget = safeReturnTarget(returnTargetCookie(request), url.origin);
+      const state = url.searchParams.get('state'); const code = url.searchParams.get('code');
+      const flow = scopedOAuthFlowCookie(request, state);
+      const flowBinding = flow?.binding || null;
+      const returnTarget = safeReturnTarget(flow?.returnTarget, url.origin);
       const sessionBinding = verified ? `session:${oauthSession}` : (flowBinding ? `oauth:${flowBinding}` : null);
       const legacySessionBinding = verified ? oauthSession : null;
-      const state = url.searchParams.get('state'); const code = url.searchParams.get('code');
-      if (!sessionBinding || !state || !code) return error('AUTH_REQUIRED', rid, { reason: 'oauth_callback_invalid' });
+      if (!state || !code || !sessionBinding) return error('AUTH_REQUIRED', rid, { reason: 'oauth_callback_invalid' });
       const transaction = await store.consumeOAuthTransaction?.(await stateDigest(state, googleEnv), Math.floor(now() / 1000), googleEnv.GOOGLE_OAUTH_TRANSACTION_SECRET);
       if (!transaction || (transaction.sessionBinding !== sessionBinding && transaction.sessionBinding !== legacySessionBinding) || (verified && transaction.visitorId !== verified.visitor_id)) return error('AUTH_REQUIRED', rid, { reason: 'oauth_state_mismatch_or_replay' });
       let identity = null;
@@ -296,7 +310,7 @@ export function createApp({ store = new MemoryStore(), providerEnabled = false, 
       const accountSession = await (await import('./session.js')).createSessionIssuer({ sessionSecret, ipHashSecret, now }).issue({ visitorId: linked.visitorId });
       const headers = new Headers({ location: new URL(returnTarget, url).toString() });
       headers.append('set-cookie', accountSession.cookie);
-      if (flowBinding) headers.append('set-cookie', clearOAuthFlowCookie);
+      if (flow?.cookieName) headers.append('set-cookie', `${flow.cookieName}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax`);
       headers.append('set-cookie', clearReturnTargetCookie);
       return new Response(null, { status: 302, headers });
     }

@@ -74,18 +74,35 @@ test('direct Google OAuth bootstrap issues only bounded secure transient cookies
   assert.equal(response.status, 302);
   assert.match(response.headers.get('location') || '', /^https:\/\/accounts\.google\.com\/o\/oauth2\/v2\/auth\?/);
   const cookies = setCookies(response);
-  const returnTarget = cookieByName(cookies, '__Host-fpr_return_to');
-  const oauth = cookieByName(cookies, '__Host-fpr_oauth');
-  for (const cookie of [returnTarget, oauth]) {
-    assert.equal(cookie.attributes.get('path'), '/');
-    assert.equal(cookie.attributes.get('max-age'), '600');
-    assert.equal(cookie.attributes.get('httponly'), true);
-    assert.equal(cookie.attributes.get('secure'), true);
-    assert.equal(cookie.attributes.get('samesite'), 'Lax');
-  }
-  assert.equal(returnTarget.value, '%2F');
-  assert.ok(oauth.value.length > 0);
+  const oauthName = cookies.map((cookie) => cookie.split('=', 1)[0]).find((name) => name.startsWith('__Host-fpr_oauth_'));
+  assert.ok(oauthName);
+  const oauth = cookieByName(cookies, oauthName);
+  assert.equal(oauth.attributes.get('path'), '/');
+  assert.equal(oauth.attributes.get('max-age'), '600');
+  assert.equal(oauth.attributes.get('httponly'), true);
+  assert.equal(oauth.attributes.get('secure'), true);
+  assert.equal(oauth.attributes.get('samesite'), 'Lax');
+  assert.match(oauth.value, /^[^.]+\.%2F$/);
   assert.equal(cookies.some((cookie) => cookie.startsWith('__Host-fpr_session=')), false);
+});
+
+test('overlapping Google sign-in attempts keep independent callback bindings', async () => {
+  const sessionSecret = 'session-secret-'.repeat(3); const ipHashSecret = 'ip-secret-'.repeat(3);
+  const store = new MemoryStore({ now: () => 100 });
+  let firstState = ''; let firstNonce = '';
+  const app = createApp({ store, sessionSecret, ipHashSecret, googleEnv: env, now: () => 100_000, googleTokenTransport: async () => ({ id_token: 'opaque' }), googleIdTokenVerifier: async () => ({ iss: 'https://accounts.google.com', aud: env.GOOGLE_OAUTH_CLIENT_ID, sub: 'overlap-subject', exp: 1000, iat: 50, nonce: firstNonce, email: 'person@example.com', email_verified: true }) });
+  const jar = new Map();
+  const remember = (response) => { for (const cookie of setCookies(response)) { const pair = cookie.split(';', 1)[0]; jar.set(pair.slice(0, pair.indexOf('=')), pair.slice(pair.indexOf('=') + 1)); } };
+  const cookieHeader = () => [...jar].map(([name, value]) => `${name}=${value}`).join('; ');
+  const first = await app.fetch(new Request('https://local.test/api/auth/google/begin?return_to=%2Fpricing'));
+  remember(first);
+  const firstAuthorization = new URL(first.headers.get('location'));
+  firstState = firstAuthorization.searchParams.get('state'); firstNonce = firstAuthorization.searchParams.get('nonce');
+  const second = await app.fetch(new Request('https://local.test/api/auth/google/begin?return_to=%2Fabout', { headers: { cookie: cookieHeader() } }));
+  remember(second);
+  const response = await app.fetch(new Request(`https://local.test/api/auth/google/callback?state=${encodeURIComponent(firstState)}&code=c`, { headers: { cookie: cookieHeader() } }));
+  assert.equal(response.status, 302, await response.clone().text());
+  assert.equal(response.headers.get('location'), 'https://local.test/pricing');
 });
 
 test('authorization code transaction uses exact callback, PKCE and one-time expiry', async () => {
