@@ -75,9 +75,9 @@ test('OAuth verifier is encrypted at rest and decrypts only with bound transacti
   assert.equal(await decryptOAuthVerifier(context, env.GOOGLE_OAUTH_TRANSACTION_SECRET), tx.codeVerifier);
   assert.equal(await decryptOAuthVerifier({ ...context, visitorId: 'visitor-b' }, env.GOOGLE_OAUTH_TRANSACTION_SECRET), null);
   assert.equal(await decryptOAuthVerifier(context, 'z'.repeat(32)), null);
-  const finalCharacter = ciphertext.at(-1);
-  const tamperedFinalCharacter = finalCharacter === 'A' ? 'B' : 'A';
-  const tamperedCiphertext = `${ciphertext.slice(0, -1)}${tamperedFinalCharacter}`;
+  const [version, nonce, encryptedVerifier] = ciphertext.split('.');
+  const tamperedNonceCharacter = nonce[0] === 'A' ? 'B' : 'A';
+  const tamperedCiphertext = `${version}.${tamperedNonceCharacter}${nonce.slice(1)}.${encryptedVerifier}`;
   assert.notEqual(tamperedCiphertext, ciphertext);
   assert.equal(await decryptOAuthVerifier({ ...context, codeVerifierCiphertext: tamperedCiphertext }, env.GOOGLE_OAUTH_TRANSACTION_SECRET), null);
   assert.equal(await decryptOAuthVerifier({ ...context, codeVerifierCiphertext: 'v2.bad.format' }, env.GOOGLE_OAUTH_TRANSACTION_SECRET), null);
