@@ -105,13 +105,10 @@ export function Header({ currentPath }: HeaderProps) {
           </ul>
         </nav>
         <div className="site-account">
-          <button type="button" className="site-nav-link site-account-cta" data-testid="google-sign-in" aria-haspopup="dialog" onClick={() => { setOpen(true); setMessage(''); }}>
-            Sign in with Google
+          <button type="button" className="site-account-cta" data-testid="google-sign-in" aria-haspopup="dialog" onClick={() => { setOpen(true); setMessage(''); }}>
+            <span className="google-mark" aria-hidden="true">G</span>
+            Continue with Google
           </button>
-          <p className="site-account-note">
-            Google sign-in links the Google provider subject to this RestorePhoto
-            session; we do not automatically merge accounts.
-          </p>
         </div>
       </div>
       {open && <div className="auth-dialog-backdrop" role="presentation" onClick={(event) => { if (event.target === event.currentTarget) setOpen(false); }}>

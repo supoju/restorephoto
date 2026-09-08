@@ -150,6 +150,27 @@ test('OAuth callback success never returns the raw account JSON payload', async 
   assert.equal(await response.text(), '');
 });
 
+test('a verified returning Google subject resumes its existing account instead of failing for a new browser visitor', async () => {
+  const sessionSecret = 'session-secret-'.repeat(3);
+  const ipHashSecret = 'ip-secret-'.repeat(3);
+  const now = () => 100_000;
+  const store = new MemoryStore({ now: () => 100 });
+  const issuer = createSessionIssuer({ secret: sessionSecret, ipHashSecret, now });
+  const established = await issuer.issue({ visitorId: 'existing-account-visitor' });
+  await store.linkGoogleIdentity({ subject: 'returning-google-subject', email: 'person@example.com', profileName: 'Person' }, 'existing-account-visitor', 100);
+  const fresh = await issuer.issue({ visitorId: 'fresh-browser-visitor' });
+  const freshCookie = fresh.cookie.split(';', 1)[0];
+  const tx = await createOAuthTransaction({ visitorId: 'fresh-browser-visitor', sessionBinding: freshCookie.split('=')[1], env, now: 100 });
+  await store.saveOAuthTransaction(tx, env.GOOGLE_OAUTH_TRANSACTION_SECRET);
+  const app = createApp({ store, sessionSecret, ipHashSecret, googleEnv: env, now, googleTokenTransport: async () => ({ id_token: 'opaque' }), googleIdTokenVerifier: async () => ({ iss: 'https://accounts.google.com', aud: env.GOOGLE_OAUTH_CLIENT_ID, sub: 'returning-google-subject', exp: 1_000, iat: 50, nonce: tx.stateDigest, email: 'person@example.com', email_verified: true, name: 'Person' }) });
+  const response = await app.fetch(new Request(`https://local.test/api/auth/google/callback?state=${encodeURIComponent(tx.state)}&code=c`, { headers: { cookie: freshCookie } }));
+  assert.equal(response.status, 302);
+  const resumedCookie = response.headers.get('set-cookie');
+  assert.match(resumedCookie || '', /^__Host-fpr_session=/);
+  const resumed = await (await import('../src/session.js')).verifySessionCookie(resumedCookie.split(';', 1)[0].split('=')[1], sessionSecret, now());
+  assert.equal(resumed?.visitor_id, 'existing-account-visitor');
+});
+
 test('Google ID-token claims reject issuer, audience and unverified email', async () => {
   const base = { iss: 'https://accounts.google.com', aud: 'client-id', sub: 'sub-1', exp: 200, iat: 100, nonce: 'nonce-1', email: 'a@example.com', email_verified: true };
   assert.equal((await verifyGoogleIdTokenClaims(base, { clientId: 'client-id', now: 100, nonce: 'nonce-1' })).subject, 'sub-1');

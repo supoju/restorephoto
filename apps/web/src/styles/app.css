@@ -183,25 +183,30 @@ button { font-family: inherit; }
 
 .site-account {
   display: inline-flex;
-  flex-direction: row;
   align-items: center;
-  gap: 12px;
   min-height: 44px;
-  padding: 0 12px;
-  border: 1px solid var(--color-ink);
-  border-radius: 3px;
-  color: var(--color-ink);
   font-family: var(--font-body);
-  font-size: 14px;
-  font-weight: 600;
-  text-decoration: none;
 }
 
-.site-account:hover,
-.site-account:focus-visible {
-  background: var(--color-ink);
-  color: var(--color-ivory);
+.site-account-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid #dadce0;
+  border-radius: 4px;
+  background: #fff;
+  color: #1f1f1f;
+  font: 600 14px/1 var(--font-body);
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 12%);
 }
+.site-account-cta:hover { background: #f8f9fa; box-shadow: 0 1px 3px rgb(0 0 0 / 20%); }
+.site-account-cta:focus-visible { outline: 3px solid #8ab4f8; outline-offset: 2px; }
+.google-mark { color: #4285f4; font-size: 18px; font-weight: 700; line-height: 1; }
 
 .site-footer {
   background: var(--color-near-black);
@@ -244,23 +249,6 @@ button { font-family: inherit; }
   color: var(--color-ivory);
   text-decoration: none;
   font-size: 14px;
-}
-
-.site-account-note {
-  max-width: 240px;
-  margin: 0;
-  font-size: 11px;
-  line-height: 1.3;
-  color: var(--color-soft-gray);
-  text-align: center;
-}
-
-.site-account-cta {
-  flex: 0 0 auto;
-  border: 1px solid currentColor;
-  background: transparent;
-  cursor: pointer;
-  white-space: nowrap;
 }
 
 .auth-completion {

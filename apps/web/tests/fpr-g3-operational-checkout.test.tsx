@@ -62,13 +62,10 @@ describe('FPR G3 operational checkout UI', () => {
     expect(container.querySelector('[data-slug="sub_starter_annual"]')).toBeNull();
   });
 
-  test('Google UI says sign in and states provider-subject linking without an account-merge claim', () => {
+  test('Google UI presents one standard provider CTA without internal linking-policy copy', () => {
     const { container } = render(<Header currentPath="/" />);
-    expect(container.textContent).toContain('Sign in with Google');
-    expect(container.textContent).toContain('Google provider subject');
-    expect(container.textContent).toContain('not automatically merge accounts');
-    expect(container.textContent).not.toMatch(/merge your accounts|account merge/i);
-    expect(container.querySelector('[data-testid="google-sign-in"]')).not.toBeNull();
+    expect(screen.getByTestId('google-sign-in')).toHaveAccessibleName('Continue with Google');
+    expect(container.textContent).not.toMatch(/provider subject|automatically merge accounts|account merge/i);
   });
 
   test('Contact and serialized pricing FAQ use bounded checkout-request copy without retired unavailable-payment claims', () => {
