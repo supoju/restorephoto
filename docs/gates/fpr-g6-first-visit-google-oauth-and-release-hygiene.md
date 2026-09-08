@@ -48,11 +48,35 @@ persistence paths remain unchanged.
   loading, error, expiry, cancel, and live-status states and navigates to Google only
   after successful bootstrap.
 
-## Explicit remaining owner-only action
+## Owner authorization and execution — 2026-09-08
 
-Configure a dedicated Cloudflare Turnstile site key and matching secret in the
-production environment (public `TURNSTILE_SITE_KEY` config plus secret
-`TURNSTILE_SECRET_KEY`) and complete the visible-browser Turnstile/Google login smoke.
-No CAPTCHA, Google password/OTP, consent, deployment, DNS, payment, upload, or
-indexing action was performed by this task. Independent QA and owner browser login
-smoke are still required before claiming OAuth GA.
+Hunter authorized the pending owner-controlled work in the general conversation.
+The coordinator then:
+
+- created one managed Turnstile widget restricted to `restorephoto.org`,
+  `www.restorephoto.org`, `localhost`, and `127.0.0.1`;
+- registered its private verification material in the production API Worker's secret
+  store and committed only its public site-key binding;
+- ran API `npm test` (100 tests plus three SQLite probes), API lint/build, and web
+  `npm run verify` (42 isolated Jest files); all passed;
+- pushed the reviewed candidate and deployed API Worker version
+  `61e0b88c-2a76-4916-abda-61ea40df475c` plus site Worker version
+  `9cb170dd-aba1-4da3-8194-8c5f130e0d6d`;
+- confirmed live `GET /` and `GET /cookies/` return 200 and `X-Robots-Tag:
+  noindex,follow`, while an unauthenticated `POST /api/session/start` fails closed
+  with `turnstile_rejected`.
+
+No secret value is recorded in this repository or this gate record. Public indexing
+remains held (`public_indexing = "false"`), and no real payment, upload, DNS, or
+public-growth action was performed.
+
+## Remaining blocker — OAuth GA
+
+Turnstile is provisioned, but the Google OAuth runtime credential contract is not
+fully registered in the production Worker. A browser login can therefore not yet be
+accepted as a release condition. The remaining owner action is to create or select a
+Google OAuth web client whose authorized redirect URI is exactly
+`https://restorephoto.org/api/auth/google/callback`, then provide its client details
+through the approved secret-store path. Google password, consent, and CAPTCHA flows
+remain owner-operated; after configuration, independent QA must complete a visible
+browser login smoke before OAuth GA can be claimed.
