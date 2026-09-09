@@ -1,0 +1,293 @@
+{
+  "at": "2026-09-09T13:54:47.717238+00:00",
+  "http": [
+    {
+      "path": "/",
+      "status": 200,
+      "url": "https://restorephoto.org/",
+      "mime": "text/html",
+      "robots": "index,follow",
+      "cache": "public, max-age=0, must-revalidate",
+      "sha256": "55c939fc136069b73a331ed37945835c2bdf2b8b74549b6465307864cb4e4f97"
+    },
+    {
+      "path": "/pricing/",
+      "status": 200,
+      "url": "https://restorephoto.org/pricing/",
+      "mime": "text/html",
+      "robots": "index,follow",
+      "cache": "public, max-age=0, must-revalidate",
+      "sha256": "03c96d6df0b7678711ee3dc7ae202806d8e34b8722aa4fe81c48ca4c4c7e2586"
+    },
+    {
+      "path": "/about/",
+      "status": 200,
+      "url": "https://restorephoto.org/about/",
+      "mime": "text/html",
+      "robots": "index,follow",
+      "cache": "public, max-age=0, must-revalidate",
+      "sha256": "4f85e8d54800b922987e2ec504503d21587d39f7221a2ea855fc9df4cb13a0ff"
+    },
+    {
+      "path": "/contact/",
+      "status": 200,
+      "url": "https://restorephoto.org/contact/",
+      "mime": "text/html",
+      "robots": "index,follow",
+      "cache": "public, max-age=0, must-revalidate",
+      "sha256": "ca39858e80fa6df62175b7deadd651a3e38738a2b1f2d7b01387016dd3085627"
+    },
+    {
+      "path": "/privacy/",
+      "status": 200,
+      "url": "https://restorephoto.org/privacy/",
+      "mime": "text/html",
+      "robots": "index,follow",
+      "cache": "public, max-age=0, must-revalidate",
+      "sha256": "30aff4930c8b4c7d64702473ddd79d9a84e2ed36ade033c2a862581d274d1386"
+    },
+    {
+      "path": "/terms/",
+      "status": 200,
+      "url": "https://restorephoto.org/terms/",
+      "mime": "text/html",
+      "robots": "index,follow",
+      "cache": "public, max-age=0, must-revalidate",
+      "sha256": "10cfe263668b0a4d4aef4f9fbc7f23ba1c334b6fcb1375d144bf442841335072"
+    },
+    {
+      "path": "/refund/",
+      "status": 200,
+      "url": "https://restorephoto.org/refund/",
+      "mime": "text/html",
+      "robots": "index,follow",
+      "cache": "public, max-age=0, must-revalidate",
+      "sha256": "fd01bf54ecf9b9447c38aae71b0136f1493940c931e6ffa069c0c644d7bc8506"
+    },
+    {
+      "path": "/cookies/",
+      "status": 200,
+      "url": "https://restorephoto.org/cookies/",
+      "mime": "text/html",
+      "robots": "index,follow",
+      "cache": "public, max-age=0, must-revalidate",
+      "sha256": "dcc297554ad9976f568d5a4d9f5e8b95d87cbdf68ac8a912b08159d73c8be5cd"
+    },
+    {
+      "path": "/sitemap.xml",
+      "status": 200,
+      "url": "https://restorephoto.org/sitemap.xml",
+      "mime": "application/xml; charset=utf-8",
+      "robots": null,
+      "cache": "no-store",
+      "sha256": "18610dba919a23ff1681fbf1c228e82b2bc3328d3544eac26b827c5a4b90279f"
+    },
+    {
+      "path": "/robots.txt",
+      "status": 200,
+      "url": "https://restorephoto.org/robots.txt",
+      "mime": "text/plain; charset=utf-8",
+      "robots": null,
+      "cache": "no-store",
+      "sha256": "83492fa8605c986c8241f3bc4bfe911008b86d73e1485dfacf86d07efce85421"
+    },
+    {
+      "path": "/llms.txt",
+      "status": 200,
+      "url": "https://restorephoto.org/llms.txt",
+      "mime": "text/plain; charset=utf-8",
+      "robots": null,
+      "cache": "public, max-age=0, must-revalidate",
+      "sha256": "53e41742ff1506bef1bf2c6130774bb903e43136908529c0acf6d1bb4a55ad03"
+    },
+    {
+      "path": "/api/auth/account",
+      "status": 200,
+      "url": "https://restorephoto.org/api/auth/account",
+      "mime": "application/json; charset=utf-8",
+      "robots": "noindex",
+      "cache": "no-store",
+      "sha256": "5624dc54408b67939492aec73273e2bd71938db8ab37e4184113f92f084ee6cc"
+    },
+    {
+      "path": "/r9-master-missing",
+      "status": 404,
+      "url": "https://restorephoto.org/r9-master-missing",
+      "mime": "text/html; charset=utf-8",
+      "robots": "noindex,noarchive",
+      "cache": "no-store",
+      "sha256": "0459ef4469cd725b6f73e7be50fcc7288110d49ceec293e1a02472cc0d051011"
+    },
+    {
+      "path": "/auth/complete/",
+      "status": 200,
+      "url": "https://restorephoto.org/auth/complete/",
+      "mime": "text/html",
+      "robots": "noindex,follow",
+      "cache": "public, max-age=0, must-revalidate",
+      "sha256": "d3254e5579b6826b74352ce26ed814d4082c7c03b2ab3df4f369216417f2db6d"
+    }
+  ],
+  "browser": [
+    {
+      "path": "/",
+      "width": 390,
+      "hydrated": true,
+      "robots": "index,follow",
+      "sw": 390,
+      "iw": 390
+    },
+    {
+      "path": "/pricing/",
+      "width": 390,
+      "hydrated": true,
+      "robots": "index,follow",
+      "sw": 390,
+      "iw": 390
+    },
+    {
+      "path": "/about/",
+      "width": 390,
+      "hydrated": true,
+      "robots": "index,follow",
+      "sw": 390,
+      "iw": 390
+    },
+    {
+      "path": "/contact/",
+      "width": 390,
+      "hydrated": true,
+      "robots": "index,follow",
+      "sw": 390,
+      "iw": 390
+    },
+    {
+      "path": "/privacy/",
+      "width": 390,
+      "hydrated": true,
+      "robots": "index,follow",
+      "sw": 390,
+      "iw": 390
+    },
+    {
+      "path": "/terms/",
+      "width": 390,
+      "hydrated": true,
+      "robots": "index,follow",
+      "sw": 390,
+      "iw": 390
+    },
+    {
+      "path": "/refund/",
+      "width": 390,
+      "hydrated": true,
+      "robots": "index,follow",
+      "sw": 390,
+      "iw": 390
+    },
+    {
+      "path": "/cookies/",
+      "width": 390,
+      "hydrated": true,
+      "robots": "index,follow",
+      "sw": 390,
+      "iw": 390
+    },
+    {
+      "path": "/",
+      "width": 1280,
+      "hydrated": true,
+      "robots": "index,follow",
+      "sw": 1280,
+      "iw": 1280
+    },
+    {
+      "path": "/pricing/",
+      "width": 1280,
+      "hydrated": true,
+      "robots": "index,follow",
+      "sw": 1280,
+      "iw": 1280
+    },
+    {
+      "path": "/about/",
+      "width": 1280,
+      "hydrated": true,
+      "robots": "index,follow",
+      "sw": 1280,
+      "iw": 1280
+    },
+    {
+      "path": "/contact/",
+      "width": 1280,
+      "hydrated": true,
+      "robots": "index,follow",
+      "sw": 1280,
+      "iw": 1280
+    },
+    {
+      "path": "/privacy/",
+      "width": 1280,
+      "hydrated": true,
+      "robots": "index,follow",
+      "sw": 1280,
+      "iw": 1280
+    },
+    {
+      "path": "/terms/",
+      "width": 1280,
+      "hydrated": true,
+      "robots": "index,follow",
+      "sw": 1280,
+      "iw": 1280
+    },
+    {
+      "path": "/refund/",
+      "width": 1280,
+      "hydrated": true,
+      "robots": "index,follow",
+      "sw": 1280,
+      "iw": 1280
+    },
+    {
+      "path": "/cookies/",
+      "width": 1280,
+      "hydrated": true,
+      "robots": "index,follow",
+      "sw": 1280,
+      "iw": 1280
+    }
+  ],
+  "errors": [],
+  "account": {
+    "status": 200,
+    "body": {
+      "authenticated": false,
+      "provider": null,
+      "identity": null,
+      "link_policy": "explicit_only_no_email_auto_merge"
+    }
+  },
+  "images_390": [
+    {
+      "src": "https://restorephoto.org/assets/hero-restore-v2/r9-before-480.webp",
+      "loaded": true
+    },
+    {
+      "src": "https://restorephoto.org/assets/hero-restore-v2/r9-after-480.webp",
+      "loaded": true
+    }
+  ],
+  "auth_error_390": "Google sign-in\n\nSign-in is not active.\n\nThe sign-in session could not be verified. Return home to try again.\n\nReturn home",
+  "images_1280": [
+    {
+      "src": "https://restorephoto.org/assets/hero-restore-v2/r9-before-960.webp",
+      "loaded": true
+    },
+    {
+      "src": "https://restorephoto.org/assets/hero-restore-v2/r9-after-960.webp",
+      "loaded": true
+    }
+  ],
+  "auth_error_1280": "Google sign-in\n\nSign-in is not active.\n\nThe sign-in session could not be verified. Return home to try again.\n\nReturn home"
+}

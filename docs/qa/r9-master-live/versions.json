@@ -1,0 +1,39 @@
+{
+  "verified_at": "2026-09-09T13:55:24.488229+00:00",
+  "workers": {
+    "restorephoto-api": {
+      "versions": [
+        {
+          "version_id": "416cdbe2-0291-4b0c-a386-2587bdc25c6b",
+          "percentage": 100
+        }
+      ],
+      "flags": {
+        "GOOGLE_OAUTH_ENABLED": "true",
+        "payment_enabled": "true",
+        "provider_live": "true",
+        "public_indexing": "false",
+        "stripe_live_mode": "true"
+      },
+      "subdomain": {
+        "enabled": false,
+        "previews_enabled": false
+      }
+    },
+    "restorephoto-site": {
+      "versions": [
+        {
+          "version_id": "f92f0fcf-412f-4db9-8ba0-5178ee3d1c07",
+          "percentage": 100
+        }
+      ],
+      "flags": {
+        "public_indexing": "true"
+      },
+      "subdomain": {
+        "enabled": false,
+        "previews_enabled": false
+      }
+    }
+  }
+}

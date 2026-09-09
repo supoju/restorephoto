@@ -1,22 +1,31 @@
 # Face Photo Restorer — Project Control
 
-> 当前更新（2026-09-09）：下文旧阶段快照已过时，不能用于阻断本轮返修。当前权威：`docs/control/owner-product-reset-2026-09-09.md` + Kanban `face-photo-restorer`。正式站 `https://restorephoto.org/` 已可访问；Owner 要求重新审视并修改 OAuth、非人脸示例及产品页面偏差，冲突的旧文案/设计冻结不再适用。
->
-> R9当前核验（2026-09-09 13:46 UTC）：业务状态 `LOCAL_QA_ACCEPTED / RELEASE_QUEUED / NOT_YET_DEPLOYED`。独立R2报告`docs/qa/r9-final-independent-qa-r2.md`已由主控完整回读，原OAuth别名及Cookies两项P1本地关闭；Worker189/189、Web654/654、site53/53、真实workerd66记录、浏览器40组合均有原始证据。主控本轮亲跑alias56/56并逐一校验158文件hash未变，查看手机首页/Cookies像素。正式部署卡`t_78f40261`由suyy-front负责，当前blocked等待QA worker正式收口，未重复修改候选；将同批发布API与site并独立回读生产版本。Owner已授权本项目产品/SEO优化、正式部署、Google登录修复、项目进程级QA执行，不再等待同范围部署批准。本轮尚未部署。
->
-> 独立QA `t_c852b97d` run360已完成，完整报告docs/qa/r9-final-independent-qa.md已回读：旧退出HTTP/断网/pending/重试/竞态、默认fetcher、TTL通过；46 Web套650项通过、16认证浏览器场景通过。整体NO_GO两项：OAuth alias重新进入Google、Cookies正文桌面/手机x=0。总控亲跑alias RED并看Cookies390截图确认；工作DONE不等于产品GO。
->
-> 后端原卡`t_fb753e52`已恢复suyy-back，R3实现完成，报告docs/qa/r9-oauth-repair-r3.md。总控亲跑最新全Worker189/189 + SQLite三组 + build均exit0；只在内存撤销R3 safeReturnTarget块后文件hash精确匹配R2基线，证明既有checkout与其他OAuth补丁保留。当前为已复核候选，仍待合并独立ReQA/部署，不声称真人Google通过。自动分解四子卡已审计归档，未重跑R2。
->
-> SEO只读`t_b17ba4bc` run361完成；完整r9-seo-release-review.md已验。SEO最小实现合同t_38d0bd20合并原前端卡t_abcb1e95并归档（run362曾被gateway启动，只读核验后因QA候选保护停止；无实现修改，非实现DONE）。前端run363已交付Cookies P1+生产/预览索引分流、canonical/永久URL收敛、404、真实示例压缩及文案资源身份修复；/proc已核验该worker继承单次HERMES_YOLO_MODE=1。QA期间未修改候选，当前QA已释放后才启动返修。
->
-> Backend run364曾被gateway抢先派发无批准环境，总控回收；gateway再次启动run365仍无该环境，但已正常完成实际测试，仅可选execute_code比较受审批。没有重复要求Owner批准，主控已独立完成对应纯内存hash比较。未改全局安全或profile。
->
-> 本次接棒已回读前端R2与SEO实现报告、最终test-summary及原始浏览器日志：48套654项、site-worker53项、真实workerd66记录、Chrome40组合+2任务通过；初始networkidle失败已诊断并保留全部任务/几何断言复跑，最终exit0。主控亲跑site-worker53/53、diff-check通过，158项候选manifest逐项hash一致，直接查看390px首页与Cookies截图确认边距和上传控件可读。run363因90轮预算耗尽未完成看板状态，gateway重复启动run366；主控reclaim并确认该运行停止，接收t_abcb1e95为DONE_CANDIDATE，不把自测当独立GO。
->
-> 原QA卡done后官方block/unblock均拒绝重开，因此创建唯一后继独立复验卡`t_207a932d`，依赖两实现卡和原QA，输出`docs/qa/r9-final-independent-qa-r2.md`。已用批准的单进程dispatch启动，PID2665745的精确cmdline和environ确认HERMES_YOLO_MODE=1，runs/log确认真实加载QA/SEO技能及读取项目。候选冻结，不重复派活跃卡、不启动生产发布；独立通过后按已有授权立即交部署worker。未部署，不删除接棒cron。
->
-> 后续自动路径：前端完成→总控验候选→原独立QA复验OAuth/Cookies及新SEO矩阵→有能力worker正式deploy（dry-run、版本ID、URL）→主控线上桌面/手机与匿名API回读→通知hunter真人Google。保护checkout/支付状态、隐私安全来源归因、验证分析标签；不额外收费/真实照片/外发。全部收口才删除指定接棒cron，其他job不动。
+## 当前权威快照：R9 已正式部署并验收（2026-09-09 14:07 UTC）
+
+- 业务状态：`LIVE_INCREMENT_ACCEPTED / HUMAN_GOOGLE_PENDING`。本轮自动实现、独立QA、生产发布及匿名验收完成；不等于真人Google、真实照片修复或付款成功已被验证。
+- 最高授权：`docs/control/owner-product-reset-2026-09-09.md` 顶部；Kanban `face-photo-restorer` 为运行事实源。下方历史freeze/禁止部署/等待许可均不适用于本轮已批准范围，不复活旧十三阶段。
+- 线上：https://restorephoto.org/ ，价格页：https://restorephoto.org/pricing/ 。
+- 发布源码：`7fcbee9f5d139522201edabdf99bfafc21c8d193`，main，仓库supoju/restorephoto；主控独立git ls-remote、origin与本地HEAD同SHA。后续控制/验收文档提交不是新业务版本。
+- 生产API：`restorephoto-api` / `416cdbe2-0291-4b0c-a386-2587bdc25c6b`，100%。
+- 生产site：`restorephoto-site` / `f92f0fcf-412f-4db9-8ba0-5178ee3d1c07`，100%。主控直接Cloudflare API再次回读，证据`docs/qa/r9-master-live/versions.json`。
+
+### 已验收任务与证据
+- SEO只读`t_b17ba4bc` DONE；前端`t_abcb1e95`、后端`t_fb753e52`实现已合并、部署。
+- 原独立QA`t_c852b97d`发现的OAuth别名重入与Cookies贴边两项P1，经R3/R2返修、后继独立QA`t_207a932d` run368关闭；后继卡为官方不能重开done卡后的单一复验，并非重复活跃任务。
+- 独立本地QA：Worker189/189+SQLite三组、Web48套654/654、site53/53、认证Chrome16场景、workerd66矩阵、40页面视口组合；主控本轮亲跑alias56/56并校验158个受保护文件hash不变、像素查看手机首页/Cookies。
+- 正式发布`t_78f40261` run369，suyy-front，已DONE。单次dispatch的`HERMES_YOLO_MODE=1`经PID2674865精确任务cmdline/environ核验；未改全局或其他profile。API/site先dry-run再deploy/status，绑定及旧checkout补丁保持。
+- 发布者生产HTTP：10页、5跳转、19资产hash、4匿名API、5OAuth安全场景、8 sitemap页、6硬404；Chrome20组合与两套实际任务通过。初次把分析POST误算业务POST的QA误判已保留原证据、纠正后完整复跑exit0，没有改产品蒙混。
+- 主控另行亲跑正式域14 HTTP、16已hydrated页面视口组合，390×844/1280×900，首页滑杆真实状态、图片、Cookies边距、canonical/index、sitemap与未知404通过；18张线上截图，无pageerror。
+- 主要报告：`docs/qa/r9-final-independent-qa-r2.md`、`docs/qa/r9-production-release.md`、`docs/qa/r9-master-production-acceptance.md`。
+- 发布证据包`docs/qa/r9-production-evidence.tar.gz`实际6,837,707字节，主控校验archive SHA与82项manifest均一致；不提交Chrome/secret/证据tar。
+
+### 真实边界与唯一真人步骤
+- 正式八个公开页已index,follow；账户/FAQ/错误/API不放开。API/site workers.dev及preview_urls继续禁用；未为验收开临时域。API现有payment/provider/Google状态保持，不新增收费路径或真实模型开销。
+- 主站既有Cloudflare Beacon42次回执204，证明端点接收；不证明后台归因/搜索收录。粗来源字段、UTM与已有验证分析内容未被关闭，static direct不作为归因成功。原模型历史request_id空缺、CWV、真实付款/修复成功仍不虚报。
+- hunter唯一真人步骤：打开https://restorephoto.org/pricing/ → Sign in with Google → 本人完成账户/同意/必要密码OTP/CAPTCHA → 确认返回原页，刷新仍登录，退出后可重试。本轮无需付款或上传客户照片。
+- 已验证线上合法begin/state/PKCE/cookie形状和取消/错误恢复，未跟进Google登录，不能当作真人E2E。
+- 本轮没有外发帖子、客户照片上传或扣款；没有改用户VNC浏览器；发布worker已清理本轮临时浏览器。Kanban本板ready=0/running=0；历史9 todo/26 blocked未复活，不冒称整个历史板无遗留。
+- 本轮接棒cron仅删除指定`RestorePhoto 已授权优化部署接棒`，ID `a1f236c75163`；其他cron保持。删除回执以本次Kanban主控验收评论为准。
 
 ## 历史阶段快照（仅供追溯，不代表当前运行状态或授权）
 
