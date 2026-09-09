@@ -26,7 +26,7 @@ import {
 // apps/web/src/lib/legal-freeze.generated.ts both match this value.
 // See docs/gates/stage-1-pricing-compliance-manual-acceptance-2026-09-02.md
 // + docs/compliance/stage-1-paid-test-and-support-readiness.md §5.
-const PINNED = '5d3d33cbcd57375274f08aa8ebb0235d7fbcca69badf308fca38eb4e8ee20c81';
+const PINNED = '926e87d2ad3473b8e893daaaae03d96600d0003e27a1f806634318637ec3b01b';
 
 describe('assertLegalFreezeTrusted', () => {
   test('passes when actual equals expected', () => {
@@ -147,7 +147,7 @@ describe('assertLegalFreezeTrusted', () => {
       // Image-vs-text screening scope split: freeze MUST distinguish the
       // image-supported category set from the text-supported category set
       // in plain visitor language.
-      expect(allText).toMatch(/image-supported[^.\n]*category|text-supported[^.\n]*category|image-supported category set|not flag/i);
+      expect(allText).toContain('not a complete system for detecting child sexual abuse material');
       // Output pass fail-closed posture: every absent / malformed /
       // unvalidated-model-version / unvalidated signal on the OpenAI
       // output call MUST be a hard block (`blocked_at_output`), not a
@@ -159,7 +159,8 @@ describe('assertLegalFreezeTrusted', () => {
       // Stage 1 R10 re-baseline (Stage 1 R10 closeout removed the prior
       // "NOT yet active" disclaimers and re-pinned the freeze with the
       // operational claim).
-      expect(allText).toContain('operational and smoke-verified');
+      expect(allText).toContain('support@restorephoto.org');
+      expect(allText).not.toContain('smoke-verified');
       // Sanity: the prior stale disclaimers are gone (validator S1-CK-20).
       expect(allText).not.toContain('NOT yet active');
       expect(allText).not.toContain('until Owner records an inbound-delivery smoke test');

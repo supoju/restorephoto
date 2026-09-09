@@ -757,6 +757,14 @@ button.hero-cta-primary[aria-disabled="true"] {
 }
 
 /* ── Legal layout ────────────────────────────────────────────────────── */
+.legal-body-standalone {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 800px;
+  margin: 32px auto 64px;
+  padding: 0 24px;
+}
+
 .legal-grid {
   max-width: 1200px;
   margin: 32px auto 64px;
@@ -862,6 +870,7 @@ button.hero-cta-primary[aria-disabled="true"] {
 }
 
 @media (max-width: 800px) {
+  .legal-body-standalone { padding: 0 20px; }
   .legal-grid {
     grid-template-columns: 1fr;
     padding: 0 20px;

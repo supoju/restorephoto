@@ -42,7 +42,7 @@ export function AboutPage() {
         <h2 id="about-not-h2" className="block-h2">What {BRAND} is not</h2>
         <ul>
           <li>Not a forensic-grade, ID-grade, immigration-grade, or legal-grade tool.</li>
-          <li>Not an unconstrained or cost-free service. The largest tier is Family at 800 credits per month.</li>
+          <li>Not an unlimited service. Standard Monthly includes 250 credits every 30 days; see Pricing for all four offers.</li>
           <li>Not a face-swap or avatar-generation product.</li>
           <li>Not a Photoshop-style editor.</li>
           <li>Not a business / enterprise plan today; contact us if you need bulk.</li>
@@ -51,10 +51,10 @@ export function AboutPage() {
 
       <section className="block block-about-operated" aria-labelledby="about-operated-h2" data-block="how-operated">
         <h2 id="about-operated-h2" className="block-h2">How it is operated</h2>
-        <LegalText text={`${BRAND} is operated by the operator of the Service (legal-entity name and registration jurisdiction are not published). The Service runs on Cloudflare edge. AI restoration is performed by a third-party model. We do not use your uploaded or generated photos to train our or any third-party AI model.`} className="legal-p" />
+        <LegalText text={`${BRAND} runs on Cloudflare edge. AI restoration is performed by a third-party model. Photos are sent to processing providers; their retention and data-use terms also apply. See Privacy for details.`} className="legal-p" />
         <p>
-          <a href="/privacy">Privacy</a>,{' '}
-          <a href="/terms">Terms</a>, and <a href="/refund">Refund</a> policies apply and
+          <a href="/privacy/">Privacy</a>,{' '}
+          <a href="/terms/">Terms</a>, and <a href="/refund/">Refund</a> policies apply and
           are linked from the footer.
         </p>
       </section>

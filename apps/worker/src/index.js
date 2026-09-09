@@ -209,7 +209,7 @@ async function uploadFile(request) {
   return { file, width, height, mime: file.type };
 }
 
-export function createApp({ store = new MemoryStore(), providerEnabled = false, paymentEnabled = false, stripeClient, sessionSecret = '', ipHashSecret = sessionSecret, turnstileSecret = '', allowAnonymousNoTurnstile = false, turnstileTransport, now = () => Date.now(), queue, bindings = {}, assets, moderation, googleEnv = {}, googleTokenTransport, googleJwksTransport, googleIdTokenVerifier } = {}) {
+export function createApp({ store = new MemoryStore(), providerEnabled = false, paymentEnabled = false, checkoutEnabled = paymentEnabled, stripeClient, sessionSecret = '', ipHashSecret = sessionSecret, turnstileSecret = '', allowAnonymousNoTurnstile = false, turnstileTransport, now = () => Date.now(), queue, bindings = {}, assets, moderation, googleEnv = {}, googleTokenTransport, googleJwksTransport, googleIdTokenVerifier } = {}) {
   const googleJwksResolver = createGoogleJwksResolver({ transport: googleJwksTransport || globalThis.fetch, now: () => now() });
   const cookieValue = (request, name) => {
     const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -238,7 +238,15 @@ export function createApp({ store = new MemoryStore(), providerEnabled = false, 
     if (typeof candidate !== 'string' || !candidate.startsWith('/') || candidate.startsWith('//') || candidate.length > 2048) return '/';
     try {
       const target = new URL(candidate, origin);
-      if (target.origin !== origin || target.pathname === '/auth/complete' || target.pathname.startsWith('/api/auth/')) return '/';
+      if (target.origin !== origin) return '/';
+      // Both /auth/* and /api/auth/* execute authentication routes. Inspect
+      // decoded path variants too, without rewriting a legitimate return URL.
+      // Bound decoding and fail closed on malformed or excessively nested input.
+      let pathname = target.pathname;
+      for (let depth = 0; depth < 4 && pathname.includes('%'); depth++) pathname = decodeURIComponent(pathname);
+      if (pathname.includes('%')) return '/';
+      const normalized = new URL(pathname, origin);
+      if (normalized.origin !== origin || /^\/(?:api\/)?auth(?:\/|$)/.test(normalized.pathname)) return '/';
       return `${target.pathname}${target.search}${target.hash}`;
     } catch { return '/'; }
   };
@@ -258,37 +266,59 @@ export function createApp({ store = new MemoryStore(), providerEnabled = false, 
     }
     if (request.method === 'GET' && path === '/auth/google/begin') {
       if (!googleOAuthReady(googleEnv)) return error('AUTH_REQUIRED', rid, { reason: 'google_oauth_disabled_or_unconfigured' });
+      // __Host cookies cannot cross www/apex. Start on the registered callback
+      // origin before persisting a transaction; never broaden the cookie domain.
+      if (url.hostname === 'www.restorephoto.org') {
+        const target = new URL('/api/auth/google/begin', googleOAuthConfig(googleEnv).redirectUri);
+        target.search = url.search;
+        return new Response(null, { status: 302, headers: { location: target.toString(), 'cache-control': 'no-store' } });
+      }
       const returnTarget = safeReturnTarget(url.searchParams.get('return_to'), url.origin);
       const verified = sessionSecret ? await (await import('./session.js')).verifySessionCookie(oauthSession, sessionSecret, now()) : null;
       let visitorId = verified?.visitor_id;
-      let sessionBinding = verified ? `session:${oauthSession}` : null;
-      let binding = '';
+      // Bind each flow independently of the renewable app session cookie.
+      const binding = crypto.randomUUID();
+      const sessionBinding = `oauth:${binding}`;
       if (!verified) {
         if (!sessionSecret || !ipHashSecret) return error('SESSION_UNAVAILABLE', rid, { reason: 'session_secrets_unconfigured' });
         const issued = await (await import('./session.js')).createSessionIssuer({ sessionSecret, ipHashSecret, now }).issue({ ip: request.headers.get('CF-Connecting-IP') || '', userAgent: request.headers.get('User-Agent') || '' });
         visitorId = issued.visitor_id;
         try { await store.ensureVisitor?.(visitorId); } catch { return error('DURABLE_ROUTE_UNAVAILABLE', rid, { reason: 'visitor_persistence_failed' }); }
-        binding = crypto.randomUUID();
-        sessionBinding = `oauth:${binding}`;
       }
       const transaction = await createOAuthTransaction({ visitorId, sessionBinding, env: googleEnv, now: Math.floor(now() / 1000) });
       if (!transaction || await store.saveOAuthTransaction?.(transaction, googleEnv.GOOGLE_OAUTH_TRANSACTION_SECRET) !== true) return error('SESSION_UNAVAILABLE', rid, { reason: 'oauth_transaction_unavailable' });
-      const headers = new Headers({ location: authorizationUrl(transaction, googleEnv) });
+      const headers = new Headers({ location: authorizationUrl(transaction, googleEnv), 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' });
       headers.append('set-cookie', `__Host-fpr_oauth_${transaction.state}=${binding}.${encodeURIComponent(returnTarget)}; Path=/; Max-Age=600; HttpOnly; Secure; SameSite=Lax`);
       return new Response(null, { status: 302, headers });
     }
     if (request.method === 'GET' && path === '/auth/google/callback') {
-      if (!googleOAuthReady(googleEnv)) return error('AUTH_REQUIRED', rid, { reason: 'google_oauth_disabled_or_unconfigured' });
       const verified = sessionSecret ? await (await import('./session.js')).verifySessionCookie(oauthSession, sessionSecret, now()) : null;
       const state = url.searchParams.get('state'); const code = url.searchParams.get('code');
       const flow = scopedOAuthFlowCookie(request, state);
       const flowBinding = flow?.binding || null;
       const returnTarget = safeReturnTarget(flow?.returnTarget, url.origin);
-      const sessionBinding = verified ? `session:${oauthSession}` : (flowBinding ? `oauth:${flowBinding}` : null);
+      const callbackFailure = (reason) => {
+        const headers = new Headers({ 'cache-control': 'no-store', 'referrer-policy': 'no-referrer', 'x-content-type-options': 'nosniff' });
+        if (flow?.cookieName) headers.append('set-cookie', `${flow.cookieName}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax`);
+        if (!request.headers.get('accept')?.includes('text/html')) {
+          const response = error('AUTH_REQUIRED', rid, { reason });
+          for (const [key, value] of headers) response.headers.set(key, value);
+          return response;
+        }
+        headers.set('content-type', 'text/html; charset=utf-8');
+        headers.set('content-security-policy', "default-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
+        return new Response(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sign-in not completed</title><h1>Sign-in not completed</h1><p>No new sign-in was completed. You can safely try again.</p><p><a href="/api/auth/google/begin?return_to=${encodeURIComponent(returnTarget)}">Try Google sign-in again</a></p><p><a href="/">Return home</a></p></html>`, { status: 401, headers });
+      };
+      if (!googleOAuthReady(googleEnv)) return callbackFailure('google_oauth_disabled_or_unconfigured');
+      const sessionBinding = flowBinding ? `oauth:${flowBinding}` : (verified ? `session:${oauthSession}` : null);
       const legacySessionBinding = verified ? oauthSession : null;
-      if (!state || !code || !sessionBinding) return error('AUTH_REQUIRED', rid, { reason: 'oauth_callback_invalid' });
+      if (!state || !sessionBinding) return callbackFailure('oauth_callback_invalid');
       const transaction = await store.consumeOAuthTransaction?.(await stateDigest(state, googleEnv), Math.floor(now() / 1000), googleEnv.GOOGLE_OAUTH_TRANSACTION_SECRET);
-      if (!transaction || (transaction.sessionBinding !== sessionBinding && transaction.sessionBinding !== legacySessionBinding) || (verified && transaction.visitorId !== verified.visitor_id)) return error('AUTH_REQUIRED', rid, { reason: 'oauth_state_mismatch_or_replay' });
+      if (!transaction || (transaction.sessionBinding !== sessionBinding && transaction.sessionBinding !== legacySessionBinding) || (!flowBinding && verified && transaction.visitorId !== verified.visitor_id)) return callbackFailure('oauth_state_mismatch_or_replay');
+      if (!code || url.searchParams.has('error')) {
+        transaction.codeVerifier = undefined;
+        return callbackFailure('oauth_callback_invalid');
+      }
       let identity = null;
       try {
         const config = googleOAuthConfig(googleEnv);
@@ -300,15 +330,15 @@ export function createApp({ store = new MemoryStore(), providerEnabled = false, 
           ? await verifyGoogleIdTokenClaims(await googleIdTokenVerifier(token.id_token, config.clientId), { clientId: config.clientId, nonce: transaction.stateDigest, now: Math.floor(now() / 1000) })
           : await verifyGoogleIdToken(token.id_token, { clientId: config.clientId, nonce: transaction.stateDigest, now: Math.floor(now() / 1000), resolveJwks: googleJwksResolver });
       } catch { identity = null; }
-      if (!identity) return error('AUTH_REQUIRED', rid, { reason: 'id_token_verification_failed' });
+      if (!identity) return callbackFailure('id_token_verification_failed');
       const linked = await store.linkGoogleIdentity?.(identity, transaction.visitorId, Math.floor(now() / 1000));
-      if (!linked) return error('AUTH_REQUIRED', rid, { reason: 'identity_already_linked' });
+      if (!linked) return callbackFailure('identity_already_linked');
       // A Google provider subject is an exact, verified account identity. If it
       // already belongs to an account, replace the temporary fresh-browser
       // visitor session with a session for that account instead of rejecting a
       // returning user. This never merges accounts by email.
       const accountSession = await (await import('./session.js')).createSessionIssuer({ sessionSecret, ipHashSecret, now }).issue({ visitorId: linked.visitorId });
-      const headers = new Headers({ location: new URL(returnTarget, url).toString() });
+      const headers = new Headers({ location: new URL(returnTarget, url).toString(), 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' });
       headers.append('set-cookie', accountSession.cookie);
       if (flow?.cookieName) headers.append('set-cookie', `${flow.cookieName}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax`);
       headers.append('set-cookie', clearReturnTargetCookie);
@@ -382,7 +412,8 @@ export function createApp({ store = new MemoryStore(), providerEnabled = false, 
     if (!owner) return error('AUTH_REQUIRED', rid);
     const renewal = verified ? (await (await import('./session.js')).createSessionIssuer({ sessionSecret, ipHashSecret, now }).issue({ visitorId: verified.visitor_id })).cookie : null;
     if (request.method === 'POST' && path === '/billing/checkout') {
-      if (!paymentEnabled || !stripeClient?.paymentEnabled) return error('PAYMENT_DISABLED', rid);
+      // Check before idempotency lookup: a cached payable URL is still a sale.
+      if (!checkoutEnabled || !paymentEnabled || !stripeClient?.paymentEnabled) return error('PAYMENT_DISABLED', rid);
       const key = request.headers.get('Idempotency-Key');
       if (!key || key.length < 16 || key.length > 128) return error('INVALID_REQUEST', rid);
       const body = await request.json().catch(() => null);
@@ -552,7 +583,10 @@ export function createCloudflareRuntime(env = {}, dependencies = {}) {
       // durable bindings are present, while processing remains fail-closed and
       // cannot call external moderation or generation services.
       const moderationReadyOrExplicitlyHeld = moderationReady(components.moderation) || env.moderation_live === 'false';
-      const app = createApp({ store: components.store, assets: components.assets, moderation: components.moderation, queue: env.fpr_jobs, providerEnabled: Boolean(components.provider), paymentEnabled: Boolean(components.stripe?.paymentEnabled), stripeClient: components.stripe, sessionSecret: env.SESSION_SECRET || '', ipHashSecret: env.IP_HASH_HMAC_SECRET || '', turnstileSecret: env.TURNSTILE_SECRET_KEY || '', bindings: { d1: Boolean(env.fpr_db || dependencies.repository), r2_input: Boolean(env.fpr_input), r2_output: Boolean(env.fpr_output), queue: Boolean(env.fpr_jobs), moderation: moderationReadyOrExplicitlyHeld }, allowAnonymousNoTurnstile: env.accounts_allow_anonymous_no_turnstile === true || env.accounts_allow_anonymous_no_turnstile === 'true', googleEnv: env, googleTokenTransport: dependencies.googleTokenTransport, googleIdTokenVerifier: dependencies.googleIdTokenVerifier });
+      // New sales require service readiness AND explicit opt-in in both Stripe modes.
+      // Do not couple webhook/portal/refund processing to the provider hold.
+      const checkoutEnabled = env.payment_enabled === 'true' && Boolean(components.provider);
+      const app = createApp({ store: components.store, assets: components.assets, moderation: components.moderation, queue: env.fpr_jobs, providerEnabled: Boolean(components.provider), paymentEnabled: Boolean(components.stripe?.paymentEnabled), checkoutEnabled, stripeClient: components.stripe, sessionSecret: env.SESSION_SECRET || '', ipHashSecret: env.IP_HASH_HMAC_SECRET || '', turnstileSecret: env.TURNSTILE_SECRET_KEY || '', bindings: { d1: Boolean(env.fpr_db || dependencies.repository), r2_input: Boolean(env.fpr_input), r2_output: Boolean(env.fpr_output), queue: Boolean(env.fpr_jobs), moderation: moderationReadyOrExplicitlyHeld }, allowAnonymousNoTurnstile: env.accounts_allow_anonymous_no_turnstile === true || env.accounts_allow_anonymous_no_turnstile === 'true', googleEnv: env, googleTokenTransport: dependencies.googleTokenTransport, googleIdTokenVerifier: dependencies.googleIdTokenVerifier });
       return app.fetch(request, env, ctx);
     },
     async queue(batch, _env = env, ctx) {

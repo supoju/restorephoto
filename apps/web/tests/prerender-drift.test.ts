@@ -100,13 +100,15 @@ describe('Stage 11C-FE2 prerender drift', () => {
     expect(body).toMatch(/<meta name="robots" content="noindex,noarchive">/);
   });
 
-  it('robots.txt disallows every prerendered HTML route under the staging hold', async () => {
+  it('robots permits reading every HTML noindex and never blocks rendering assets', async () => {
     const routes = (await listPrerenderRoutes()).filter((r) => r !== '/');
     const robots = await readFile(ROBOTS, 'utf8');
     for (const r of routes) {
-      // robots must Disallow each non-root prerendered route
-      expect(robots).toMatch(new RegExp(`^Disallow:\\s${r.replace(/[/]/g, '\\/')}$`, 'm'));
+      expect(robots).not.toMatch(new RegExp(`^Disallow:\\s${r.replace(/[/]/g, '\\/')}$`, 'm'));
     }
+    expect(robots).toMatch(/^Allow: \/$/m);
+    expect(robots).not.toMatch(/^Disallow: \/(?:build|assets)/m);
+    expect(robots.split('\n').filter(l => l.startsWith('Disallow:'))).toEqual(['Disallow: /api$', 'Disallow: /api/']);
   });
 
   it('sitemap.xml is either empty (under hold) or contains exactly the prerendered set', async () => {

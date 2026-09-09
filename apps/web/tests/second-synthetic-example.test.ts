@@ -14,11 +14,10 @@ describe('second synthetic restoration example', () => {
     }
   });
 
-  test('renders the second example as an honest synthetic slider below the main comparison', () => {
+  test('R9 removes the non-face garden example from the public page', () => {
     const source = readFileSync(homePath, 'utf8');
-    expect(source).toContain('/assets/examples/synthetic-cottage-v2/before.png');
-    expect(source).toContain('/assets/examples/synthetic-cottage-v2/after.png');
-    expect(source).toContain('Second synthetic restoration example');
-    expect(source).toContain('No customer photo was used');
+    expect(source).not.toContain('/assets/examples/synthetic-cottage-v2/');
+    expect(source).not.toContain('Second synthetic restoration example');
+    expect(source).toContain('actual AI restoration output, not a customer photo');
   });
 });

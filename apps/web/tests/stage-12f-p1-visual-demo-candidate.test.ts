@@ -292,17 +292,17 @@ describe('Stage 12F-P1 — visible Home labels the sample as simulated illustrat
     // any context that touches the slider or figcaption. The phrase must
     // NOT be buried in a comment; we only scan the visible JSX bodies.
     const body = src.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
-    const hasSimulated = /simulated/i.test(body);
-    const hasIllustrative = /illustrative/i.test(body);
-    expect(hasSimulated || hasIllustrative).toBe(true);
+    expect(body).toContain('AI-generated portrait');
+    expect(body).toContain('actual AI restoration output, not a customer photo');
+    expect(body).not.toContain('before-simulated-degraded.png');
   });
 
   test('prerendered Home HTML still carries the simulated/illustrative labelling (post-build)', () => {
     if (!existsSync(HOME_PRERENDER)) return; // prerender not built yet
     const html = readFileSync(HOME_PRERENDER, 'utf8');
     const visible = html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '');
-    const hasSimulated = /simulated/i.test(visible);
-    const hasIllustrative = /illustrative/i.test(visible);
-    expect(hasSimulated || hasIllustrative).toBe(true);
+    expect(visible).toContain('AI-generated portrait');
+    expect(visible).toContain('actual AI restoration output, not a customer photo');
+    expect(visible).not.toContain('before-simulated-degraded.png');
   });
 });

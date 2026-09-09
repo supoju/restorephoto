@@ -5,9 +5,11 @@
 [NEEDS_REVIEW]
 
 This candidate removes the fresh-visitor OAuth dead end without weakening the explicit
-`accounts_allow_anonymous_no_turnstile=false` policy. A fresh visitor now opens an
-accessible verification dialog; the browser obtains only the public Turnstile site key,
-then the Worker verifies the token before issuing the bound `__Host-fpr_session` cookie.
+`accounts_allow_anonymous_no_turnstile=false` policy. A direct fresh visitor request to
+`GET /api/auth/google/begin` now redirects to Google's authorization host and issues only
+bounded, Secure, HttpOnly, SameSite=Lax OAuth transient cookies (`__Host-fpr_return_to`
+and `__Host-fpr_oauth`); it does not issue the general `__Host-fpr_session` cookie before
+the callback. The app-session bootstrap remains Turnstile-protected.
 The existing OAuth Authorization Code + PKCE, encrypted verifier, one-time state,
 nonce/JWKS verification, strict claims, explicit-only identity linking, and no-token-
 persistence paths remain unchanged.
@@ -21,10 +23,13 @@ persistence paths remain unchanged.
   the injected clock into its session issuer.
 - Web focused RED: `npx jest --runInBand tests/google-sign-in-bootstrap.test.tsx`
   failed because the header rendered an `<a href="/api/auth/google/begin">`.
-- Worker GREEN: `npm test` — 100 Node tests passed; all three SQLite probes passed
+- Worker GREEN: `npm test` — 105 Node tests passed; all three SQLite probes passed
   (`BE3_R1_SQLITE_PROBES_PASS`, `BE3_R2_SQLITE_PROBES_PASS`,
   `BE3_R3_SQLITE_PROBES_PASS`).
-- Worker quality: `npm run lint && npm run build` passed.
+- OAuth-only repair GREEN: `node --test test/google-oauth.test.js` — 16 tests passed;
+  the direct fresh GET contract verifies the Google 302, both 10-minute Secure/
+  HttpOnly/SameSite=Lax transient cookies, and no pre-callback app-session cookie.
+- Worker quality: `npm run lint && npm run build` passed; `git diff --check` passed.
 - Web GREEN: `npm run verify` passed; 42 isolated Jest files passed, including the
   new bootstrap-entry test. Legal-freeze check, TypeScript, build, and prerender of
   9 routes plus 404 passed.
@@ -44,9 +49,11 @@ persistence paths remain unchanged.
 - `POST /api/session/start` still requires a verified Turnstile token whenever
   `TURNSTILE_SECRET_KEY` is bound, and otherwise rejects because anonymous bypass is
   disabled in production. Successful issuance sets HttpOnly, Secure, SameSite=Lax.
-- The web header no longer contains a bare OAuth link. It renders a dialog with
-  loading, error, expiry, cancel, and live-status states and navigates to Google only
-  after successful bootstrap.
+- Direct OAuth bootstrap is available without a Turnstile-backed app session. It returns
+  a 302 to the Google authorization host and sets only the two 10-minute OAuth transient
+  cookies; the general app-session cookie remains unavailable until callback completion.
+- The existing app-session bootstrap remains Turnstile-protected, and the web header's
+  verification flow remains the supported path for creating a general app session.
 
 ## Owner authorization and execution — 2026-09-08
 

@@ -98,19 +98,19 @@ describe('Stage 09E: verbatim legal render from typed freeze', () => {
       name: 'Privacy',
       draft: 'privacy',
       element: React.createElement(PrivacyPage),
-      expectedSections: 18
+      expectedSections: 10
     },
     {
       name: 'Terms',
       draft: 'terms',
       element: React.createElement(TermsPage),
-      expectedSections: 20
+      expectedSections: 16
     },
     {
       name: 'Refund',
       draft: 'refund',
       element: React.createElement(RefundPage),
-      expectedSections: 13
+      expectedSections: 12
     }
   ];
 
@@ -298,7 +298,7 @@ describe('Stage 09E: verbatim legal render from typed freeze', () => {
       // hosting. Payment collection is not currently enabled.
       Privacy: ['fal.ai', 'OpenAI', 'Cloudflare'],
       // Terms §4 + §8.4 name the active infrastructure partners.
-      Terms: ['fal.ai', 'OpenAI', 'Cloudflare'],
+      Terms: ['fal.ai', 'OpenAI', 'Stripe'],
       // Refund C3 does not surface any partner names — safety
       // screening is mentioned generically without naming the provider.
       Refund: []
@@ -328,13 +328,13 @@ describe('Stage 09E: verbatim legal render from typed freeze', () => {
     const view = render(React.createElement(RefundPage));
     const text = normalize(gatherText(view.container));
     // Sample from §1 "Summary in one paragraph"
-    expect(text).toContain('Refunds are issued to the original payment method by default');
+    expect(text).toContain('Eligible refunds go to your original payment method by default');
     // Sample from §2.1 (one-time trial cadence).
-    expect(text).toContain('one-time trial only');
-    expect(text).toContain('1 per IP per lifetime');
-    expect(text).toContain('never refreshes');
+    expect(text).toContain('one-time only');
+    expect(text).toContain('one per network address');
+    expect(text).toContain('no weekly or monthly refresh');
     // Sample from §11 (changes to this policy)
-    expect(text).toContain('We will post the change log on this page');
+    expect(text).toContain('We publish policy changes on this page');
     view.unmount();
   });
 });

@@ -68,10 +68,12 @@ We use the data above for the following purposes only:
 
 We do NOT:
 
-- Use your uploaded or generated images to train our or any third party's AI model.
+- Train an AI model ourselves using your uploaded or generated images.
 - Sell your data.
 - Show you advertising based on your image content.
 - Use your image to identify any real-world person other than to attempt to preserve identity within the photo you uploaded.
+
+Photos are sent to third-party services to process your request. Their data-use and retention terms apply; we cannot promise that every provider excludes all training use. Do not upload sensitive photos unless you accept this processing. Contact support if you need clarification before uploading.
 
 ## 4. AI disclosure (legal transparency)
 
@@ -95,28 +97,28 @@ The default execution candidate is `fal-ai/codeformer` running on `fal.ai`. The 
 
 - We do not knowingly process images that depict identifiable minors for any purpose other than restoring a family photo at the request of an adult who has lawful authority over the image.
 - If your photo contains a third party (a person other than yourself), you confirm in the upload flow that you have the right to upload and process that image. We may treat that confirmation as your representation to us.
-- Images that depict identifiable minors are auto-deleted within 24 hours of upload (or sooner on user request), per §6.
+- Stored photos, including family photos containing children, follow the photo cleanup schedule in §6. This is not a guarantee of immediate deletion at all processing providers.
 
 ## 6. Retention
 
-Default retention for every data category below is **24 hours** from upload / generation. We may also delete sooner on your explicit request. Each row in our data inventory is the source of truth for engineering; this policy is the source of truth for user-facing disclosure.
+Stored original photos and results are scheduled for cleanup after a **24-hour retention window from upload**. The scheduled cleanup retries failures, so deletion can occur later; this is not a guarantee of deletion within exactly 24 hours. The photo cleanup does not automatically delete account, payment, support, or audit records. Provider-side retention follows each provider's terms and is not covered by our storage cleanup.
 
 ||| Data | Default retention | Source of truth |
 |||---|---|---|
-||| Original uploaded image | 24 hours after upload, or immediately on user deletion request | §6.1, §6.2 |
-||| Generated result | 24 hours after generation, or immediately on user deletion request | §6.1 |
-||| Moderation verdict (category + boolean) | 24 hours | §6.3 |
-||| Audit events (security, abuse, law-enforcement) | 24 hours | §6.3 |
-||| Account data | Until you delete your account (deletion is immediate on request) | §6.4 |
+||| Original uploaded image | Scheduled cleanup after 24 hours from upload; earlier deletion available from the result | Photo cleanup |
+||| Generated result | Shares the original upload's cleanup deadline; earlier deletion available from the result | Photo cleanup |
+||| Moderation verdict (category + boolean) | Separate from photo cleanup; no fixed automatic deletion period is promised here | Restricted audit records |
+||| Audit events (security, abuse, law-enforcement) | Separate from photo cleanup; contact support about applicable retention | Security and legal needs |
+||| Account data | Retained to operate your account; contact support to request deletion and verify scope | Account requests |
 ||| Credit / payment records | Credit grants, debits, refunds, and payment records needed to operate the paid Service | §6.4 |
-||| Pseudonymous analytics events | 24 hours | §6.5 |
-||| Deletion request body | 24 hours (request body only; irreversible hash kept per §6.6) | §6.6 |
+||| Pseudonymous analytics events | Separate from photo cleanup; see Cookies for the data collected | Analytics |
+||| Deletion request body | Retained to handle the request; no automatic 24-hour deletion guarantee | Support requests |
 ||| Deletion request audit hash | Irreversible hash only (NOT the original image, NOT the request body) | §6.6 |
 ||| IP-truncated security log entry | IPv4 `/24` truncated; IPv6 `salt + hash(/64)`; see §11.3 of our documented safety controls | §2.4 |
 
 **Payment status.** The live catalog is Small Pack ($4.99 one-time, 15 credits), Family Pack ($14.99 one-time, 75 credits), Starter Monthly ($7.99/month, 60 credits), and Standard Monthly ($14.99/month, 250 credits). Authenticated users can start live Stripe Checkout through the Service. Stripe confirms payment; checkout may still fail or be unavailable. This policy does not promise uninterrupted availability or a particular processing time.
 
-When you ask us to delete an asset, we run a cascade: original image + generated result + thumbnail + cache + database reference. The analytics layer holds only pseudonymous session-level aggregates (per §7 of our documented safety controls and our cookie disclosures §3.1); events are NOT anonymous — a randomized rotating `session_id` allows within-session correlation, but linkable IDs remain FORBIDDEN at the analytics layer. The deletion cascade does NOT need to chase an `analytics asset reference` because linkable IDs are forbidden at the analytics layer. We may keep an irreversible hash of the deletion request for audit; we do not retain the deleted content for any purpose, including training.
+Use Delete on the result to request removal of the stored original and output. Wait for the success message; a failed request may need retrying. Support requests require review and are not instant deletion commands. Deletion does not recall files already downloaded or guarantee removal from third-party systems or browser caches. Job status and records needed for security, billing, or legal obligations may remain. Analytics events are pseudonymous, not anonymous; photo identifiers must not be included in analytics.
 
 ## 7. Content moderation (fail-closed)
 
@@ -158,9 +160,9 @@ We publish an annual transparency report when the volume of requests makes it us
 
 Depending on your jurisdiction you may have rights to access, correct, delete, port, or restrict the processing of your data. We honor these where they apply. The Service supports the following regardless of jurisdiction:
 
-- **Access**: the in-app history page (if you signed up) shows your jobs and asset ids.
-- **Delete**: `/contact` opens a deletion request; signed-in users can request deletion from their account.
-- **Portability**: if you signed up, you can request a JSON export of your job metadata.
+- **Access**: contact support to request access to your information.
+- **Delete**: use Delete on a result for its stored photo and output, or `/contact` for account and other deletion requests. Support requests are reviewed rather than executed immediately.
+- **Portability**: contact support to discuss an export request; there is no self-service export control.
 - **Withdraw consent**: if any processing is based on consent, you can withdraw it; withdrawal does not affect prior lawful processing.
 - **Complain**: you can complain to your local data protection authority.
 
@@ -185,7 +187,7 @@ Cloudflare, R2, D1, `fal.ai`, and OpenAI process in their own regions. If you ar
 If you upload a photo containing a child, we apply additional safeguards:
 
 - The image goes through the standard moderation pipeline.
-- If moderation flags or human review flags, the image is auto-deleted within 24 hours (or sooner on user request).
+- Stored photos follow the cleanup schedule and exceptions described in §6.
 - We do not use any such image for training, marketing, or any other purpose beyond the restoration you requested.
 
 ## 13. Changes to this policy

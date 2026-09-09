@@ -48,8 +48,8 @@ const ROUTES: Record<string, RouteDef> = {
   '/contact': { body: () => <ContactPage />, jsonLd: contactMeta().jsonLd },
   '/about': { body: () => <AboutPage />, jsonLd: aboutMeta().jsonLd },
   '/faq': { body: () => <FaqPage />, jsonLd: faqMeta().jsonLd },
-  '/cookies': { body: () => <CookiesPage />, jsonLd: JSON.stringify({ '@context': 'https://schema.org', '@type': 'WebPage', name: 'Cookie Policy', url: 'https://restorephoto.org/cookies' }) },
-  '/auth/complete': { body: () => <AuthCompletionPage />, jsonLd: JSON.stringify({ '@context': 'https://schema.org', '@type': 'WebPage', name: 'Sign-in complete', url: 'https://restorephoto.org/auth/complete' }) }
+  '/cookies': { body: () => <CookiesPage />, jsonLd: JSON.stringify({ '@context': 'https://schema.org', '@type': 'WebPage', name: 'Cookie Policy', url: 'https://restorephoto.org/cookies/' }) },
+  '/auth/complete': { body: () => <AuthCompletionPage />, jsonLd: JSON.stringify({ '@context': 'https://schema.org', '@type': 'WebPage', name: 'Sign-in complete', url: 'https://restorephoto.org/auth/complete/' }) }
 };
 
 function boot(): void {

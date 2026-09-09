@@ -13,9 +13,9 @@ describe('R6 live copy and UI repair regressions', () => {
       .flatMap((section) => section.blocks)
       .flatMap((block) => [block.text || '', ...(block.items || [])])
       .join('\n');
-    expect(publicText).toContain('live Stripe Checkout');
+    expect(publicText).toContain('Sign in to start Stripe Checkout');
     expect(publicText).toContain('expire 12 months');
-    expect(publicText).toContain('pro-rata refund');
+    expect(publicText).toContain('proportion to the unused balance');
     expect(publicText).not.toMatch(/\[DRAFT|GO-LIVE|paid path is not live|not currently available/i);
     expect(publicText).not.toMatch(/stage-\d|S-\d+|DF-\d+|compliance-contract\.md|data-flow-inventory\.csv|third-party-service-matrix\.csv/);
   });

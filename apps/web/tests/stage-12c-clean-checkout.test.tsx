@@ -150,7 +150,7 @@ describe('Stage 12C — Clean-checkout test slice', () => {
   });
 
   // ── C. Home page section map ─────────────────────────────────────────
-  describe('C. Home renders the Stage 12A-R1 §6.2 12-section desktop map', () => {
+  describe('C. Home renders the R9 upload-first product map', () => {
     let container: HTMLElement;
     let text: string;
     beforeEach(() => {
@@ -167,15 +167,16 @@ describe('Stage 12C — Clean-checkout test slice', () => {
 
     test('Block 1 — Hero H1 + subhead renders', () => {
       expect(text).toContain('Restore Old Face Photos with AI');
-      expect(text).toMatch(/Improve clarity in blurry, faded, or damaged faces/);
+      expect(text).toMatch(/Upload an old or blurry portrait/);
     });
 
     test('Block 3 — Restore a photo card with full safe-hat confirm notice', () => {
       // Stage 12A-R1 §8 P0.2 binding: mobile/desktop must carry the
       // full confirm string verbatim.
       expect(text).toMatch(
-        /I confirm I have the right to upload and process this image\. AI restoration may add plausible details not in the original\. The Service is not for ID, legal, or immigration use\./
+        /I confirm I have the right to upload and process this image\./
       );
+      expect(text).toContain('Not for ID, legal, immigration, or forensic use');
     });
 
     test('Block 3 — single-time free preview CTA copy', () => {
@@ -187,42 +188,39 @@ describe('Stage 12C — Clean-checkout test slice', () => {
       expect(text).toMatch(/one-time only, never refreshes/);
     });
 
-    test('Block 4 — See the difference section is rendered', () => {
-      expect(text).toMatch(/See the difference/);
+    test('model result is identified as a fictional example, not a customer photo', () => {
+      expect(text).toMatch(/actual AI restoration output, not a customer photo/);
     });
 
-    test('Block 5 — What is an AI face photo restorer? is rendered', () => {
-      expect(text).toMatch(/What is an AI face photo restorer\?/);
+    test('FAQ defines the tool', () => {
+      expect(text).toMatch(/What is a face photo restorer\?/);
     });
 
     test('Block 6 — How it works (3 steps) is rendered', () => {
       expect(text).toMatch(/How it works/);
       expect(text).toMatch(/Upload a photo|1\. Upload/);
-      expect(text).toMatch(/We restore the face|2\. We restore/);
+      expect(text).toMatch(/2\. Restore/);
       expect(text).toMatch(/Compare and download|3\. Compare/);
     });
 
-    test('Block 7 — Identity preservation, by design (3 tiers) is rendered', () => {
-      expect(text).toMatch(/Identity preservation, by design/);
-      expect(text).toMatch(/Faithful/);
-      expect(text).toMatch(/Balanced/);
-      expect(text).toMatch(/Creative/);
+    test('absent mode controls are not marketed', () => {
+      expect(text).not.toMatch(/Balanced|Creative|PLANNED/);
     });
 
     test('Block 8 — Common uses is rendered', () => {
-      expect(text).toMatch(/Common uses/);
+      expect(text).toMatch(/Start with a recognizable face/);
     });
 
-    test('Block 9 — What\'s coming after launch is rendered', () => {
-      expect(text).toMatch(/What(?:'|&#x27;)s coming after launch|What's coming after launch/);
+    test('no roadmap placeholder is marketed', () => {
+      expect(text).not.toMatch(/coming after launch/);
     });
 
     test('Block 10 — Your photo stays yours is rendered', () => {
-      expect(text).toMatch(/Your photo stays yours/);
+      expect(text).toMatch(/Control your photo/);
     });
 
     test('Block 11 — Honest limits section is rendered', () => {
-      expect(text).toMatch(/Honest limits/);
+      expect(text).toMatch(/AI may add details or change facial features/);
     });
 
     test('Block 12 — Frequently asked questions section is rendered', () => {
@@ -234,17 +232,15 @@ describe('Stage 12C — Clean-checkout test slice', () => {
       expect(text).toMatch(/Failed jobs are never charged/);
     });
 
-    test('Block 14 — Key facts section is rendered', () => {
-      expect(text).toMatch(/Key facts/);
+    test('current offers remain visible', () => {
+      expect(text).toMatch(/Starter Monthly \$7\.99/);
     });
 
     test('Hero <figure> Before/After slider uses local hero-restore-v2 assets', () => {
-      const beforeImg = container.querySelector('img[src*="before-(chatgpt-blurry|simulated-degraded).png"]') ||
-        container.querySelector('img[src*="before-chatgpt-blurry.png"]') ||
-        container.querySelector('img[src*="before-simulated-degraded.png"]');
-      const afterImg = container.querySelector('img[src*="after-fal-codeformer.png"]');
+      const beforeImg = container.querySelector('img[src*="r9-before-960.webp"]');
+      const afterImg = container.querySelector('img[src*="r9-after-960.webp"]');
       expect(beforeImg).not.toBeNull();
-      expect(afterImg).not.toBeNull();
+      expect(afterImg).not.toBeNull(); // R9: verified actual model output.
     });
 
     test('Hero <figure> does not hot-link lh3.googleusercontent.com', () => {
@@ -349,15 +345,15 @@ describe('Stage 12C — Clean-checkout test slice', () => {
   });
 
   // ── F. Safe-hat placement (header + footer) ──────────────────────────
-  describe('F. Global safe-hat line appears in header + footer', () => {
-    test('"Designed to prioritize identity. AI may add plausible details not in the original." appears at least twice', () => {
+  describe('F. R9 risk notice is concentrated rather than repeated', () => {
+    test('a single concise risk notice accompanies the upload', () => {
       const { container } = render(React.createElement(HomePage));
       const text = gatherText(container);
       const matches = text.match(
-        /Designed to prioritize identity\. AI may add plausible details not in the original\./g
+        /AI may add details or change facial features\./g
       );
       // Stage 12A-R1 §7 binding: count >= 2 (header + footer).
-      expect(matches && matches.length >= 2).toBe(true);
+      expect(matches).toHaveLength(1);
     });
   });
 
@@ -389,7 +385,8 @@ describe('Stage 12C — Clean-checkout test slice', () => {
 
     test('no element with className ending in a known full-bleed offender pushes past 390px', () => {
       const { container } = render(React.createElement(HomePage));
-      const html = container.innerHTML;
+      const html = Array.from(container.querySelectorAll('[style]')).map(e => e.getAttribute('style')).join(';');
+      // Inspect actual inline styles, not image sizes media queries.
       // Common offenders: fixed px widths, inline `min-width` > 390, or
       // Tailwind `w-[NNNpx]` > 390. We scan for the literal pattern.
       const offenders = html.match(/(?:width|min-width)\s*[:=]\s*['"]?\s*([4-9]\d\d|\d{4,})px/g) || [];

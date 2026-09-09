@@ -103,7 +103,7 @@ describe('Stage 12B-R3 — fail-closed source-vs-freeze regression', () => {
       copyFileSync(SOURCE_JSON, tamperedSource);
       const original = readFileSync(tamperedSource, 'utf8');
       // Append the banned token to the Privacy §1 paragraph text.
-      const anchor = 'is a face-first AI image restoration tool';
+      const anchor = 'is a face photo restoration service';
       if (!original.includes(anchor)) {
         throw new Error('Anchor not found — source freeze drift');
       }

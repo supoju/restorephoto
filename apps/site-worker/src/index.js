@@ -1,23 +1,10 @@
-// Site Worker for RestorePhoto staging.
-//
-// Architecture (Stage 11C-FE2):
-//   - bind ASSETS (Workers Static Assets) — deterministic prerendered HTML, client
-//     JS/CSS, robots/sitemap/llms, project-owned OG assets
-//   - bind API (Service Binding -> restorephoto-staging-api) — exact same-origin
-//     /api/* forwarding, no external URL/CORS fallback
-//
-// Contract:
-//   - /api and /api/* → forwarded byte-exact to env.API.fetch(request)
-//     with the original method, headers, and body (incl. cookies).
-//   - All other requests → served from env.ASSETS.fetch(request).
-//   - HTML responses get X-Robots-Tag: noindex,follow appended (staging hold).
-//   - JS/CSS/image responses preserve their static Content-Type untouched.
-//   - Unknown HTML route → returns 404 with the prerendered /404.html body
-//     and X-Robots-Tag: noindex,noarchive.
-//   - Not an open proxy. Only exact /api(/.*)? targets reach the binding.
-//
-// Non-goals: rewrite routes, transform bodies, add CORS fallback, log bodies,
-// or serve anything beyond the configured ASSETS binding.
+// RestorePhoto site edge: the sole production indexing release layer.
+// Static HTML remains noindex. Only the explicit string flag, canonical HTTPS
+// origin, eight public paths, and a successful HTML response permit indexing.
+// API forwarding takes precedence and preserves the original Request and every
+// response field except X-Robots-Tag. No external proxy or CORS fallback.
+// Canonical site redirects, dynamic robots/sitemap, and hard HTML 404s run before
+// assets can expose stale SEO files, temporary aliases, or a SPA soft-404.
 
 /**
  * Decide whether the request should be forwarded to the API Service Binding.
@@ -57,6 +44,37 @@ function addHtmlSecurityHeaders(headers) {
  * Existing X-Robots-Tag is replaced so a stale prerendered header cannot
  * override the staging hold.
  */
+const PUBLIC_PATHS = ['/', '/pricing/', '/about/', '/contact/', '/privacy/', '/terms/', '/refund/', '/cookies/'];
+const HTML_PATHS = new Set([...PUBLIC_PATHS, '/faq/', '/auth/complete/']);
+const ORIGIN = 'https://restorephoto.org';
+function publicIndexing(url, env) {
+  return env.public_indexing === 'true' && url.origin === ORIGIN;
+}
+
+// Only trusted constant directives are injected; parse HTML with the edge runtime,
+// never regex-replace HTML (which could corrupt script strings or verification).
+function htmlRobots(response, directive) {
+  const headers = addHtmlSecurityHeaders(withoutContentLength(response.headers));
+  // No runtime parser means no production release. Static HTML is always noindex.
+  if (typeof HTMLRewriter === 'undefined' && directive === 'index,follow') directive = 'noindex,follow';
+  headers.set('X-Robots-Tag', directive);
+  headers.delete('etag');
+  const out = new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+  if (typeof HTMLRewriter === 'undefined' || !response.body) return out;
+  return new HTMLRewriter()
+    .on('head meta', { element(element) {
+      const name = (element.getAttribute('name') || '').toLowerCase();
+      if (['robots', 'googlebot', 'bingbot'].includes(name)) element.remove();
+    } })
+    .on('head link', { element(element) {
+      if (directive === 'noindex,noarchive' && (element.getAttribute('rel') || '').toLowerCase() === 'canonical') element.remove();
+    } })
+    .on('head', { element(element) {
+      element.append(`<meta name="robots" content="${directive}">`, { html: true });
+    } })
+    .transform(out);
+}
+
 export function addNoindexHeader(response) {
   const ct = response.headers.get('content-type') || '';
   if (!ct.toLowerCase().startsWith('text/html')) return response;
@@ -104,6 +122,7 @@ export function buildNotFoundResponse(notFoundAssetResponse) {
   headers.set('Content-Type', 'text/html; charset=utf-8');
   headers.set('X-Robots-Tag', 'noindex,noarchive');
   headers.set('Cache-Control', 'no-store');
+  headers.delete('location');
   return new Response(notFoundAssetResponse.body, {
     status: 404,
     statusText: 'Not Found',
@@ -126,30 +145,64 @@ export default {
       if (!env.API || typeof env.API.fetch !== 'function') {
         return new Response(
           JSON.stringify({ error: { code: 'API_BINDING_UNAVAILABLE', message: 'Service binding is not configured' } }),
-          { status: 503, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } }
+          { status: 503, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'X-Robots-Tag': 'noindex' } }
         );
       }
-      return env.API.fetch(request);
+      const response = await env.API.fetch(request);
+      const headers = new Headers(response.headers);
+      headers.set('X-Robots-Tag', 'noindex');
+      return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+    }
+
+    // Redirect only site traffic, never API/OAuth business requests. Exact hosts
+    // avoid turning arbitrary preview/attacker hosts into production aliases.
+    const target = new URL(url);
+    if (['restorephoto.org', 'www.restorephoto.org'].includes(url.hostname)) {
+      target.protocol = 'https:';
+      target.host = 'restorephoto.org';
+    }
+    for (const route of HTML_PATHS) {
+      if (path === `${route}index.html` || (route !== '/' && path === route.slice(0, -1))) target.pathname = route;
+    }
+    if (target.href !== url.href) {
+      const location = target.origin === url.origin ? target.pathname + target.search : target.href;
+      return new Response(null, { status: 308, headers: { Location: location, 'X-Robots-Tag': 'noindex,follow' } });
+    }
+
+    // Ops are generated here, never read from potentially stale static files.
+    if (path === '/robots.txt' || path === '/sitemap.xml') {
+      const index = publicIndexing(url, env);
+      const sitemap = path === '/sitemap.xml';
+      const body = sitemap
+        ? `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${index ? PUBLIC_PATHS.map(p => `<url><loc>${ORIGIN}${p}</loc></url>`).join('') : ''}</urlset>`
+        : `# HTML noindex directives remain crawlable; public rendering assets are allowed.\nUser-agent: *\nAllow: /\nDisallow: /api$\nDisallow: /api/\n${index ? `Sitemap: ${ORIGIN}/sitemap.xml\n` : ''}`;
+      return new Response(request.method === 'HEAD' ? null : body, { headers: {
+        'Content-Type': sitemap ? 'application/xml; charset=utf-8' : 'text/plain; charset=utf-8',
+        'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff'
+      } });
     }
 
     // 2. Static assets (HTML, CSS, JS, images, ops resources).
     if (!env.ASSETS || typeof env.ASSETS.fetch !== 'function') {
       return new Response('Static asset binding missing', { status: 500, headers: { 'content-type': 'text/plain; charset=utf-8' } });
     }
+    const notFound = async () => {
+      const template = await env.ASSETS.fetch(new Request(new URL('/404.html', url)));
+      // Static Assets may redirect /404.html to /404. Never expose that soft-404
+      // or follow arbitrary Location values; use a safe offline fallback instead.
+      const source = template.status === 200 && (template.headers.get('content-type') || '').toLowerCase().startsWith('text/html')
+        ? template
+        : new Response('<!doctype html><html lang="en"><head><title>Page not found</title><meta name="robots" content="noindex,noarchive"></head><body><h1>Page not found</h1><a href="/">Home</a></body></html>');
+      const response = htmlRobots(buildNotFoundResponse(source), 'noindex,noarchive');
+      return request.method === 'HEAD' ? new Response(null, response) : response;
+    };
+    if (['/404', '/404.html', '/404/'].includes(path)) return notFound();
     const assetResponse = await env.ASSETS.fetch(request);
 
-    // 3. Unknown route → ASSETS returns 404. For HTML requests, swap to the
-    //    prerendered /404.html body so users get the same offline page.
     const requestAccept = (request.headers.get('accept') || '').toLowerCase();
     const wantsHtml = requestAccept.includes('text/html') || requestAccept === '*/*' || requestAccept === '';
-    if (assetResponse.status === 404 && wantsHtml) {
-      const notFoundReq = new Request(new URL('/404.html', url));
-      const notFoundAsset = await env.ASSETS.fetch(notFoundReq);
-      if (notFoundAsset.status === 200) {
-        return buildNotFoundResponse(notFoundAsset);
-      }
-      // 404.html itself missing — fall through with original 404.
-    }
+    const isHtml = (assetResponse.headers.get('content-type') || '').toLowerCase().startsWith('text/html');
+    if ((assetResponse.status === 404 && (wantsHtml || isHtml)) || (isHtml && !HTML_PATHS.has(path))) return notFound();
 
     // 4. For known asset extensions, force the canonical asset MIME so a
     //    misconfigured upstream Content-Type cannot shadow the nosniff gate.
@@ -167,9 +220,11 @@ export default {
       });
     }
 
-    // 5. Always tag HTML responses with X-Robots-Tag: noindex,follow (staging
-    //    hold). Non-HTML responses pass through unchanged.
-    return addNoindexHeader(finalResponse);
+    // 5. Synchronize head + HTTP robots under the same failclosed policy.
+    // Non-HTML resources retain the existing MIME/cache/security behavior.
+    if (!(finalResponse.headers.get('content-type') || '').toLowerCase().startsWith('text/html')) return finalResponse;
+    const index = publicIndexing(url, env) && PUBLIC_PATHS.includes(path) && finalResponse.status === 200;
+    return htmlRobots(finalResponse, index ? 'index,follow' : 'noindex,follow');
   }
 };
 

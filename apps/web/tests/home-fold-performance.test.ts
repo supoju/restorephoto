@@ -16,25 +16,25 @@ describe('Home fold and image-performance contract', () => {
     expect(uploadIndex).toBeGreaterThan(ctaIndex);
   });
 
-  test('uses a compact WebP source for the critical hero image and defers non-critical sliders', () => {
+  test('loads the true portrait input and output without fabricated degradation', () => {
     const source = home();
-    expect(source).toContain('after-fal-codeformer-960.webp');
-    expect(source).toContain('before-simulated-degraded-960.webp');
-    expect(source).toContain('loading={priority ? \'eager\' : \'lazy\'}');
-    expect(source).toContain('<ArchivalHeroSlider priority />');
+    expect(source).toContain('r9-before-960.webp');
+    expect(source).toContain('r9-after-960.webp');
+    expect(source).not.toContain('before-simulated-degraded');
+    expect(source).not.toContain('<ArchivalHeroSlider');
   });
 
   test('keeps comparison media visually compact without shrinking the 44px slider handle', () => {
     const source = css();
-    expect(source).toMatch(/\.home-archival \.archival-ba\s*\{[^}]*max-width:\s*720px/s);
-    expect(source).toMatch(/\.home-archival \.archival-ba-handle\s*\{[^}]*width:\s*44px[^}]*height:\s*44px/s);
+    expect(source).toContain('grid-template-columns: minmax(0, 1fr) minmax(0, 1fr)');
+    expect(source).toMatch(/\.r9-comparison-control input\s*\{[^}]*min-height:\s*44px/s);
   });
 
   test('optimized critical WebP assets are materially smaller than their PNG fallbacks', () => {
     const assetDir = join(WEB, 'public/assets/hero-restore-v2');
     for (const [webp, png] of [
-      ['after-fal-codeformer-960.webp', 'after-fal-codeformer.png'],
-      ['before-simulated-degraded-960.webp', 'before-simulated-degraded.png'],
+      ['r9-after-960.webp', 'after-fal-codeformer.png'],
+      ['r9-before-960.webp', 'before-chatgpt-blurry.png'],
     ]) {
       expect(statSync(join(assetDir, webp)).size).toBeLessThan(statSync(join(assetDir, png)).size);
     }

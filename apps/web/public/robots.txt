@@ -1,20 +1,6 @@
+# Safe static/preview default: let crawlers read HTML noindex and rendering assets.
+# The site Worker emits production robots + absolute sitemap only at the gated origin.
 User-agent: *
-# While indexing is held, only the root path is allowed.
 Allow: /
-
-Disallow: /pricing
-Disallow: /privacy
-Disallow: /terms
-Disallow: /refund
-Disallow: /contact
-Disallow: /about
-Disallow: /account
-Disallow: /history
+Disallow: /api$
 Disallow: /api/
-Disallow: /faq
-Disallow: /cookies
-Disallow: /auth/complete
-Disallow: /build/
-Disallow: /assets/private-design/
-
-Sitemap: /sitemap.xml

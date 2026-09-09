@@ -301,11 +301,10 @@ describe('Stage 12C-R2 — P0-2 single banner / contentinfo landmark per route',
     expect(container.querySelectorAll('main').length).toBe(1);
   });
 
-  test('the Stage 12A-R1 §7 safe-hat pair survives inside the Home body', () => {
+  test('the R9 single upload risk notice replaces duplicate safe hats', () => {
     const { container } = render(React.createElement(HomePage));
     const text = gatherText(container);
-    expect(countMatches(text, new RegExp(SAFE_HAT_GLOBAL.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g')))
-      .toBeGreaterThanOrEqual(2);
+    expect(countMatches(text, /AI may add details or change facial features\./g)).toBe(1);
   });
 
   test('the Home body keeps every unique §6.2 section after de-duplication', () => {
@@ -316,17 +315,11 @@ describe('Stage 12C-R2 — P0-2 single banner / contentinfo landmark per route',
     for (const block of [
       'hero',
       'upload-card',
-      'see-the-difference',
-      'what-is',
       'how-it-works',
-      'identity-tiers',
       'common-uses',
-      'capability-preview',
       'privacy',
-      'honest-limits',
       'faq',
-      'pricing-teaser',
-      'key-facts'
+      'pricing-teaser'
     ]) {
       expect(blocks).toContain(block);
     }
@@ -355,7 +348,7 @@ describe('Stage 12C-R2 — P0-2 single banner / contentinfo landmark per route',
     // The shared Header is the only primary nav on the page.
     expect(countMatches(html, /aria-label="Primary"/g)).toBe(1);
     // The Stage 12A-R1 §7 safe-hat strip + section safe-hat still render.
-    expect(countMatches(html, /Designed to prioritize identity\./g)).toBeGreaterThanOrEqual(2);
+    expect(countMatches(html, /AI may add details or change facial features\./g)).toBe(1);
   });
 });
 

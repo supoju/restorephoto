@@ -91,7 +91,7 @@ describe('SEO hold — entry-server emits noindex + canonical placeholder', () =
     expect(src).toMatch(/'restorephoto\.org'/);
     // No leftover "{final-domain}" literal in absoluteUrl() — comments
     // may still reference the historical token for traceability.
-    expect(src).not.toMatch(/`https:\/\/\$\{DOMAIN\}`/);
+    expect(src).toContain("const DOMAIN = 'restorephoto.org'"); // fixed origin; URL normalization is exercised by r9-seo-canonical
     // And the rendered canonical URL must NOT contain the placeholder.
     expect(src).not.toMatch(/https:\/\/\{final-domain\}/);
   });

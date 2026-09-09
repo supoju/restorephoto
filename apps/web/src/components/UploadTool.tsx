@@ -56,7 +56,7 @@ export interface UploadToolProps {
 }
 
 const SafeHatUpload =
-  'I confirm I have the right to upload and process this image. AI restoration may add plausible details not in the original. The Service is not for ID, legal, or immigration use.';
+  'I confirm I have the right to upload and process this image.';
 
 const HelperLine =
   '1 free preview per IP · no sign-up · up to 1024px · small watermark · one-time only, never refreshes';
@@ -243,7 +243,7 @@ export function UploadTool({
             Reference code: PROCESSING_UNAVAILABLE
           </p>
           <div className="upload-tool-actions">
-            <a href="/contact" className="upload-tool-link">Contact us</a>
+            <a href="/contact/" className="upload-tool-link">Contact us</a>
             <a href="/" className="upload-tool-link">Try another photo</a>
           </div>
           {showDevBlock && (
@@ -264,7 +264,7 @@ export function UploadTool({
           <h2 className="upload-tool-title">{label}</h2>
           <p data-testid="paywall-codes" className="upload-tool-paywall-detail">{detail}</p>
           <div className="upload-tool-actions">
-            <a href="/pricing" className="upload-tool-cta">View payment availability</a>
+            <a href="/pricing/" className="upload-tool-cta">View payment availability</a>
           </div>
           {showDevBlock && (
             <DevBlock state={simulatedState} codes={codes} debit={debit} />
@@ -324,7 +324,7 @@ export function UploadTool({
           <h2 className="upload-tool-title">This photo was held by safety review</h2>
           <p>We could not process this image. You were not charged. If you believe this is a mistake, contact us. {SafeHatUpload}</p>
           <div className="upload-tool-actions">
-            <a href="/contact" className="upload-tool-cta">Contact us</a>
+            <a href="/contact/" className="upload-tool-cta">Contact us</a>
             <a href="/" className="upload-tool-link">Try another photo</a>
           </div>
           {showDevBlock && (
@@ -696,7 +696,7 @@ export function UploadTool({
           <p className="upload-tool-codes">Reference code: {live.errorCode}</p>
         )}
         <div className="upload-tool-actions">
-          <a href="/contact" className="upload-tool-cta">Contact us</a>
+          <a href="/contact/" className="upload-tool-cta">Contact us</a>
           <button type="button" className="upload-tool-link" onClick={reset}>
             Try another photo
           </button>
@@ -717,7 +717,7 @@ export function UploadTool({
         )}
         <p className="upload-tool-safehat">{SafeHatUpload}</p>
         <div className="upload-tool-actions">
-          <a href="/contact" className="upload-tool-link">Contact us</a>
+          <a href="/contact/" className="upload-tool-link">Contact us</a>
           <button type="button" className="upload-tool-link" onClick={reset}>
             Try another photo
           </button>
@@ -738,7 +738,7 @@ export function UploadTool({
         <h2 className="upload-tool-title">{label}</h2>
         <p className="upload-tool-paywall-detail">{detail}</p>
         <div className="upload-tool-actions">
-          <a href="/pricing" className="upload-tool-cta">View payment availability</a>
+          <a href="/pricing/" className="upload-tool-cta">View payment availability</a>
           <button type="button" className="upload-tool-link" onClick={reset}>
             Try another photo
           </button>
@@ -818,9 +818,8 @@ export function UploadTool({
           >
             {ctaLabel}
           </button>
-          <a href="/pricing" className="upload-tool-link">View payment availability</a>
+          <a href="/pricing/" className="upload-tool-link">View plans</a>
         </div>
-        <p className="upload-tool-safehat">{SafeHatUpload}</p>
       </form>
     </section>
   );

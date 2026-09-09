@@ -1,0 +1,7 @@
+{
+  "web_suites": 48,
+  "web_tests": 654,
+  "web_failures": 0,
+  "auth_scenarios": 16,
+  "protected_files": 158
+}

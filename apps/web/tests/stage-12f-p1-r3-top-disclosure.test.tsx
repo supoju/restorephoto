@@ -78,7 +78,7 @@ describe('Stage 12F-P1-R3 — full clarification is not printed over the compari
 
   test('Home source keeps a short simulated label and does not wire a full disclosure into the slider', () => {
     const src = fs.readFileSync(HOME_TSX, 'utf8');
-    expect(src).toMatch(/Before · simulated/);
+    expect(src).toMatch(/AI-generated portrait/);
     expect(/className="archival-ba-disclosure"/.test(src)).toBe(false);
   });
 
@@ -87,7 +87,7 @@ describe('Stage 12F-P1-R3 — full clarification is not printed over the compari
     const sliders = Array.from(
       container.querySelectorAll('.archival-ba')
     ) as HTMLElement[];
-    expect(sliders.length).toBeGreaterThanOrEqual(2);
+    expect(sliders).toHaveLength(0); // R9: no fabricated restoration demos.
     for (const slider of sliders) {
       expect(slider.querySelectorAll('.archival-ba-disclosure')).toHaveLength(0);
       expect(slider.querySelector('.archival-ba-tag.before')?.textContent).toContain('simulated');

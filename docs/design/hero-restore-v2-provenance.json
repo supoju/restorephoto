@@ -70,7 +70,7 @@
     "no_cracks_labels_watermark_or_second_scene": true
   },
   "simulated_degradation_derivative": {
-    "generated_at_utc": "2026-09-08T00:13:24Z",
+    "generated_at_utc": "2026-09-09T13:39:21Z",
     "rationale": "Owner reports deployed slider produces no meaningful clarity contrast; the prior v2 'before' was too mildly degraded for a casual visitor to identify the less-sharp half in under 2 seconds. This derivative is a deterministic simulated degradation of the APPROVED after asset, intended for visual demo only \u2014 never a real customer input.",
     "source": {
       "path": "apps/web/public/assets/hero-restore-v2/after-fal-codeformer.png",
@@ -108,7 +108,7 @@
         "format_out": "PNG"
       },
       "seed": 20260828,
-      "timestamp_utc": "2026-09-08T00:13:24Z",
+      "timestamp_utc": "2026-09-09T13:39:21Z",
       "tooling": [
         "Pillow==12.2.0",
         "numpy (stdlib-default RNG)",

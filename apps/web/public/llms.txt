@@ -7,13 +7,14 @@
 
 ## Pages
 
-- Home — /
-- Pricing — /pricing
-- Privacy — /privacy
-- Terms — /terms
-- Refund — /refund
-- Contact — /contact
-- About — /about
+- [Home](https://restorephoto.org/): Upload a portrait and compare the result.
+- [Pricing](https://restorephoto.org/pricing/): Free preview, packs, and monthly plans.
+- [Privacy](https://restorephoto.org/privacy/): Data handling and processing providers.
+- [Terms](https://restorephoto.org/terms/): Acceptable use and restoration limits.
+- [Refund](https://restorephoto.org/refund/): Credits, cancellation, and refund requests.
+- [Contact](https://restorephoto.org/contact/): Support and deletion or cancellation requests.
+- [About](https://restorephoto.org/about/): What the tool does and its limits.
+- [Cookies](https://restorephoto.org/cookies/): Essential cookies and service measurement.
 
 ## Key facts
 
@@ -25,10 +26,9 @@
 - One free preview per IP, no sign-up, up to 1024px with a small
   watermark. The free preview is one-time only and does not refresh
   weekly, monthly, or on any recurring cadence.
-- Monthly plans start at $4.99. Credits refresh monthly and never roll
-  over. Failed, timed out, or rejected jobs are never charged.
+- Small Pack: $4.99 one-time, 15 credits. Family Pack: $14.99 one-time, 75 credits.
+- Starter Monthly: $7.99, 60 credits per 30 days. Standard Monthly: $14.99, 250 credits per 30 days.
+- Monthly credits do not roll over. Failed, timed out, or rejected jobs are never charged.
 - Supported formats, retention period, and technical limits are published
   on the Privacy and Terms pages.
-- We do not use your uploaded or generated photos to train our or any
-  third-party AI model.
-- Last updated: 2026-08-21 (05-R1 one-time-trial binding correction).
+- Photos are sent to third-party services for processing. Provider data-use and retention terms apply; see Privacy.

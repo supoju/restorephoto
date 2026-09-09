@@ -14,8 +14,6 @@ export interface FooterProps {
   year?: number;
 }
 
-const SAFE_HAT_FOOTER =
-  'Designed to prioritize identity. AI may add plausible details not in the original.';
 
 export function Footer({ year = 2026 }: FooterProps) {
   return (
@@ -25,28 +23,28 @@ export function Footer({ year = 2026 }: FooterProps) {
           <h3 className="site-footer-heading">Product</h3>
           <ul>
             <li><a href="/">Home</a></li>
-            <li><a href="/pricing">Pricing</a></li>
-            <li><a href="/about">About</a></li>
+            <li><a href="/pricing/">Pricing</a></li>
+            <li><a href="/about/">About</a></li>
           </ul>
         </div>
         <div className="site-footer-col">
           <h3 className="site-footer-heading">Support</h3>
           <ul>
             {/* /faq is noindex stub today; not linked from public surface */}
-            <li><a href="/contact">Contact</a></li>
+            <li><a href="/contact/">Contact</a></li>
           </ul>
         </div>
         <div className="site-footer-col">
           <h3 className="site-footer-heading">Legal</h3>
           <ul>
-            <li><a href="/privacy">Privacy</a></li>
-            <li><a href="/terms">Terms</a></li>
-            <li><a href="/refund">Refund</a></li>
-            <li><a href="/cookies">Cookies</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/refund/">Refund</a></li>
+            <li><a href="/cookies/">Cookies</a></li>
           </ul>
         </div>
       </div>
-      <p className="site-footer-safehat">{SAFE_HAT_FOOTER}</p>
+
       <p className="site-footer-microcopy">
         © {year} RestorePhoto. All trademarks belong to their owners.
       </p>

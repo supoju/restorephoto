@@ -64,7 +64,9 @@ from typing import List, Dict, Any
 
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
-LEGAL_DIR = ROOT / "docs" / "compliance" / "legal"
+# R9 consumer copy supersedes the historical engineering-facing legal drafts.
+# Keep historical documents intact; all build paths read this reviewed candidate.
+LEGAL_DIR = ROOT / "docs" / "copy" / "r9-legal"
 OUT_PATH = ROOT / "docs" / "copy" / "legal-public-content-freeze.json"
 
 SCHEMA_VERSION = 1

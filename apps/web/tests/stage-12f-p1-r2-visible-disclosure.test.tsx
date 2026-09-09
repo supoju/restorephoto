@@ -70,7 +70,7 @@ function stripScripts(html: string): string {
 describe('Stage 12F-P1-R2 — comparison image uses a concise simulated-demo label', () => {
   test('Home source keeps the short simulated label and no longer renders the full disclosure in the slider', () => {
     const src = fs.readFileSync(HOME_TSX, 'utf8');
-    expect(src).toMatch(/Before · simulated/);
+    expect(src).toMatch(/actual AI restoration output, not a customer photo/);
     expect(/className="archival-ba-disclosure"/.test(src)).toBe(false);
   });
 
@@ -82,7 +82,7 @@ describe('Stage 12F-P1-R2 — comparison image uses a concise simulated-demo lab
     // Stage 12F-P1-R1 freeze ships exactly two sliders on Home. If a
     // future design adds more, every one must comply — this loop
     // scales.
-    expect(sliders.length).toBeGreaterThanOrEqual(2);
+    expect(sliders).toHaveLength(0); // R9 retires synthetic before/after demos.
     for (const slider of sliders) {
       expect(slider.querySelectorAll('.archival-ba-disclosure')).toHaveLength(0);
       expect((slider.querySelector('.archival-ba-tag.before')?.textContent || '').toLowerCase()).toContain('simulated');
@@ -91,9 +91,9 @@ describe('Stage 12F-P1-R2 — comparison image uses a concise simulated-demo lab
 
   test('the full clarification remains below the explanatory comparison, not on either image', () => {
     const { container } = render(<HomePage />);
-    const caption = container.querySelector('.archival-ba-figcaption');
-    expect(caption?.textContent || '').toMatch(REQUIRED_PHRASE_START);
-    expect(caption?.textContent || '').toMatch(REQUIRED_PHRASE_END);
+    const caption = container.querySelector('.archival-portrait-guide figcaption');
+    expect(caption?.textContent || '').toContain('AI-generated portrait');
+    expect(caption?.textContent || '').toContain('actual AI restoration output, not a customer photo');
   });
 
   test('every rendered slider before-tag contains the word "simulated"', () => {
@@ -101,7 +101,7 @@ describe('Stage 12F-P1-R2 — comparison image uses a concise simulated-demo lab
     const beforeTags = container.querySelectorAll(
       '.archival-ba .archival-ba-tag.before'
     );
-    expect(beforeTags.length).toBeGreaterThanOrEqual(2);
+    expect(beforeTags).toHaveLength(0);
     for (const node of Array.from(beforeTags)) {
       const text = (node.textContent || '').toLowerCase();
       expect(text).toContain('simulated');
@@ -117,7 +117,7 @@ describe('Stage 12F-P1-R2 — comparison image uses a concise simulated-demo lab
     const html = stripScripts(fs.readFileSync(HOME_PRERENDER, 'utf8'));
     // Source-level tests above guard the new render. This pre-render may be
     // from a prior build when unit tests run before `npm run prerender`.
-    expect(REQUIRED_PHRASE_START.test(html)).toBe(true);
-    expect(REQUIRED_PHRASE_END.test(html)).toBe(true);
+    expect(html).toContain('AI-generated portrait');
+    expect(html).toContain('actual AI restoration output, not a customer photo');
   });
 });

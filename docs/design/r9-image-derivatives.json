@@ -1,0 +1,69 @@
+{
+  "source_ledger": "docs/design/hero-restore-v2-provenance.json",
+  "model_request_id": null,
+  "note": "Display encoding only. Historical request ID unavailable. No added blur, sharpening, crop, or one-sided enhancement.",
+  "encoder": "Pillow 12.3.0",
+  "transforms": {
+    "widths": [
+      480,
+      960
+    ],
+    "resample": "LANCZOS",
+    "format": "WEBP",
+    "quality": 90,
+    "method": 6,
+    "enhancement": false
+  },
+  "sources": [
+    {
+      "role": "before",
+      "path": "apps/web/public/assets/hero-restore-v2/before-chatgpt-blurry.png",
+      "sha256": "7482944fdde2327b81999a8186037df365e3f5e77e78377b32b925b94d3d359f",
+      "bytes": 1476922
+    },
+    {
+      "role": "after",
+      "path": "apps/web/public/assets/hero-restore-v2/after-fal-codeformer.png",
+      "sha256": "cc0180e68ce9bd8f72ef9c35069f33e72aab4f878e5087f61f2d7d718687d08c",
+      "bytes": 1450418
+    }
+  ],
+  "derivatives": [
+    {
+      "role": "before",
+      "source_sha256": "7482944fdde2327b81999a8186037df365e3f5e77e78377b32b925b94d3d359f",
+      "path": "apps/web/public/assets/hero-restore-v2/r9-before-480.webp",
+      "sha256": "a6be9614c1126634ac80d554379651af646b3b031ae648bb0d6c4a94b3a7dd0a",
+      "bytes": 10882,
+      "width": 480,
+      "height": 320
+    },
+    {
+      "role": "before",
+      "source_sha256": "7482944fdde2327b81999a8186037df365e3f5e77e78377b32b925b94d3d359f",
+      "path": "apps/web/public/assets/hero-restore-v2/r9-before-960.webp",
+      "sha256": "2f15f419698743ee4dcf67bc291a2ee979ca0281d8c44e57a6ff11398cb07c47",
+      "bytes": 26264,
+      "width": 960,
+      "height": 640
+    },
+    {
+      "role": "after",
+      "source_sha256": "cc0180e68ce9bd8f72ef9c35069f33e72aab4f878e5087f61f2d7d718687d08c",
+      "path": "apps/web/public/assets/hero-restore-v2/r9-after-480.webp",
+      "sha256": "4a1aa395f046fea16e3d852e0af542ed6efe08c644310882c887849ef131b1b1",
+      "bytes": 12016,
+      "width": 480,
+      "height": 320
+    },
+    {
+      "role": "after",
+      "source_sha256": "cc0180e68ce9bd8f72ef9c35069f33e72aab4f878e5087f61f2d7d718687d08c",
+      "path": "apps/web/public/assets/hero-restore-v2/r9-after-960.webp",
+      "sha256": "0071988e55cfaa5f48114b732912614e8ac4a526c183b7f6f3afa19dded21e39",
+      "bytes": 31126,
+      "width": 960,
+      "height": 640
+    }
+  ]
+}

@@ -154,7 +154,6 @@ export default function render(pathname: string, ctx: RenderContext = {}): strin
 <meta name="robots" content="noindex,noarchive">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <link rel="icon" type="image/x-icon" href="/favicon.ico">
-<link rel="canonical" href="https://restorephoto.org/">
 <link rel="stylesheet" href="/build/styles.css">
 </head>
 <body>

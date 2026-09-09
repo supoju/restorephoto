@@ -1,0 +1,79 @@
+// R9 Owner reset supersedes historical design/copy repetition requirements.
+import React from 'react';
+import { render, screen, fireEvent, cleanup } from '@testing-library/react';
+import '@testing-library/jest-dom';
+import { HomePage } from '@/pages/Home';
+import { AboutPage } from '@/pages/About';
+import { PrivacyPage } from '@/pages/Privacy';
+import { Footer } from '@/components/Footer';
+import { FAQ_HOME, homeMeta } from '@/lib/page-meta';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { createHash } from 'node:crypto';
+
+afterEach(cleanup);
+
+test('upload comes before one truthful paired portrait comparison', () => {
+  const { container } = render(<HomePage />);
+  const input = container.querySelector('input[type=file]')!;
+  const image = screen.getByRole('img', { name: /Before:/ });
+  expect(input.compareDocumentPosition(image) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(image).toHaveAttribute('src', '/assets/hero-restore-v2/r9-before-960.webp');
+  expect(container.querySelector('figcaption')).toHaveTextContent('actual AI restoration output, not a customer photo');
+  expect(container.querySelector('figcaption')).toHaveTextContent('subtle');
+  expect(container.querySelectorAll('img')).toHaveLength(2);
+  expect(screen.getByRole('img', { name: /After:/ })).toHaveAttribute('src', '/assets/hero-restore-v2/r9-after-960.webp');
+  fireEvent.change(screen.getByRole('slider'), {target:{value:'75'}});
+  expect(container.querySelector('.r9-comparison-after')).toHaveStyle({clipPath:'inset(0 0 0 75%)'});
+  expect(container.innerHTML).not.toMatch(/cottage|before-simulated-degraded|identity-tiers|capability-preview/);
+  expect(container.textContent).not.toMatch(/planned|coming after launch|Balanced|Creative/);
+});
+
+test('visible synthetic portrait has the ledger input hash, never the fabricated degradation', () => {
+  const root = resolve(__dirname, '../../..');
+  const ledger = JSON.parse(readFileSync(resolve(root, 'docs/design/hero-restore-v2-provenance.json'), 'utf8'));
+  const bytes = readFileSync(resolve(root, ledger.before_normalized.path));
+  expect(createHash('sha256').update(bytes).digest('hex')).toBe(ledger.before_normalized.sha256);
+  expect(createHash('sha256').update(readFileSync(resolve(root, ledger.output.path))).digest('hex')).toBe(ledger.output.sha256);
+});
+
+test('rights consent is unique and still gates submission after selecting a file', () => {
+  const { container } = render(<HomePage />);
+  expect(container.textContent?.match(/I confirm I have the right to upload and process this image\./g)).toHaveLength(1);
+  expect(screen.getByRole('checkbox')).not.toBeChecked();
+  fireEvent.change(container.querySelector('input[type=file]')!, { target: { files: [new File(['test fixture'], 'fictional.png', {type:'image/png'})] } });
+  expect(screen.getByRole('button', { name: 'Restore this photo' })).toBeDisabled();
+  fireEvent.click(screen.getByRole('checkbox'));
+  expect(screen.getByRole('button', { name: 'Restore this photo' })).toBeEnabled();
+  expect(container.textContent).toMatch(/AI may add details or change facial features/);
+  expect(container.textContent).toMatch(/Not for ID, legal, immigration, or forensic use/);
+  expect(container.querySelector('.archival-hero-cta')).toHaveAttribute('href', '#restore-photo');
+});
+
+test('FAQ schema and visible answers are identical and do not advertise absent controls', () => {
+  const { container } = render(<HomePage />);
+  const schema = JSON.parse(homeMeta().jsonLd)['@graph'].find((n: any) => n['@type'] === 'FAQPage');
+  expect(schema.mainEntity).toEqual(FAQ_HOME);
+  for(const q of FAQ_HOME) expect(container.textContent).toContain(q.acceptedAnswer.text);
+  expect(JSON.stringify(FAQ_HOME)).not.toMatch(/planned|different strength tier|outputs in the same color mode|No\. We do not use.*third-party/);
+});
+
+test('privacy distinguishes scheduled storage cleanup from third-party policy and account deletion', () => {
+  const { container } = render(<PrivacyPage />);
+  const text = container.textContent || '';
+  expect(text).toContain('24-hour retention window from upload');
+  expect(text).toContain('deletion can occur later');
+  expect(text).toContain('cannot promise that every provider excludes all training use');
+  expect(text).not.toMatch(/every data category below is 24 hours|deletion is immediate on request|train our or any third party/);
+});
+
+test('About and crawler text use current four-offer facts; footer does not duplicate risk notice', () => {
+  const { container } = render(<><AboutPage /><Footer /></>);
+  expect(container.textContent).not.toContain('800 credits');
+  expect(container.textContent).toContain('250 credits every 30 days');
+  expect(container.querySelector('.site-footer-safehat')).toBeNull();
+  const llms = readFileSync(resolve(__dirname, '../public/llms.txt'), 'utf8');
+  expect(llms).toContain('Starter Monthly: $7.99');
+  expect(llms).toContain('Small Pack: $4.99 one-time');
+  expect(llms).not.toMatch(/Monthly plans start at \$4\.99|or any\s+third-party AI model/);
+});

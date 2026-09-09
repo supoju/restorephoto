@@ -75,7 +75,7 @@ describe('Stage 09E: SEO R3 repairs', () => {
 
     test('second bullet states the frozen catalog ceiling without advertising retired tiers', () => {
       expect(second).toBe(
-        'The largest planned tier is Standard Monthly at 250 credits per 30 days.'
+        'The largest monthly tier is Standard Monthly at 250 credits per 30 days.'
       );
     });
 

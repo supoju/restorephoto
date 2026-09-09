@@ -181,7 +181,7 @@ export function PricingPage({ apiFetcher }: PricingPageProps = {}) {
       >
         <h2 id="pricing-tiers-h2" className="block-h2">Choose a plan</h2>
         <p className="block-body">
-          Authenticated users can start live Stripe Checkout through the Service. Stripe confirms payment; checkout may fail or be unavailable. Pack credits are consumed FIFO and expire 12 months after grant; eligible unused credits follow the pro-rata refund pathway. Failed or rejected jobs are never charged.
+          Sign in to pay securely with Stripe. One-time pack credits are used oldest first and expire 12 months after they are added. See <a href="/refund/">Refund</a> for eligible unused-credit refunds.
         </p>
 
         <div className="tier-grid tier-grid-five" data-testid="stage1-tier-grid">
@@ -259,11 +259,8 @@ export function PricingPage({ apiFetcher }: PricingPageProps = {}) {
       >
         <h2 id="pricing-charges-h2" className="block-h2">How charges work</h2>
         <p className="block-body">
-          Each successful generation debits credits exactly once on the
-          durable <code>generation_succeeded</code> event. The debit is
-          idempotent — a single <code>job_id</code> can debit at most once.
-          Downloads, re-downloads, and signed-URL regeneration never debit.
-          Failed jobs are never charged.
+          Credits are used once when a restoration succeeds, not when you download.
+          Downloading that result again costs no extra credits. Failed jobs are never charged.
         </p>
         <table className="debit-table" data-testid="stage1-debit-table">
           <thead>
@@ -278,10 +275,8 @@ export function PricingPage({ apiFetcher }: PricingPageProps = {}) {
               <th scope="row">Standard (SD)</th>
               <td>5 credits</td>
               <td rowSpan={3}>
-                Only on a durable <code>generation_succeeded</code> result.
-                Failed, timed-out, rejected, moderation-rejected,
-                blocked-at-output, deleted, and cancelled-before-provider
-                jobs do <strong>not</strong> debit credits.
+                Only when a restoration succeeds. Failed, timed-out, safety-rejected,
+                or cancelled-before-processing jobs do <strong>not</strong> use credits.
               </td>
             </tr>
             <tr>
@@ -295,30 +290,23 @@ export function PricingPage({ apiFetcher }: PricingPageProps = {}) {
           </tbody>
         </table>
         <p className="block-body">
-          The credit grant at purchase equals <code>advertised maximum SD
-          restorations × 5</code> — so a 15-credit Small Pack covers exactly
-          three SD restorations end-to-end. The advertised "Up to N"
-          number is the all-SD count; a mixed SD + HD + HD-premium workload
-          uses credits faster and yields fewer total restorations. That is by
-          design, not a defect.
+          A 15-credit Small Pack covers up to three SD restorations.
+          The "Up to" counts assume SD output; choosing HD or HD-premium
+          uses more credits and gives fewer total restorations.
         </p>
         <ul className="charges-list">
           <li>
-            <strong>Idempotent by <code>job_id</code>.</strong> A retry that
-            creates a new <code>job_id</code> and reaches a durable{' '}
-            <code>generation_succeeded</code> is a new debit event; a retry
-            that fails never debits.
+            <strong>New restorations use credits.</strong> Starting a new restoration
+            that succeeds uses credits again, even for the same photo. A failed attempt does not.
           </li>
           <li>
-            <strong>Zero-debit on failure.</strong> Failed, timed-out,
-            rejected (input moderation), moderation-rejected,
-            blocked-at-output, and cancelled-before-provider jobs do not
-            debit credits and do not consume the free trial.
+            <strong>No charge on failure.</strong> Failed, timed-out, safety-rejected,
+            or cancelled-before-processing jobs do not use credits or consume the free trial.
           </li>
           <li>
             <strong>No charge on download.</strong> Re-downloading the same
-            output or regenerating its signed URL does <strong>not</strong>{' '}
-            debit again.
+            output or renewing its download link does <strong>not</strong>{' '}
+            use credits again.
           </li>
           <li>
             <strong>Monthly refreshes.</strong> Starter and Standard monthly
@@ -344,8 +332,7 @@ export function PricingPage({ apiFetcher }: PricingPageProps = {}) {
           </li>
           <li>
             Compare before / after; download without watermark on paid
-            plans. Re-downloads and signed-URL regeneration never debit
-            credits (idempotent by <code>job_id</code>).
+            plans. Downloading the same result again costs no extra credits.
           </li>
           <li>
             Failed or rejected jobs are <strong>never</strong> charged and
@@ -353,11 +340,9 @@ export function PricingPage({ apiFetcher }: PricingPageProps = {}) {
           </li>
           <li>
             Monthly plans refresh every 30 days. Unused monthly credits do
-            not roll over. One-time pack credits last until used or
-            expired per Terms. Pack credits expire 12 months after a durable
-            Remaining Pack credits expire 12 months after a successful grant;
-                        subscriptions are excluded. Unused eligible credits follow the
-                        pro-rata refund pathway.
+            not roll over. One-time pack credits expire 12 months after they are added.
+            Eligible unused credits can be refunded in proportion to the unused balance;
+            see <a href="/refund/">Refund</a> for details.
           </li>
         </ul>
       </section>
@@ -370,7 +355,7 @@ export function PricingPage({ apiFetcher }: PricingPageProps = {}) {
             The Service is best-effort restoration, not a forensic, ID,
             legal, or immigration tool.
           </li>
-          <li>The largest planned tier is Standard Monthly at 250 credits per 30 days.</li>
+          <li>The largest monthly tier is Standard Monthly at 250 credits per 30 days.</li>
           <li>
             No business / enterprise tier today; contact us if you need
             bulk processing for a project.
@@ -383,12 +368,11 @@ export function PricingPage({ apiFetcher }: PricingPageProps = {}) {
       <section className="block block-business" aria-labelledby="pricing-biz-h2" data-block="business-waitlist">
         <h2 id="pricing-biz-h2" className="block-h2">Business or bulk?</h2>
         <p className="block-body">
-          Business and enterprise plans are not part of the current release.
-          If you have a project that needs more than 250 credits per 30
-          days, contact us and we will add you to the waitlist.
+          There is no business or enterprise plan in the current catalog.
+          Contact support with questions about your project.
         </p>
         <p>
-          <a href="/contact" className="hero-cta hero-cta-secondary">Contact us for bulk or business needs</a>
+          <a href="/contact/" className="hero-cta hero-cta-secondary">Contact us for bulk or business needs</a>
         </p>
       </section>
 

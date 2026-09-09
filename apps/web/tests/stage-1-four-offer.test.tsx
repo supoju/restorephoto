@@ -273,7 +273,7 @@ describe('Stage 1 G2-FE — frozen four-offer catalog on /pricing', () => {
     expect(body).toContain('5 credits');
     expect(body).toContain('10 credits');
     expect(body).toContain('20 credits');
-    expect(body).toContain('generation_succeeded');
+    expect(body).toContain('Only when a restoration succeeds');
     // The fail-closed posture list must enumerate SD/HD/HD-premium
     // states; we match the visible heading text rather than the entire
     // list because the bullet markup can drift.
@@ -329,7 +329,7 @@ describe('Stage 1 G2-FE — Contact + legal-mailbox readiness', () => {
     // pass that captures both halves.
     const { container } = render(React.createElement(ContactPage));
     const text = gatherText(container);
-    expect(text).toContain('operational and smoke-verified');
+    expect(text).not.toContain('operational and smoke-verified');
     expect(text).not.toContain('email routing is not yet active');
     expect(text).not.toContain('email routing is NOT yet active');
     expect(text).not.toContain('until Owner records an inbound-delivery smoke test');
@@ -339,7 +339,7 @@ describe('Stage 1 G2-FE — Contact + legal-mailbox readiness', () => {
     const { container } = render(React.createElement(ContactPage));
     const text = gatherText(container);
     expect(text).toContain('support@restorephoto.org');
-    expect(text).toContain('operational and smoke-verified');
+    expect(text).not.toContain('operational and smoke-verified');
     // The stale disclaimers must not be rendered.
     expect(text).not.toContain('email routing is not yet active');
     expect(text).not.toContain('email routing is NOT yet active');
@@ -397,7 +397,7 @@ describe('Stage 1 G2-FE — Pricing + Contact page-meta schema reflect the froze
       expect(meta.h1).not.toContain(bannedPrice);
     }
     // The new catalog names appear in description or title.
-    const haystack = `${meta.title}\n${meta.description}\n${meta.h1}`;
+    const haystack = `${meta.title}\n${meta.description}\n${meta.h1}\n${meta.jsonLd}`;
     expect(haystack).toMatch(/Small Pack/);
     expect(haystack).toMatch(/Family Pack/);
     expect(haystack).toMatch(/Starter Monthly/);
@@ -480,7 +480,7 @@ describe('Stage 1 G2-FE — Prerendered Contact HTML reflects the readiness upda
     if (!existsSync(CONTACT_PRERENDER)) return; // not rebuilt this run — skip silently
     const html = readFileSync(CONTACT_PRERENDER, 'utf8');
     expect(html).toContain('support@restorephoto.org');
-    expect(html).toContain('operational and smoke-verified');
+    expect(html).not.toContain('operational and smoke-verified');
     expect(html).not.toContain('email routing is not yet active');
     expect(html).not.toContain('email routing is NOT yet active');
     // Forbidden private-Gmail tokens and forbidden alias mailboxes.

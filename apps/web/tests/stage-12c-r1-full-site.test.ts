@@ -254,7 +254,7 @@ describe('Stage 12C-R1 — Full-site clean-checkout regression', () => {
     test('404 fallback carries the Owner-resolved brand wordmark + restorephoto.org canonical', () => {
       const body = readFileSync(join(PRERENDER_DIR, '404.html'), 'utf8');
       expect(body).toContain('RestorePhoto');
-      expect(body).toMatch(/canonical" href="https:\/\/restorephoto\.org\//);
+      expect(body).not.toMatch(/rel="canonical"/); // errors are not the homepage entity
       // The 404 fallback uses the stricter noindex,noarchive.
       expect(body).toMatch(/<meta name="robots" content="noindex,noarchive">/);
       for (const token of BANNED_TOKENS) {
@@ -377,7 +377,7 @@ describe('Stage 12C-R1 — Full-site clean-checkout regression', () => {
       // Match CSS declarations and inline styles that pin a width
       // greater than 390px. We strip comments first to avoid false
       // hits from CSS comment text.
-      const noComments = body.replace(/<!--[\s\S]*?-->/g, '');
+      const noComments = (body.match(/style="[^"]*"/g) || []).join(';'); // only layout declarations, never responsive image sizes
       const offenders =
         noComments.match(
           /(?:width|min-width)\s*[:=]\s*['"]?\s*([4-9]\d\d|\d{4,})px/g

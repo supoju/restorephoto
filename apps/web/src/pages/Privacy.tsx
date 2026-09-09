@@ -32,7 +32,7 @@ const BRAND = placeholderBrand();
 // init so the page fails closed before any HTML is emitted.
 assertLegalFreezeEmbedded();
 
-const SAFE_HAT_PRIVACY = `${BRAND} is an AI face photo restorer designed to improve clarity in old family photos. We do not use your uploaded or generated photos to train our or any third-party AI model. The Service is not for ID, legal, immigration, or forensic use.`;
+const SAFE_HAT_PRIVACY = `How ${BRAND} handles photos, accounts, and processing providers.`;
 
 // Section list is the typed freeze, row-for-row. Each section renders as a
 // <section> with the section title as H2 (level 2) and the typed blocks

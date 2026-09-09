@@ -23,10 +23,11 @@ describe('UploadTool', () => {
     expect(container.textContent).toMatch(/one-time only, never refreshes/);
   });
 
-  test('safe-hat line is rendered', () => {
+  test('upload rights confirmation appears once; risk detail belongs to the page', () => {
     const { container } = render(<UploadTool />);
-    expect(container.textContent).toContain('AI restoration may add plausible details not in the original');
-    expect(container.textContent).toContain('not for ID, legal, or immigration use');
+    expect(container.textContent?.match(/I confirm I have the right to upload and process this image\./g)).toHaveLength(1);
+    expect(screen.getByRole('checkbox')).not.toBeChecked();
+    expect(screen.getByRole('button', { name: /try your one-time free preview/i })).toBeDisabled();
   });
 
   test('does NOT mention weekly / monthly refresh', () => {
@@ -89,11 +90,11 @@ describe('UploadTool', () => {
     expect(planLink).toBeInTheDocument();
   });
 
-  test('payment CTAs are present as links but no live Stripe flow is implied', () => {
+  test('idle plan link navigates to Pricing rather than starting checkout', () => {
     render(<UploadTool />);
     // The availability link goes to /pricing — not a fake Stripe URL or a
     // purchase invitation while collection is disabled.
-    const planLink = screen.getByRole('link', { name: /view payment availability/i });
-    expect(planLink).toHaveAttribute('href', '/pricing');
+    const planLink = screen.getByRole('link', { name: /view plans/i });
+    expect(planLink).toHaveAttribute('href', '/pricing/');
   });
 });

@@ -117,7 +117,9 @@ test('authorization code transaction uses exact callback, PKCE and one-time expi
   assert.equal(await store.saveOAuthTransaction(tx, env.GOOGLE_OAUTH_TRANSACTION_SECRET), true);
   assert.equal((await store.consumeOAuthTransaction(tx.stateDigest, 109, env.GOOGLE_OAUTH_TRANSACTION_SECRET))?.visitorId, 'v1');
   assert.equal(await store.consumeOAuthTransaction(tx.stateDigest, 109, env.GOOGLE_OAUTH_TRANSACTION_SECRET), null);
-  assert.equal(await store.consumeOAuthTransaction((await createOAuthTransaction({ visitorId: 'v1', sessionBinding: 'cookie', env, now: 100 })).stateDigest, 701, env.GOOGLE_OAUTH_TRANSACTION_SECRET), null);
+  const expiring = await createOAuthTransaction({ visitorId: 'v1', sessionBinding: 'cookie', env, now: 100 });
+  assert.equal(await store.saveOAuthTransaction(expiring, env.GOOGLE_OAUTH_TRANSACTION_SECRET), true);
+  assert.equal(await store.consumeOAuthTransaction(expiring.stateDigest, 701, env.GOOGLE_OAUTH_TRANSACTION_SECRET), null);
 });
 
 test('OAuth verifier is encrypted at rest and decrypts only with bound transaction context', async () => {

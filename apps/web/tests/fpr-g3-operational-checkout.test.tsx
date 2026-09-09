@@ -78,9 +78,8 @@ describe('FPR G3 operational checkout UI', () => {
       'planned and frozen catalog'
     ];
 
-    expect(contactText).toContain('Authenticated users can start live Stripe Checkout');
-    expect(contactText).toContain('Server availability is confirmed at request time');
-    expect(contactText).toContain('checkout may fail or be unavailable');
+    expect(container.querySelector('a[href="/pricing/"]')).not.toBeNull();
+    expect(contactText).toContain('payment reference, not card details');
     expect(pricingFaqJson).toContain('Authenticated users can start live Stripe Checkout');
     expect(pricingFaqJson).toContain('Server availability is confirmed at request time');
     expect(pricingFaqJson).toContain('checkout may fail or be unavailable');

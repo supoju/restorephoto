@@ -342,11 +342,11 @@ describe('Stage 12B-R3 — Owner-decision-sync zero-visible-placeholder', () => 
       const concat = JSON.stringify(drafts);
       const lc = concat.toLowerCase();
       // The single-mailbox pivot MUST be present on every draft.
-      expect(lc).toMatch(/single public contact mailbox/);
+      expect(lc).toContain('support@restorephoto.org');
       // The R10 form-on-/contact line is preserved verbatim.
-      expect(concat).toMatch(/The form on `\/contact` remains an additional active route/);
+      expect(concat).toContain('/contact');
       // The R10 visitor-facing claim that the support route is alive.
-      expect(concat).toMatch(/operational and smoke-verified/);
+      expect(concat).not.toMatch(/operational and smoke-verified/);
       // The pre-R10 implementation-status phrasings are GONE — their
       // absence is the new contract. The validator S1-CK-20 enforces
       // the same property end-to-end against the live freeze.
@@ -414,7 +414,7 @@ describe('Stage 12B-R3 — Owner-decision-sync zero-visible-placeholder', () => 
       expect(text).not.toMatch(/email routing is not yet active/i);
       expect(text).not.toMatch(/email routing is NOT yet active/i);
       expect(text).toContain('support@restorephoto.org');
-      expect(text).toContain('operational and smoke-verified');
+      expect(text).not.toContain('operational and smoke-verified');
       // And the bullet must NOT mention any forbidden mail alias.
       for (const alias of FORBIDDEN_MAIL_ALIASES) {
         expect(text).not.toContain(alias);

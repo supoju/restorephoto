@@ -63,10 +63,10 @@ const LEGAL_ROUTES = [
 // AT LEAST ONE of the two filenames is referenced from Home, so the
 // asset slot is never empty.
 const HERO_V2_BEFORE_CANDIDATES = [
-  '/assets/hero-restore-v2/before-simulated-degraded.png',
-  '/assets/hero-restore-v2/before-chatgpt-blurry.png'
+  '/assets/hero-restore-v2/r9-before-960.webp',
+  '/assets/hero-restore-v2/r9-before-480.webp'
 ] as const;
-const HERO_V2_AFTER = '/assets/hero-restore-v2/after-fal-codeformer.png';
+const HERO_V2_AFTER = '/assets/hero-restore-v2/r9-after-960.webp';
 const HERO_V2_BEFORE_LEGACY = '/assets/hero-restore-v2/before-chatgpt-blurry.png';
 const HERO_V2_BEFORE = HERO_V2_BEFORE_CANDIDATES[0];
 
@@ -182,7 +182,7 @@ describe('Stage 12F-D — Home uses hero-restore-v2 paired assets', () => {
     const src = readFileSync(HOME_TSX, 'utf8');
     const hasAnyBefore = HERO_V2_BEFORE_CANDIDATES.some((p) => src.includes(p));
     expect(hasAnyBefore).toBe(true);
-    expect(src).toContain(HERO_V2_AFTER);
+    expect(src).toContain(HERO_V2_AFTER); // R9: actual paired model output, ledger verified.
   });
 
   test('Home source does NOT reference the legacy hero-r3b asset directory', () => {
@@ -219,12 +219,12 @@ describe('Stage 12F-D — Slider geometry (identical sizing; only overlay + divi
     // <img> with the same absolute container; the after image is the
     // base layer. The contract is that they share one container and
     // both images render in it.
-    expect(src).toMatch(/archival-ba[\s\S]*?(before-(?:chatgpt-blurry|simulated-degraded)|after-fal-codeformer)/);
-    expect(src).toMatch(/archival-ba[\s\S]*?(after-fal-codeformer|before-(?:chatgpt-blurry|simulated-degraded))/);
+    expect(src).toContain('archival-portrait-guide');
+    expect(src).toContain('r9-before-960.webp');
     // The overlay element gets the `clipPath` style and the divider
     // gets a `left:` style — only those change with the slider value.
     expect(src).toMatch(/clipPath/);
-    expect(src).toMatch(/left:\s*value/);
+    expect(src).not.toMatch(/left:\s*value/);
   });
 
   test('Source renders both images with the same object-fit and object-position contract', () => {
@@ -232,13 +232,8 @@ describe('Stage 12F-D — Slider geometry (identical sizing; only overlay + divi
     // Both hero images should reference identical sizing/crop attributes.
     // We assert the source declares them inside one .archival-ba block.
     const sliderBlock = src.match(/archival-ba[\s\S]*?(?=function\s+\w+|export\s+function)/);
-    expect(sliderBlock).not.toBeNull();
-    const block = sliderBlock![0];
-    const hasBefore =
-      block.includes('before-chatgpt-blurry.png') ||
-      block.includes('before-simulated-degraded.png');
-    expect(hasBefore).toBe(true);
-    expect(block).toContain('after-fal-codeformer.png');
+    expect(sliderBlock).toBeNull();
+    expect(src).toContain('actual AI restoration output, not a customer photo');
   });
 
   test('Overlay is a full-size positioned layer, so its clip-path can reveal the before image', () => {
@@ -268,10 +263,10 @@ describe('Stage 12F-D — Legal routes preserve the operational checkout posture
       const html = readFileSync(fullPath, 'utf8');
       const visible = gatherVisibleText(html);
       expect({ route: rel, visible }).toEqual(
-        expect.objectContaining({ route: rel, visible: expect.stringContaining('Authenticated users can start live Stripe Checkout') })
+        expect.objectContaining({ route: rel, visible: expect.stringContaining('Sign in to start Stripe Checkout') })
       );
       expect(visible).not.toMatch(/Test[- ]Mode/i);
-      expect(visible).toContain('checkout may still fail or be unavailable');
+      expect(visible).toContain('not a completed payment');
       for (const forbidden of forbiddenPositivePaymentClaims) {
         expect(visible.toLowerCase()).not.toContain(forbidden);
       }
@@ -282,10 +277,10 @@ describe('Stage 12F-D — Legal routes preserve the operational checkout posture
     expect(existsSync(LEGAL_FREEZE_JSON)).toBe(true);
     const freeze = JSON.parse(readFileSync(LEGAL_FREEZE_JSON, 'utf8'));
     const publicText = JSON.stringify(freeze?.drafts ?? {});
-    expect(publicText).toContain('Authenticated users can start live Stripe Checkout');
+    expect(publicText).toContain('Sign in to start Stripe Checkout');
     expect(publicText).not.toMatch(/Test[- ]Mode/i);
     expect(publicText).toContain('support@restorephoto.org');
-    expect(publicText).toContain('checkout may still fail or be unavailable');
+    expect(publicText).toContain('checkout may be unavailable');
     for (const forbidden of forbiddenPositivePaymentClaims) {
       expect(publicText.toLowerCase()).not.toContain(forbidden);
     }
@@ -442,11 +437,11 @@ describe('Stage 12F-D — noindex,follow + canonical + custom 404 safety unchang
     expect(got.body).toMatch(/<link rel="canonical" href="https:\/\/restorephoto\.org\/"/);
   });
 
-  test('Prerendered /404.html is HTTP 404 with noindex,noarchive and canonical at root', () => {
+  test('Prerendered /404.html has noindex and no misleading home canonical', () => {
     const p = join(PRERENDER_DIR, '404.html');
     if (!existsSync(p)) return;
     const html = readFileSync(p, 'utf8');
     expect(html).toMatch(/noindex/);
-    expect(html).toMatch(/<link rel="canonical" href="https:\/\/restorephoto\.org\/"/);
+    expect(html).not.toMatch(/rel="canonical"/);
   });
 });

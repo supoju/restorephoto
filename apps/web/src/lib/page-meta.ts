@@ -73,7 +73,10 @@ export function legalEffectiveDate(): string {
  */
 export function absoluteUrl(path: string): string {
   const norm = path.startsWith('/') ? path : '/' + path;
-  return `https://${DOMAIN}${norm}`;
+  const url = new URL(norm, `https://${DOMAIN}`);
+  const pages = ['/', '/pricing', '/about', '/contact', '/privacy', '/terms', '/refund', '/cookies', '/faq', '/auth/complete'];
+  if (pages.includes(url.pathname) && url.pathname !== '/') url.pathname += '/';
+  return url.href;
 }
 
 interface SchemaNode {
@@ -127,7 +130,7 @@ export const FAQ_HOME = [
     name: 'Can it restore multiple faces in one photo?',
     acceptedAnswer: {
       '@type': 'Answer',
-      text: 'The current release restores a single photo at a time. Multi-face selection and per-face retry are planned for a later release.'
+      text: 'Upload one photo at a time. There is no individual face selector or per-face retry control; review the whole result before downloading.'
     }
   },
   {
@@ -135,7 +138,7 @@ export const FAQ_HOME = [
     name: 'Can it restore black-and-white photos without colorizing them?',
     acceptedAnswer: {
       '@type': 'Answer',
-      text: 'The current release outputs in the same color mode as the input. A black-and-white-keep option and a natural-colorize option are planned for a later release.'
+      text: 'You can upload a black-and-white photo, but there is no dedicated color-preservation or colorization control. Check the result against your original; exact tone preservation is not guaranteed.'
     }
   },
   {
@@ -151,7 +154,7 @@ export const FAQ_HOME = [
     name: 'How long are uploaded photos stored?',
     acceptedAnswer: {
       '@type': 'Answer',
-      text: 'Retention period is published on the Privacy page. Free preview history is not retained. You can delete a photo and result at any time from the result page or the Contact form.'
+      text: 'Stored photos are scheduled for cleanup after a 24-hour retention window from upload. Cleanup can be delayed by processing failures. Use Delete on the result, or contact support for deletion help. Provider handling is described on the Privacy page.'
     }
   },
   {
@@ -159,7 +162,7 @@ export const FAQ_HOME = [
     name: 'Are uploaded photos used to train AI models?',
     acceptedAnswer: {
       '@type': 'Answer',
-      text: 'No. We do not use your uploaded or generated photos to train our or any third-party AI model.'
+      text: 'Photos are sent to third-party services to process your request. Their data-use and retention terms apply; we cannot promise that every provider excludes all training use. Read the Privacy page before uploading sensitive photos.'
     }
   },
   {
@@ -167,7 +170,7 @@ export const FAQ_HOME = [
     name: 'What happens when a face is too blurry or damaged?',
     acceptedAnswer: {
       '@type': 'Answer',
-      text: 'The job is marked low confidence or refused. Failed, timed out, and rejected jobs are never charged. You can try another photo or different strength tier.'
+      text: 'A severely blurry or damaged face may not improve, and processing can fail. There is no guaranteed confidence score or identity verification. Failed, timed out, and rejected jobs are never charged. Try a clearer source photo if the result is not useful.'
     }
   },
   {
@@ -194,7 +197,7 @@ export const FAQ_PRICING = [
     name: 'How are credits used?',
     acceptedAnswer: {
       '@type': 'Answer',
-      text: 'Each successful generation debits credits exactly once on the durable generation_succeeded event. The debit table is 5 credits per SD output, 10 per HD output, and 20 per HD-premium output. Downloads, re-downloads, and signed-URL regeneration never debit credits. Failed, timed-out, rejected, and blocked-at-output jobs are never charged.'
+      text: 'Credits are used once when a restoration succeeds: 5 for SD, 10 for HD, or 20 for HD-premium. Downloading the same result again costs no extra credits. Failed, timed-out, or safety-rejected restorations are never charged and do not use your free preview.'
     }
   },
   {
@@ -226,7 +229,7 @@ export const FAQ_PRICING = [
     name: 'Can I cancel anytime?',
     acceptedAnswer: {
       '@type': 'Answer',
-      text: 'You can cancel a monthly plan from your account. The Refund policy explains what happens to paid credits and current-period access. One-time pack credits are not cancellable but remain usable until their expiry per Terms.'
+      text: 'Contact support to request cancellation of a monthly plan. The Refund policy explains eligible unused-credit refunds. One-time pack credits expire 12 months after they are added; monthly credits refresh every 30 days without rollover.'
     }
   },
   {
@@ -242,7 +245,7 @@ export const FAQ_PRICING = [
     name: 'Do you offer business or enterprise pricing?',
     acceptedAnswer: {
       '@type': 'Answer',
-      text: 'Business and enterprise plans are not part of the current release. Use the Contact form to join the waitlist.'
+      text: 'There is no business or enterprise plan in the current catalog. Contact support with questions about your use case.'
     }
   }
 ];
@@ -265,7 +268,7 @@ function breadcrumb(items: Array<{ name: string; item: string }>): SchemaNode {
 
 export function homeMeta(): PageMeta {
   return {
-    title: `Face Photo Restorer – Restore Old & Blurry Faces with AI | ${BRAND}`,
+    title: `Face Photo Restorer – Restore Old Faces | ${BRAND}`,
     description:
       'Restore blurry, faded, or damaged faces in old family photos with identity-prioritizing AI. Preview the result online and compare before and after.',
     canonical: absoluteUrl('/'),
@@ -274,10 +277,12 @@ export function homeMeta(): PageMeta {
       {
         '@type': 'Organization',
         name: BRAND,
-        url: absoluteUrl('/')
+        url: absoluteUrl('/'),
+        '@id': `${absoluteUrl('/')}#organization`
       },
       {
         '@type': 'WebSite',
+        '@id': `${absoluteUrl('/')}#website`,
         name: BRAND,
         url: absoluteUrl('/')
       },
@@ -285,11 +290,12 @@ export function homeMeta(): PageMeta {
         '@type': 'WebPage',
         '@id': `${absoluteUrl('/')}#webpage`,
         url: absoluteUrl('/'),
-        name: `Face Photo Restorer – Restore Old & Blurry Faces with AI | ${BRAND}`,
+        name: `Face Photo Restorer – Restore Old Faces | ${BRAND}`,
         isPartOf: { '@id': `${absoluteUrl('/')}#website` }
       },
       {
         '@type': 'SoftwareApplication',
+        url: absoluteUrl('/'),
         name: `${BRAND} Face Photo Restorer`,
         applicationCategory: 'MultimediaApplication',
         operatingSystem: 'Web',
@@ -306,7 +312,7 @@ export function pricingMeta(): PageMeta {
   return {
     title: `Pricing – Packs and Monthly Plans from $4.99 | ${BRAND}`,
     description:
-      'A free one-time preview and four paid plans — Small Pack ($4.99), Family Pack ($14.99), Starter Monthly ($7.99 / mo), and Standard Monthly ($14.99 / mo). Each successful generation debits 5, 10, or 20 credits by output size. Failed jobs are never charged.',
+      'Try one free preview. Packs start at $4.99; monthly plans start at $7.99. Compare credits, output sizes, and download options. Failed jobs are not charged.',
     canonical: absoluteUrl('/pricing'),
     h1: 'Pay only when you need more than the free preview.',
     jsonLd: jsonGraph([
@@ -329,7 +335,7 @@ export function pricingMeta(): PageMeta {
 export function privacyMeta(): PageMeta {
   return {
     title: `Privacy Policy – ${BRAND} Face Photo Restorer`,
-    description: `How ${BRAND} handles uploaded photos, generated results, account data, and cookies. We do not use your photos to train AI models.`,
+    description: `How ${BRAND} handles uploaded photos, generated results, account data, cookies, and third-party processing.`,
     canonical: absoluteUrl('/privacy'),
     h1: 'Privacy Policy',
     jsonLd: jsonGraph([

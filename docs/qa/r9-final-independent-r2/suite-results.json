@@ -1,0 +1,122 @@
+[
+  {
+    "name": "alias",
+    "command": [
+      "node",
+      "--test",
+      "apps/worker/test/oauth-r9-symptoms.test.js"
+    ],
+    "exit": 0,
+    "started": "2026-09-09T13:34:46.291646+00:00"
+  },
+  {
+    "name": "oauth-ttl",
+    "command": [
+      "node",
+      "--test",
+      "apps/worker/test/google-oauth.test.js",
+      "apps/worker/test/oauth-session-regression.test.js"
+    ],
+    "exit": 0,
+    "started": "2026-09-09T13:34:47.875366+00:00"
+  },
+  {
+    "name": "auth-browser",
+    "command": [
+      "node",
+      "docs/qa/r9-final-independent-r2/browser-fixture.mjs"
+    ],
+    "exit": 0,
+    "started": "2026-09-09T13:34:48.960633+00:00"
+  },
+  {
+    "name": "worker",
+    "command": [
+      "npm",
+      "test",
+      "--prefix",
+      "apps/worker"
+    ],
+    "exit": 0,
+    "started": "2026-09-09T13:35:14.775694+00:00"
+  },
+  {
+    "name": "worker-build",
+    "command": [
+      "npm",
+      "run",
+      "build",
+      "--prefix",
+      "apps/worker"
+    ],
+    "exit": 0,
+    "started": "2026-09-09T13:35:22.146313+00:00"
+  },
+  {
+    "name": "site-worker",
+    "command": [
+      "npm",
+      "run",
+      "build",
+      "--prefix",
+      "apps/site-worker"
+    ],
+    "exit": 0,
+    "started": "2026-09-09T13:35:24.559004+00:00"
+  },
+  {
+    "name": "web",
+    "command": [
+      "node",
+      "docs/qa/r9-final-independent-r2/run-tests.mjs"
+    ],
+    "exit": 0,
+    "started": "2026-09-09T13:35:35.591095+00:00"
+  },
+  {
+    "name": "typecheck",
+    "command": [
+      "npm",
+      "run",
+      "typecheck",
+      "--prefix",
+      "apps/web"
+    ],
+    "exit": 0,
+    "started": "2026-09-09T13:39:30.953556+00:00"
+  },
+  {
+    "name": "build",
+    "command": [
+      "npm",
+      "run",
+      "build",
+      "--prefix",
+      "apps/web"
+    ],
+    "exit": 0,
+    "started": "2026-09-09T13:39:39.500312+00:00"
+  },
+  {
+    "name": "prerender",
+    "command": [
+      "npm",
+      "run",
+      "prerender",
+      "--prefix",
+      "apps/web"
+    ],
+    "exit": 0,
+    "started": "2026-09-09T13:39:40.735083+00:00"
+  },
+  {
+    "name": "diff-check",
+    "command": [
+      "git",
+      "diff",
+      "--check"
+    ],
+    "exit": 0,
+    "started": "2026-09-09T13:39:42.248037+00:00"
+  }
+]

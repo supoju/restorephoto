@@ -201,7 +201,7 @@ export function ContactPage({ apiFetcher }: ContactPageProps = {}) {
         <h2 id="contact-topics-h2" className="block-h2">What you can reach us about</h2>
         <ul>
           <li>General support questions</li>
-          <li>Refund and billing questions (see <a href="/refund">Refund</a> first)</li>
+          <li>Refund and billing questions (see <a href="/refund/">Refund</a> first)</li>
           <li>Data deletion requests (your photo, your result, your account)</li>
           <li>Abuse reports (without sending the image through this form)</li>
           <li>Copyright or privacy complaints</li>
@@ -213,18 +213,13 @@ export function ContactPage({ apiFetcher }: ContactPageProps = {}) {
         <ul data-testid="contact-reach-list">
           <li>
             <a href="mailto:support@restorephoto.org" data-testid="contact-mailbox-link">support@restorephoto.org</a>
-            {' '}— the single public contact mailbox for every category
-            (support, privacy, legal, billing, deletion, takedown). Cloudflare
-            Email Routing to this mailbox is <strong>operational and
-            smoke-verified</strong> (inbound-delivery smoke performed by the
-            Owner on 2026-09-02; Cloudflare MX/DKIM records resolve). No
-            operator Gmail is published.
+            {' '}— for support, privacy, billing, deletion, and abuse reports.
           </li>
           <li>Form: the support form below (no image attachments).</li>
           <li>
-            Authenticated users can start live Stripe Checkout. Server availability is confirmed at request time; checkout may fail or be unavailable. The four offers are Small Pack ($4.99 one-time, 15 credits), Family Pack ($14.99 one-time, 75 credits), Starter Monthly ($7.99/month, 60 credits), and Standard Monthly ($14.99/month, 250 credits).
+            For plan details, visit <a href="/pricing/">Pricing</a>. For a billing question, include your payment reference, not card details.
           </li>
-          <li>For law-enforcement requests, follow the process in the <a href="/privacy">Privacy Policy</a>.</li>
+          <li>For law-enforcement requests, follow the process in the <a href="/privacy/">Privacy Policy</a>.</li>
         </ul>
       </section>
 
@@ -233,9 +228,8 @@ export function ContactPage({ apiFetcher }: ContactPageProps = {}) {
         <p>
           Use this form to request deletion of your uploaded photo, generated
           result, account, or all of the above. We honor verified deletion
-          requests in line with the Privacy Policy. For verified CSAM or
-          apparent-minor concerns, the Privacy Policy describes a separate
-          restricted handling process; do not send those through this form.
+          requests in line with the Privacy Policy. Do not attach photos or
+          illegal material. Describe your concern in text so we can review it safely.
         </p>
       </section>
 
@@ -243,7 +237,7 @@ export function ContactPage({ apiFetcher }: ContactPageProps = {}) {
         <h2 id="contact-noimages-h2" className="block-h2">What we will not do over this form</h2>
         <ul>
           <li>We will not process images through this form. Image attachments are disabled.</li>
-          <li>We will not start a refund over chat. Refund requests use the <a href="/refund">Refund policy</a>.</li>
+          <li>We will not start a refund over chat. Refund requests use the <a href="/refund/">Refund policy</a>.</li>
         </ul>
       </section>
 
@@ -330,7 +324,7 @@ export function ContactPage({ apiFetcher }: ContactPageProps = {}) {
               {isSubmitting ? 'Sending…' : 'Send message'}
             </button>
           </div>
-          <p className="form-helper">We share only what is needed to respond. See <a href="/privacy">Privacy</a>.</p>
+          <p className="form-helper">We share only what is needed to respond. See <a href="/privacy/">Privacy</a>.</p>
           {/* Live region: every submit-state transition is announced here
               so assistive tech picks it up without scrolling. */}
           <div

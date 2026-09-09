@@ -19,8 +19,8 @@
 }
 
 /* All section dividers per Stitch §6.2: py-2xl + border-t */
-.home-archival > section {
-  padding: 80px 24px;
+.home-archival .home-shell > .archival-section {
+  padding: 48px 0;
   border-top: 1px solid #59413c;
 }
 .home-archival > section:first-of-type {
@@ -29,7 +29,8 @@
 
 /* Outer main container — max-w-7xl (1280px) */
 .home-archival .home-shell {
-  max-width: 1280px;
+  width: min(100%, 1120px);
+  padding: 0 24px;
   margin: 0 auto;
 }
 
@@ -147,7 +148,36 @@
   text-decoration: none;
 }
 .home-archival .archival-hero-cta:hover { color: #fff; opacity: 0.9; }
-.home-archival .archival-upload-section { scroll-margin-top: 20px; }
+.home-archival .archival-upload-section {
+  scroll-margin-top: 90px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  padding-bottom: 40px;
+}
+.home-archival .archival-portrait-guide { margin: 0; align-self: center; }
+.home-archival .archival-portrait-guide img { display: block; width: 100%; height: auto; border-radius: 8px; }
+.home-archival .archival-portrait-guide figcaption { padding-top: 12px; color: #a3a3a3; font-size: 14px; }
+.r9-comparison { position: relative; overflow: hidden; border-radius: 8px; }
+.home-archival .r9-comparison .r9-comparison-after { position: absolute; inset: 0; height: 100%; }
+.r9-comparison-before-label, .r9-comparison-after-label { position: absolute; top: 12px; padding: 4px 10px; background: #241b18; color: #fff; border-radius: 4px; font-size: 14px; }
+.r9-comparison-before-label { left: 12px; }
+.r9-comparison-after-label { right: 12px; }
+.r9-comparison-divider { position: absolute; inset-block: 0; width: 2px; background: #fff; transform: translateX(-1px); }
+.r9-comparison-control { display: flex; align-items: center; gap: 12px; font-size: 14px; }
+.r9-comparison-control input { flex: 1; min-width: 0; min-height: 44px; accent-color: #ffb59d; }
+.home-archival .archival-upload-card .upload-tool { padding: 0; border: 0; background: transparent; }
+.home-archival .upload-tool-input::file-selector-button { min-height: 44px; }
+@media (min-width: 900px) {
+  .home-archival .archival-upload-section { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+}
+@media (max-width: 767px) {
+  .home-archival .home-shell { padding: 0 20px; }
+  .home-archival .archival-hero { padding: 24px 0; }
+  .home-archival .archival-hero-subhead { font-size: 16px; margin-bottom: 0; }
+  .home-archival .archival-upload-card { padding: 20px; }
+  .home-archival .archival-upload-section { scroll-margin-top: 140px; }
+}
 
 /* ── Restore-a-photo card (§6.2 row 3) — bg-#121212, dashed border ── */
 .home-archival .archival-upload-card {
@@ -159,7 +189,8 @@
   flex-direction: column;
   gap: 16px;
   max-width: 640px;
-  margin: 24px auto 0;
+  margin: 0;
+  width: 100%;
 }
 @media (min-width: 768px) {
   .home-archival .archival-upload-card { padding: 32px; }
@@ -579,7 +610,16 @@ body {
 .archival-shell .site-footer-microcopy { color: #A3A3A3; }
 @media (max-width: 800px) {
   .archival-shell .site-footer { padding: 32px 20px 24px; }
-  .archival-shell .site-header-inner { padding: 12px 20px; }
+  .archival-shell .site-header-inner {
+    padding: 8px 20px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 8px;
+    align-items: center;
+  }
+  .archival-shell .site-nav { grid-row: 2; grid-column: 1 / -1; }
+  .archival-shell .site-nav-list { justify-content: center; flex-wrap: nowrap; gap: 16px; }
+  .archival-shell .site-account { grid-row: 1; grid-column: 2; }
 }
 
 /* ── Stage 12C-R2 (P0-1) — per-route surfaces under the dark shell ───
