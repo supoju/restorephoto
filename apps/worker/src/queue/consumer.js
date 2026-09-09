@@ -33,6 +33,19 @@ async function persistProviderStatus(repository, job, requestId, rawStatus) {
 }
 
 async function runJob(job, env) {
+  if (env.PROTECTIVE_GUARD?.provider_submit_paused) {
+    // No input/moderation/result/settlement while held. A provider observation
+    // is not a local terminal outcome; unknown and outages remain unresolved.
+    let reconciliation = job.provider_request_id ? 'unavailable' : 'not_submitted_or_unknown';
+    if (job.provider_request_id && typeof env.PROVIDER?.status === 'function') {
+      try {
+        const status = await env.PROVIDER.status(job.provider_request_id);
+        await persistProviderStatus(env.REPOSITORY, job, job.provider_request_id, status.raw_status || status.state || 'unknown');
+        reconciliation = 'observed';
+      } catch { reconciliation = 'unknown'; }
+    }
+    return { held: true, state: job.state, reconciliation };
+  }
   const repository = env.REPOSITORY; if (!repository) throw Object.assign(new Error('repository unavailable'), { code: 'D1_UNAVAILABLE', retryable: true });
   const input = await readObject(env.INPUT_BUCKET, job.input_object_key);
   const moderation = env.MODERATION;
@@ -106,6 +119,10 @@ export async function processQueueMessage(message, env) {
   if (!repository || typeof repository.getJob !== 'function') throw Object.assign(new Error('repository unavailable'), { code: 'D1_UNAVAILABLE', retryable: true });
   const body = message.body || message; const job = await repository.getJob(body.job_id, body.visitor_id);
   if (!job || terminal.has(job.state)) { message.ack?.(); return { duplicate: true, state: job?.state || 'deleted' }; }
+  if (env.PROTECTIVE_GUARD?.provider_submit_paused) {
+    const result = await runJob(job, env);
+    message.ack?.(); return result;
+  }
   if (job.state === 'queued' && typeof repository.transitionJob === 'function' && !(await repository.transitionJob(job.job_id, 'queued', 'processing'))) { message.ack?.(); return { duplicate: true, state: 'processing' }; }
   if (job.state === 'processing' && !job.provider_request_id) {
     message.ack?.(); return { duplicate: true, state: 'processing', debit_outcome: 'zero' };
@@ -126,6 +143,9 @@ export async function queue(batch, env, ctx) {
   for (const message of batch.messages || []) {
     try { await processQueueMessage(message, env); }
     catch (error) {
+      // Keep durable jobs intact even if a held delivery cannot be read. Recovery
+      // uses the durable job inventory, not queue retry exhaustion as failure.
+      if (env.PROTECTIVE_GUARD?.provider_submit_paused) { message.ack?.(); continue; }
       const body = message.body || message;
       if (isTransient(error) && attemptOf(message) <= 1) message.retry?.({ delaySeconds: 1});
       else { if (env.REPOSITORY?.updateJob && body.job_id) await env.REPOSITORY.updateJob(body.job_id, { state: error.code === 'timeout' ? 'timed_out' : 'failed', error_code: error.code || 'GENERATION_FAILED', debit_outcome: 'zero' }); message.ack?.(); }

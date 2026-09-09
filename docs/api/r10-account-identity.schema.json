@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "GET /api/auth/account — current-session Google identity",
+  "description": "Read-only; signed HttpOnly session cookie determines visitor; query/body cannot select another account. Cache-Control: private, no-store. Existing anonymous contract is HTTP 200, not 401; clients also treat upstream 401 as anonymous without session bootstrap. No endpoint-specific rate limiter added in R10.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["authenticated", "provider", "identity", "link_policy"],
+  "properties": {
+    "authenticated": {"type": "boolean"},
+    "provider": {"enum": ["google", null]},
+    "identity": {
+      "oneOf": [
+        {"type": "null"},
+        {"type": "object", "additionalProperties": false,
+         "required": ["email", "email_verified", "name"],
+         "properties": {"email": {"type": "string", "maxLength": 254}, "email_verified": {"const": true}, "name": {"type": ["string", "null"], "maxLength": 200}}}
+      ]
+    },
+    "link_policy": {"const": "explicit_only_no_email_auto_merge"}
+  },
+  "allOf": [
+    {"if": {"properties": {"authenticated": {"const": false}}}, "then": {"properties": {"provider": {"type": "null"}, "identity": {"type": "null"}}}, "else": {"properties": {"provider": {"const": "google"}, "identity": {"type": "object"}}}}
+  ]
+}

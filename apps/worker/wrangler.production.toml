@@ -35,6 +35,11 @@ max_retries = 1
 max_concurrency = 1
 
 [vars]
+# Emergency containment. Only exact "false" reopens; missing/invalid holds.
+# Set maintenance_started_at to actual first production activation UTC at release.
+new_checkout_paused = "true"
+new_provider_submit_paused = "true"
+maintenance_started_at = "2026-09-09T16:05:05Z"
 # Owner-ordered launch gates. Secrets remain external and missing secrets fail closed.
 provider_live = "true"
 real_api_spend = "true"

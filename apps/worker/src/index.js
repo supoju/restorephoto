@@ -2,6 +2,7 @@ export { FalCodeFormerAdapter, FalAdapterError, createDeterministicMockTransport
 import { FalCodeFormerAdapter } from './fal-codeformer.js';
 import { D1Repository, STRIPE_PROCESSING_LEASE_SECONDS } from './store/d1.js';
 import { enqueueJob } from './queue/producer.js';
+import { protectiveGuard as runtimeProtectiveGuard } from './protective-guard.js';
 import { R2PrivateStore } from './store/r2.js';
 import { queue as queueHandler } from './queue/consumer.js';
 import { createModerationAdapter, moderationReady, ModerationError } from './openai-moderation.js';
@@ -41,6 +42,8 @@ export const ERROR_CODES = {
   SESSION_UNAVAILABLE: { http: 503, retryable: false, message_key: 'error.session_unavailable', debit: 'not_applicable' },
   DURABLE_ROUTE_UNAVAILABLE: { http: 503, retryable: true, message_key: 'error.durable_route_unavailable', debit: 'not_applicable' },
   PAYMENT_DISABLED: 'PAYMENT_DISABLED',
+  NEW_CHECKOUT_PAUSED: { http: 503, retryable: false, message_key: 'error.new_checkout_paused', debit: 'not_applicable' },
+  NEW_PROVIDER_SUBMIT_PAUSED: { http: 503, retryable: false, message_key: 'error.new_provider_submit_paused', debit: 'not_applicable' },
   WEBHOOK_SIGNATURE_INVALID: { http: 400, retryable: false, message_key: 'error.webhook_signature_invalid', debit: 'zero' },
   PAYMENT_PROVIDER_ERROR: { http: 502, retryable: true, message_key: 'error.payment_provider', debit: 'zero' },
   PAYMENT_CUSTOMER_REQUIRED: { http: 400, retryable: false, message_key: 'error.payment_customer_required', debit: 'zero' },
@@ -209,7 +212,7 @@ async function uploadFile(request) {
   return { file, width, height, mime: file.type };
 }
 
-export function createApp({ store = new MemoryStore(), providerEnabled = false, paymentEnabled = false, checkoutEnabled = paymentEnabled, stripeClient, sessionSecret = '', ipHashSecret = sessionSecret, turnstileSecret = '', allowAnonymousNoTurnstile = false, turnstileTransport, now = () => Date.now(), queue, bindings = {}, assets, moderation, googleEnv = {}, googleTokenTransport, googleJwksTransport, googleIdTokenVerifier } = {}) {
+export function createApp({ store = new MemoryStore(), providerEnabled = false, paymentEnabled = false, checkoutEnabled = paymentEnabled, protectiveGuard, stripeClient, sessionSecret = '', ipHashSecret = sessionSecret, turnstileSecret = '', allowAnonymousNoTurnstile = false, turnstileTransport, now = () => Date.now(), queue, bindings = {}, assets, moderation, googleEnv = {}, googleTokenTransport, googleJwksTransport, googleIdTokenVerifier } = {}) {
   const googleJwksResolver = createGoogleJwksResolver({ transport: googleJwksTransport || globalThis.fetch, now: () => now() });
   const cookieValue = (request, name) => {
     const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -348,7 +351,9 @@ export function createApp({ store = new MemoryStore(), providerEnabled = false, 
     if (request.method === 'GET' && path === '/auth/account') {
       const accountSession = sessionSecret ? await (await import('./session.js')).verifySessionCookie(oauthSession, sessionSecret, now()) : null;
       const identity = accountSession ? await store.getGoogleIdentityForVisitor?.(accountSession.visitor_id) : null;
-      return json(googleAccountContract({ authenticated: Boolean(identity), identity }));
+      const response = json(googleAccountContract({ authenticated: Boolean(identity), identity }));
+      response.headers.set('cache-control', 'private, no-store');
+      return response;
     }
     if (request.method === 'POST' && path === '/session/start') {
       if (!sessionSecret || !ipHashSecret) return error('SESSION_UNAVAILABLE', rid, { reason: 'session_secrets_unconfigured' });
@@ -412,6 +417,7 @@ export function createApp({ store = new MemoryStore(), providerEnabled = false, 
     if (!owner) return error('AUTH_REQUIRED', rid);
     const renewal = verified ? (await (await import('./session.js')).createSessionIssuer({ sessionSecret, ipHashSecret, now }).issue({ visitorId: verified.visitor_id })).cookie : null;
     if (request.method === 'POST' && path === '/billing/checkout') {
+      if (protectiveGuard?.checkout_paused) return error('NEW_CHECKOUT_PAUSED', rid);
       // Check before idempotency lookup: a cached payable URL is still a sale.
       if (!checkoutEnabled || !paymentEnabled || !stripeClient?.paymentEnabled) return error('PAYMENT_DISABLED', rid);
       const key = request.headers.get('Idempotency-Key');
@@ -577,6 +583,8 @@ export function createCloudflareRuntime(env = {}, dependencies = {}) {
   return {
     providerEnabled: Boolean(initial.provider),
     async fetch(request, _env = env, ctx) {
+      const guard = runtimeProtectiveGuard(env);
+      if (request.method === 'GET' && new URL(request.url).pathname === '/api/safety-status') return json(guard);
       const components = env.PUBLIC_ORIGIN ? initial : runtimeComponents(env, dependencies, new URL(request.url).origin);
       if (new URL(request.url).pathname.startsWith('/api/private-grants/')) return components.grants ? components.grants.fetch(request) : new Response(null, { status: 403, headers: { 'cache-control': 'no-store' } });
       // A configured non-live moderation/provider hold is operationally ready:
@@ -587,11 +595,15 @@ export function createCloudflareRuntime(env = {}, dependencies = {}) {
       // Do not couple webhook/portal/refund processing to the provider hold.
       const checkoutEnabled = env.payment_enabled === 'true' && Boolean(components.provider);
       const app = createApp({ store: components.store, assets: components.assets, moderation: components.moderation, queue: env.fpr_jobs, providerEnabled: Boolean(components.provider), paymentEnabled: Boolean(components.stripe?.paymentEnabled), checkoutEnabled, stripeClient: components.stripe, sessionSecret: env.SESSION_SECRET || '', ipHashSecret: env.IP_HASH_HMAC_SECRET || '', turnstileSecret: env.TURNSTILE_SECRET_KEY || '', bindings: { d1: Boolean(env.fpr_db || dependencies.repository), r2_input: Boolean(env.fpr_input), r2_output: Boolean(env.fpr_output), queue: Boolean(env.fpr_jobs), moderation: moderationReadyOrExplicitlyHeld }, allowAnonymousNoTurnstile: env.accounts_allow_anonymous_no_turnstile === true || env.accounts_allow_anonymous_no_turnstile === 'true', googleEnv: env, googleTokenTransport: dependencies.googleTokenTransport, googleIdTokenVerifier: dependencies.googleIdTokenVerifier });
+      // Guard writes before routing; existing customer operations remain untouched.
+      const path = new URL(request.url).pathname.replace(/^\/api/, '');
+      if (request.method === 'POST' && path === '/billing/checkout' && guard.checkout_paused) return error('NEW_CHECKOUT_PAUSED');
+      if (request.method === 'POST' && guard.provider_submit_paused && (path === '/uploads' || /^\/jobs\/[^/]+\/retry$/.test(path))) return error('NEW_PROVIDER_SUBMIT_PAUSED');
       return app.fetch(request, env, ctx);
     },
     async queue(batch, _env = env, ctx) {
       const components = initial;
-      return queueHandler(batch, { REPOSITORY: components.store, INPUT_BUCKET: env.fpr_input, OUTPUT_BUCKET: env.fpr_output, INPUT_SIGNER: components.inputSigner, OUTPUT_FETCHER: components.outputFetcher, MODERATION: components.moderation, PROVIDER: components.provider, PROVIDER_POLL_INTERVAL_MS: env.PROVIDER_POLL_INTERVAL_MS, PROVIDER_POLL_DEADLINE_MS: env.PROVIDER_POLL_DEADLINE_MS, NOW: dependencies.now, SLEEP: dependencies.sleep }, ctx);
+      return queueHandler(batch, { PROTECTIVE_GUARD: runtimeProtectiveGuard(env), REPOSITORY: components.store, INPUT_BUCKET: env.fpr_input, OUTPUT_BUCKET: env.fpr_output, INPUT_SIGNER: components.inputSigner, OUTPUT_FETCHER: components.outputFetcher, MODERATION: components.moderation, PROVIDER: components.provider, PROVIDER_POLL_INTERVAL_MS: env.PROVIDER_POLL_INTERVAL_MS, PROVIDER_POLL_DEADLINE_MS: env.PROVIDER_POLL_DEADLINE_MS, NOW: dependencies.now, SLEEP: dependencies.sleep }, ctx);
     },
     async scheduled(controller, _env = env, ctx) {
       const components = initial;

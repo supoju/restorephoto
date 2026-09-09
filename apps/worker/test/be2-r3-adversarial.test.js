@@ -76,6 +76,7 @@ test('OpenAI moderation transport uses official image input shape and strict res
 test('default export accepts function-free Cloudflare env and runtime passes real queue only through exact live gates', async () => {
   const input = new Bucket(); const output = new Bucket(); const sent = [];
   const functionFreeEnv = {
+    new_provider_submit_paused: 'false',
     fpr_db: { prepare() { throw new Error('health must not query D1'); } }, fpr_input: input, fpr_output: output, fpr_jobs: { send: async (body) => sent.push(body) },
     provider_live: 'true', real_api_spend: 'true', licensed_hosted_boundary_accepted: 'true', moderation_live: 'true',
     FAL_KEY: 'fal-test-key', OPENAI_MODERATION_KEY: 'openai-test-key', PRIVATE_GRANT_HMAC_SECRET: 'grant-test-secret'.padEnd(32, '-'), PUBLIC_ORIGIN: 'https://worker.test',
