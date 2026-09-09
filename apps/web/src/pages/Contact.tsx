@@ -46,13 +46,13 @@ import { contactMeta } from '@/lib/page-meta';
 import { withSession, ApiFetchResult, FetchLike } from '@/lib/api-client';
 
 const TOPICS = [
-  'Support',
-  'Refund',
-  'Deletion request',
-  'Abuse report',
-  'Copyright / privacy complaint'
+  { label: 'Support', value: 'Support' },
+  { label: 'Refund', value: 'Refund' },
+  { label: 'Deletion request', value: 'Deletion' },
+  { label: 'Abuse report', value: 'Abuse' },
+  { label: 'Copyright / privacy complaint', value: 'Copyright_Privacy' }
 ] as const;
-type Topic = typeof TOPICS[number];
+type Topic = typeof TOPICS[number]['value'];
 
 export interface ContactPageProps {
   /**
@@ -81,12 +81,14 @@ function resolveFetcher(prop: FetchLike | undefined): FetchLike {
   return f.bind(globalThis) as FetchLike;
 }
 
+const UNCONFIRMED_REQUEST = 'We could not confirm your request. Keep your message and contact support@restorephoto.org for help.';
+
 function mapContactError(result: ApiFetchResult): { code: string; message: string } {
   if (result.kind === 'network_error') {
     return {
       code: 'NETWORK_ERROR',
       message:
-        'We could not reach the contact service. Please check your connection and try again.'
+        UNCONFIRMED_REQUEST
     };
   }
   if (result.kind === 'error') {
@@ -105,18 +107,16 @@ function mapContactError(result: ApiFetchResult): { code: string; message: strin
     }
     return {
       code: env?.error_code || 'CONTACT_FAILED',
-      message: env
-        ? `Your message could not be sent right now. (${env.error_code})`
-        : 'Your message could not be sent right now. Please try again.'
+      message: UNCONFIRMED_REQUEST
     };
   }
-  return { code: 'UNKNOWN_ERROR', message: 'Your message could not be sent right now.' };
+  return { code: 'UNKNOWN_ERROR', message: UNCONFIRMED_REQUEST };
 }
 
 export function ContactPage({ apiFetcher }: ContactPageProps = {}) {
   const [name, setName] = React.useState('');
   const [email, setEmail] = React.useState('');
-  const [topic, setTopic] = React.useState<Topic>(TOPICS[0]);
+  const [topic, setTopic] = React.useState<Topic>(TOPICS[0].value);
   const [message, setMessage] = React.useState('');
   const [confirmed, setConfirmed] = React.useState(false);
   const [submit, setSubmit] = React.useState<SubmitState>({ phase: 'idle' });
@@ -156,13 +156,13 @@ export function ContactPage({ apiFetcher }: ContactPageProps = {}) {
       })
     });
     if (result.kind === 'ok') {
-      const body = (result.body as { request_id?: string }) || {};
-      if (!body.request_id) {
+      const body = (result.body as { request_id?: unknown }) || {};
+      if (result.status !== 202 || typeof body.request_id !== 'string' || !body.request_id.trim()) {
         setSubmit({
           phase: 'error',
           code: 'BAD_RESPONSE',
           message:
-            'The contact service returned an unexpected response. Please try again.'
+            UNCONFIRMED_REQUEST
         });
         return;
       }
@@ -181,7 +181,7 @@ export function ContactPage({ apiFetcher }: ContactPageProps = {}) {
     setEmail('');
     setMessage('');
     setConfirmed(false);
-    setTopic(TOPICS[0]);
+    setTopic(TOPICS[0].value);
     setSubmit({ phase: 'idle' });
   };
 
@@ -281,7 +281,7 @@ export function ContactPage({ apiFetcher }: ContactPageProps = {}) {
               disabled={isSubmitting}
             >
               {TOPICS.map((t) => (
-                <option key={t} value={t}>{t}</option>
+                <option key={t.value} value={t.value}>{t.label}</option>
               ))}
             </select>
           </div>
@@ -340,7 +340,7 @@ export function ContactPage({ apiFetcher }: ContactPageProps = {}) {
             )}
             {submit.phase === 'success' && (
               <p data-testid="contact-thanks">
-                Thanks — we received your message. (Reference: {submit.requestId})
+                Your request has been received. Keep the reference for follow-up. (Reference: {submit.requestId})
               </p>
             )}
             {submit.phase === 'error' && (

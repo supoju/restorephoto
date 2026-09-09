@@ -24,8 +24,9 @@ test.each([PrivacyPage, TermsPage, RefundPage, PricingPage, ContactPage, Cookies
 test('current offer catalog and debit semantics stay intact', () => {
   const {container} = render(<PricingPage />);
   const text = container.textContent || '';
-  for (const label of ['Small Pack', 'Family Pack', 'Starter Monthly', 'Standard Monthly', '$4.99', '$14.99', '$7.99', '15 credits', '75 credits', '60 credits', '250 credits', '5 credits', '10 credits', '20 credits', '12 months', '30 days', 'do not roll over', 'Failed jobs are never charged', 'not when you download']) expect(text).toContain(label);
-  expect(container.querySelectorAll('button[data-slug]')).toHaveLength(4);
+  for (const label of ['Small Pack', 'Family Pack', 'Starter Monthly', 'Standard Monthly', '$4.99', '$14.99', '$7.99', '15 credits', '75 credits', '60 credits', '250 credits', '5 credits', '365 days', 'paid billing period', 'do not roll over', 'Confirmed failed, timed-out or safety-rejected restorations do not use credits.', 'Downloading the same available result again uses no extra credits.']) expect(text).toContain(label);
+  expect(container.querySelectorAll('a.pricing-plan-cta[href="/contact/"]')).toHaveLength(5);
+  expect(text).not.toMatch(/10 credits|20 credits|Download HD/);
   const faq = JSON.parse(pricingMeta().jsonLd)['@graph'].find((n: any) => n['@type'] === 'FAQPage');
   expect(faq.mainEntity).toEqual(FAQ_PRICING);
   expect(JSON.stringify(faq)).not.toMatch(residue);

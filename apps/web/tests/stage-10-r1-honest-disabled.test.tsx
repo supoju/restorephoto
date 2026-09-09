@@ -57,12 +57,12 @@ describe('Stage 10-R1 — Pricing preserved honesty guards', () => {
     expect(text).not.toMatch(/#subscribe-/);
   });
 
-  test('Free One-Time Trial card still says Built-in and is non-interactive', () => {
-    const free = container.querySelector('.tier-card-free');
+  test('Free One-Time Trial card stays informational with a working support link', () => {
+    const free = container.querySelector('[data-slug="free_one_time_trial"]');
     expect(free).not.toBeNull();
-    const builtIn = within(free as HTMLElement).getByText(/Built-in/i);
-    expect(builtIn.tagName.toLowerCase()).not.toBe('a');
-    expect(builtIn.getAttribute('aria-disabled')).toBe('true');
+    const support = within(free as HTMLElement).getByRole('link', { name: 'Ask about your free preview' });
+    expect(support).toHaveAttribute('href', '/contact/');
+    expect(free!.querySelector('button')).toBeNull();
   });
 
   test('plan names and prices are preserved verbatim (Stage 1 catalog)', () => {
@@ -79,7 +79,7 @@ describe('Stage 10-R1 — Pricing preserved honesty guards', () => {
     // Stage 1 frozen prices (subscriptions only — packs are one-time).
     expect(text).toContain('$4.99'); // Small Pack
     expect(text).toContain('$14.99'); // Family Pack + Standard Monthly
-    expect(text).toContain('$7.99 / mo'); // Starter Monthly
+    expect(text).toContain('$7.99 per month'); // Starter Monthly
     // Pre-R9 legacy prices MUST NOT appear anywhere on /pricing.
     for (const banned of ['$4.99 / mo', '$9.99 / mo', '$19.99 / mo', '$49.99 / year', '$99.99 / year', '$199.99 / year']) {
       expect(text).not.toContain(banned);

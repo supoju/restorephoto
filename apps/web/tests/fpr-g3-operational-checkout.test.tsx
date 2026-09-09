@@ -23,42 +23,83 @@ function errorEnvelope(error_code: string): string {
 }
 
 describe('FPR G3 operational checkout UI', () => {
-  test('a paid CTA posts only the server-owned plan slug to the same-origin checkout path', async () => {
+  test('all twelve visible pricing FAQs match the frozen copy and serialized schema', () => {
+    const freeze = readFileSync(resolve(REPO_ROOT, 'docs/copy/r10-consumer-pricing-freeze.md'), 'utf8');
+    const frozenFaqs = Array.from(freeze.matchAll(/### Q\d+\. (.+)\n> (.+)/g), match => ({ name: match[1], answer: match[2] }));
+    expect(frozenFaqs).toHaveLength(12);
+    expect(FAQ_PRICING.map(q => ({ name: q.name, answer: q.acceptedAnswer.text }))).toEqual(frozenFaqs);
+    const { container } = render(<PricingPage />);
+    const visible = Array.from(container.querySelectorAll('.faq-item')).map(item => ({
+      name: item.querySelector('summary')?.textContent,
+      answer: item.querySelector('.faq-a')?.textContent
+    }));
+    expect(visible).toEqual(frozenFaqs);
+  });
+  test.each([true, false, null])('five support CTAs never POST even when guard flags are %s', async paused => {
+    const calls: Array<{ input: RequestInfo | URL; init?: RequestInit }> = [];
+    const fetcher: FetchLike = async (input, init) => {
+      calls.push({ input, init });
+      return new Response(JSON.stringify({ guard_version: 'r10-protective-v1', checkout_paused: paused, provider_submit_paused: paused }), { status: 200 });
+    };
+    render(<PricingPage apiFetcher={fetcher} />);
+    await waitFor(() => expect(screen.getByRole('status')).toHaveAttribute('data-guard-loaded', 'true'));
+    const links = screen.getAllByTestId(/^tier-cta-/);
+    expect(links).toHaveLength(5);
+    for (const link of links) {
+      expect(link.tagName).toBe('A');
+      expect(link).toHaveAttribute('href', '/contact/');
+      link.addEventListener('click', event => event.preventDefault());
+      fireEvent.click(link);
+    }
+    expect(calls.map(call => [call.input, call.init?.method])).toEqual([['/api/safety-status', 'GET']]);
+    expect(screen.getByRole('status')).toHaveTextContent(paused ? 'New purchases are temporarily unavailable' : 'they do not confirm that checkout or restoration is available right now');
+  });
+  test('shared client posts only the canonical plan with an Idempotency-Key', async () => {
     const calls: Array<{ input: RequestInfo | URL; init?: RequestInit }> = [];
     const fetcher: FetchLike = async (input, init) => {
       calls.push({ input, init });
       return new Response(errorEnvelope('PAYMENT_DISABLED'), { status: 503 });
     };
 
-    render(<PricingPage apiFetcher={fetcher} />);
-    fireEvent.click(screen.getByRole('button', { name: /continue with small pack/i }));
-
+    const { withSession } = await import('@/lib/api-client');
+    const result = await withSession(fetcher, '/api/billing/checkout', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ plan: 'pack_small' })
+    });
+    expect(result.kind).toBe('error');
+    expect(result.envelope?.error_code).toBe('PAYMENT_DISABLED');
     await waitFor(() => expect(calls).toHaveLength(1));
     expect(calls[0].input).toBe('/api/billing/checkout');
     expect(calls[0].init?.method).toBe('POST');
     expect(calls[0].init?.body).toBe(JSON.stringify({ plan: 'pack_small' }));
     const headers = new Headers(calls[0].init?.headers);
     expect(headers.get('Idempotency-Key')).toMatch(/^[A-Za-z0-9_-]{16,128}$/);
-    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Payments are unavailable right now'));
+    expect(result.status).toBe(503);
   });
 
   test.each([
     ['AUTH_REQUIRED', 'Please sign in before starting checkout.'],
     ['PAYMENT_PROVIDER_ERROR', 'The payment provider could not start checkout.'],
     ['PROVIDER_UNAVAILABLE', 'The payment service is unavailable right now.']
-  ])('renders %s as an honest checkout error', async (errorCode, message) => {
+  ])('preserves %s as a structured client error, not a successful purchase', async (errorCode) => {
     const fetcher: FetchLike = async () => new Response(errorEnvelope(errorCode), { status: 503 });
+    const { withSession } = await import('@/lib/api-client');
+    const result = await withSession(fetcher, '/api/billing/checkout', { method: 'POST', body: JSON.stringify({ plan: 'pack_small' }) });
+    expect(result.kind).toBe('error');
+    expect(result.envelope?.error_code).toBe(errorCode);
     render(<PricingPage apiFetcher={fetcher} />);
-    fireEvent.click(screen.getByRole('button', { name: /continue with small pack/i }));
-    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(message));
+    await waitFor(() => expect(screen.getByRole('status')).toHaveAttribute('data-guard-loaded', 'true'));
+    expect(screen.getByRole('status')).toHaveTextContent('they do not confirm that checkout or restoration is available right now');
+    expect(document.body).not.toHaveTextContent('No payment was completed');
   });
 
   test('four-offer checkout UI has no client-controlled price, amount, credit, or Stripe Price ID field', () => {
     const source = readFileSync(resolve(REPO_ROOT, 'apps/web/src/pages/Pricing.tsx'), 'utf8');
-    expect(source).toContain('body: JSON.stringify({ plan })');
+    expect(source).not.toMatch(/withSession\(|\/api\/billing\/checkout/);
     expect(source).not.toMatch(/JSON\.stringify\(\{[^}]*?(?:price_id|priceId|amount|credits)/);
     const { container } = render(<PricingPage />);
-    expect(container.querySelectorAll('button[data-testid^="tier-cta-"]')).toHaveLength(4);
+    expect(container.querySelectorAll('a[data-testid^="tier-cta-"][href="/contact/"]')).toHaveLength(5);
+    expect(container.querySelectorAll('button[data-testid^="tier-cta-"]')).toHaveLength(0);
     expect(container.querySelector('[data-slug="sub_starter_annual"]')).toBeNull();
   });
 
@@ -80,9 +121,10 @@ describe('FPR G3 operational checkout UI', () => {
 
     expect(container.querySelector('a[href="/pricing/"]')).not.toBeNull();
     expect(contactText).toContain('payment reference, not card details');
-    expect(pricingFaqJson).toContain('Authenticated users can start live Stripe Checkout');
-    expect(pricingFaqJson).toContain('Server availability is confirmed at request time');
-    expect(pricingFaqJson).toContain('checkout may fail or be unavailable');
+    expect(pricingFaqJson).toContain('Returning to this page does not by itself confirm payment or credits');
+    expect(pricingFaqJson).toContain('Leaving checkout does not prove that no payment was completed');
+    expect(pricingFaqJson).toContain('Pausing new purchases does not stop an existing subscription');
+    expect(pricingFaqJson).not.toContain('Authenticated users can start live Stripe Checkout');
     for (const retiredClaim of retiredClaims) {
       expect(contactText).not.toContain(retiredClaim);
       expect(pricingFaqJson).not.toContain(retiredClaim);

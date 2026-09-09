@@ -183,72 +183,8 @@ export const FAQ_HOME = [
   }
 ];
 
-export const FAQ_PRICING = [
-  {
-    '@type': 'Question',
-    name: 'How much does a face photo restoration cost?',
-    acceptedAnswer: {
-      '@type': 'Answer',
-      text: 'Authenticated users can start live Stripe Checkout. Server availability is confirmed at request time; checkout may fail or be unavailable. The four offers are Small Pack ($4.99 one-time, 15 credits), Family Pack ($14.99 one-time, 75 credits), Starter Monthly ($7.99/month, 60 credits), and Standard Monthly ($14.99/month, 250 credits).'
-    }
-  },
-  {
-    '@type': 'Question',
-    name: 'How are credits used?',
-    acceptedAnswer: {
-      '@type': 'Answer',
-      text: 'Credits are used once when a restoration succeeds: 5 for SD, 10 for HD, or 20 for HD-premium. Downloading the same result again costs no extra credits. Failed, timed-out, or safety-rejected restorations are never charged and do not use your free preview.'
-    }
-  },
-  {
-    '@type': 'Question',
-    name: "Why don't unused monthly credits roll over?",
-    acceptedAnswer: {
-      '@type': 'Answer',
-      text: 'Monthly credits refresh every 30 days. Unused credits do not roll over to keep the cost predictable and to prevent credit hoarding. One-time packs last until used or expired per Terms.'
-    }
-  },
-  {
-    '@type': 'Question',
-    name: 'What if a restoration fails or is rejected?',
-    acceptedAnswer: {
-      '@type': 'Answer',
-      text: 'Failed, timed-out, and rejected jobs are never charged. No credit is deducted for those jobs and they do not consume the free preview, the pack balance, or the monthly plan balance.'
-    }
-  },
-  {
-    '@type': 'Question',
-    name: 'Do I have to sign up to use the free preview?',
-    acceptedAnswer: {
-      '@type': 'Answer',
-      text: 'No. The one-time free preview works without sign-up. The free preview is one-time only and does not refresh weekly, monthly, or on any recurring cadence. HD download without watermark requires a one-time pack or a monthly plan.'
-    }
-  },
-  {
-    '@type': 'Question',
-    name: 'Can I cancel anytime?',
-    acceptedAnswer: {
-      '@type': 'Answer',
-      text: 'Contact support to request cancellation of a monthly plan. The Refund policy explains eligible unused-credit refunds. One-time pack credits expire 12 months after they are added; monthly credits refresh every 30 days without rollover.'
-    }
-  },
-  {
-    '@type': 'Question',
-    name: 'Are prices in USD?',
-    acceptedAnswer: {
-      '@type': 'Answer',
-      text: 'Yes. Prices on this page are in US dollars.'
-    }
-  },
-  {
-    '@type': 'Question',
-    name: 'Do you offer business or enterprise pricing?',
-    acceptedAnswer: {
-      '@type': 'Answer',
-      text: 'There is no business or enterprise plan in the current catalog. Contact support with questions about your use case.'
-    }
-  }
-];
+import { FAQ_PRICING } from './pricing-copy';
+export { FAQ_PRICING };
 
 function breadcrumb(items: Array<{ name: string; item: string }>): SchemaNode {
   return {
@@ -310,17 +246,17 @@ export function homeMeta(): PageMeta {
 
 export function pricingMeta(): PageMeta {
   return {
-    title: `Pricing – Packs and Monthly Plans from $4.99 | ${BRAND}`,
+    title: `Photo Restoration Pricing and Credits | ${BRAND}`,
     description:
-      'Try one free preview. Packs start at $4.99; monthly plans start at $7.99. Compare credits, output sizes, and download options. Failed jobs are not charged.',
+      "Review RestorePhoto's free preview, one-time packs and monthly plans. See credit allowances, renewal terms, result downloads and support options.",
     canonical: absoluteUrl('/pricing'),
-    h1: 'Pay only when you need more than the free preview.',
+    h1: 'Photo restoration plans, explained',
     jsonLd: jsonGraph([
       {
         '@type': 'WebPage',
         '@id': `${absoluteUrl('/pricing')}#webpage`,
         url: absoluteUrl('/pricing'),
-        name: `Pricing – Packs and Monthly Plans from $4.99 | ${BRAND}`,
+        name: `Photo Restoration Pricing and Credits | ${BRAND}`,
         isPartOf: { '@id': `${absoluteUrl('/')}#website` }
       },
       { '@type': 'FAQPage', mainEntity: FAQ_PRICING },

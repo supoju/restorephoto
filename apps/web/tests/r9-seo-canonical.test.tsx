@@ -27,5 +27,5 @@ test('404 has no home canonical and website identity resolves without invented r
   expect(graph.find((x: any) => x['@type'] === 'WebSite')['@id']).toBe('https://restorephoto.org/#website');
   expect(graph.find((x: any) => x['@type'] === 'SoftwareApplication').url).toBe('https://restorephoto.org/');
   expect(homeMeta().jsonLd).not.toMatch(/aggregateRating|reviewRating/);
-  expect(pricingMeta().description).toContain('monthly plans start at $7.99');
+  expect(pricingMeta().description).toBe("Review RestorePhoto's free preview, one-time packs and monthly plans. See credit allowances, renewal terms, result downloads and support options.");
 });

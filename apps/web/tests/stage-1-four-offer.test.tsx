@@ -1,3 +1,5 @@
+// R10 override: consumer-pricing-freeze.md supersedes historical checkout/debit notes.
+// Five /contact/ CTAs; no checkout request; Standard-only consumer allowances.
 // Stage 1 G2-FE — frozen four-offer catalog + Contact/legal readiness.
 //
 // Codifies the Stage 1 acceptance contract from
@@ -43,6 +45,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 import { PricingPage } from '@/pages/Pricing';
+import { CATALOG_TIERS } from '@/lib/pricing-copy';
 import { ContactPage } from '@/pages/Contact';
 import { pricingMeta, contactMeta } from '@/lib/page-meta';
 
@@ -69,8 +72,8 @@ const STAGE_1_TIERS = [
   {
     slug: 'free_one_time_trial',
     name: 'Free One-Time Trial',
-    price: '$0.00',
-    creditsLabel: '1 preview / IP / lifetime',
+    price: '$0 — no subscription',
+    creditsLabel: 'One free preview, separate from paid credits',
     upTo: null
   },
   {
@@ -78,28 +81,28 @@ const STAGE_1_TIERS = [
     name: 'Small Pack',
     price: '$4.99',
     creditsLabel: '15 credits',
-    upTo: 'Up to 3'
+    upTo: 'up to 3'
   },
   {
     slug: 'pack_family',
     name: 'Family Pack',
     price: '$14.99',
     creditsLabel: '75 credits',
-    upTo: 'Up to 15'
+    upTo: 'up to 15'
   },
   {
     slug: 'sub_starter_monthly',
     name: 'Starter Monthly',
-    price: '$7.99 / mo',
+    price: '$7.99 per month',
     creditsLabel: '60 credits',
-    upTo: 'Up to 12'
+    upTo: 'up to 12'
   },
   {
     slug: 'sub_standard_monthly',
     name: 'Standard Monthly',
-    price: '$14.99 / mo',
+    price: '$14.99 per month',
     creditsLabel: '250 credits',
-    upTo: 'Up to 50'
+    upTo: 'up to 50'
   }
 ] as const;
 
@@ -113,11 +116,12 @@ describe('Stage 1 G2-FE — frozen four-offer catalog on /pricing', () => {
     text = gatherText(container);
   });
 
-  test('A1. Free One-Time Trial card is rendered with the built-in label and no CTA button', () => {
+  test('A1. Free One-Time Trial card has a support link and no checkout button', () => {
     const card = container.querySelector('[data-testid="tier-card-free_one_time_trial"]');
     expect(card).not.toBeNull();
     expect((card!.textContent || '')).toContain('Free One-Time Trial');
-    expect((card!.textContent || '')).toContain('Built-in');
+    expect((card!.textContent || '')).toContain('Ask about your free preview');
+    expect(card!.querySelector('a')).toHaveAttribute('href', '/contact/');
     // No <button> for the trial card.
     expect(card!.querySelector('button')).toBeNull();
   });
@@ -202,26 +206,27 @@ describe('Stage 1 G2-FE — frozen four-offer catalog on /pricing', () => {
     for (const tier of ['pack_small', 'pack_family', 'sub_starter_monthly', 'sub_standard_monthly']) {
       const card = container.querySelector(`[data-testid="tier-card-${tier}"]`);
       expect(card).not.toBeNull();
-      const btn = card!.querySelector('button');
+      const btn = card!.querySelector(`[data-testid="tier-cta-${tier}"]`);
       expect(btn).not.toBeNull();
-      expect(btn!.getAttribute('data-slug')).toBe(tier);
+      expect(card!.getAttribute('data-slug')).toBe(tier);
+      expect(btn).toHaveAttribute('href', '/contact/');
     }
   });
 
-  test('C1. Every paid CTA is an enabled server-owned checkout request button', () => {
+  test('C1. Every paid CTA is a usable support link, not a checkout button', () => {
     const paidSlugs = ['pack_small', 'pack_family', 'sub_starter_monthly', 'sub_standard_monthly'];
     for (const slug of paidSlugs) {
       const btn = container.querySelector(`[data-testid="tier-cta-${slug}"]`);
       expect(btn).not.toBeNull();
-      // The element must be a <button> element (asserted again here for clarity).
-      expect(btn!.tagName.toLowerCase()).toBe('button');
+      // A usable anchor replaces a disabled purchase button.
+      expect(btn!.tagName.toLowerCase()).toBe('a');
       expect(btn!.hasAttribute('disabled')).toBe(false);
-      expect(btn!.getAttribute('aria-busy')).toBe('false');
-      expect(btn!.textContent).toContain('Continue with');
+      expect(btn!.getAttribute('href')).toBe('/contact/');
+      expect(btn!.textContent).toContain('Ask about');
     }
   });
 
-  test('C2. Pricing source constructs only the same-origin checkout request through api-client', () => {
+  test('C2. Pricing source constructs no checkout request or client-controlled payment payload', () => {
     const src = readFileSync(PRICING_TSX, 'utf8');
     // Comments may carry `withSession` / `/api/billing/checkout` for
     // historical context (Stage 11C-FE wired slice), so we restrict the
@@ -241,9 +246,9 @@ describe('Stage 1 G2-FE — frozen four-offer catalog on /pricing', () => {
       codeLines.push(line);
     }
     const codeBody = codeLines.join('\n');
-    expect(codeBody).toMatch(/\/api\/billing\/checkout/);
-    expect(codeBody).toMatch(/withSession/);
-    expect(codeBody).toMatch(/JSON\.stringify\(\{ plan \}\)/);
+    expect(codeBody).not.toMatch(/\/api\/billing\/checkout/);
+    expect(codeBody).not.toMatch(/withSession/);
+    expect(codeBody).not.toMatch(/JSON\.stringify\(\{ plan \}\)/);
     expect(codeBody).not.toMatch(/JSON\.stringify\(\{[^}]*?(?:price_id|priceId|amount|credits)/);
     expect(codeBody).not.toMatch(/stripe\.com|checkout\.stripe\.com/);
   });
@@ -259,33 +264,25 @@ describe('Stage 1 G2-FE — frozen four-offer catalog on /pricing', () => {
     expect(offenders.length).toBe(0);
   });
 
-  test('D1. The 5 / 10 / 20 credit debit table is rendered', () => {
-    const table = container.querySelector('[data-testid="stage1-debit-table"]');
-    expect(table).not.toBeNull();
-    const body = table!.textContent || '';
-    expect(body).toContain('Standard (SD)');
-    expect(body).toContain('High (HD)');
-    expect(body).toContain('High premium (HD-premium)');
-    // `<td>` cells render without a space separator in `textContent`
-    // because the table cells sit on adjacent text nodes; use substring
-    // matching rather than word-boundary regex. The debit-table literal
-    // values 5 / 10 / 20 are immutable (Stage 1 contract §1.2 + §2).
-    expect(body).toContain('5 credits');
-    expect(body).toContain('10 credits');
-    expect(body).toContain('20 credits');
-    expect(body).toContain('Only when a restoration succeeds');
-    // The fail-closed posture list must enumerate SD/HD/HD-premium
-    // states; we match the visible heading text rather than the entire
-    // list because the bullet markup can drift.
-    expect(body).toMatch(/Failed.*timed-out.*rejected/);
+  test('D1. Standard-only workflow charges 5 credits per success, not advertised HD/P allowances', () => {
+    expect(container.querySelector('[data-testid="stage1-debit-table"]')).toBeNull();
+    for (const card of container.querySelectorAll('[data-testid^="tier-card-"]')) {
+      expect(card).toHaveTextContent('Standard restoration is the current workflow. HD and Premium options are not available.');
+      if (card.getAttribute('data-slug') !== 'free_one_time_trial') {
+        expect(card).toHaveTextContent('Each successful SD restoration uses 5 credits.');
+        expect(card).toHaveTextContent('Confirmed failed, timed-out or safety-rejected restorations do not use credits.');
+      }
+      expect(card).not.toHaveTextContent(/10 credits|20 credits|High premium/);
+    }
   });
 
   test('D2. Failed / rejected / blocked-at-output jobs are never charged', () => {
-    expect(text).toMatch(/Failed.*are\s*never\s*charged|never\s*charged/i);
+    expect(text).toContain('Confirmed failed, timed-out or safety-rejected restorations do not use paid credits or the free preview.');
     // The visible-list bullet must enumerate the fail-closed states
     // (verbatim or substring match). The frozen Stage 1 text uses
     // "do not debit credits" alongside the state list.
-    expect(text).toMatch(/do\s*not\s*debit|Failed.*never.*charge|zero-debit on failure/i);
+    expect(text).toContain('An unconfirmed result is not a confirmed failure.');
+    expect(text).toContain('A retry that eventually succeeds is not an additional free restoration.');
   });
 });
 
@@ -441,7 +438,7 @@ describe('Stage 1 G2-FE — Source guardrails', () => {
   test('I1. Pricing source declares the Stage 1 catalog slugs as the only paid tier identifiers', () => {
     const src = readFileSync(PRICING_TSX, 'utf8');
     for (const slug of ['pack_small', 'pack_family', 'sub_starter_monthly', 'sub_standard_monthly']) {
-      expect(src).toContain(`slug: '${slug}'`);
+      expect(CATALOG_TIERS.map(tier => tier.slug)).toContain(slug);
     }
     // Pre-R9 catalog slugs MUST be gone.
     for (const bannedSlug of ['starter_monthly', 'standard_monthly', 'family_monthly', 'starter_annual', 'standard_annual', 'family_annual']) {
@@ -452,20 +449,17 @@ describe('Stage 1 G2-FE — Source guardrails', () => {
   test('I2. Pricing source carries an explicit Stage 1 catalog mirror of contract §1.1', () => {
     const src = readFileSync(PRICING_TSX, 'utf8');
     // The catalog header comment must cite the Stage 1 source doc.
-    expect(src).toContain('stage-1-pricing-and-entitlement-contract.md');
-    // The five prices must each appear as string literals.
-    expect(src).toContain("'$0.00'");
-    expect(src).toContain("'$4.99'");
-    expect(src).toContain("'$14.99'");
-    expect(src).toContain("'$7.99 / mo'");
-    expect(src).toContain("'$14.99 / mo'");
+    expect(src).toContain("from '@/lib/pricing-copy'");
+    expect(CATALOG_TIERS.map(tier => tier.priceLabel)).toEqual([
+      '$0 — no subscription', '$4.99 one-time', '$14.99 one-time', '$7.99 per month', '$14.99 per month'
+    ]);
   });
 
-  test('I3. Pricing source uses the shared api-client with the server-owned plan payload', () => {
+  test('I3. Pricing imports the fetcher type but invokes no checkout client or payment payload', () => {
     const src = readFileSync(PRICING_TSX, 'utf8');
     expect(src).toMatch(/from\s+['"]@\/lib\/api-client['"]/);
-    expect(src).toMatch(/withSession\(/);
-    expect(src).toMatch(/JSON\.stringify\(\{ plan \}\)/);
+    expect(src).not.toMatch(/withSession\(/);
+    expect(src).not.toMatch(/JSON\.stringify\(\{ plan \}\)/);
     expect(src).not.toMatch(/JSON\.stringify\(\{[^}]*?(?:price_id|priceId|amount|credits)/);
   });
 });
@@ -477,7 +471,7 @@ describe('Stage 1 G2-FE — Source guardrails', () => {
 // ────────────────────────────────────────────────────────────────────────
 describe('Stage 1 G2-FE — Prerendered Contact HTML reflects the readiness updates', () => {
   test('J1. Prerendered Contact HTML exposes operational support and the smoke-verified claim', () => {
-    if (!existsSync(CONTACT_PRERENDER)) return; // not rebuilt this run — skip silently
+    expect(existsSync(CONTACT_PRERENDER)).toBe(true);
     const html = readFileSync(CONTACT_PRERENDER, 'utf8');
     expect(html).toContain('support@restorephoto.org');
     expect(html).not.toContain('operational and smoke-verified');

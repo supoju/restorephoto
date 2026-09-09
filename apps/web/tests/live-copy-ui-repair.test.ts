@@ -25,7 +25,9 @@ describe('R6 live copy and UI repair regressions', () => {
     const upload = read('apps/web/src/components/UploadTool.tsx');
     const meta = read('apps/web/src/lib/page-meta.ts');
     const combined = `${pricing}\n${upload}\n${meta}`;
-    expect(combined).toContain('live Stripe Checkout');
+    expect(pricing).toContain('PRICING_COPY');
+    expect(combined).not.toContain('Authenticated users can start live Stripe Checkout');
+    expect(read('apps/web/src/lib/pricing-copy.ts')).toContain('they do not confirm that checkout or restoration is available right now');
     expect(combined).not.toMatch(/Payment options are not currently available/i);
     expect(upload).toContain('Provider unavailable. The restoration provider is temporarily unavailable;');
   });

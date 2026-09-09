@@ -39,8 +39,9 @@ describe('FPR G3 operational legal and pricing contract', () => {
     for (const retired of ['Family Monthly', '$19.99 / mo', '$49.99', '$99.99', '$199.99', 'annual plan']) {
       expect(text).not.toContain(retired);
     }
-    expect(text).toContain('Authenticated users can start live Stripe Checkout');
-    expect(text).toContain('checkout may fail or be unavailable');
+    expect(text).toContain('they do not confirm that checkout or restoration is available right now');
+    expect(text).toContain('Contact support for help with purchases or starting a restoration');
+    expect(text).not.toContain('Authenticated users can start live Stripe Checkout');
     expect(text).not.toMatch(/Test[- ]mode.*beta/i);
   });
 

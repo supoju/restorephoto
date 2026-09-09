@@ -20,6 +20,9 @@ import { render, screen, fireEvent, cleanup, waitFor, act } from '@testing-libra
 import '@testing-library/jest-dom';
 import { UploadTool } from '@/components/UploadTool';
 import type { FetchLike, ApiFetchResult } from '@/lib/api-client';
+// Retained in-flight mechanics under a test-only approved environment.
+// Actual production NO-GO and malformed/paused guards are tested in r10-upload.test.tsx.
+jest.mock('@/lib/service-guard', () => ({ COMMERCIAL_RELEASE_APPROVED: true, useServiceGuard: () => ({ guard: { provider_submit_paused: false } }) }));
 
 // ─── In-memory fetch recorder + canned response plan ──────────────────────
 
@@ -173,7 +176,9 @@ describe('UploadTool — wired submission (Stage 11C-FE)', () => {
       // users can see downloads / re-downloads never deduct.
       const view = document.querySelector('[data-view="comparison"]')!;
       const text = (view.textContent || '').toLowerCase();
-      expect(text).toMatch(/no\s*debit|zero\s*debit|downloads?\s+never\s+debit|never\s+deduct/);
+      expect(text).toContain('save the result while it remains available');
+      expect(screen.getByRole('button', { name: 'Download result' })).toBeInTheDocument();
+      expect(text).not.toMatch(/download hd|drag the handle|compare before/);
     });
 
     test('error envelope from /api/uploads maps to the matching state-machine view', async () => {
@@ -310,7 +315,7 @@ describe('UploadTool — wired submission (Stage 11C-FE)', () => {
 
     test('issue message is announced via aria-live so screen readers pick it up', () => {
       render(<UploadTool />);
-      const tooLarge = makeFile('big.png', 'image/png', 1024 * 1024 * 1024);
+      const tooLarge = makeFile('big.png', 'image/png', 20 * 1024 * 1024 + 1);
       const input = document.querySelector('input[type="file"]') as HTMLInputElement;
       fireEvent.change(input, { target: { files: [tooLarge] } });
       const live = document.querySelector('[aria-live="polite"]');

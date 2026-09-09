@@ -44,7 +44,9 @@ test('rights consent is unique and still gates submission after selecting a file
   fireEvent.change(container.querySelector('input[type=file]')!, { target: { files: [new File(['test fixture'], 'fictional.png', {type:'image/png'})] } });
   expect(screen.getByRole('button', { name: 'Restore this photo' })).toBeDisabled();
   fireEvent.click(screen.getByRole('checkbox'));
-  expect(screen.getByRole('button', { name: 'Restore this photo' })).toBeEnabled();
+  // Consent is necessary but cannot override the R10 commercial/guard gate.
+  expect(screen.getByRole('button', { name: 'Restore this photo' })).toBeDisabled();
+  expect(screen.getByRole('link', { name: 'Contact support' })).toHaveAttribute('href', '/contact/');
   expect(container.textContent).toMatch(/AI may add details or change facial features/);
   expect(container.textContent).toMatch(/Not for ID, legal, immigration, or forensic use/);
   expect(container.querySelector('.archival-hero-cta')).toHaveAttribute('href', '#restore-photo');

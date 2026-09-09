@@ -183,9 +183,10 @@ describe('Stage 12C — Clean-checkout test slice', () => {
       expect(text).toMatch(/Try your one-time free preview/);
     });
 
-    test('Block 3 — helper line (no sign-up, up to 1024px, one-time only)', () => {
-      expect(text).toMatch(/One free preview per IP/);
-      expect(text).toMatch(/one-time only, never refreshes/);
+    test('Block 3 — preview helper separates paid credits and does not promise HD or output dimensions', () => {
+      expect(text).toContain('One free preview, separate from paid credits. No sign-up is required.');
+      expect(text).toContain('Standard restoration is the current workflow. HD and Premium options are not available.');
+      expect(text).toMatch(/one-time only and does not refresh|one-time offer and does not renew/);
     });
 
     test('model result is identified as a fictional example, not a customer photo', () => {

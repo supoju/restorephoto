@@ -1,4 +1,7 @@
-// Stage 11C-FE — Pricing wired-checkout slice.
+// R10 override: consumer-pricing-freeze.md supersedes the historical notes below.
+// NO-GO: five usable /contact/ CTAs, never checkout, even with cleared guards.
+// Checkout payload/idempotency assertions exercise api-client directly, not Pricing.
+// Stage 11C-FE — historical Pricing wired-checkout slice.
 //
 // Pins the contract from docs/release/production-paid-delta-contract.md
 // §6.3:
@@ -38,7 +41,7 @@
 // Sole authority: docs/pricing/stage-1-pricing-and-entitlement-contract.md.
 
 import React from 'react';
-import { render, screen, fireEvent, cleanup, waitFor, act } from '@testing-library/react';
+import { render, screen, cleanup } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { PricingPage } from '@/pages/Pricing';
 import type { FetchLike } from '@/lib/api-client';
@@ -67,7 +70,7 @@ function makeFetcher(
 
 describe('Pricing — wired Test-Mode checkout (Stage 11C-FE)', () => {
   describe('CTA wiring goes through the shared api-client', () => {
-    test('monthly Starter button POSTs /api/billing/checkout with the canonical price_id', async () => {
+    test('shared client POSTs checkout with the canonical Starter plan and idempotency key', async () => {
       const { fetcher, calls } = makeFetcher([
         {
           status: 503,
@@ -87,9 +90,9 @@ describe('Pricing — wired Test-Mode checkout (Stage 11C-FE)', () => {
       const { withSession } = await import('@/lib/api-client');
       // First verify the page exposes the four paid-tier CTAs by label.
       render(<PricingPage />);
-      const small = screen.getByRole('button', { name: /Continue with Small Pack/i });
+      const small = screen.getByRole('link', { name: /Ask about Small Pack/i });
       expect(small).toBeInTheDocument();
-      expect(small).not.toBeDisabled();
+      expect(small).toHaveAttribute('href', '/contact/');
       // Now exercise the shared client contract end-to-end so we can
       // pin the future-wired-slice request shape the onClick handler
       // will issue against the future `paymentEnabled=true` gate.
@@ -97,12 +100,15 @@ describe('Pricing — wired Test-Mode checkout (Stage 11C-FE)', () => {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
-          price_id: 'sub_starter_monthly',
-          mode: 'subscription'
+          plan: 'sub_starter_monthly'
         })
       });
       expect(res.kind).toBe('error');
       expect(res.status).toBe(503);
+      expect(calls).toHaveLength(1);
+      expect(calls[0].input).toBe('/api/billing/checkout');
+      expect(calls[0].init?.method).toBe('POST');
+      expect(JSON.parse(String(calls[0].init?.body))).toEqual({ plan: 'sub_starter_monthly' });
       // The shared client attaches an Idempotency-Key automatically.
       const headers = new Headers(calls[0].init?.headers || {});
       expect(headers.get('Idempotency-Key')).toMatch(/^[A-Za-z0-9_-]{16,128}$/);
@@ -126,7 +132,7 @@ describe('Pricing — wired Test-Mode checkout (Stage 11C-FE)', () => {
       const res = await withSession(fetcher, '/api/billing/checkout', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ price_id: 'sub_starter_monthly', mode: 'subscription' })
+        body: JSON.stringify({ plan: 'sub_starter_monthly' })
       });
       // The caller receives a structured error result. There is NO
       // checkmark, no "subscribed" badge, no inferred Stripe URL.
@@ -145,21 +151,21 @@ describe('Pricing — wired Test-Mode checkout (Stage 11C-FE)', () => {
     test('four paid tier CTA labels + the built-in free CTA are rendered', () => {
       render(<PricingPage />);
       const labels = [
-        /Continue with Small Pack/,
-        /Continue with Family Pack/,
-        /Continue with Starter Monthly/,
-        /Continue with Standard Monthly/
+        /Ask about Small Pack/,
+        /Ask about Family Pack/,
+        /Ask about Starter Monthly/,
+        /Ask about Standard Monthly/,
+        /Ask about your free preview/
       ];
-      const buttons = Array.from(screen.getAllByRole('button'));
-      // Every paid tier CTA must be present. The free "Built-in" is
-      // a `<p aria-disabled="true">` element (not a button) per the
-      // accessible-disabled contract.
+      const buttons = screen.getAllByTestId(/^tier-cta-/);
+      // All five cards have usable support links, not purchase actions.
       for (const re of labels) {
         const matching = buttons.filter((b) => re.test(b.textContent || ''));
         expect(matching.length).toBeGreaterThanOrEqual(1);
       }
-      // Exactly four paid CTA buttons (no annual triplet).
-      expect(buttons.length).toBeGreaterThanOrEqual(4);
+      // Exactly five support CTAs (no annual triplet).
+      expect(buttons).toHaveLength(5);
+      for (const link of buttons) expect(link).toHaveAttribute('href', '/contact/');
     });
 
     test('plan prices and credit numbers remain verbatim (Stage 1 catalog)', () => {
@@ -168,8 +174,8 @@ describe('Pricing — wired Test-Mode checkout (Stage 11C-FE)', () => {
       // Stage 1 frozen prices.
       expect(text).toContain('$4.99');
       expect(text).toContain('$14.99'); // Family + Standard
-      expect(text).toContain('$7.99 / mo');
-      expect(text).toContain('$14.99 / mo');
+      expect(text).toContain('$7.99 per month');
+      expect(text).toContain('$14.99 per month');
       // Stage 1 frozen credit counts (grant = advertised_max_SD × 5).
       expect(text).toContain('15 credits');
       expect(text).toContain('75 credits');
@@ -190,17 +196,18 @@ describe('Pricing — wired Test-Mode checkout (Stage 11C-FE)', () => {
       expect(text).not.toContain('Save 17% with annual');
       // Make sure the new labels ARE present so the negated assertions
       // above cannot trivially pass.
-      expect(text).toContain('Continue with Small Pack');
-      expect(text).toContain('Continue with Family Pack');
-      expect(text).toContain('Continue with Starter Monthly');
-      expect(text).toContain('Continue with Standard Monthly');
+      expect(text).toContain('Ask about Small Pack');
+      expect(text).toContain('Ask about Family Pack');
+      expect(text).toContain('Ask about Starter Monthly');
+      expect(text).toContain('Ask about Standard Monthly');
     });
 
-    test('Free One-Time Trial card remains visible and labels as "Built-in"', () => {
+    test('Free One-Time Trial card remains visible with a support CTA', () => {
       const { container } = render(<PricingPage />);
-      const freeCard = container.querySelector('.tier-card-free');
+      const freeCard = container.querySelector('[data-testid="tier-card-free_one_time_trial"]');
       expect(freeCard).not.toBeNull();
-      expect((freeCard!.textContent || '')).toMatch(/Built-in/i);
+      expect((freeCard!.textContent || '')).toMatch(/Ask about your free preview/i);
+      expect(freeCard!.querySelector('a')).toHaveAttribute('href', '/contact/');
     });
 
     test('no <button> is nested inside any <a> on the pricing page', () => {
@@ -229,8 +236,8 @@ describe('Pricing — wired Test-Mode checkout (Stage 11C-FE)', () => {
       // checkout_url only AFTER the server returns 2xx).
       expect(src).not.toMatch(/window\.location\s*=/);
       expect(src).toMatch(/from\s+['"]@\/lib\/api-client['"]/);
-      expect(src).toMatch(/\/api\/billing\/checkout/);
-      expect(src).toMatch(/JSON\.stringify\(\{ plan \}\)/);
+      expect(src).not.toMatch(/\/api\/billing\/checkout|withSession\(/);
+      expect(src).not.toMatch(/JSON\.stringify\(\{ plan \}\)/);
       expect(src).not.toMatch(/JSON\.stringify\(\{[^}]*?(?:price_id|priceId|amount|credits)/);
     });
   });

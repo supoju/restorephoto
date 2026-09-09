@@ -59,23 +59,23 @@ describe('Stage 09E: SEO R3 repairs', () => {
     let second: string;
     beforeEach(() => {
       const { container } = render(React.createElement(PricingPage));
-      const block = container.querySelector('.block-notinscope');
-      expect(block).not.toBeNull();
-      const items = block!.querySelectorAll('li');
-      expect(items.length).toBeGreaterThanOrEqual(2);
-      first = (items[0].textContent || '').trim();
-      second = (items[1].textContent || '').trim();
+      const intro = container.querySelector('[data-testid="pricing-safehat"]');
+      const card = container.querySelector('[data-slug="sub_standard_monthly"]');
+      expect(intro).not.toBeNull();
+      expect(card).not.toBeNull();
+      first = (intro!.textContent || '').trim();
+      second = (card!.textContent || '').trim();
     });
 
     test('first bullet retains the frozen safety boundary verbatim', () => {
-      expect(first).toBe(
-        'The Service is best-effort restoration, not a forensic, ID, legal, or immigration tool.'
+      expect(first).toContain(
+        'Not for ID, legal, immigration or forensic use.'
       );
     });
 
     test('second bullet states the frozen catalog ceiling without advertising retired tiers', () => {
-      expect(second).toBe(
-        'The largest monthly tier is Standard Monthly at 250 credits per 30 days.'
+      expect(second).toContain(
+        '250 credits per paid billing period — up to 50 Standard (SD) restorations when all credits are used for SD.'
       );
     });
 
