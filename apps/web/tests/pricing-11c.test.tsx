@@ -41,7 +41,7 @@
 // Sole authority: docs/pricing/stage-1-pricing-and-entitlement-contract.md.
 
 import React from 'react';
-import { render, screen, cleanup } from '@testing-library/react';
+import { fireEvent, render, screen, cleanup } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { PricingPage } from '@/pages/Pricing';
 import type { FetchLike } from '@/lib/api-client';
@@ -148,32 +148,29 @@ describe('Pricing — wired Test-Mode checkout (Stage 11C-FE)', () => {
   });
 
   describe('CTA labels and plan copy are preserved verbatim', () => {
-    test('four paid tier CTA labels + the built-in free CTA are rendered', () => {
+    test('four paid tier CTAs are grouped behind the switcher and the free CTA remains available', () => {
       render(<PricingPage />);
-      const labels = [
-        /Ask about Small Pack/,
-        /Ask about Family Pack/,
-        /Ask about Starter Monthly/,
-        /Ask about Standard Monthly/,
-        /Ask about your free preview/
-      ];
-      const buttons = screen.getAllByTestId(/^tier-cta-/);
-      // All five cards have usable support links, not purchase actions.
-      for (const re of labels) {
-        const matching = buttons.filter((b) => re.test(b.textContent || ''));
-        expect(matching.length).toBeGreaterThanOrEqual(1);
-      }
-      // Exactly five support CTAs (no annual triplet).
-      expect(buttons).toHaveLength(5);
-      for (const link of buttons) expect(link).toHaveAttribute('href', '/contact/');
+      const assertSupportCtas = (labels: RegExp[]) => {
+        const links = screen.getAllByTestId(/^tier-cta-/);
+        expect(links).toHaveLength(3);
+        for (const label of labels) expect(links.some(link => label.test(link.textContent || ''))).toBe(true);
+        for (const link of links) expect(link).toHaveAttribute('href', '/contact/');
+      };
+      assertSupportCtas([/Ask about your free preview/, /Ask about Small Pack/, /Ask about Family Pack/]);
+      fireEvent.click(screen.getByRole('tab', { name: 'Monthly plans' }));
+      assertSupportCtas([/Ask about your free preview/, /Ask about Starter Monthly/, /Ask about Standard Monthly/]);
     });
 
     test('plan prices and credit numbers remain verbatim (Stage 1 catalog)', () => {
       const { container } = render(<PricingPage />);
-      const text = container.textContent || '';
+      let text = container.textContent || '';
+      const oneTimeText = text;
       // Stage 1 frozen prices.
       expect(text).toContain('$4.99');
       expect(text).toContain('$14.99'); // Family + Standard
+      expect(text).not.toContain('$7.99 per month');
+      fireEvent.click(screen.getByRole('tab', { name: 'Monthly plans' }));
+      text = `${oneTimeText}${container.textContent || ''}`;
       expect(text).toContain('$7.99 per month');
       expect(text).toContain('$14.99 per month');
       // Stage 1 frozen credit counts (grant = advertised_max_SD × 5).

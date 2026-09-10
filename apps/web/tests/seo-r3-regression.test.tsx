@@ -9,7 +9,7 @@
 //     catalog, not the retired R3 six-plan grid).
 
 import { FAQ_HOME, aboutMeta } from '@/lib/page-meta';
-import { render } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import * as React from 'react';
 import { PricingPage } from '@/pages/Pricing';
 import { HomePage } from '@/pages/Home';
@@ -60,11 +60,21 @@ describe('Stage 09E: SEO R3 repairs', () => {
     beforeEach(() => {
       const { container } = render(React.createElement(PricingPage));
       const intro = container.querySelector('[data-testid="pricing-safehat"]');
+      // R11 keeps only the active group in the DOM. The catalog-ceiling
+      // assertion belongs to the monthly Standard card, so exercise the
+      // actual tab interaction instead of assuming all four paid cards
+      // render at once.
+      fireEvent.click(screen.getByRole('tab', { name: 'Monthly plans' }));
       const card = container.querySelector('[data-slug="sub_standard_monthly"]');
+      const creditRules = container.querySelector('.pricing-rules');
       expect(intro).not.toBeNull();
       expect(card).not.toBeNull();
+      expect(creditRules).not.toBeNull();
       first = (intro!.textContent || '').trim();
-      second = (card!.textContent || '').trim();
+      // The compact card owns the paid-period photo limit; the shared
+      // disclosure owns its credit grant, so the ceiling is intentionally
+      // expressed across those two visible surfaces.
+      second = `${card!.textContent || ''}\n${creditRules!.textContent || ''}`.trim();
     });
 
     test('first bullet retains the frozen safety boundary verbatim', () => {
@@ -74,9 +84,8 @@ describe('Stage 09E: SEO R3 repairs', () => {
     });
 
     test('second bullet states the frozen catalog ceiling without advertising retired tiers', () => {
-      expect(second).toContain(
-        '250 credits per paid billing period — up to 50 Standard (SD) restorations when all credits are used for SD.'
-      );
+      expect(second).toContain('250 credits per paid billing period');
+      expect(second).toContain('Up to 50 Standard restorations per paid billing period');
     });
 
     test('bullets do NOT contain the old drift tokens', () => {

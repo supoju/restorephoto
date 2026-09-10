@@ -250,7 +250,7 @@ export function pricingMeta(): PageMeta {
     description:
       "Review RestorePhoto's free preview, one-time packs and monthly plans. See credit allowances, renewal terms, result downloads and support options.",
     canonical: absoluteUrl('/pricing'),
-    h1: 'Photo restoration plans, explained',
+    h1: 'Photo restoration pricing, at a glance',
     jsonLd: jsonGraph([
       {
         '@type': 'WebPage',

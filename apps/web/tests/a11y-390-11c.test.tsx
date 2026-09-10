@@ -123,8 +123,8 @@ describe('accessibility — labels and live regions', () => {
     // subscriptions = four paid CTAs. The pre-R9 six-plan grid
     // (3 monthly + 3 annual) is RETIRED.
     render(<PricingPage />);
-    const ctas = Array.from(document.querySelectorAll('a.pricing-plan-cta')) as HTMLAnchorElement[];
-    expect(ctas.length).toBe(5);
+    const ctas = Array.from(document.querySelectorAll('a.pricing-plan-cta, a.pricing-free-cta')) as HTMLAnchorElement[];
+    expect(ctas.length).toBe(3);
     // Every paid CTA must be a real enabled request button with a non-empty
     // accessible name. The server, not the browser, decides availability.
     for (const cta of ctas) {

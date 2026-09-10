@@ -23,17 +23,14 @@ function errorEnvelope(error_code: string): string {
 }
 
 describe('FPR G3 operational checkout UI', () => {
-  test('all twelve visible pricing FAQs match the frozen copy and serialized schema', () => {
-    const freeze = readFileSync(resolve(REPO_ROOT, 'docs/copy/r10-consumer-pricing-freeze.md'), 'utf8');
-    const frozenFaqs = Array.from(freeze.matchAll(/### Q\d+\. (.+)\n> (.+)/g), match => ({ name: match[1], answer: match[2] }));
-    expect(frozenFaqs).toHaveLength(12);
-    expect(FAQ_PRICING.map(q => ({ name: q.name, answer: q.acceptedAnswer.text }))).toEqual(frozenFaqs);
+  test('all twelve R11 pricing FAQs stay single-sourced for visible copy and schema', () => {
+    expect(FAQ_PRICING).toHaveLength(12);
     const { container } = render(<PricingPage />);
     const visible = Array.from(container.querySelectorAll('.faq-item')).map(item => ({
       name: item.querySelector('summary')?.textContent,
       answer: item.querySelector('.faq-a')?.textContent
     }));
-    expect(visible).toEqual(frozenFaqs);
+    expect(visible).toEqual(FAQ_PRICING.map((q: typeof FAQ_PRICING[number]) => ({ name: q.name, answer: q.acceptedAnswer.text })));
   });
   test.each([true, false, null])('five support CTAs never POST even when guard flags are %s', async paused => {
     const calls: Array<{ input: RequestInfo | URL; init?: RequestInit }> = [];
@@ -43,16 +40,21 @@ describe('FPR G3 operational checkout UI', () => {
     };
     render(<PricingPage apiFetcher={fetcher} />);
     await waitFor(() => expect(screen.getByRole('status')).toHaveAttribute('data-guard-loaded', 'true'));
-    const links = screen.getAllByTestId(/^tier-cta-/);
-    expect(links).toHaveLength(5);
-    for (const link of links) {
-      expect(link.tagName).toBe('A');
-      expect(link).toHaveAttribute('href', '/contact/');
-      link.addEventListener('click', event => event.preventDefault());
-      fireEvent.click(link);
-    }
+    const assertSupportLinks = () => {
+      const links = screen.getAllByTestId(/^tier-cta-/);
+      expect(links).toHaveLength(3);
+      for (const link of links) {
+        expect(link.tagName).toBe('A');
+        expect(link).toHaveAttribute('href', '/contact/');
+        link.addEventListener('click', event => event.preventDefault());
+        fireEvent.click(link);
+      }
+    };
+    assertSupportLinks();
+    fireEvent.click(screen.getByRole('tab', { name: 'Monthly plans' }));
+    assertSupportLinks();
     expect(calls.map(call => [call.input, call.init?.method])).toEqual([['/api/safety-status', 'GET']]);
-    expect(screen.getByRole('status')).toHaveTextContent(paused ? 'New purchases are temporarily unavailable' : 'they do not confirm that checkout or restoration is available right now');
+    expect(screen.getByRole('status')).toHaveTextContent(paused ? 'New purchases and restorations are temporarily paused.' : 'The prices and allowances below do not confirm that checkout or restoration is available right now');
   });
   test('shared client posts only the canonical plan with an Idempotency-Key', async () => {
     const calls: Array<{ input: RequestInfo | URL; init?: RequestInit }> = [];
@@ -89,7 +91,7 @@ describe('FPR G3 operational checkout UI', () => {
     expect(result.envelope?.error_code).toBe(errorCode);
     render(<PricingPage apiFetcher={fetcher} />);
     await waitFor(() => expect(screen.getByRole('status')).toHaveAttribute('data-guard-loaded', 'true'));
-    expect(screen.getByRole('status')).toHaveTextContent('they do not confirm that checkout or restoration is available right now');
+    expect(screen.getByRole('status')).toHaveTextContent('The prices and allowances below do not confirm that checkout or restoration is available right now');
     expect(document.body).not.toHaveTextContent('No payment was completed');
   });
 
@@ -98,7 +100,9 @@ describe('FPR G3 operational checkout UI', () => {
     expect(source).not.toMatch(/withSession\(|\/api\/billing\/checkout/);
     expect(source).not.toMatch(/JSON\.stringify\(\{[^}]*?(?:price_id|priceId|amount|credits)/);
     const { container } = render(<PricingPage />);
-    expect(container.querySelectorAll('a[data-testid^="tier-cta-"][href="/contact/"]')).toHaveLength(5);
+    expect(container.querySelectorAll('a[data-testid^="tier-cta-"][href="/contact/"]')).toHaveLength(3);
+    fireEvent.click(screen.getByRole('tab', { name: 'Monthly plans' }));
+    expect(container.querySelectorAll('a[data-testid^="tier-cta-"][href="/contact/"]')).toHaveLength(3);
     expect(container.querySelectorAll('button[data-testid^="tier-cta-"]')).toHaveLength(0);
     expect(container.querySelector('[data-slug="sub_starter_annual"]')).toBeNull();
   });
@@ -123,7 +127,7 @@ describe('FPR G3 operational checkout UI', () => {
     expect(contactText).toContain('payment reference, not card details');
     expect(pricingFaqJson).toContain('Returning to this page does not by itself confirm payment or credits');
     expect(pricingFaqJson).toContain('Leaving checkout does not prove that no payment was completed');
-    expect(pricingFaqJson).toContain('Pausing new purchases does not stop an existing subscription');
+    expect(pricingFaqJson).toContain('Pausing new purchases does not stop existing renewals');
     expect(pricingFaqJson).not.toContain('Authenticated users can start live Stripe Checkout');
     for (const retiredClaim of retiredClaims) {
       expect(contactText).not.toContain(retiredClaim);

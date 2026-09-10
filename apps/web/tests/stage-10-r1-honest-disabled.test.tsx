@@ -24,7 +24,7 @@
 //       / topic / message / confirm) so the surface stays reviewable
 //       even though it is wired in Stage 11C-FE
 
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import * as React from 'react';
 import { PricingPage } from '@/pages/Pricing';
 import { ContactPage } from '@/pages/Contact';
@@ -57,8 +57,8 @@ describe('Stage 10-R1 — Pricing preserved honesty guards', () => {
     expect(text).not.toMatch(/#subscribe-/);
   });
 
-  test('Free One-Time Trial card stays informational with a working support link', () => {
-    const free = container.querySelector('[data-slug="free_one_time_trial"]');
+  test('Free preview entry stays informational with a working support link', () => {
+    const free = container.querySelector('[data-testid="tier-card-free_one_time_trial"]');
     expect(free).not.toBeNull();
     const support = within(free as HTMLElement).getByRole('link', { name: 'Ask about your free preview' });
     expect(support).toHaveAttribute('href', '/contact/');
@@ -66,14 +66,14 @@ describe('Stage 10-R1 — Pricing preserved honesty guards', () => {
   });
 
   test('plan names and prices are preserved verbatim (Stage 1 catalog)', () => {
-    // Stage 1 R9 (2026-09-02): the frozen Stage 1 catalog is five
-    // plans in display order — Free One-Time Trial, Small Pack,
-    // Family Pack, Starter Monthly, Standard Monthly. The pre-R9
-    // grid (Starter / Standard / Family × monthly + annual) is
-    // RETIRED.
-    expect(text).toContain('Free One-Time Trial');
+    // R11 keeps the free entry compact and renders two paid cards per
+    // active group. Exercise the real switcher before combining visible
+    // copy for the frozen-catalog assertion.
+    expect(text).toContain('Free preview');
     expect(text).toContain('Small Pack');
     expect(text).toContain('Family Pack');
+    fireEvent.click(screen.getByRole('tab', { name: 'Monthly plans' }));
+    text = `${text}\n${gatherText(container)}`;
     expect(text).toContain('Starter Monthly');
     expect(text).toContain('Standard Monthly');
     // Stage 1 frozen prices (subscriptions only — packs are one-time).

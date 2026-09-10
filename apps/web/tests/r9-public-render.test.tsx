@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, cleanup } from '@testing-library/react';
+import { fireEvent, render, screen, cleanup } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { createHash } from 'node:crypto';
@@ -23,9 +23,12 @@ test.each([PrivacyPage, TermsPage, RefundPage, PricingPage, ContactPage, Cookies
 
 test('current offer catalog and debit semantics stay intact', () => {
   const {container} = render(<PricingPage />);
-  const text = container.textContent || '';
-  for (const label of ['Small Pack', 'Family Pack', 'Starter Monthly', 'Standard Monthly', '$4.99', '$14.99', '$7.99', '15 credits', '75 credits', '60 credits', '250 credits', '5 credits', '365 days', 'paid billing period', 'do not roll over', 'Confirmed failed, timed-out or safety-rejected restorations do not use credits.', 'Downloading the same available result again uses no extra credits.']) expect(text).toContain(label);
-  expect(container.querySelectorAll('a.pricing-plan-cta[href="/contact/"]')).toHaveLength(5);
+  const oneTimeText = container.textContent || '';
+  expect(oneTimeText).not.toContain('$7.99');
+  fireEvent.click(screen.getByRole('tab', { name: 'Monthly plans' }));
+  const text = `${oneTimeText}${container.textContent || ''}`;
+  for (const label of ['Small Pack', 'Family Pack', 'Starter Monthly', 'Standard Monthly', '$4.99', '$14.99', '$7.99', '15 credits', '75 credits', '60 credits', '250 credits', '5 credits', '365 days', 'paid billing period', 'do not roll over', 'Confirmed failures or safety rejections do not use paid credits.', 'A connection timeout does not confirm failure', 'Downloading the same available result again uses no extra credits.']) expect(text).toContain(label);
+  expect(container.querySelectorAll('a.pricing-plan-cta[href="/contact/"]')).toHaveLength(2);
   expect(text).not.toMatch(/10 credits|20 credits|Download HD/);
   const faq = JSON.parse(pricingMeta().jsonLd)['@graph'].find((n: any) => n['@type'] === 'FAQPage');
   expect(faq.mainEntity).toEqual(FAQ_PRICING);

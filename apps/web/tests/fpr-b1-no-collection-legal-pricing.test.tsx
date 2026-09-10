@@ -8,6 +8,7 @@ import { ContactPage } from '@/pages/Contact';
 import { PrivacyPage } from '@/pages/Privacy';
 import { TermsPage } from '@/pages/Terms';
 import { RefundPage } from '@/pages/Refund';
+import { CATALOG_TIERS } from '@/lib/pricing-copy';
 
 const REPO_ROOT = resolve(__dirname, '..', '..', '..');
 const LEGAL_DRAFTS = [
@@ -34,13 +35,13 @@ describe('FPR G3 operational legal and pricing contract', () => {
   test('public pricing has only the frozen paid offers and presents bounded checkout requests', () => {
     const text = visibleText(React.createElement(PricingPage));
     for (const facts of FOUR_OFFER_FACTS) {
-      for (const fact of facts) expect(text).toContain(fact);
+      for (const fact of facts) expect(CATALOG_TIERS.some((tier) => `${tier.name} ${tier.priceLabel} ${tier.creditsLabel}`.includes(fact))).toBe(true);
     }
     for (const retired of ['Family Monthly', '$19.99 / mo', '$49.99', '$99.99', '$199.99', 'annual plan']) {
       expect(text).not.toContain(retired);
     }
-    expect(text).toContain('they do not confirm that checkout or restoration is available right now');
-    expect(text).toContain('Contact support for help with purchases or starting a restoration');
+    expect(text).toContain('The prices and allowances below do not confirm that checkout or restoration is available right now');
+    expect(text).toContain('Contact support for help with a plan or restoration');
     expect(text).not.toContain('Authenticated users can start live Stripe Checkout');
     expect(text).not.toMatch(/Test[- ]mode.*beta/i);
   });

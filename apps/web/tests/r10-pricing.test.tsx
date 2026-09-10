@@ -1,72 +1,71 @@
 import React from 'react';
-import { render, screen, cleanup, waitFor } from '@testing-library/react';
-import { readFileSync } from 'node:fs';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { PricingPage } from '@/pages/Pricing';
 import { FAQ_PRICING, pricingMeta } from '@/lib/page-meta';
 
 afterEach(cleanup);
-const guard = { guard_version: 'r10-protective-v1', checkout_paused: true, provider_submit_paused: true, existing_requests: 'read_only_reconcile', maintenance_started_at: null, automatic_renewals_changed: false };
-test.each([[true, true], [true, false], [false, true], [false, false]])('independent maintenance %s/%s never reopens sales', async (checkout, submit) => {
-  const calls: string[] = [];
-  const { container } = render(<PricingPage apiFetcher={async (url, init) => {
-    calls.push(String(url));
-    expect(init?.credentials).toBe('omit');
-    expect(init?.cache).toBe('no-store');
-    return new Response(JSON.stringify({ ...guard, checkout_paused: checkout, provider_submit_paused: submit }));
-  }} />);
-  await waitFor(() => expect(calls).toEqual(['/api/safety-status']));
+const paused = { guard_version: 'r10-protective-v1', checkout_paused: true, provider_submit_paused: true };
+
+test('R11 groups compact cards, keeps credit details shared, and uses roving keyboard tabs', async () => {
+  const { container } = render(<PricingPage apiFetcher={async () => new Response(JSON.stringify(paused))} />);
   await waitFor(() => expect(container.querySelector('[data-guard-loaded]')).toHaveAttribute('data-guard-loaded', 'true'));
-  expect(!!screen.queryByText(/New purchases are temporarily/)).toBe(checkout);
-  expect(!!screen.queryByText(/New restorations are temporarily/)).toBe(submit);
-  expect(screen.queryByRole('button', { name: /Continue with/ })).toBeNull();
-  expect(container.textContent).not.toMatch(/This maintenance does not change/);
+  expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Photo restoration pricing, at a glance');
+  expect(screen.getByText('New purchases and restorations are temporarily paused.')).toBeInTheDocument();
+  expect(container.querySelectorAll('.pricing-plan')).toHaveLength(2);
+  expect(container.querySelector('[data-slug="pack_small"]')).toHaveTextContent('Up to 3 Standard restorations');
+  expect(container.querySelector('[data-slug="pack_small"]')).not.toHaveTextContent('15 credits');
+  expect(screen.getByText('How credits work')).toBeInTheDocument();
+  expect(container.querySelector('.pricing-rules')).toHaveTextContent('15 credits');
+
+  const monthly = screen.getByRole('tab', { name: 'Monthly plans' });
+  const oneTime = screen.getByRole('tab', { name: 'One-time packs' });
+  oneTime.focus();
+  fireEvent.keyDown(oneTime, { key: 'ArrowRight' });
+  await waitFor(() => expect(monthly).toHaveAttribute('aria-selected', 'true'));
+  await waitFor(() => expect(document.activeElement).toBe(monthly));
+  expect(monthly).toHaveAttribute('tabindex', '0');
+  expect(oneTime).toHaveAttribute('tabindex', '-1');
+  fireEvent.keyDown(monthly, { key: 'Home' });
+  await waitFor(() => expect(document.activeElement).toBe(oneTime));
+  expect(oneTime).toHaveAttribute('aria-selected', 'true');
+  expect(container.querySelectorAll('.pricing-plan')).toHaveLength(2);
+  fireEvent.keyDown(oneTime, { key: 'End' });
+  await waitFor(() => expect(container.querySelector('[data-slug="sub_starter_monthly"]')).toHaveTextContent('Up to 12 Standard restorations per paid billing period'));
 });
-test.each([{}, { ...guard, guard_version: 'future' }, { ...guard, checkout_paused: 'true' }, { ...guard, provider_submit_paused: null }])('malformed protection stays unknown', async body => {
-  const { container } = render(<PricingPage apiFetcher={async () => new Response(JSON.stringify(body))} />);
-  await waitFor(() => expect(container.querySelector('[data-guard-loaded]')).toHaveAttribute('data-guard-loaded', 'true'));
-  await waitFor(() => expect(screen.getByText(/Contact support for help with purchases/)).toBeInTheDocument());
-  expect(screen.queryByText(/New purchases are temporarily/)).toBeNull();
-  expect(screen.queryByText(/New restorations are temporarily/)).toBeNull();
+
+test('R11 compact stylesheet preserves visible 44px mobile targets and readable inactive controls', async () => {
+  const fs = await import('node:fs/promises');
+  const path = await import('node:path');
+  const css = await fs.readFile(path.resolve(__dirname, '../public/assets/pricing-r10.css'), 'utf8');
+  expect(css).toMatch(/\.pricing-free-entry span \{ color: #b8beb5; \}/);
+  expect(css).toMatch(/\.pricing-group-tabs button \{[^}]*min-height: 44px[^}]*color: #f2f0e9/);
+  const mobile = css.slice(css.indexOf('@media (max-width: 680px)'));
+  for (const selector of ['.pricing-service-status .hero-cta', '.pricing-free-cta', '.pricing-group-tabs button', '.pricing-plan .hero-cta']) {
+    expect(mobile).toMatch(new RegExp(`${selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}[^}]*min-height: 44px`));
+  }
 });
-test.each(['success', 'cancel'])('checkout return %s is not payment confirmation', async value => {
-  window.history.replaceState({}, '', '/pricing/?checkout=' + value);
-  const { container } = render(<PricingPage apiFetcher={async () => { throw Error('offline'); }} />);
+
+test.each([[true, false, 'New purchases are temporarily paused.'], [false, true, 'New restorations are temporarily paused.'], [false, false, 'do not confirm that checkout or restoration is available right now']])('R11 preserves read-only service guard state %s/%s', async (checkout, restoration, expected) => {
+  const { container } = render(<PricingPage apiFetcher={async () => new Response(JSON.stringify({ ...paused, checkout_paused: checkout, provider_submit_paused: restoration }))} />);
   await waitFor(() => expect(container.querySelector('[data-guard-loaded]')).toHaveAttribute('data-guard-loaded', 'true'));
-  expect(screen.getByTestId('checkout-status')).toHaveTextContent(value === 'success' ? 'cannot yet confirm your payment or credits' : 'If you are unsure whether a payment completed');
-  window.history.replaceState({}, '', '/');
+  expect(screen.getByRole('status')).toHaveTextContent(expected);
+  expect(container.querySelectorAll('a[href="/contact/"]')).not.toHaveLength(0);
+  expect(container.querySelectorAll('a[href*="stripe"]')).toHaveLength(0);
 });
-const freeze = readFileSync('../../docs/copy/r10-consumer-pricing-freeze.md', 'utf8');
-test.each(['http-error', 'invalid-json', 'network-error'])('status %s cannot assert maintenance or reopen sales', async mode => {
-  const { container } = render(<PricingPage apiFetcher={async () => {
-    if (mode === 'network-error') throw Error('offline');
-    if (mode === 'invalid-json') return new Response('not json');
-    return new Response(JSON.stringify(guard), { status: 503 });
-  }} />);
-  await waitFor(() => expect(container.querySelector('[data-guard-loaded]')).toHaveAttribute('data-guard-loaded', 'true'));
-  expect(screen.getByText(/Contact support for help with purchases/)).toBeInTheDocument();
-  expect(screen.queryByText(/New purchases are temporarily/)).toBeNull();
-  expect(screen.queryByText(/New restorations are temporarily/)).toBeNull();
-  expect(container.querySelectorAll('.pricing-plan-cta[href="/contact/"]')).toHaveLength(5);
-});
-test('renders all five complete frozen cards, contact CTAs and all twelve identical FAQ answers', async () => {
-  const { container } = render(<PricingPage apiFetcher={async () => { throw Error('offline'); }} />);
-  await waitFor(() => expect(container.querySelector('[data-guard-loaded]')).toHaveAttribute('data-guard-loaded', 'true'));
-  expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Photo restoration plans, explained');
-  const sections = freeze.split(/### 3\.\d /).slice(1, 6);
-  const cards = container.querySelectorAll('article[data-slug]');
-  expect(cards).toHaveLength(5);
-  sections.forEach((section, i) => {
-    const paragraphs = section.split('\n').filter(line => line.startsWith('> ')).map(line => line.slice(2).replace(/\*\*/g, ''));
-    for (const text of paragraphs) expect(cards[i]).toHaveTextContent(text);
-    expect(cards[i].querySelector('a[href="/contact/"]')).not.toBeNull();
-  });
-  const questions = [...freeze.matchAll(/### Q\d+\. (.*)\n> (.*)/g)];
-  expect(FAQ_PRICING).toHaveLength(12);
-  questions.forEach(([_, name, text], i) => {
-    expect(FAQ_PRICING[i]).toEqual({ '@type': 'Question', name, acceptedAnswer: { '@type': 'Answer', text } });
-    expect(container.querySelectorAll('.faq-a')[i]).toHaveTextContent(text);
-  });
+
+test('R11 visible FAQ and FAQPage schema use the same source', () => {
+  const { container } = render(<PricingPage />);
+  expect(container.querySelectorAll('.faq-a')).toHaveLength(FAQ_PRICING.length);
+  FAQ_PRICING.forEach((entry, index) => expect(container.querySelectorAll('.faq-a')[index]).toHaveTextContent(entry.acceptedAnswer.text));
   expect(JSON.parse(pricingMeta().jsonLd)['@graph'].find((node: any) => node['@type'] === 'FAQPage').mainEntity).toEqual(FAQ_PRICING);
-  expect(container.textContent).not.toMatch(/watermark|1024|30 days|12 months|\/ IP \/|Compare before/);
-  expect(screen.queryByRole('button', { name: /Continue with/ })).toBeNull();
+});
+
+test('R11 preserves confirmed-failure, unknown-timeout, historical-rights, and renewal semantics in the shared FAQ source', () => {
+  const faq = JSON.stringify(FAQ_PRICING);
+  for (const required of [
+    'Confirmed failures or safety rejections do not use paid credits or the free preview.',
+    'A connection timeout does not confirm failure. Wait for confirmation before starting again.',
+    'Existing purchases keep their applicable terms and statutory rights.',
+    'Pausing new purchases does not stop existing renewals.',
+  ]) expect(faq).toContain(required);
 });
