@@ -4,8 +4,8 @@
 import { labelForCta } from '@/lib/cta-labels';
 
 describe('CTA labels (matches site-copy-freeze.md §5)', () => {
-  test('idle home CTA = Try your one-time free preview', () => {
-    expect(labelForCta({ surface: 'home', state: 'idle' })).toBe('Try your one-time free preview');
+  test('idle home CTA = Try a free restoration', () => {
+    expect(labelForCta({ surface: 'home', state: 'idle' })).toBe('Try a free restoration');
   });
 
   test('file_selected_valid home CTA = Restore this photo', () => {
@@ -25,8 +25,8 @@ describe('CTA labels (matches site-copy-freeze.md §5)', () => {
     expect(labelForCta({ surface: 'home', state: 'succeeded' })).toBe('Compare before / after');
   });
 
-  test('hd_click succeeded CTA = Sign up to download HD (design-source label only)', () => {
-    expect(labelForCta({ surface: 'home', state: 'succeeded_hd_click' })).toBe('Sign up to download HD');
+  test('hd_click succeeded CTA = View download options (design-source label only)', () => {
+    expect(labelForCta({ surface: 'home', state: 'succeeded_hd_click' })).toBe('View download options');
   });
 
   test('failed home CTA = Try another photo', () => {
@@ -39,8 +39,8 @@ describe('CTA labels (matches site-copy-freeze.md §5)', () => {
     expect(labelForCta({ surface: 'pricing', state: 'idle_family' })).toBe('Choose Family');
   });
 
-  test('pricing annual idle CTA = Save 17% with annual', () => {
-    expect(labelForCta({ surface: 'pricing', state: 'idle_annual' })).toBe('Save 17% with annual');
+  test('pricing annual idle CTA = View current plans', () => {
+    expect(labelForCta({ surface: 'pricing', state: 'idle_annual' })).toBe('View current plans');
   });
 
   test('contact form CTAs cycle Send message / Sending… / Thanks… / Failed', () => {

@@ -8,8 +8,8 @@
 //   Pricing (negative-regression guards — the wired UI lives in
 //   pricing-11c.test.tsx and is the source of truth for current state):
 //     - no `href` anywhere in the rendered pricing page may contain `#subscribe-`
-//     - the Free One-Time Trial card stays non-interactive ("Built-in")
-//     - plan names and prices unchanged
+//     - the free preview entry stays non-interactive and support-only
+//     - plan names and R12 frozen prices stay truthful
 //     - no <button> nested inside any <a> on /pricing
 //
 //   Contact (negative-regression guards — the wired /api/contact slice
@@ -19,12 +19,12 @@
 //       state outside the wired slice
 //
 //   Negative contract (must NOT regress):
-//     - Pricing plan names and prices preserved verbatim
+//     - Pricing plan names and R12 prices preserved verbatim
 //     - Contact visible fields still rendered for review (name / email
 //       / topic / message / confirm) so the surface stays reviewable
 //       even though it is wired in Stage 11C-FE
 
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import * as React from 'react';
 import { PricingPage } from '@/pages/Pricing';
 import { ContactPage } from '@/pages/Contact';
@@ -35,7 +35,7 @@ function gatherText(root: HTMLElement): string {
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
   let node = walker.nextNode();
   while (node) {
-    out += (node.textContent || '') + '\n';
+    out += (node.textContent || '');
     node = walker.nextNode();
   }
   return out;
@@ -57,29 +57,30 @@ describe('Stage 10-R1 — Pricing preserved honesty guards', () => {
     expect(text).not.toMatch(/#subscribe-/);
   });
 
-  test('Free One-Time Trial card still says Built-in and is non-interactive', () => {
-    const free = container.querySelector('.tier-card-free');
+  test('1 free restoration every 30 days entry stays informational with a working support link', () => {
+    const free = container.querySelector('.pricing-free-banner');
     expect(free).not.toBeNull();
-    const builtIn = within(free as HTMLElement).getByText(/Built-in/i);
-    expect(builtIn.tagName.toLowerCase()).not.toBe('a');
-    expect(builtIn.getAttribute('aria-disabled')).toBe('true');
+    const support = within(free as HTMLElement).getByRole('link', { name: 'Try it free' });
+    expect(support).toHaveAttribute('href', '/#restore-photo');
+    expect(free!.querySelector('button')).toBeNull();
   });
 
-  test('plan names and prices are preserved verbatim (Stage 1 catalog)', () => {
-    // Stage 1 R9 (2026-09-02): the frozen Stage 1 catalog is five
-    // plans in display order — Free One-Time Trial, Small Pack,
-    // Family Pack, Starter Monthly, Standard Monthly. The pre-R9
-    // grid (Starter / Standard / Family × monthly + annual) is
-    // RETIRED.
-    expect(text).toContain('Free One-Time Trial');
-    expect(text).toContain('Small Pack');
-    expect(text).toContain('Family Pack');
-    expect(text).toContain('Starter Monthly');
-    expect(text).toContain('Standard Monthly');
-    // Stage 1 frozen prices (subscriptions only — packs are one-time).
-    expect(text).toContain('$4.99'); // Small Pack
-    expect(text).toContain('$14.99'); // Family Pack + Standard Monthly
-    expect(text).toContain('$7.99 / mo'); // Starter Monthly
+  test('plan names and prices are preserved verbatim (R12 catalog)', () => {
+    // R11 keeps the free entry compact and renders two paid cards per
+    // active group. Exercise the real switcher before combining visible
+    // copy for the R12 catalog assertion.
+    expect(text).toContain('1 free restoration every 30 days');
+    expect(text).toContain('Starter');
+    expect(text).toContain('Family');
+    expect(screen.queryByRole('tab')).toBeNull();
+    text = `${text}\n${gatherText(container)}`;
+    expect(text).toContain('Monthly');
+    expect(text).toContain('Pro Monthly');
+    // R12 frozen prices (subscriptions only — packs are one-time).
+    expect(text).toContain('$2.99'); // Starter
+    expect(text).toContain('$9.99'); // Family
+    expect(text).toContain('$5.99'); // Monthly
+    expect(text).toContain('$14.99'); // Pro Monthly
     // Pre-R9 legacy prices MUST NOT appear anywhere on /pricing.
     for (const banned of ['$4.99 / mo', '$9.99 / mo', '$19.99 / mo', '$49.99 / year', '$99.99 / year', '$199.99 / year']) {
       expect(text).not.toContain(banned);
@@ -88,8 +89,8 @@ describe('Stage 10-R1 — Pricing preserved honesty guards', () => {
     // (the bare `Choose Starter` / `Choose Standard` / `Choose Family`
     //  are RETIRED — the Stage 1 catalog uses the `Monthly` / `Pack`
     //  suffix variants). Negative lookahead lets the suffix variants
-    // `Choose Starter Monthly` / `Choose Standard Monthly` /
-    //  `Choose Family Pack` continue to render.
+    // `Choose Monthly` / `Choose Pro Monthly` /
+    //  `Choose Family` continue to render.
     expect(text).not.toMatch(/Choose Starter(?! Monthly)/);
     expect(text).not.toMatch(/Choose Standard(?! Monthly)/);
     expect(text).not.toMatch(/Choose Family(?! Pack)/);

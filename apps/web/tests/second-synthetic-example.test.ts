@@ -18,6 +18,6 @@ describe('second synthetic restoration example', () => {
     const source = readFileSync(homePath, 'utf8');
     expect(source).not.toContain('/assets/examples/synthetic-cottage-v2/');
     expect(source).not.toContain('Second synthetic restoration example');
-    expect(source).toContain('actual AI restoration output, not a customer photo');
+    expect(source).toContain('AI-generated sample portrait · actual restoration output.');
   });
 });

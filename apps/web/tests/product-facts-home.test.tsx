@@ -1,0 +1,41 @@
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server.node';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { HomePage, RESTORATION_EXAMPLES } from '@/pages/Home';
+import { AboutPage } from '@/pages/About';
+import { FaqPage } from '@/pages/Faq';
+import { PricingPage } from '@/pages/Pricing';
+import { PRODUCT_FACTS, PRODUCT_FAQ, HOME_FAQ } from '@/lib/product-facts';
+import { R12_PLANS } from '@/lib/r12-contract';
+import { homeMeta, faqMeta, FAQ_DETAILS } from '@/lib/page-meta';
+const html = (Page: React.ComponentType) => renderToStaticMarkup(<Page />);
+test('home has one AI caution, product-first hero, and real expandable comparisons', () => {
+ const s=html(HomePage);expect(s).toContain('Restore Old Photos with AI');expect(s.split(PRODUCT_FACTS.caution)).toHaveLength(2);
+ expect(s).not.toMatch(/forensic|immigration|identity preservation|best-effort|Honest limits|noindex stub/i);
+ expect(s).toContain('Try a free restoration');expect(s).toContain('photo-example-gallery');
+ expect(RESTORATION_EXAMPLES.length).toBeGreaterThan(0);
+ for(const e of RESTORATION_EXAMPLES){expect(s).toContain(e.caption);for(const side of ['before','after'])expect(readFileSync(resolve(__dirname,'../public'+e.base+side+'-960.webp')).length).toBeGreaterThan(1000);}
+});
+test.each([AboutPage, FaqPage])('all product pages reuse free policy and offer no annual plan', Page=>{
+ const s=html(Page);for(const fact of [PRODUCT_FACTS.freeLogin,PRODUCT_FACTS.freeCycle,PRODUCT_FACTS.freeSize])expect(s).toContain(fact);
+ expect(s).not.toMatch(/no sign.?up|no login|one-time free|\$4\.99|\$7\.99|Save 17%/i);
+});
+test('homepage and FAQ schema reflect their own rendered question sets',()=>{
+ expect(JSON.parse(homeMeta().jsonLd)['@graph'].find((n:any)=>n['@type']==='FAQPage').mainEntity).toEqual(HOME_FAQ);
+ expect(JSON.parse(faqMeta().jsonLd)['@graph'].find((n:any)=>n['@type']==='FAQPage').mainEntity).toEqual(FAQ_DETAILS);
+ expect(new Set(FAQ_DETAILS.map(q=>q.name)).size).toBe(FAQ_DETAILS.length);
+ expect(html(FaqPage)).toContain('forensic');expect(html(FaqPage)).not.toContain('noindex stub');
+});
+test('frontend five-offer facts match immutable backend entries',()=>{
+ const source=readFileSync(resolve(__dirname,'../../worker/src/restoration-offers.js'),'utf8');
+ const rows=[...source.matchAll(/plan: '([^']+)', name: '([^']+)', amountCents: (\d+), restorations: (\d+), mode: '(payment|subscription)'/g)];
+ expect(rows).toHaveLength(5);rows.forEach(([,slug,name,cents,count,mode])=>{const p=R12_PLANS.find(p=>p.slug===slug)!;expect(p.name).toBe(name);expect(p.amountCents).toBe(Number(cents));expect(p.restorations).toBe(Number(count));expect(p.creditsLabel).toContain((Number(count)*5).toLocaleString('en-US'));expect(p.cadence).toBe(mode==='payment'?'one_time':'monthly');expect(html(HomePage)).toContain(p.priceLabel);});
+});
+
+test('homepage uses five short answers and no internal upload or billing detail',()=>{
+ const s=html(HomePage);expect(HOME_FAQ).toHaveLength(5);for(const q of HOME_FAQ)expect(s).toContain(q.acceptedAnswer.text);expect(s).toContain(PRODUCT_FACTS.upload);
+ expect(s).not.toMatch(/bytes|MiB|pixel total|pixels total|8,?192|16,?777,?216|processing adapter|512|credits/i);
+ expect(s).toContain('30 days after your successful result becomes available');expect(s).toContain('24 hours after upload');
+ expect(s).not.toContain(PRODUCT_FACTS.freeSize);expect(html(FaqPage)).toContain(PRODUCT_FACTS.freeSize);
+});

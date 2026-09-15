@@ -1,9 +1,8 @@
 # Face Photo Restorer
 
 > RestorePhoto is an AI face photo restorer that helps people improve clarity in
-> blurry, faded, and damaged faces in old family photos. It is designed to
-> prioritize identity preservation while keeping the original character of
-> the photo.
+> blurry, faded, and damaged faces in old family photos. Compare the restored
+> result with the original before downloading.
 
 ## Pages
 
@@ -20,15 +19,12 @@
 
 - RestorePhoto is an AI face photo restoration tool for blurry, faded, or damaged
   faces in old family photos.
-- The default execution mode is designed to prioritize identity
-  preservation.
+- AI restoration may reconstruct missing details and may not perfectly reproduce the original photo.
 - Users can compare the original and restored versions before downloading.
-- One free preview per IP, no sign-up, up to 1024px with a small
-  watermark. The free preview is one-time only and does not refresh
-  weekly, monthly, or on any recurring cadence.
-- Small Pack: $4.99 one-time, 15 credits. Family Pack: $14.99 one-time, 75 credits.
-- Starter Monthly: $7.99, 60 credits per 30 days. Standard Monthly: $14.99, 250 credits per 30 days.
-- Monthly credits do not roll over. Failed, timed out, or rejected jobs are never charged.
-- Supported formats, retention period, and technical limits are published
-  on the Privacy and Terms pages.
+- An eligible verified Google account has one successful free preview available
+  at a time. It becomes available again 30 days after a successful result is
+  made available. Free previews use a processing input up to 512 pixels on its
+  longest side; unused previews do not accumulate.
+- The current offers are Starter ($2.99 one-time, 30 restorations), Family ($5.99 one-time, 75 restorations), Archive ($9.99 one-time, 150 restorations), Monthly ($5.99 per month, 100 restorations per billing period), and Pro Monthly ($14.99 per month, 300 restorations per billing period). One photo uses one restoration. New one-time packs are valid for 12 calendar months from purchase and do not renew. Monthly plans renew monthly until cancelled; unused monthly restorations do not roll over. Cancel anytime through subscription settings or contact support. Existing purchases retain their original allowance, expiry date, and processing terms.
+- Failed restorations are not charged.
 - Photos are sent to third-party services for processing. Provider data-use and retention terms apply; see Privacy.

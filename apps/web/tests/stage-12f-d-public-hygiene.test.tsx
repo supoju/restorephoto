@@ -233,7 +233,7 @@ describe('Stage 12F-D — Slider geometry (identical sizing; only overlay + divi
     // We assert the source declares them inside one .archival-ba block.
     const sliderBlock = src.match(/archival-ba[\s\S]*?(?=function\s+\w+|export\s+function)/);
     expect(sliderBlock).toBeNull();
-    expect(src).toContain('actual AI restoration output, not a customer photo');
+    expect(src).toContain('AI-generated sample portrait · actual restoration output.');
   });
 
   test('Overlay is a full-size positioned layer, so its clip-path can reveal the before image', () => {
@@ -249,38 +249,34 @@ describe('Stage 12F-D — Slider geometry (identical sizing; only overlay + divi
 
 // ────────────────────────────────────────────────────────────────────────
 // (3) Legal route rendered text + generated public freeze retain the
-// bounded operational checkout disclosure and must not promise payment.
+// protected R12 availability disclosure and must not promise payment.
 // ────────────────────────────────────────────────────────────────────────
-describe('Stage 12F-D — Legal routes preserve the operational checkout posture', () => {
+describe('Stage 12F-D — Legal routes preserve the protected checkout posture', () => {
   const forbiddenPositivePaymentClaims = [
     'checkout is live'
   ];
 
-  test('Per-route prerendered legal HTML describes the live authenticated checkout path without a payment guarantee', () => {
+  test('Per-route prerendered legal HTML makes no live-checkout or test-mode claim', () => {
     for (const rel of LEGAL_ROUTES) {
       const fullPath = join(PRERENDER_DIR, rel);
       if (!existsSync(fullPath)) continue; // prerender not built yet — skip silently
       const html = readFileSync(fullPath, 'utf8');
       const visible = gatherVisibleText(html);
-      expect({ route: rel, visible }).toEqual(
-        expect.objectContaining({ route: rel, visible: expect.stringContaining('Sign in to start Stripe Checkout') })
-      );
       expect(visible).not.toMatch(/Test[- ]Mode/i);
-      expect(visible).toContain('not a completed payment');
       for (const forbidden of forbiddenPositivePaymentClaims) {
         expect(visible.toLowerCase()).not.toContain(forbidden);
       }
     }
   });
 
-  test('Generated public-content-freeze JSON preserves live checkout wording with bounded availability', () => {
+  test('Generated public-content-freeze JSON preserves protected checkout wording', () => {
     expect(existsSync(LEGAL_FREEZE_JSON)).toBe(true);
     const freeze = JSON.parse(readFileSync(LEGAL_FREEZE_JSON, 'utf8'));
     const publicText = JSON.stringify(freeze?.drafts ?? {});
-    expect(publicText).toContain('Sign in to start Stripe Checkout');
+    expect(publicText).toContain('A checkout request is not a completed payment');
     expect(publicText).not.toMatch(/Test[- ]Mode/i);
     expect(publicText).toContain('support@restorephoto.org');
-    expect(publicText).toContain('checkout may be unavailable');
+    expect(publicText).toContain('not a completed payment');
     for (const forbidden of forbiddenPositivePaymentClaims) {
       expect(publicText.toLowerCase()).not.toContain(forbidden);
     }

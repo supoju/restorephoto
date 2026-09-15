@@ -15,6 +15,7 @@
 //   See docs/compliance/stage-12b-r3-owner-decision-sync.md.
 
 import * as React from 'react';
+import { ANALYTICS_HEAD } from '@/lib/analytics-head';
 import { renderToString } from 'react-dom/server';
 import { Layout } from '@/components/Layout';
 import { HomePage } from '@/pages/Home';
@@ -155,6 +156,8 @@ export default function render(pathname: string, ctx: RenderContext = {}): strin
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <link rel="icon" type="image/x-icon" href="/favicon.ico">
 <link rel="stylesheet" href="/build/styles.css">
+${ANALYTICS_HEAD}
+<script defer data-project="yioaqzake7" src="/assets/clarity-consent.js"></script>
 </head>
 <body>
 <main class="not-found">
@@ -186,7 +189,7 @@ export default function render(pathname: string, ctx: RenderContext = {}): strin
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>${escapeAttr(meta.title)}</title>
+<title>${escapeAttr(meta.title)}</title>${normPath === '/' ? '\n<meta name="msvalidate.01" content="E949742E2E6C7EE23FE08B193E8B05B8" />' : ''}
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="${escapeAttr(meta.description)}">
 <meta name="robots" content="${escapeAttr(robots)}">
@@ -209,6 +212,8 @@ export default function render(pathname: string, ctx: RenderContext = {}): strin
 <meta name="twitter:image" content="${escapeAttr(absoluteUrl('/og/twitter-default.png'))}">
 <meta name="twitter:image:alt" content="${escapeAttr(meta.h1)}">
 <script type="application/ld+json">${headJsonLd}</script>
+${ANALYTICS_HEAD}
+<script defer data-project="yioaqzake7" src="/assets/clarity-consent.js"></script>
 </head>
 <body data-referrer-channel="${escapeAttr(ctx.referrerChannel || 'direct')}">
 <div id="app">${bodyHtml}</div>

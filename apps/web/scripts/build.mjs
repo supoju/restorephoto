@@ -25,6 +25,7 @@ function run(label, cmd, args, opts = {}) {
 // TS artifact, fails closed on hash/artifact/pin drift, and never
 // rewrites in --check mode.
 await run('generate:legal-freeze:check', 'node', ['./scripts/generate-legal-freeze.mjs', '--check']);
+await run('restoration-offers:check', 'node', ['./scripts/generate-restoration-plans.mjs', '--check']);
 await run('build:client', 'node', ['./scripts/build-client.mjs']);
 await run('build:server', 'node', ['./scripts/build-server.mjs']);
 console.log('build OK');

@@ -1,0 +1,107 @@
+{
+  "initial": {
+    "banners": 1,
+    "oldBanners": 0,
+    "overflow": false,
+    "buttons": [
+      {
+        "text": "Accept optional cookies",
+        "height": 52
+      },
+      {
+        "text": "Essential only",
+        "height": 52
+      },
+      {
+        "text": "Settings",
+        "height": 44
+      }
+    ]
+  },
+  "defaultNoOptionalRequests": true,
+  "rejectAndReloadSilent": true,
+  "selectiveGaOnly": true,
+  "withdrawalStops": true,
+  "gaEvents": [
+    {
+      "event": "page_view",
+      "measurementId": "G-NNVV0PM1G3",
+      "page": "https://restorephoto.org/",
+      "referrer": ""
+    },
+    {
+      "event": "cta_click",
+      "measurementId": "G-NNVV0PM1G3",
+      "page": "https://restorephoto.org/",
+      "referrer": ""
+    },
+    {
+      "event": "impression",
+      "measurementId": "G-NNVV0PM1G3",
+      "page": "https://restorephoto.org/",
+      "referrer": ""
+    },
+    {
+      "event": "page_view",
+      "measurementId": "G-NNVV0PM1G3",
+      "page": "https://restorephoto.org/pricing/",
+      "referrer": "https://www.google.com/"
+    },
+    {
+      "event": "impression",
+      "measurementId": "G-NNVV0PM1G3",
+      "page": "https://restorephoto.org/pricing/",
+      "referrer": "https://www.google.com/"
+    }
+  ],
+  "responses": [
+    {
+      "url": "https://www.googletagmanager.com/gtag/js",
+      "status": 200
+    },
+    {
+      "url": "https://www.google-analytics.com/g/collect",
+      "status": 204
+    },
+    {
+      "url": "https://www.google-analytics.com/g/collect",
+      "status": 204
+    },
+    {
+      "url": "https://www.clarity.ms/tag/yioaqzake7",
+      "status": 200
+    },
+    {
+      "url": "https://scripts.clarity.ms/0.8.69/clarity.js",
+      "status": 200
+    },
+    {
+      "url": "https://c.clarity.ms/c.gif",
+      "status": 200
+    },
+    {
+      "url": "https://a.clarity.ms/collect",
+      "status": 204
+    },
+    {
+      "url": "https://a.clarity.ms/collect",
+      "status": 204
+    },
+    {
+      "url": "https://a.clarity.ms/collect",
+      "status": 204
+    },
+    {
+      "url": "https://www.googletagmanager.com/gtag/js",
+      "status": 200
+    },
+    {
+      "url": "https://www.google-analytics.com/g/collect",
+      "status": 204
+    }
+  ],
+  "privateParametersFiltered": true,
+  "errors": [],
+  "syntheticAnonymousSession": true,
+  "noPaymentOrModelCall": true
+}

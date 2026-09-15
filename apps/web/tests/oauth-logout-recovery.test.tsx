@@ -4,6 +4,7 @@ import { Header } from '@/components/Header';
 import { AuthCompletionPage } from '@/pages/AuthCompletion';
 
 afterEach(() => jest.restoreAllMocks());
+const emptyQuota=()=>new Response(JSON.stringify({balances_by_version:[],paid_plans:[]}));
 const account = (authenticated = true) => new Response(JSON.stringify({ authenticated }));
 function deferred() {
   let resolve!: (response: Response) => void;
@@ -17,7 +18,8 @@ test('default fetcher reads once and ordinary parent rerender does not recheck a
   const view = render(<AuthCompletionPage />);
   await screen.findByRole('button', { name: 'Sign out' });
   await act(async () => { view.rerender(<AuthCompletionPage />); });
-  expect(fetcher).toHaveBeenCalledTimes(1);
+  expect(fetcher.mock.calls.filter(([url])=>url==='/api/auth/account')).toHaveLength(1);
+  expect(fetcher.mock.calls.filter(([url])=>url==='/api/quota')).toHaveLength(1);
   expect(fetcher).toHaveBeenCalledWith('/api/auth/account', expect.objectContaining({ cache: 'no-store' }));
 });
 
@@ -38,6 +40,7 @@ test('default path blocks repeated pending clicks, handles disconnect, and permi
   const pending = deferred();
   let retry = false;
   const fetcher = jest.spyOn(globalThis, 'fetch').mockImplementation(async (url) => {
+    if(url==='/api/quota')return emptyQuota();
     if (url === '/api/auth/logout') return retry ? new Response(null, { status: 204 }) : pending.promise;
     return account();
   });
@@ -79,6 +82,7 @@ test('delayed 204 notifies Header only on success and stale Header reads cannot 
   const changed = jest.fn();
   window.addEventListener('fpr:auth-changed', changed);
   const fetcher = jest.spyOn(globalThis, 'fetch').mockImplementation(async (url) => {
+    if(url==='/api/quota')return emptyQuota();
     if (url === '/api/auth/logout') return logout.promise;
     if (deferRead) { deferRead = false; return stale.promise; }
     return account(authenticated);
@@ -109,6 +113,7 @@ test.each([401, 403, 500, 503])('logout HTTP %s preserves verified UI and offers
   const changed = jest.fn();
   window.addEventListener('fpr:auth-changed', changed);
   const fetcher = jest.spyOn(globalThis, 'fetch').mockImplementation(async (url) => {
+    if(url==='/api/quota')return emptyQuota();
     if (url === '/api/auth/logout') {
       if (fail) return new Response(null, { status });
       authenticated = false;

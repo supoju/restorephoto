@@ -297,8 +297,9 @@ describe('Stage 09E: verbatim legal render from typed freeze', () => {
       // Privacy names the AI restoration partner, safety screening,
       // hosting. Payment collection is not currently enabled.
       Privacy: ['fal.ai', 'OpenAI', 'Cloudflare'],
-      // Terms §4 + §8.4 name the active infrastructure partners.
-      Terms: ['fal.ai', 'OpenAI', 'Stripe'],
+      // Terms names the restoration and safety providers. Stripe appears in
+      // the Privacy payment disclosure rather than this Terms replacement.
+      Terms: ['fal.ai', 'OpenAI'],
       // Refund C3 does not surface any partner names — safety
       // screening is mentioned generically without naming the provider.
       Refund: []
@@ -319,20 +320,16 @@ describe('Stage 09E: verbatim legal render from typed freeze', () => {
   });
 
   test('Refund renders verbatim §1-§12 (one-time trial cadence follows the current typed freeze)', () => {
-    // Per §5.5 + the C3 binding contract: Refund must render the typed
-    // freeze's full public body, i.e. all 13 sections (§1-§12 with §2.1
-    // nested under §2). The previous 7-section simplification is no
-    // longer present. The accepted current freeze expresses the cadence as
-    // `1 per IP per lifetime`, not the superseded "once per network
-    // address" draft wording.
+    // R12 retains the full typed public body and replaces the old
+    // IP/network-address lifetime policy with verified-account rolling
+    // eligibility.
     const view = render(React.createElement(RefundPage));
     const text = normalize(gatherText(view.container));
     // Sample from §1 "Summary in one paragraph"
-    expect(text).toContain('Eligible refunds go to your original payment method by default');
-    // Sample from §2.1 (one-time trial cadence).
-    expect(text).toContain('one-time only');
-    expect(text).toContain('one per network address');
-    expect(text).toContain('no weekly or monthly refresh');
+    expect(text).toContain('Restorations are used only when a successful, available restoration is settled');
+    // Sample from §2 (rolling free-preview policy).
+    expect(text).toContain('One successful free restoration is available at a time');
+    expect(text).toContain('becomes available again 30 days after the successful result is made available');
     // Sample from §11 (changes to this policy)
     expect(text).toContain('We publish policy changes on this page');
     view.unmount();

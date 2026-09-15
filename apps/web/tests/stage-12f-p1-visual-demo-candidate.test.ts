@@ -292,8 +292,8 @@ describe('Stage 12F-P1 — visible Home labels the sample as simulated illustrat
     // any context that touches the slider or figcaption. The phrase must
     // NOT be buried in a comment; we only scan the visible JSX bodies.
     const body = src.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
-    expect(body).toContain('AI-generated portrait');
-    expect(body).toContain('actual AI restoration output, not a customer photo');
+    expect(body).toContain('AI-generated sample portrait');
+    expect(body).toContain('AI-generated sample portrait · actual restoration output.');
     expect(body).not.toContain('before-simulated-degraded.png');
   });
 
@@ -301,8 +301,8 @@ describe('Stage 12F-P1 — visible Home labels the sample as simulated illustrat
     if (!existsSync(HOME_PRERENDER)) return; // prerender not built yet
     const html = readFileSync(HOME_PRERENDER, 'utf8');
     const visible = html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '');
-    expect(visible).toContain('AI-generated portrait');
-    expect(visible).toContain('actual AI restoration output, not a customer photo');
+    expect(visible).toContain('AI-generated sample portrait');
+    expect(visible).toContain('AI-generated sample portrait · actual restoration output.');
     expect(visible).not.toContain('before-simulated-degraded.png');
   });
 });

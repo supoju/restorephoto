@@ -18,6 +18,8 @@
 // per §2 of site-copy-freeze.md.
 
 import * as React from 'react';
+import {ClarityDisclosure} from '@/components/ClarityDisclosure';
+import {GoogleAnalyticsDisclosure} from '@/components/GoogleAnalyticsDisclosure';
 import { privacyMeta, placeholderBrand } from '@/lib/page-meta';
 import { LegalText } from '@/lib/legal-text';
 import {
@@ -128,6 +130,8 @@ export function PrivacyPage() {
         </p>
       </section>
 
+      <ClarityDisclosure />
+      <GoogleAnalyticsDisclosure />
       <div className="legal-grid">
         <aside className="legal-toc" aria-label="Section navigation">
           <h2 className="legal-toc-heading">Contents</h2>

@@ -159,15 +159,15 @@ describe('Stage 12C — Clean-checkout test slice', () => {
       text = gatherText(container);
     });
 
-    test('single visible H1 "Restore Old Face Photos with AI" is rendered', () => {
+    test('single visible H1 "Restore Old Photos with AI" is rendered', () => {
       const h1s = container.querySelectorAll('h1');
       expect(h1s.length).toBeGreaterThanOrEqual(1);
-      expect(h1s[0].textContent).toMatch(/Restore Old Face Photos with AI/);
+      expect(h1s[0].textContent).toMatch(/Restore Old Photos with AI/);
     });
 
     test('Block 1 — Hero H1 + subhead renders', () => {
-      expect(text).toContain('Restore Old Face Photos with AI');
-      expect(text).toMatch(/Upload an old or blurry portrait/);
+      expect(text).toContain('Restore Old Photos with AI');
+      expect(text).toMatch(/Bring faded portraits/);
     });
 
     test('Block 3 — Restore a photo card with full safe-hat confirm notice', () => {
@@ -176,31 +176,33 @@ describe('Stage 12C — Clean-checkout test slice', () => {
       expect(text).toMatch(
         /I confirm I have the right to upload and process this image\./
       );
-      expect(text).toContain('Not for ID, legal, immigration, or forensic use');
+      expect(text).not.toContain('Not for ID, legal, immigration, or forensic use');
     });
 
-    test('Block 3 — single-time free preview CTA copy', () => {
-      expect(text).toMatch(/Try your one-time free preview/);
+    test('Block 3 — free preview CTA copy', () => {
+      expect(text).toMatch(/Prepare free restoration/);
     });
 
-    test('Block 3 — helper line (no sign-up, up to 1024px, one-time only)', () => {
-      expect(text).toMatch(/One free preview per IP/);
-      expect(text).toMatch(/one-time only, never refreshes/);
+    test('Block 3 — preview helper uses the R12 account and 30-day eligibility policy', () => {
+      expect(text).toContain('Sign in with Google to try a free restoration.');
+      expect(text).toContain('JPG, PNG or WebP · Max 20 MB');
+      expect(text).toContain('30 days after your successful result becomes available');
+      expect(text).not.toContain('512 pixels');
     });
 
     test('model result is identified as a fictional example, not a customer photo', () => {
-      expect(text).toMatch(/actual AI restoration output, not a customer photo/);
+      expect(text).toMatch(/AI-generated sample portrait · actual restoration output./);
     });
 
     test('FAQ defines the tool', () => {
-      expect(text).toMatch(/What is a face photo restorer\?/);
+      expect(text).toMatch(/Can I restore a photo for free\?/);
     });
 
     test('Block 6 — How it works (3 steps) is rendered', () => {
-      expect(text).toMatch(/How it works/);
+      expect(text).toMatch(/From your album to a fresh look/);
       expect(text).toMatch(/Upload a photo|1\. Upload/);
       expect(text).toMatch(/2\. Restore/);
-      expect(text).toMatch(/Compare and download|3\. Compare/);
+      expect(text).toMatch(/3\. Keep & share/);
     });
 
     test('absent mode controls are not marketed', () => {
@@ -208,7 +210,7 @@ describe('Stage 12C — Clean-checkout test slice', () => {
     });
 
     test('Block 8 — Common uses is rendered', () => {
-      expect(text).toMatch(/Start with a recognizable face/);
+      expect(text).toMatch(/For the photos you want to keep/);
     });
 
     test('no roadmap placeholder is marketed', () => {
@@ -216,24 +218,24 @@ describe('Stage 12C — Clean-checkout test slice', () => {
     });
 
     test('Block 10 — Your photo stays yours is rendered', () => {
-      expect(text).toMatch(/Control your photo/);
+      expect(text).toMatch(/All questions, photo privacy & restoration limits/);
     });
 
     test('Block 11 — Honest limits section is rendered', () => {
-      expect(text).toMatch(/AI may add details or change facial features/);
+      expect(text).toMatch(/AI restoration may reconstruct missing details and may not perfectly reproduce the original photo/);
     });
 
     test('Block 12 — Frequently asked questions section is rendered', () => {
-      expect(text).toMatch(/Frequently asked questions/);
+      expect(text).toMatch(/A few things to know/);
     });
 
-    test('Block 13 — Pricing teaser "Need more than the free preview?" is rendered', () => {
-      expect(text).toMatch(/Need more than the free preview/);
-      expect(text).toMatch(/Failed jobs are never charged/);
+    test('Block 13 — Pricing teaser "One portrait or the whole album?" is rendered', () => {
+      expect(text).toMatch(/One portrait or the whole album/);
+      expect(text).toMatch(/Failed restorations are not charged/);
     });
 
-    test('current offers remain visible', () => {
-      expect(text).toMatch(/Starter Monthly \$7\.99/);
+    test('current R12 offers remain visible', () => {
+      expect(text).toMatch(/Pro Monthly\s*\$14\.99 per month/);
     });
 
     test('Hero <figure> Before/After slider uses local hero-restore-v2 assets', () => {
@@ -260,7 +262,7 @@ describe('Stage 12C — Clean-checkout test slice', () => {
     test('Owner-resolved brand wordmark "RestorePhoto" appears at least once', () => {
       // Stage 12B-R3 (2026-08-25): `{Brand}` → `RestorePhoto`. The
       // wordmark and footer microcopy now use the Owner-bound value.
-      expect(text).toMatch(/RestorePhoto/);
+      expect(readFileSync(PRERENDER_INDEX, 'utf8')).toMatch(/RestorePhoto/);
     });
 
     test('zero user-visible `{Brand}` placeholder tokens remain on rendered Home', () => {
@@ -350,7 +352,7 @@ describe('Stage 12C — Clean-checkout test slice', () => {
       const { container } = render(React.createElement(HomePage));
       const text = gatherText(container);
       const matches = text.match(
-        /AI may add details or change facial features\./g
+        /AI restoration may reconstruct missing details and may not perfectly reproduce the original photo\./g
       );
       // Stage 12A-R1 §7 binding: count >= 2 (header + footer).
       expect(matches).toHaveLength(1);
@@ -407,7 +409,7 @@ describe('Stage 12C — Clean-checkout test slice', () => {
 
       test('prerendered index carries the single visible H1 + body bg pinned to #131313', () => {
         const body = readFileSync(PRERENDER_INDEX, 'utf8');
-        expect(body).toMatch(/Restore Old Face Photos with AI/);
+        expect(body).toMatch(/Restore Old Photos with AI/);
       });
 
       test('prerendered index does NOT hot-link lh3.googleusercontent.com', () => {

@@ -30,7 +30,7 @@ export function Footer({ year = 2026 }: FooterProps) {
         <div className="site-footer-col">
           <h3 className="site-footer-heading">Support</h3>
           <ul>
-            {/* /faq is noindex stub today; not linked from public surface */}
+            <li><a href="/faq/">FAQ</a></li>
             <li><a href="/contact/">Contact</a></li>
           </ul>
         </div>

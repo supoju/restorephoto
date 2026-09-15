@@ -18,6 +18,7 @@ describe('Home fold and image-performance contract', () => {
 
   test('loads the true portrait input and output without fabricated degradation', () => {
     const source = home();
+    expect(source).toContain("base: '/assets/hero-restore-v2/r9-'");
     expect(source).toContain('r9-before-960.webp');
     expect(source).toContain('r9-after-960.webp');
     expect(source).not.toContain('before-simulated-degraded');

@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, cleanup } from '@testing-library/react';
+import { fireEvent, render, screen, cleanup } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { createHash } from 'node:crypto';
@@ -21,14 +21,9 @@ test.each([PrivacyPage, TermsPage, RefundPage, PricingPage, ContactPage, Cookies
   expect(container.querySelectorAll('h1')).toHaveLength(1);
 });
 
-test('current offer catalog and debit semantics stay intact', () => {
-  const {container} = render(<PricingPage />);
-  const text = container.textContent || '';
-  for (const label of ['Small Pack', 'Family Pack', 'Starter Monthly', 'Standard Monthly', '$4.99', '$14.99', '$7.99', '15 credits', '75 credits', '60 credits', '250 credits', '5 credits', '10 credits', '20 credits', '12 months', '30 days', 'do not roll over', 'Failed jobs are never charged', 'not when you download']) expect(text).toContain(label);
-  expect(container.querySelectorAll('button[data-slug]')).toHaveLength(4);
-  const faq = JSON.parse(pricingMeta().jsonLd)['@graph'].find((n: any) => n['@type'] === 'FAQPage');
-  expect(faq.mainEntity).toEqual(FAQ_PRICING);
-  expect(JSON.stringify(faq)).not.toMatch(residue);
+test('current offers and charging semantics stay intact without tabs or credits',()=>{
+ const {container}=render(<PricingPage/>);const text=container.textContent||'';for(const label of ['Starter','Family','Archive','Monthly','Pro Monthly','$2.99','$5.99','$9.99','$14.99','30','75','150','100','300','Valid for 12 months','do not roll over','Failed restorations are not charged'])expect(text).toContain(label);
+ expect(container.querySelectorAll('.pricing-simple-card')).toHaveLength(5);expect(text).not.toMatch(/credits|Download HD|\$8\.99/);expect(JSON.parse(pricingMeta().jsonLd)['@graph'].find((n:any)=>n['@type']==='FAQPage').mainEntity).toEqual(FAQ_PRICING);
 });
 
 test('all prerendered public pages and schema are free of internal language', () => {

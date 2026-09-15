@@ -5,7 +5,7 @@
 // without code changes (only the meta robots tag flips).
 
 import * as React from 'react';
-import { faqMeta, FAQ_HOME } from '@/lib/page-meta';
+import { faqMeta, FAQ_DETAILS } from '@/lib/page-meta';
 
 export function FaqPage() {
   return (
@@ -16,17 +16,13 @@ export function FaqPage() {
           AI restoration may add plausible details not in the original. The
           Service is not for ID, legal, immigration, or forensic use.
         </p>
-        <p className="page-stub-marker">
-          This page is a noindex stub. The FAQ block on the{' '}
-          <a href="/">homepage</a> is the indexable surface; promotion to
-          indexable requires a future Copy re-open that adds unique content.
-        </p>
+        <p>Free previews, pricing, photo privacy, and getting the most from your restoration.</p>
       </section>
 
       <section className="block block-faq-stub" aria-labelledby="faq-stub-h2" data-block="FAQ-body-reuse-from-home">
         <h2 id="faq-stub-h2" className="block-h2">Questions</h2>
         <div className="faq-list">
-          {FAQ_HOME.map((q, i) => (
+          {FAQ_DETAILS.map((q, i) => (
             <details key={i} className="faq-item">
               <summary className="faq-q">{q.name}</summary>
               <p className="faq-a">{q.acceptedAnswer.text}</p>

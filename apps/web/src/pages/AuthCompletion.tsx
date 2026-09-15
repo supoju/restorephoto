@@ -1,5 +1,7 @@
 import * as React from 'react';
-import { FetchLike, withSession } from '@/lib/api-client';
+import { AccountRestorations } from '@/components/AccountRestorations';
+import { FetchLike } from '@/lib/api-client';
+import { accountIdentity, AccountIdentity } from '@/lib/account-identity';
 
 export interface AuthCompletionPageProps {
   /** Test-only seam; production uses same-origin browser fetch. */
@@ -12,9 +14,12 @@ export function AuthCompletionPage({ apiFetcher }: AuthCompletionPageProps = {})
   const [state, setState] = React.useState<'loading' | 'signed-in' | 'signed-out'>('loading');
   const [logoutPending, setLogoutPending] = React.useState(false);
   const [logoutError, setLogoutError] = React.useState(false);
+  const [identity, setIdentity] = React.useState<AccountIdentity | null>(null);
   const logoutLock = React.useRef(false);
   const accountGeneration = React.useRef(0);
   const mounted = React.useRef(false);
+  const refreshAccount = React.useRef<(() => Promise<void>) | null>(null);
+  const lastReadHadIdentity = React.useRef(false);
   const fetcher = apiFetcher || browserFetcher;
 
   React.useEffect(() => {
@@ -23,14 +28,36 @@ export function AuthCompletionPage({ apiFetcher }: AuthCompletionPageProps = {})
   }, []);
 
   React.useEffect(() => {
-    if (logoutLock.current) return;
     let active = true;
-    const generation = ++accountGeneration.current;
-    withSession(fetcher, '/api/auth/account', { credentials: 'include', cache: 'no-store' }).then((result) => {
-      if (!active || generation !== accountGeneration.current) return;
-      setState(result.kind === 'ok' && Boolean((result.body as { authenticated?: boolean } | null)?.authenticated) ? 'signed-in' : 'signed-out');
-    });
-    return () => { active = false; };
+    const refresh = async () => {
+      if (logoutLock.current) return;
+      const generation = ++accountGeneration.current;
+      setIdentity(null);
+      try {
+        // An identity read must not bootstrap an anonymous session on 401.
+        const response = await fetcher('/api/auth/account', { credentials: 'include', cache: 'no-store' });
+        const account = response.ok ? await response.json() : null;
+        if (!active || generation !== accountGeneration.current) return;
+        setState(account?.authenticated === true ? 'signed-in' : 'signed-out');
+        const nextIdentity = accountIdentity(account);
+        lastReadHadIdentity.current = nextIdentity !== null;
+        setIdentity(nextIdentity);
+      } catch {
+        if (active && generation === accountGeneration.current) { lastReadHadIdentity.current = false; setState('signed-out'); setIdentity(null); }
+      }
+    };
+    refreshAccount.current = refresh;
+    refresh();
+    window.addEventListener('focus', refresh);
+    window.addEventListener('pageshow', refresh);
+    window.addEventListener('fpr:auth-changed', refresh);
+    return () => {
+      active = false;
+      refreshAccount.current = null;
+      window.removeEventListener('focus', refresh);
+      window.removeEventListener('pageshow', refresh);
+      window.removeEventListener('fpr:auth-changed', refresh);
+    };
   }, [fetcher]);
 
   const signOut = async () => {
@@ -40,16 +67,21 @@ export function AuthCompletionPage({ apiFetcher }: AuthCompletionPageProps = {})
     ++accountGeneration.current;
     setLogoutPending(true);
     setLogoutError(false);
+    let refreshAfterFailure = false;
     try {
       const response = await fetcher('/api/auth/logout', { method: 'POST', credentials: 'include', cache: 'no-store' });
       if (!response.ok) throw new Error('logout not confirmed');
-      if (mounted.current) setState('signed-out');
+      if (mounted.current) { setState('signed-out'); setIdentity(null); }
       window.dispatchEvent(new Event('fpr:auth-changed'));
     } catch {
       if (mounted.current) setLogoutError(true);
+      refreshAfterFailure = identity === null && lastReadHadIdentity.current;
     } finally {
       logoutLock.current = false;
-      if (mounted.current) setLogoutPending(false);
+      if (mounted.current) {
+        setLogoutPending(false);
+        if (refreshAfterFailure) void refreshAccount.current?.();
+      }
     }
   };
 
@@ -60,6 +92,11 @@ export function AuthCompletionPage({ apiFetcher }: AuthCompletionPageProps = {})
       <p role="status" aria-live="polite">
         {state === 'signed-in' ? 'Your session is ready. You can return home and continue restoring a photo.' : state === 'loading' ? 'Please wait while we verify your session.' : 'The sign-in session could not be verified. Return home to try again.'}
       </p>
+      {state === 'signed-in' && identity && <div className="auth-account-identity">
+        {identity.name && <p>{identity.name}</p>}
+        <p><span>Signed in as </span><strong>{identity.email}</strong></p>
+      </div>}
+      {state === 'signed-in' && <AccountRestorations authenticated apiFetcher={apiFetcher}/> }
       <div className="auth-completion-actions">
         {state === 'signed-in' && <button type="button" disabled={logoutPending} onClick={signOut}>{logoutPending ? 'Signing out…' : 'Sign out'}</button>}
         <a className="button-link" href="/">Return home</a>

@@ -1,0 +1,14 @@
+import * as React from 'react';
+import { R12Quote, formatUtc } from '@/lib/r12-contract';
+export function RestorationQuote({ quote, onConfirm, confirming, resizeConsent, onResizeConsentChange }: { quote:R12Quote;onConfirm:()=>void;confirming:boolean;resizeConsent?:boolean;onResizeConsentChange?:(value:boolean)=>void }){
+ const needsConsent=quote.resized&&!quote.resize_consent;const canConfirm=!confirming&&(!needsConsent||resizeConsent===true);
+ return <section className="restoration-quote" aria-labelledby="quote-heading" data-testid="r12-quote">
+  <h2 id="quote-heading">Review your restoration</h2>
+  {quote.mode==='free'?<p><strong>Use your free restoration.</strong></p>:quote.cost_credits===5?<p><strong>Use 1 restoration.</strong></p>:<p><strong>This earlier quote uses {quote.standard_equivalent} restorations from your original allowance.</strong></p>}
+  <p>Your allowance is used only after a successful result. Failed restorations are not charged.</p>
+  <details><summary>Photo details</summary>{quote.original&&<p>Original: {quote.original.width} × {quote.original.height} px.</p>}<p>Processing size: {quote.processing.width} × {quote.processing.height} px.</p><p>Expected output: {quote.expected_output.width} × {quote.expected_output.height} px.</p><p>Quote expires at {formatUtc(quote.expires_at)}.</p></details>
+  {needsConsent&&<><p role="status">Please approve resizing before continuing.</p><div className="upload-tool-consent"><input id="quote-resize-consent" type="checkbox" checked={Boolean(resizeConsent)} onChange={e=>onResizeConsentChange?.(e.target.checked)}/><label htmlFor="quote-resize-consent">I agree to proportional resizing to the processing dimensions shown above.</label></div></>}
+  <p>Download your photo before {formatUtc(quote.retention_deadline_at)}.</p>
+  <button type="button" className="upload-tool-cta" disabled={!canConfirm} onClick={onConfirm}>{confirming?'Confirming…':'Confirm restoration'}</button>
+ </section>;
+}

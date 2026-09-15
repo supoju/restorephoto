@@ -13,10 +13,10 @@ describe('R6 live copy and UI repair regressions', () => {
       .flatMap((section) => section.blocks)
       .flatMap((block) => [block.text || '', ...(block.items || [])])
       .join('\n');
-    expect(publicText).toContain('Sign in to start Stripe Checkout');
-    expect(publicText).toContain('expire 12 months');
-    expect(publicText).toContain('proportion to the unused balance');
-    expect(publicText).not.toMatch(/\[DRAFT|GO-LIVE|paid path is not live|not currently available/i);
+    expect(publicText).not.toContain('Checkout and restoration are temporarily unavailable while service protections are active');
+    expect(publicText).toContain('valid for 12 calendar months from purchase');
+    expect(publicText).toContain('proportional refund based on the amount actually paid for that purchase');
+    expect(publicText).not.toMatch(/\[DRAFT|GO-LIVE|paid path is not live/i);
     expect(publicText).not.toMatch(/stage-\d|S-\d+|DF-\d+|compliance-contract\.md|data-flow-inventory\.csv|third-party-service-matrix\.csv/);
   });
 
@@ -25,7 +25,9 @@ describe('R6 live copy and UI repair regressions', () => {
     const upload = read('apps/web/src/components/UploadTool.tsx');
     const meta = read('apps/web/src/lib/page-meta.ts');
     const combined = `${pricing}\n${upload}\n${meta}`;
-    expect(combined).toContain('live Stripe Checkout');
+    expect(pricing).toContain('usePurchaseAvailability');
+    expect(combined).not.toContain('Authenticated users can start live Stripe Checkout');
+    expect(read('apps/web/src/lib/pricing-copy.ts')).not.toContain('Checkout and restoration are temporarily unavailable.');
     expect(combined).not.toMatch(/Payment options are not currently available/i);
     expect(upload).toContain('Provider unavailable. The restoration provider is temporarily unavailable;');
   });

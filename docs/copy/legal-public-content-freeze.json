@@ -5,7 +5,7 @@
   "drafts": {
     "privacy": {
       "source_path": "docs/copy/r9-legal/privacy-draft.md",
-      "source_sha256": "e988e548478fa93daeb708531d03ece9696735ce7cb66b6e9ae3a363f0c2679c",
+      "source_sha256": "9b3600c38dceb3ebbc6088aec58db3430eda4e7a99079bab46c149ef6b907f34",
       "sections": [
         {
           "id": "who-we-are",
@@ -27,15 +27,15 @@
           "blocks": [
             {
               "type": "paragraph",
-              "text": "We process your uploaded photo and the generated result so you can restore, compare, and download it. Photos are stored privately on Cloudflare. Uploads must be JPG, PNG, or WEBP, up to 20 MB and 16,777,216 pixels, with no side exceeding 8,192 pixels."
+              "text": "We process your uploaded photo and generated result so you can restore, compare, and download it. Cloudflare processes uploads to check and prepare image dimensions before restoration. Use a static JPEG, PNG, or WebP file no larger than 20,000,000 bytes, with no side over 8,192 pixels and no more than 16,777,216 pixels in total. If a file exceeds the processing limit, re-export a smaller file and select it again."
             },
             {
               "type": "paragraph",
-              "text": "If you sign in with Google, we use your verified email and Google account identifier to provide account access. We do not retain Google access, refresh, or ID tokens. Support messages, payment and credit records, and security records are separate from your photo files."
+              "text": "We retain limited image fingerprints, processing settings, quote and confirmation records, and job-attempt records to protect requests from changes and prevent duplicate charging. These records can be linked to a job and are not anonymous. We do not retain Google access, refresh, or ID tokens."
             },
             {
               "type": "paragraph",
-              "text": "Cloudflare receives network information, including an IP address, to deliver and protect the service. The service also uses limited usage and error information to understand performance and prevent abuse. We do not send photo contents, payment details, or private photo links to analytics. See /cookies for session and measurement information."
+              "text": "We use cookie-free Plausible analytics hosted at plausible.shipsolo.io to measure public page visits and engagement. Measurements include public page paths, campaign tags, referring website domains and basic browser/device information. Network requests also expose the visitor IP address to the analytics host. We do not send photo contents, private download links, account identifiers, payment details or OAuth parameters to analytics. Automatic form, file-download and outbound-link tracking is disabled."
             }
           ]
         },
@@ -47,15 +47,7 @@
           "blocks": [
             {
               "type": "paragraph",
-              "text": "Photos are sent to OpenAI for safety checks and to fal.ai for AI restoration. The generated output is checked before a result is made available. Cloudflare provides hosting and storage, Google provides optional sign-in, and Stripe processes payments. Card details are handled by Stripe rather than the photo upload form."
-            },
-            {
-              "type": "paragraph",
-              "text": "We do not train an AI model ourselves using your photos, sell your photos, or use them for advertising. Photos are sent to third-party services to process your request. Their data-use and retention terms apply; we cannot promise that every provider excludes all training use. Do not upload sensitive photos unless you accept this processing."
-            },
-            {
-              "type": "paragraph",
-              "text": "Providers may process information outside your country. Contact support before uploading if you need clarification about processing locations or safeguards."
+              "text": "Photos are sent to OpenAI for safety checks and to fal.ai for AI restoration. Cloudflare provides hosting, storage, and image preparation; Google provides sign-in; Stripe processes payments. Card details are handled by Stripe rather than the photo upload form. Provider data-use, retention, location, and terms apply; we do not promise that every provider excludes every training use. Providers may process information outside your country. Do not upload sensitive photos unless you accept this processing."
             }
           ]
         },
@@ -71,7 +63,7 @@
             },
             {
               "type": "paragraph",
-              "text": "Safety checks apply to both uploaded photos and generated results. If a required check fails, is unavailable, or cannot be validated, the service does not provide a restoration result and does not charge credits. Automated checks cannot detect every kind of illegal or harmful content and are not a complete system for detecting child sexual abuse material."
+              "text": "Safety checks apply to both uploaded photos and generated results. If a required check fails, is unavailable, or cannot be validated, the service does not provide a restoration result and does not charge restorations. Automated checks cannot detect every kind of illegal or harmful content and are not a complete system for detecting child sexual abuse material."
             },
             {
               "type": "paragraph",
@@ -99,19 +91,7 @@
           "blocks": [
             {
               "type": "paragraph",
-              "text": "Stored original photos and results are scheduled for cleanup after a 24-hour retention window from upload. Cleanup retries failures, so deletion can occur later. Results share the original upload's cleanup deadline. Download a result you want to keep before it expires."
-            },
-            {
-              "type": "paragraph",
-              "text": "Use Delete on the result to request removal of the stored original and output. Wait for the success message; a failed request may need retrying. For account or other deletion requests, use /contact. Support requests require review and are not instant deletion commands."
-            },
-            {
-              "type": "paragraph",
-              "text": "Photo cleanup does not automatically delete account, payment, credit, support, or security records. These may remain where needed to operate the service, resolve disputes, prevent abuse, or meet legal obligations. Contact support about the information associated with your account."
-            },
-            {
-              "type": "paragraph",
-              "text": "Provider-side retention follows each provider's terms and is not covered by our storage cleanup. Deletion cannot recall downloaded files or guarantee removal from third-party systems or browser caches."
+              "text": "Original uploads, prepared images, and results share a photo-access deadline 24 hours after the original upload is first accepted. Waiting, refreshing, retrying, and crossing midnight do not extend that deadline. Results may be available for less than 24 hours. Cleanup retries failures, so physical deletion can occur later. Photo deletion does not automatically erase account, payment, usage, support, security, eligibility, or reconciliation records. It does not cancel a subscription or recall a request already sent to a processing provider. Provider-side retention is separate from our photo cleanup."
             }
           ]
         },
@@ -147,7 +127,7 @@
           "blocks": [
             {
               "type": "paragraph",
-              "text": "The catalog is Small Pack ($4.99 one-time, 15 credits), Family Pack ($14.99 one-time, 75 credits), Starter Monthly ($7.99/month, 60 credits), and Standard Monthly ($14.99/month, 250 credits). Sign in to start Stripe Checkout. A checkout request is not a completed payment. See /pricing and /refund for credit and refund rules."
+              "text": "The current offers are Starter ($2.99 one-time, 30 restorations), Family ($5.99 one-time, 75 restorations), Archive ($9.99 one-time, 150 restorations), Monthly ($5.99 per month, 100 restorations per billing period), and Pro Monthly ($14.99 per month, 300 restorations per billing period). 1 photo = 1 restoration. New one-time packs are valid for 12 calendar months from purchase and do not renew. Monthly plans renew monthly until cancelled; unused monthly restorations do not roll over. Cancel anytime through subscription settings or contact support. Existing purchases retain their original allowance, expiry date, and processing terms. A checkout request is not a completed payment."
             }
           ]
         },
@@ -165,11 +145,11 @@
         }
       ],
       "effective_date_placeholder": "2026-08-25",
-      "source_byte_count": 5801
+      "source_byte_count": 5785
     },
     "terms": {
       "source_path": "docs/copy/r9-legal/terms-draft.md",
-      "source_sha256": "156526445146d5e296502fa0f4ae57f249ea2c624b9d573a36b4ce5ac63c7663",
+      "source_sha256": "fa84241e61332c208efbb12c8a103365277c762c9fd1bb00eead080990cc0d3e",
       "sections": [
         {
           "id": "acceptance",
@@ -195,7 +175,7 @@
           "blocks": [
             {
               "type": "paragraph",
-              "text": "You upload a photo containing a human face. The Service sends it through safety checks and an AI restoration model and, if successful, returns a result for comparison and download. The Service is intended for personal and family-photo restoration, not forensic, ID-verification, immigration, or legal use. We may decline or stop processing for safety, legal, or technical reasons."
+              "text": "The Service accepts a static JPEG, PNG, or WebP photo for safety checks, image preparation, and AI restoration. It is intended for personal and family-photo restoration, not forensic, ID-verification, immigration, or legal use. We may decline or stop processing for safety, legal, or technical reasons."
             }
           ]
         },
@@ -219,36 +199,19 @@
           "blocks": [
             {
               "type": "paragraph",
-              "text": "AI may add plausible details not present in the original or change facial features. Results may be subtle or may not improve a damaged photo. We do not guarantee identity preservation or fitness for identity verification. Failed restorations are not charged."
-            },
-            {
-              "type": "paragraph",
-              "text": "Restoration uses fal.ai's hosted service; safety checks use OpenAI. We do not claim endorsement by these providers or rights to redistribute their models. See /privacy for processing disclosures."
+              "text": "AI may add plausible details not present in the original or change facial features. Results may be subtle or may not improve a damaged photo. We do not guarantee identity preservation or fitness for identity verification. Larger processing dimensions do not mean a different or better model. The Service uses fal.ai for restoration and OpenAI for safety checks; we do not claim endorsement by these providers or rights to redistribute their models."
             }
           ]
         },
         {
-          "id": "fees-and-credits",
+          "id": "fees-and-restorations",
           "level": "2",
           "number": "5",
-          "title": "Fees and credits",
+          "title": "Fees and restorations",
           "blocks": [
             {
               "type": "paragraph",
-              "text": "The catalog is Small Pack ($4.99 one-time, 15 credits), Family Pack ($14.99 one-time, 75 credits), Starter Monthly ($7.99/month, 60 credits), and Standard Monthly ($14.99/month, 250 credits). Sign in to start Stripe Checkout. Payment is confirmed by Stripe; a checkout request alone is not a completed payment, and checkout may be unavailable."
-            },
-            {
-              "type": "list",
-              "ordered": false,
-              "items": [
-                "Credits are used once when a restoration succeeds, not when you download: 5 credits for SD, 10 for HD, or 20 for HD-premium.",
-                "Downloading the same result again or renewing its download link costs no additional credits.",
-                "Failed, timed-out, safety-rejected, or cancelled-before-processing jobs are not charged and do not consume the free preview.",
-                "Starting a new restoration that succeeds uses credits again, even if you use the same photo.",
-                "The free preview is one-time only: one per network address, with no recurring refresh. Only a successful result uses it.",
-                "One-time pack credits are used oldest first and expire 12 months after they are added. Monthly credits refresh every 30 days and do not roll over. The pack expiry rule does not apply to subscriptions. Do not rely on receiving an expiry reminder.",
-                "Eligible unused credits follow the proportional refund rules in /refund. We may change future prices with reasonable notice or refuse a purchase suspected of fraud or abuse."
-              ]
+              "text": "The current offers are Starter ($2.99 one-time, 30 restorations), Family ($5.99 one-time, 75 restorations), Archive ($9.99 one-time, 150 restorations), Monthly ($5.99 per month, 100 restorations per billing period), and Pro Monthly ($14.99 per month, 300 restorations per billing period). 1 photo = 1 restoration. New one-time packs are valid for 12 calendar months from purchase and do not renew. Monthly plans renew monthly until cancelled; unused monthly restorations do not roll over. Cancel anytime through subscription settings or contact support. Existing purchases retain their original allowance, expiry date, and processing terms. An allowance is held when you confirm and consumed only after a successful result. Failed restorations are not charged. Unconfirmed results are not proof of failure. Google sign-in is required for the recurring free restoration. One successful free restoration is available at a time, and becomes available again 30 days after the successful result is made available. Unused free restorations do not accumulate."
             }
           ]
         },
@@ -260,7 +223,7 @@
           "blocks": [
             {
               "type": "paragraph",
-              "text": "See /refund. Failed, timed-out, and rejected restorations are not charged. Contact support if credits were deducted incorrectly or a service fault prevents downloading a successful result. Eligible refunds go to the original payment method by default; you may request credits instead."
+              "text": "See /refund. Failed, timed-out, and rejected restorations are not charged. Contact support if restorations were deducted incorrectly or a service fault prevents downloading a successful result. Eligible refunds go to the original payment method by default; you may request restorations instead."
             }
           ]
         },
@@ -272,7 +235,7 @@
           "blocks": [
             {
               "type": "paragraph",
-              "text": "We check uploaded photos and generated results. If a required safety check fails, is unavailable, or cannot be validated, the result is not provided and credits are not charged. Automated checks are not a complete detection system for illegal or exploitative content. We may keep limited records for security or legal obligations and suspend repeat abuse. Report concerns through /contact without attaching images."
+              "text": "We check uploaded photos and generated results. If a required safety check fails, is unavailable, or cannot be validated, the result is not provided and restorations are not charged. Automated checks are not a complete detection system for illegal or exploitative content. We may keep limited records for security or legal obligations and suspend repeat abuse. Report concerns through /contact without attaching images."
             }
           ]
         },
@@ -304,7 +267,7 @@
           "blocks": [
             {
               "type": "paragraph",
-              "text": "You may stop using the Service at any time. Google sign-in provides account access. For account deletion or subscription cancellation requests, contact /contact; there is no self-service account deletion page. Requests require review and may require verification. Photo deletion and account requests are different processes; see /privacy."
+              "text": "Google sign-in is required for the recurring free restoration. A separate secure identity cookie may help restore an existing session but does not grant a new free preview. Removing cookies does not delete server-side records, reset eligibility, or cancel a subscription. Existing purchases retain their original restorations, expiry date, and processing terms."
             },
             {
               "type": "paragraph",
@@ -402,11 +365,11 @@
         }
       ],
       "effective_date_placeholder": "2026-08-25",
-      "source_byte_count": 8098
+      "source_byte_count": 7773
     },
     "refund": {
       "source_path": "docs/copy/r9-legal/refund-draft.md",
-      "source_sha256": "5fe762529598a78a5f1ff30657daf9d8e626124d43dccc1e1a50f0d2c70cbe31",
+      "source_sha256": "5e1ace6a9d15af3f8a4b5b577fa230fa903251a80074f769f7289987d5cf855d",
       "sections": [
         {
           "id": "summary",
@@ -416,27 +379,19 @@
           "blocks": [
             {
               "type": "paragraph",
-              "text": "Credits are used once when a restoration succeeds. Downloads and re-downloads of that result cost no extra credits. Failed, timed-out, safety-rejected, or cancelled-before-processing jobs are not charged and do not consume the one-time free preview. If you think a charge is wrong or a service fault prevents downloading your result, contact support so we can review it. Eligible refunds go to your original payment method by default; you may request credits instead."
+              "text": "Restorations are used only when a successful, available restoration is settled. A confirmed failed, timed-out, safety-rejected, or cancelled-before-processing job releases its user hold and does not use paid restorations or a free successful-preview allowance. If the outcome is unconfirmed, check the job or contact support before starting again. A download problem affecting a successful result may be reviewed for correction or refund."
             }
           ]
         },
         {
-          "id": "purchases-and-credit-use",
+          "id": "purchases-and-restoration-use",
           "level": "2",
           "number": "2",
-          "title": "Purchases and credit use",
+          "title": "Purchases and restoration use",
           "blocks": [
             {
               "type": "paragraph",
-              "text": "The catalog is Small Pack ($4.99 one-time, 15 credits), Family Pack ($14.99 one-time, 75 credits), Starter Monthly ($7.99/month, 60 credits), and Standard Monthly ($14.99/month, 250 credits). Sign in to start Stripe Checkout. A checkout request alone is not a completed payment."
-            },
-            {
-              "type": "paragraph",
-              "text": "A successful restoration uses 5 credits for SD, 10 for HD, or 20 for HD-premium. A new restoration that succeeds uses credits again, even for the same photo. Downloading an existing result again or renewing its download link does not charge again."
-            },
-            {
-              "type": "paragraph",
-              "text": "The free preview is one-time only: one per network address, with no weekly or monthly refresh. Failed or rejected jobs do not use it. Only a successful result does."
+              "text": "The current offers are Starter ($2.99 one-time, 30 restorations), Family ($5.99 one-time, 75 restorations), Archive ($9.99 one-time, 150 restorations), Monthly ($5.99 per month, 100 restorations per billing period), and Pro Monthly ($14.99 per month, 300 restorations per billing period). 1 photo = 1 restoration. New one-time packs are valid for 12 calendar months from purchase and do not renew. Monthly plans renew monthly until cancelled; unused monthly restorations do not roll over. Cancel anytime through subscription settings or contact support. Existing purchases retain their original allowance, expiry date, and processing terms. Google sign-in is required for the recurring free restoration. One successful free restoration is available at a time, and becomes available again 30 days after the successful result is made available. Unused free restorations do not accumulate."
             }
           ]
         },
@@ -448,11 +403,7 @@
           "blocks": [
             {
               "type": "paragraph",
-              "text": "You are not charged while a job is waiting or processing. A failed or timed-out job, an invalid upload, a safety-rejected input or output, or a job cancelled before processing does not use paid credits or the free preview. Missing or unavailable safety checks also prevent a result from being delivered."
-            },
-            {
-              "type": "paragraph",
-              "text": "A failed restoration may offer a retry. Safety-rejected images are not automatically retried; choose a different photo or contact support without sending the image. If credits were incorrectly deducted, request a review through /contact. We do not promise that every refund is automatic or immediate."
+              "text": "A hold can exist while a job is waiting, processing, or awaiting confirmation. A confirmed failure releases the hold. An unknown outcome does not release the hold and does not create an automatic retry. Missing or unavailable safety checks prevent a result from being delivered. Safety and security attempts remain subject to protective limits."
             }
           ]
         },
@@ -464,27 +415,19 @@
           "blocks": [
             {
               "type": "paragraph",
-              "text": "A service-side fault that prevents downloading a successful result is eligible for review and correction or refund. Contact support with the reference shown by the service. Do not include your photo or private download link in the message."
-            },
-            {
-              "type": "paragraph",
-              "text": "Download files you want to keep before they expire. Removing a successfully delivered photo or allowing its storage period to expire does not by itself undo the credit use for that restoration."
+              "text": "A service-side fault that prevents downloading a successful result is eligible for review and possible correction or refund. Removing a successfully delivered photo or allowing its storage period to expire does not by itself undo settled restoration use. Contact support without sending the photo, private link, password, or card details."
             }
           ]
         },
         {
-          "id": "unused-credits-and-expiry",
+          "id": "unused-restorations-and-expiry",
           "level": "2",
           "number": "5",
-          "title": "Unused credits and expiry",
+          "title": "Unused restorations and expiry",
           "blocks": [
             {
               "type": "paragraph",
-              "text": "Eligible unused purchased credits may be refunded in proportion to the unused balance. Refunds go to the original payment method by default. You may request credits instead. Promotional or bonus credits are not refundable."
-            },
-            {
-              "type": "paragraph",
-              "text": "One-time pack credits are used oldest first and expire 12 months after they are added. Monthly credits refresh every 30 days and do not roll over. The pack expiry rule does not apply to subscriptions. Contact support about eligible unused credits; do not rely on receiving an expiry reminder."
+              "text": "Eligible unused one-time restorations may be reviewed for a proportional refund based on the amount actually paid for that purchase, not a newer catalog price. New one-time packs expire after 12 calendar months. Existing purchases keep their original expiry date. Monthly allowances do not roll over."
             }
           ]
         },
@@ -496,7 +439,7 @@
           "blocks": [
             {
               "type": "paragraph",
-              "text": "Use Delete on a result to request removal of its stored photo and output. Use /contact for account deletion, subscription cancellation, or refund requests. Support requests require review and may require verification; they are not instant deletion or refund commands. Photo deletion alone does not cancel a subscription. See /privacy for retention details."
+              "text": "Use Delete to request removal of stored photo objects. Deletion does not automatically erase payment, usage, eligibility, security, or reconciliation records, cancel a subscription, or recall a request already sent to a provider. Use `/contact` for account deletion, subscription cancellation, or refund requests; requests require review."
             }
           ]
         },
@@ -520,7 +463,7 @@
           "blocks": [
             {
               "type": "paragraph",
-              "text": "Refunds go to the original payment method in the original currency unless you choose credits. We do not refund in cash, gift cards, or a different currency. Bank transfer fees or currency-conversion costs imposed by your bank are not refunded. Processing time depends on the payment provider and bank."
+              "text": "Refunds go to the original payment method in the original currency unless you choose restorations. We do not refund in cash, gift cards, or a different currency. Bank transfer fees or currency-conversion costs imposed by your bank are not refunded. Processing time depends on the payment provider and bank."
             }
           ]
         },
@@ -574,7 +517,7 @@
         }
       ],
       "effective_date_placeholder": "2026-08-25",
-      "source_byte_count": 4914
+      "source_byte_count": 4507
     }
   },
   "owner_placeholders_in_public_body": [],
@@ -583,5 +526,5 @@
     "terms": "2026-08-25",
     "refund": "2026-08-25"
   },
-  "inputs_combined_sha256": "c26b665c6942ed8eccc57041f0e15491e5df23f11dddc7c10909a33a2cebd1bd"
+  "inputs_combined_sha256": "12e5c5e198ef96273d89ce90b833276521b52068a22069e1ffdd9c11b11e8120"
 }

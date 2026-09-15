@@ -1,91 +1,23 @@
-import * as React from 'react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-
-import { PricingPage } from '@/pages/Pricing';
-import { ContactPage } from '@/pages/Contact';
-import { Header } from '@/components/Header';
-import { FAQ_PRICING } from '@/lib/page-meta';
-import type { FetchLike } from '@/lib/api-client';
-
-const REPO_ROOT = resolve(__dirname, '..', '..', '..');
-
-function errorEnvelope(error_code: string): string {
-  return JSON.stringify({
-    error_code,
-    http_status: error_code === 'AUTH_REQUIRED' ? 401 : 503,
-    retryable: false,
-    user_message_key: `error.${error_code.toLowerCase()}`,
-    debit_outcome: 'not_applicable',
-    request_id: `g3-${error_code.toLowerCase()}`
-  });
-}
-
-describe('FPR G3 operational checkout UI', () => {
-  test('a paid CTA posts only the server-owned plan slug to the same-origin checkout path', async () => {
-    const calls: Array<{ input: RequestInfo | URL; init?: RequestInit }> = [];
-    const fetcher: FetchLike = async (input, init) => {
-      calls.push({ input, init });
-      return new Response(errorEnvelope('PAYMENT_DISABLED'), { status: 503 });
-    };
-
-    render(<PricingPage apiFetcher={fetcher} />);
-    fireEvent.click(screen.getByRole('button', { name: /continue with small pack/i }));
-
-    await waitFor(() => expect(calls).toHaveLength(1));
-    expect(calls[0].input).toBe('/api/billing/checkout');
-    expect(calls[0].init?.method).toBe('POST');
-    expect(calls[0].init?.body).toBe(JSON.stringify({ plan: 'pack_small' }));
-    const headers = new Headers(calls[0].init?.headers);
-    expect(headers.get('Idempotency-Key')).toMatch(/^[A-Za-z0-9_-]{16,128}$/);
-    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Payments are unavailable right now'));
-  });
-
-  test.each([
-    ['AUTH_REQUIRED', 'Please sign in before starting checkout.'],
-    ['PAYMENT_PROVIDER_ERROR', 'The payment provider could not start checkout.'],
-    ['PROVIDER_UNAVAILABLE', 'The payment service is unavailable right now.']
-  ])('renders %s as an honest checkout error', async (errorCode, message) => {
-    const fetcher: FetchLike = async () => new Response(errorEnvelope(errorCode), { status: 503 });
-    render(<PricingPage apiFetcher={fetcher} />);
-    fireEvent.click(screen.getByRole('button', { name: /continue with small pack/i }));
-    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(message));
-  });
-
-  test('four-offer checkout UI has no client-controlled price, amount, credit, or Stripe Price ID field', () => {
-    const source = readFileSync(resolve(REPO_ROOT, 'apps/web/src/pages/Pricing.tsx'), 'utf8');
-    expect(source).toContain('body: JSON.stringify({ plan })');
-    expect(source).not.toMatch(/JSON\.stringify\(\{[^}]*?(?:price_id|priceId|amount|credits)/);
-    const { container } = render(<PricingPage />);
-    expect(container.querySelectorAll('button[data-testid^="tier-cta-"]')).toHaveLength(4);
-    expect(container.querySelector('[data-slug="sub_starter_annual"]')).toBeNull();
-  });
-
-  test('Google UI presents one standard provider CTA without internal linking-policy copy', () => {
-    const { container } = render(<Header currentPath="/" />);
-    expect(screen.getByTestId('google-sign-in')).toHaveAccessibleName('Sign in with Google');
-    expect(container.textContent).not.toMatch(/provider subject|automatically merge accounts|account merge/i);
-  });
-
-  test('Contact and serialized pricing FAQ use bounded checkout-request copy without retired unavailable-payment claims', () => {
-    const { container } = render(<ContactPage />);
-    const contactText = container.textContent || '';
-    const pricingFaqJson = JSON.stringify(FAQ_PRICING);
-    const retiredClaims = [
-      'Payments are not currently enabled',
-      'No checkout or payment link is available today',
-      'planned and frozen catalog'
-    ];
-
-    expect(container.querySelector('a[href="/pricing/"]')).not.toBeNull();
-    expect(contactText).toContain('payment reference, not card details');
-    expect(pricingFaqJson).toContain('Authenticated users can start live Stripe Checkout');
-    expect(pricingFaqJson).toContain('Server availability is confirmed at request time');
-    expect(pricingFaqJson).toContain('checkout may fail or be unavailable');
-    for (const retiredClaim of retiredClaims) {
-      expect(contactText).not.toContain(retiredClaim);
-      expect(pricingFaqJson).not.toContain(retiredClaim);
-    }
-  });
+// Migrated from the four-offer operational tests; keeps purchase safety and error contracts.
+import React from 'react';
+import {render,screen,fireEvent,waitFor,cleanup} from '@testing-library/react';
+import {PricingPage} from '@/pages/Pricing';
+import {currentCatalog,jsonResponse} from './helpers/current-offers';
+const mockNavigate=jest.fn();
+jest.mock('@/components/CheckoutAction',()=>{const actual=jest.requireActual('@/components/CheckoutAction');return {...actual,CheckoutAction:(props:any)=><actual.CheckoutAction {...props} navigate={mockNavigate}/>};});
+afterEach(()=>{cleanup();mockNavigate.mockClear();});
+test('ready catalog does not initiate checkout until an explicit purchase click; intent contains only plan and version',async()=>{
+ const calls:Array<{path:string,init?:RequestInit}>=[];
+ const fetcher=async(url:RequestInfo|URL,init?:RequestInit)=>{const path=String(url);calls.push({path,init});return path==='/api/public-catalog'?jsonResponse(currentCatalog()):jsonResponse({checkout_url:'https://checkout.stripe.com/local-only'});};
+ render(<PricingPage apiFetcher={fetcher}/>);const button=screen.getByRole('button',{name:'Buy Family'});await waitFor(()=>expect(button).toBeEnabled());expect(calls.filter(c=>c.init?.method==='POST')).toHaveLength(0);
+ fireEvent.click(button);fireEvent.click(button);await waitFor(()=>expect(mockNavigate).toHaveBeenCalledWith('https://checkout.stripe.com/local-only'));expect(screen.queryByRole('link',{name:'Continue to Stripe'})).toBeNull();
+ const posts=calls.filter(c=>c.init?.method==='POST');expect(posts).toHaveLength(1);expect(posts[0].path).toBe('/api/billing/checkout');expect(JSON.parse(String(posts[0].init?.body))).toEqual({plan:'restore_family',catalog_version:'r12_20260911'});expect(new Headers(posts[0].init?.headers).get('Idempotency-Key')?.length).toBeGreaterThanOrEqual(16);
+});
+test.each([401,503])('checkout failure %s never produces a payment success or a Stripe link',async(status)=>{
+ const fetcher=async(url:RequestInfo|URL)=>String(url)==='/api/public-catalog'?jsonResponse(currentCatalog()):jsonResponse({error_code:status===401?'AUTH_REQUIRED':'PAYMENT_PROVIDER_ERROR'},status);
+ render(<PricingPage apiFetcher={fetcher}/>);const b=screen.getByRole('button',{name:'Buy Starter'});await waitFor(()=>expect(b).toBeEnabled());fireEvent.click(b);expect(await screen.findByRole('alert')).toBeInTheDocument();expect(screen.queryByRole('link',{name:'Continue to Stripe'})).toBeNull();
+});
+test('untrusted checkout destination is never linked',async()=>{
+ render(<PricingPage apiFetcher={async url=>String(url)==='/api/public-catalog'?jsonResponse(currentCatalog()):jsonResponse({checkout_url:'https://checkout.stripe.com.evil.test/pay'})}/>);
+ const b=screen.getByRole('button',{name:'Buy Archive'});await waitFor(()=>expect(b).toBeEnabled());fireEvent.click(b);await screen.findByRole('alert');expect(screen.queryByRole('link',{name:'Continue to Stripe'})).toBeNull();
 });

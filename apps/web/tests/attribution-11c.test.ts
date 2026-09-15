@@ -171,6 +171,11 @@ describe('attribution — analytics write remains OFF', () => {
     for (const f of files) {
       const text = fs.readFileSync(f, 'utf8');
       for (const re of ANALYTICS_PATTERNS) {
+        // Owner-authorized Clarity is restricted to the audited consent loader.
+        const relative = path.relative(root, f);
+        if (re.source === 'clarity\\.ms' && ['public/assets/clarity-consent.js','dist-static/assets/clarity-consent.js'].includes(relative)) continue;
+        // GA4 candidate is fail-closed without ID, dashboard safety confirmation and consent.
+        if (re.source === 'googletagmanager\\.com' && ['src/lib/analytics.ts','public/build/client.js','dist-static/build/client.js'].includes(relative)) continue;
         if (re.test(text)) hits.push(`${path.relative(repo, f)}: ${re.source}`);
       }
     }

@@ -13,21 +13,21 @@ function makeFile(name: string, type: string, sizeBytes: number) {
 }
 
 describe('UploadTool', () => {
-  test('idle renders the CTA from §5 (Try your one-time free preview)', () => {
+  test('idle renders the R12 free-preview preparation CTA', () => {
     render(<UploadTool />);
-    expect(screen.getByRole('button', { name: /try your one-time free preview/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /prepare free restoration/i })).toBeInTheDocument();
   });
 
-  test('helper line clearly says "one-time only, never refreshes"', () => {
+  test('upload helper states formats and size without internal billing details', () => {
     const { container } = render(<UploadTool />);
-    expect(container.textContent).toMatch(/one-time only, never refreshes/);
+    expect(container.textContent).toContain('JPG, PNG or WebP · Max 20 MB');
   });
 
   test('upload rights confirmation appears once; risk detail belongs to the page', () => {
     const { container } = render(<UploadTool />);
     expect(container.textContent?.match(/I confirm I have the right to upload and process this image\./g)).toHaveLength(1);
     expect(screen.getByRole('checkbox')).not.toBeChecked();
-    expect(screen.getByRole('button', { name: /try your one-time free preview/i })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /prepare free restoration/i })).toBeDisabled();
   });
 
   test('does NOT mention weekly / monthly refresh', () => {
@@ -38,12 +38,13 @@ describe('UploadTool', () => {
     expect(txt.toLowerCase()).not.toMatch(/recurring refresh/);
   });
 
-  test('selecting a too-large file shows "Choose a JPG / PNG / WEBP under" CTA', () => {
-    const file = makeFile('big.png', 'image/png', 1024 * 1024 * 1024); // 1GB
+  test('selecting a too-large file shows a corrective CTA and accurate configured limit', () => {
+    const file = makeFile('big.png', 'image/png', 1024 * 1024 + 1);
     render(<UploadTool maxBytes={1024 * 1024} />);
     const input = screen.getByLabelText(/upload a photo/i, { selector: 'input' }) || screen.getByTestId('upload-input') || document.querySelector('input[type="file"]');
     fireEvent.change(input, { target: { files: [file] } });
-    expect(screen.getByText(/Choose a JPG \/ PNG \/ WEBP under/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Choose another image' })).toBeDisabled();
+    expect(screen.getByText(/UPLOAD_TOO_LARGE/)).toBeInTheDocument();
   });
 
   test('selecting a PDF shows the safe-hat error and UNSUPPORTED_MEDIA_TYPE text', () => {
@@ -52,7 +53,7 @@ describe('UploadTool', () => {
     const input = document.querySelector('input[type="file"]');
     fireEvent.change(input, { target: { files: [file] } });
     // The component shows the error label and reference code
-    expect(screen.getByText(/JPG|JPEG|PNG|WEBP/)).toBeInTheDocument();
+    expect(screen.getByText(/Reference: UNSUPPORTED_MEDIA_TYPE/)).toBeInTheDocument();
   });
 
   test('selecting a valid PNG transitions to file-selected state with "Restore this photo" CTA', () => {
@@ -77,9 +78,11 @@ describe('UploadTool', () => {
     expect(screen.getByRole('button', { name: /try another photo/i })).toBeInTheDocument();
   });
 
-  test('succeeded (free preview) state shows "Compare before / after" CTA + comparison view', () => {
+  test('succeeded simulated state recommends saving without inventing a personal comparison', () => {
     render(<UploadTool simulatedState="succeeded" />);
-    expect(screen.getByRole('link', { name: /compare before \/ after/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Contact support' })).toHaveAttribute('href', '/contact/');
+    expect(screen.queryByRole('link', { name: /compare before/i })).toBeNull();
+    expect(screen.getByText(/Save the result while it remains available/)).toBeInTheDocument();
   });
 
   test('trial_exhausted state shows paywall + TRIAL_EXHAUSTED notice, NO "Restore" button', () => {

@@ -3,11 +3,11 @@
 //
 // Rules:
 //   - allowed MIME types: image/jpeg, image/jpg, image/png, image/webp
-//   - default max bytes: 8 MiB (Owner-frozen placeholder 8 MiB; visible in UI as
-//     the safe-hat helper line that must update once Owner freezes the value)
+//   - default max bytes: 20 MB, matching the processing input limit.
+//   - decoded dimensions are validated by the Worker, not inferred from bytes.
 //   - errors map to stable error codes; debit outcome is always 'zero'
 
-export const MAX_BYTES_DEFAULT = 8 * 1024 * 1024;
+export const MAX_BYTES_DEFAULT = 20_000_000;
 
 export const ALLOWED_TYPES: readonly string[] = [
   'image/jpeg',
@@ -41,7 +41,7 @@ export function validateUpload(
   const maxBytes = options.maxBytes ?? MAX_BYTES_DEFAULT;
   const allowed = options.allowedTypes ?? ALLOWED_TYPES;
 
-  if (typeof file === 'undefined' || file === null) {
+  if (typeof file === 'undefined' || file === null || file.size === 0) {
     return {
       ok: false,
       errorCode: 'UPLOAD_REJECTED',

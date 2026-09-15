@@ -24,7 +24,13 @@
 // docs/compliance/stage-12b-r3-owner-decision-sync.md.
 
 import * as React from 'react';
+import {trackEvent} from '@/lib/analytics';
+import { PRODUCT_FACTS } from '@/lib/product-facts';
 import { MAX_BYTES_DEFAULT } from '@/lib/upload-validation';
+import { COMMERCIAL_RELEASE_APPROVED, useServiceGuard } from '@/lib/service-guard';
+import { PRICING_COPY } from '@/lib/pricing-copy';
+import { R12Quote, R12Job, R12Quota, R12_CATALOG_VERSION, R12_SPEC_VERSION, formatUtc } from '@/lib/r12-contract';
+import { RestorationQuote } from '@/components/RestorationQuote';
 import {
   FrontendState,
   initialViewForState,
@@ -41,7 +47,7 @@ import {
 } from '@/lib/api-client';
 
 export interface UploadToolProps {
-  /** Override the default max upload size (bytes). Default = 8 MiB. */
+  /** Override the default max upload size (bytes). Default = 20 MB. */
   maxBytes?: number;
   /** When set, renders the simulated state instead of accepting real files. */
   simulatedState?: FrontendState;
@@ -59,7 +65,7 @@ const SafeHatUpload =
   'I confirm I have the right to upload and process this image.';
 
 const HelperLine =
-  '1 free preview per IP · no sign-up · up to 1024px · small watermark · one-time only, never refreshes';
+  'Choose free or paid restoration. 1 photo = 1 restoration.';
 
 // ────────────────────────────────────────────────────────────────────────────
 // Per-validation error copy. Each validation error owns a unique user-visible
@@ -81,11 +87,11 @@ const HelperLine =
 // grep-clean without weakening the user-facing safe-hat copy.
 // ────────────────────────────────────────────────────────────────────────────
 const UPLOAD_TOO_LARGE_CTA =
-  'Choose a JPG / PNG / WEBP under 20 MB';
+  'Choose another image';
 const UNSUPPORTED_FORMAT_MESSAGE =
   'That file type is not supported. Please pick a JPG, JPEG, PNG, or WEBP image. Reference: UNSUPPORTED_MEDIA_TYPE.';
 const UPLOAD_TOO_LARGE_MESSAGE =
-  'That file is too large. Reference: UPLOAD_TOO_LARGE.';
+  'That file is too large. Choose a photo up to 20 MB. Reference: UPLOAD_TOO_LARGE.';
 const UPLOAD_REJECTED_MESSAGE =
   'That file was not accepted. Reference: UPLOAD_REJECTED.';
 const REJECTED_CTA = 'Choose a different file';
@@ -93,6 +99,7 @@ const REJECTED_CTA = 'Choose a different file';
 interface FileIssue {
   code:
     | 'UPLOAD_TOO_LARGE'
+    | 'EMPTY_FILE'
     | 'UNSUPPORTED_MEDIA_TYPE'
     | 'UPLOAD_REJECTED';
 }
@@ -102,6 +109,7 @@ function detectFileIssue(
   maxBytes: number,
   allowedMime: ReadonlyArray<string>
 ): FileIssue | null {
+  if (file.size === 0) return { code: 'EMPTY_FILE' };
   if (file.size > maxBytes) {
     return { code: 'UPLOAD_TOO_LARGE' };
   }
@@ -117,6 +125,8 @@ const allowedMime = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
 
 type LiveView =
   | 'upload'
+  | 'quote'
+  | 'unknown'
   | 'submitting'
   | 'progress'
   | 'comparison'
@@ -142,6 +152,10 @@ interface LiveState {
   canDelete: boolean;
   /** True once the API surfaced a stable "no debit" / "succeeded" outcome. */
   downloadNeverDebits: boolean;
+  quote: R12Quote | null;
+  job: R12Job | null;
+  /** Server-provided size shown before the user approves a new resize prepare. */
+  resizeProposal: { width: number; height: number } | null;
 }
 
 const initialLiveState: LiveState = {
@@ -156,13 +170,27 @@ const initialLiveState: LiveState = {
   canRetry: false,
   canDownload: false,
   canDelete: false,
-  downloadNeverDebits: true
+  downloadNeverDebits: true,
+  quote: null,
+  job: null,
+  resizeProposal: null
 };
 
 // Cap the polling loop so a hung backend can't pin a worker forever.
 // Per the contract §6.2: max 60 polls; backoff cap 60 s.
 const POLL_MAX = 60;
 const POLL_BACKOFF_CAP_MS = 60_000;
+const UNKNOWN_RESULT = "We could not confirm the restoration's status. Please do not start it again yet. Check this job or contact support.";
+const READY_RESULT = 'Your photo is ready. Save the result while it remains available, and review it alongside your original before sharing.';
+const UNKNOWN_DOWNLOAD = 'We could not open the download. Try requesting it again, or contact support.';
+
+function validDownloadUrl(value: unknown): value is string {
+  if (typeof value !== 'string' || !value.trim()) return false;
+  try {
+    const url = new URL(value, window.location.origin);
+    return ['https:', 'http:'].includes(url.protocol) && !url.username && !url.password;
+  } catch { return false; }
+}
 
 function backoffDelay(attempt: number, baseMs: number): number {
   // Exponential from baseMs up to cap. Clamp the upper end.
@@ -191,30 +219,93 @@ export function UploadTool({
   showDevBlock = false,
   apiFetcher
 }: UploadToolProps = {}) {
+  const { guard } = useServiceGuard(apiFetcher, !simulatedState);
+  const submitAllowed = COMMERCIAL_RELEASE_APPROVED && guard?.provider_submit_paused === false;
   const [fileName, setFileName] = React.useState(null as string | null);
+  // Keep the selected File across the consent-required re-render. Reading the
+  // native file input again can lose its selection in a restored tab.
+  const [selectedFile, setSelectedFile] = React.useState<File | null>(null);
   const [issue, setIssue] = React.useState(null as FileIssue | null);
   const [consent, setConsent] = React.useState(false);
+  const [mode, setMode] = React.useState<'free' | 'paid'>('free');
+  const targetLongSide = mode === 'free' ? '512' : '1024';
+  const [resizeConsent, setResizeConsent] = React.useState(false);
+  const [quota, setQuota] = React.useState<R12Quota | null>(null);
+  const [resumeJobs, setResumeJobs] = React.useState<R12Job[]>([]);
+  const [resumeLoading, setResumeLoading] = React.useState(false);
+  const [resumeError, setResumeError] = React.useState<string | null>(null);
+  const [actionBusy, setActionBusy] = React.useState(false);
+  const [originalPreview, setOriginalPreview] = React.useState<string | null>(null);
+  const [deletedNotice, setDeletedNotice] = React.useState(false);
+  const [quoteConfirming, setQuoteConfirming] = React.useState(false);
   const [live, setLive] = React.useState<LiveState>(initialLiveState);
   const abortRef = React.useRef<AbortController | null>(null);
+  const mounted = React.useRef(true);
+  const telemetry = React.useRef({startedAt:0,retries:0,selection:0,resumed:false});
+  const errorSeen = React.useRef('');
+  React.useEffect(()=>{
+    if(simulatedState)return;
+    const code=issue?.code||live.errorCode;
+    const stage=issue?'validation':live.view==='unknown'?'status':live.view==='download_error'?'download':live.view==='upload'?'prepare':'processing';
+    const signature=`${telemetry.current.selection}:${live.jobId}:${live.view}:${code}`;
+    if(code!=='NORMALIZATION_CONSENT_REQUIRED'&&(code||['failure','timeout','moderation_failure'].includes(live.view))&&signature!==errorSeen.current){
+      errorSeen.current=signature;
+      trackEvent('tool_error',{error_code:code,error_message:stage==='validation'?'validation_failed':stage==='status'?'status_unconfirmed':stage==='download'?'download_failed':'processing_failed',stage});
+    }
+  },[issue,live.view,live.errorCode,live.jobId,simulatedState]);
+  const resultVisible=(image:HTMLImageElement)=>{
+    if(!live.jobId||image.naturalWidth<=0)return;
+    trackEvent('tool_complete',{resumed:telemetry.current.resumed,...(telemetry.current.startedAt?{duration_ms:Date.now()-telemetry.current.startedAt}:{})},`complete:${live.jobId}`);
+  };
 
   const inputId = React.useId();
   const consentId = React.useId();
   const liveRegionRef = React.useRef<HTMLDivElement | null>(null);
+  React.useEffect(() => {
+    if (!selectedFile || typeof URL.createObjectURL !== 'function') { setOriginalPreview(null); return; }
+    const url = URL.createObjectURL(selectedFile);
+    setOriginalPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [selectedFile]);
+
+  const refreshJobs = async () => {
+    if (resumeLoading) return;
+    setResumeLoading(true);
+    setResumeError(null);
+    const result = await withSession(resolveFetcher(apiFetcher), '/api/jobs', { method: 'GET', credentials: 'include' });
+    if (result.kind !== 'ok') {
+      if (result.status === 401) { setResumeJobs([]); setResumeLoading(false); return; }
+      setResumeError('We could not load your restoration queue. Try refreshing the status again.');
+      setResumeLoading(false);
+      return;
+    }
+    const jobs = (result.body as { jobs?: R12Job[] } | null)?.jobs;
+    if (Array.isArray(jobs)) setResumeJobs(jobs);
+    else setResumeError('The restoration queue response was incomplete. Please try again.');
+    setResumeLoading(false);
+  };
 
   const onChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) {
       setFileName(null);
+      setSelectedFile(null);
       setIssue(null);
       return;
     }
+    telemetry.current={startedAt:0,retries:0,selection:telemetry.current.selection+1,resumed:false};
+    trackEvent('tool_start',{input_type:'file',input_size:file.size,input_format:file.type});
     setFileName(file.name);
+    setDeletedNotice(false);
+    setSelectedFile(file);
     setIssue(detectFileIssue(file, maxBytes, allowedMime));
   };
 
   // Cancel any pending poll on unmount.
   React.useEffect(() => {
+    mounted.current = true;
     return () => {
+      mounted.current = false;
       if (abortRef.current) {
         try {
           abortRef.current.abort();
@@ -224,6 +315,57 @@ export function UploadTool({
       }
     };
   }, []);
+
+  React.useEffect(() => {
+    if (simulatedState) return;
+    const fetcher = resolveFetcher(apiFetcher);
+    let active = true;
+    const load = async () => {
+      const [quotaResult, jobsResult] = await Promise.all([
+        withSession(fetcher, '/api/quota', { method: 'GET', credentials: 'include' }),
+        withSession(fetcher, '/api/jobs', { method: 'GET', credentials: 'include' })
+      ]);
+      if (!active) return;
+      if (quotaResult.kind === 'ok') setQuota(quotaResult.body as R12Quota);
+      if (jobsResult.kind === 'ok') {
+        const jobs = (jobsResult.body as { jobs?: R12Job[] } | null)?.jobs;
+        if (Array.isArray(jobs)) setResumeJobs(jobs);
+        else setResumeError('The restoration queue response was incomplete. Please try again.');
+      } else if (jobsResult.status === 401) {
+        setResumeJobs([]); // Signing in is an entry step, not a failed restoration.
+      } else {
+        setResumeError('We could not load your restoration queue. Try refreshing the status again.');
+      }
+      setResumeLoading(false);
+    };
+    void load();
+    return () => { active = false; };
+  }, [apiFetcher, simulatedState, live.view]);
+
+  React.useEffect(() => {
+    if (!simulatedState) window.dispatchEvent(new Event('fpr:quota-changed'));
+  }, [live.view, simulatedState]);
+
+  // Preview an already completed result without submitting a new restoration
+  // or opening a popup. Ignore late grants after leaving/deleting this job.
+  React.useEffect(() => {
+    if (simulatedState || live.view !== 'comparison' || !live.jobId || live.downloadUrl) return;
+    let active = true;
+    const jobId = live.jobId;
+    void (async () => {
+      const result = await withSession(resolveFetcher(apiFetcher), `/api/jobs/${jobId}/download`, {
+        method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}', credentials: 'include'
+      });
+      if (!active) return;
+      const body = result.kind === 'ok' ? result.body as { url?: string; expires_at?: string; debit_outcome?: string } | null : null;
+      setLive(previous => {
+        if (previous.jobId !== jobId || previous.view !== 'comparison') return previous;
+        if (!body || !validDownloadUrl(body.url)) return { ...previous, errorMessage: 'The result preview could not load. Use Download result to try again; no new restoration will be started.' };
+        return { ...previous, downloadUrl: body.url!, downloadExpiresAt: body.expires_at ?? null, downloadNeverDebits: body.debit_outcome === 'zero', errorMessage: null };
+      });
+    })();
+    return () => { active = false; };
+  }, [live.view, live.jobId, apiFetcher, simulatedState]);
 
   // ─── SIMULATED STATES (used by tests + local dev when Stage 08B is offline) ─
   if (simulatedState) {
@@ -254,11 +396,11 @@ export function UploadTool({
     }
 
     if (view === 'paywall') {
-      const label = codes[0] === 'INSUFFICIENT_CREDITS' ? 'No credits remaining' : 'Free preview already used';
+      const label = codes[0] === 'INSUFFICIENT_CREDITS' ? 'No restorations remaining' : 'Free preview already used';
       const detail =
         codes[0] === 'INSUFFICIENT_CREDITS'
-          ? 'You have used all the credits on your current plan. Choose a plan to add more. Reference code: INSUFFICIENT_CREDITS'
-          : 'Your one-time free preview has already been used. Start live checkout from Pricing to add credits. Reference code: TRIAL_EXHAUSTED';
+          ? 'You have used all the restorations on your current plan. Choose a plan to add more. Reference code: INSUFFICIENT_CREDITS'
+          : 'Your free preview is not currently available. Contact support if you need help with an existing purchase. Reference code: TRIAL_EXHAUSTED';
       return (
         <section className="upload-tool upload-tool--paywall" data-testid="upload-tool" data-state={simulatedState} data-view={view}>
           <h2 className="upload-tool-title">{label}</h2>
@@ -307,9 +449,9 @@ export function UploadTool({
       return (
         <section className="upload-tool upload-tool--succeeded" data-testid="upload-tool" data-state={simulatedState} data-view={view}>
           <h2 className="upload-tool-title">Your photo is ready</h2>
-          <p>Drag the handle below to compare before and after. AI restoration may add plausible details not in the original. Compare with the original before sharing.</p>
+          <p>{READY_RESULT}</p>
           <div className="upload-tool-actions">
-            <a href="#comparison" className="upload-tool-cta">Compare before / after</a>
+            <a href="/contact/" className="upload-tool-cta">Contact support</a>
           </div>
           {showDevBlock && (
             <DevBlock state={simulatedState} codes={codes} debit={debit} />
@@ -341,7 +483,9 @@ export function UploadTool({
   // The issue message + CTA label are paired per validation error so each
   // error has a unique user-visible surface (see comment block above).
   const issueMessage =
-    issue?.code === 'UPLOAD_TOO_LARGE'
+    issue?.code === 'EMPTY_FILE'
+      ? 'This file is empty. Choose another image.'
+      : issue?.code === 'UPLOAD_TOO_LARGE'
       ? UPLOAD_TOO_LARGE_MESSAGE
       : issue?.code === 'UNSUPPORTED_MEDIA_TYPE'
       ? UNSUPPORTED_FORMAT_MESSAGE
@@ -354,11 +498,11 @@ export function UploadTool({
       : REJECTED_CTA
     : fileName
     ? 'Restore this photo'
-    : 'Try your one-time free preview';
+    : 'Prepare free restoration';
 
   // Submit is gated on: a valid file, no validation issue, explicit
   // consent, and the live view is still `upload` (not currently busy).
-  const submitDisabled = !!issue || !fileName || !consent || live.view !== 'upload';
+  const submitDisabled = !submitAllowed || !!issue || !fileName || !consent || live.view !== 'upload';
 
   // Reset file input when the user clicks "Try another photo".
   const reset = () => {
@@ -371,16 +515,17 @@ export function UploadTool({
     }
     abortRef.current = null;
     setFileName(null);
+    setSelectedFile(null);
     setIssue(null);
     setConsent(false);
+    setResizeConsent(false);
     setLive(initialLiveState);
   };
 
   const onSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (submitDisabled) return;
-    const input = document.getElementById(inputId) as HTMLInputElement | null;
-    const file = input?.files?.[0];
+    const file = selectedFile;
     if (!file || issue || !consent) return;
 
     // Multipart POST /api/uploads. The api-client attaches an
@@ -389,9 +534,13 @@ export function UploadTool({
     const fd = new FormData();
     fd.append('file', file);
     fd.append('consent', 'true');
+    fd.append('mode', mode);
+    fd.append('entitlement_version', R12_CATALOG_VERSION);
+    fd.append('target_long_side', mode === 'free' ? '512' : targetLongSide);
+    fd.append('resize_consent', String(resizeConsent));
     const fetcher = resolveFetcher(apiFetcher);
     setLive({ ...initialLiveState, view: 'submitting' });
-    const submitResult = await withSession(fetcher, '/api/uploads', {
+    const submitResult = await withSession(fetcher, '/api/uploads/prepare', {
       method: 'POST',
       body: fd,
       credentials: 'include'
@@ -399,37 +548,67 @@ export function UploadTool({
     if (submitResult.kind === 'network_error') {
       setLive({
         ...initialLiveState,
-        view: 'failure',
+        view: 'unknown',
         errorCode: 'NETWORK_ERROR',
-        errorMessage:
-          'We could not reach the upload service. Please check your connection and try again.'
+        errorMessage: UNKNOWN_RESULT
       });
       return;
     }
     if (submitResult.kind === 'error') {
+      if (submitResult.envelope?.error_code === 'NORMALIZATION_CONSENT_REQUIRED') {
+        const proposed = submitResult.envelope.details?.proposed_processing as Record<string, unknown> | undefined;
+        const resizeProposal = proposed && typeof proposed.width === 'number' && typeof proposed.height === 'number'
+          ? { width: proposed.width, height: proposed.height }
+          : null;
+        setLive({ ...initialLiveState, view: 'upload', errorCode: 'NORMALIZATION_CONSENT_REQUIRED', errorMessage: 'This image needs proportional resizing. Review the proposed size and approve resizing to continue.', resizeProposal });
+        return;
+      }
+      if (['NORMALIZER_INPUT_LIMIT', 'UPLOAD_REJECTED'].includes(submitResult.envelope?.error_code || '')) {
+        setLive({ ...initialLiveState, view: 'upload', errorCode: submitResult.envelope!.error_code,
+          errorMessage: 'No restoration was started. This photo could not be prepared. Save a smaller JPG, PNG or WebP (up to 20 MB) and choose it below.' });
+        return;
+      }
       setLive(mapErrorToLive(submitResult));
       return;
     }
-    // kind === 'ok' — parse 202 body.
-    const body = (submitResult.body as { job_id?: string; state?: string; poll_after_ms?: number }) || {};
-    if (!body.job_id) {
+    // A prepared quote is the only source of dimensions and cost. Preparing
+    // does not enqueue or reserve a successful result.
+    const quote = submitResult.body as R12Quote | null;
+    if (!quote || quote.catalog_version !== R12_CATALOG_VERSION || quote.spec_version !== R12_SPEC_VERSION) {
       setLive({
         ...initialLiveState,
-        view: 'failure',
+        view: 'unknown',
         errorCode: 'BAD_RESPONSE',
-        errorMessage: 'The upload service returned an unexpected response.'
+        errorMessage: UNKNOWN_RESULT
       });
       return;
     }
-    const next: LiveState = {
-      ...initialLiveState,
-      view: 'progress',
-      jobId: body.job_id,
-      pollAfterMs: Math.min(Math.max(body.poll_after_ms ?? 1000, 250), 60_000),
-      pollCount: 0
-    };
+    setLive({ ...initialLiveState, view: 'quote', quote });
+  };
+
+  const confirmQuote = async () => {
+    const quote = live.quote;
+    if (!quote) return;
+    if (quote.resized && !quote.resize_consent) {
+      if (!resizeConsent) return;
+      // A resize approval changes the prepare request. Never submit the
+      // earlier quote with a client-only consent bit; return to the form so
+      // the server can issue a fresh authoritative quote.
+      setLive({ ...initialLiveState, view: 'upload', errorCode: 'NORMALIZATION_CONSENT_REQUIRED', errorMessage: 'Resize approval recorded. Submit again to prepare a new quote with the approved processing dimensions.' });
+      return;
+    }
+    telemetry.current.startedAt=Date.now();
+    trackEvent('tool_submit',{input_size:selectedFile?.size,mode});
+    setQuoteConfirming(true);
+    setLive((previous) => ({ ...previous, view: 'submitting' }));
+    const result = await withSession(resolveFetcher(apiFetcher), '/api/uploads', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ quote_id: quote.quote_id, quote_version: quote.quote_version, confirm: true }), credentials: 'include' });
+    if (result.kind !== 'ok') { setQuoteConfirming(false); setLive(mapErrorToLive(result)); return; }
+    const job = result.body as R12Job | null;
+    if (!job?.job_id) { setQuoteConfirming(false); setLive({ ...initialLiveState, view: 'unknown', errorMessage: UNKNOWN_RESULT }); return; }
+    setQuoteConfirming(false);
+    const next = { ...initialLiveState, view: 'progress' as LiveView, jobId: job.job_id, job, pollAfterMs: job.poll_after_ms, pollCount: 0 };
     setLive(next);
-    void pollJob(fetcher, body.job_id, next.pollAfterMs, 0);
+    void pollJob(resolveFetcher(apiFetcher), job.job_id, job.poll_after_ms, 0);
   };
 
   // ─── Polling loop ───────────────────────────────────────────────────────
@@ -439,57 +618,67 @@ export function UploadTool({
     pollAfterMs: number,
     attempt: number
   ): Promise<void> => {
+    if (!mounted.current) return;
     if (attempt >= POLL_MAX) {
       setLive((prev) => ({
         ...prev,
-        view: 'timeout',
-        errorCode: 'PROVIDER_TIMEOUT',
-        errorMessage:
-          'The model took too long to respond. You were not charged. Try another photo.',
-        canRetry: true
+        view: 'unknown',
+        errorCode: 'STATUS_UNCONFIRMED',
+        errorMessage: UNKNOWN_RESULT,
+        canRetry: false
       }));
       return;
     }
     const delay = backoffDelay(attempt, pollAfterMs);
     await new Promise<void>((resolve) => setTimeout(resolve, delay));
+    if (!mounted.current) return;
     const ctl = new AbortController();
     abortRef.current = ctl;
     const result = await withSession(fetcher, `/api/jobs/${jobId}`, {
       method: 'GET',
       signal: ctl.signal
     });
+    if (!mounted.current || ctl.signal.aborted) return;
     if (result.kind === 'network_error') {
       setLive({
         ...initialLiveState,
-        view: 'failure',
+        jobId,
+        view: 'unknown',
         errorCode: 'NETWORK_ERROR',
-        errorMessage: 'We lost the connection while polling for results.'
+        errorMessage: UNKNOWN_RESULT
       });
       return;
     }
     if (result.kind === 'error') {
-      setLive(mapErrorToLive(result));
+      setLive({ ...initialLiveState, jobId, view: 'unknown', errorMessage: UNKNOWN_RESULT });
       return;
     }
     const body = (result.body as {
       job_id?: string;
       state?: string;
+      phase?: R12Job['phase'];
       debit_outcome?: string;
       error?: { error_code?: string };
+      reconciliation_required?: boolean;
     }) || {};
     const next: LiveState = {
       ...initialLiveState,
-      view: stateToView(body.state),
+      view: stateToView(body.state, body.phase),
       jobId,
+      job: body as R12Job,
       pollAfterMs,
       pollCount: attempt + 1,
       errorCode: body.error?.error_code ?? null,
       downloadNeverDebits: body.state === 'succeeded'
     };
-    if (body.state === 'succeeded') {
+    if (body.state === 'succeeded' || body.state === 'downloaded') {
       next.canDownload = true;
       next.canDelete = true;
       setLive(next);
+      return;
+    }
+    if (body.state === 'expired') {
+      setLive({ ...next, view: 'download_error', errorCode: 'ASSET_EXPIRED', errorMessage: 'This result is no longer available for download. Contact support if you need help.' });
       return;
     }
     if (
@@ -523,7 +712,7 @@ export function UploadTool({
         ...prev,
         view: 'download_error',
         errorCode: 'NETWORK_ERROR',
-        errorMessage: 'We could not request the download link. Please try again.'
+        errorMessage: UNKNOWN_DOWNLOAD
       }));
       return;
     }
@@ -534,7 +723,7 @@ export function UploadTool({
           ...prev,
           view: 'download_error',
           errorCode: 'ASSET_EXPIRED',
-          errorMessage: 'Download link expired. Request a new one to download again.'
+          errorMessage: 'This result is no longer available for download. Contact support if you need help.'
         }));
         return;
       }
@@ -543,7 +732,7 @@ export function UploadTool({
         view: 'download_error',
         errorCode: env?.error_code || 'DOWNLOAD_FAILED',
         errorMessage:
-          'We could not generate the download link. Please try again.'
+          UNKNOWN_DOWNLOAD
       }));
       return;
     }
@@ -553,21 +742,23 @@ export function UploadTool({
       expires_at?: string;
       debit_outcome?: string;
     }) || {};
-    if (!body.url) {
+    if (!validDownloadUrl(body.url)) {
       setLive((prev) => ({
         ...prev,
         view: 'download_error',
         errorCode: 'BAD_RESPONSE',
-        errorMessage: 'The download service returned an unexpected response.'
+        errorMessage: UNKNOWN_DOWNLOAD
       }));
       return;
     }
     setLive((prev) => ({
       ...prev,
+      view: 'comparison',
       downloadUrl: body.url ?? null,
       downloadExpiresAt: body.expires_at ?? null,
       downloadNeverDebits: body.debit_outcome === 'zero'
     }));
+    trackEvent('result_download',{file_format:'unknown',download_stage:'requested'});
     // Best-effort: open the signed URL in a new tab. The signed URL is
     // a same-origin R2 signed URL; opening in a new tab keeps the
     // comparison view intact.
@@ -578,19 +769,72 @@ export function UploadTool({
     }
   };
 
+  const resumeJob = (job: R12Job) => {
+    telemetry.current.resumed=true;telemetry.current.startedAt=0;
+    // A file currently selected in the upload form is not evidence that it
+    // belongs to this saved job. Never present an unrelated image as before.
+    setSelectedFile(null);
+    setFileName(null);
+    setOriginalPreview(null);
+    setLive({ ...initialLiveState, view: stateToView(job.state, job.phase), jobId: job.job_id, job, pollAfterMs: job.poll_after_ms,
+      ...(job.state === 'expired' ? { errorCode: 'ASSET_EXPIRED', errorMessage: 'This result is no longer available for download. Upload the photo again to start a new restoration.' } : {})
+    });
+    if (job.state !== 'succeeded' && job.phase !== 'terminal') void pollJob(resolveFetcher(apiFetcher), job.job_id, job.poll_after_ms, 0);
+  };
+
+  const mutateJob = async (job: R12Job, action: 'cancel' | 'retry' | 'delete') => {
+    if(action==='retry')trackEvent('tool_retry',{retry_count:++telemetry.current.retries});
+    setActionBusy(true);
+    const result = await withSession(resolveFetcher(apiFetcher), `/api/jobs/${job.job_id}${action === 'delete' ? '' : `/${action}`}`, {
+      method: action === 'delete' ? 'DELETE' : 'POST',
+      headers: action === 'delete' ? undefined : { 'content-type': 'application/json' },
+      body: action === 'delete' ? undefined : '{}',
+      credentials: 'include'
+    });
+    setActionBusy(false);
+    if (result.kind !== 'ok') { setLive(mapErrorToLive(result)); return; }
+    if (action === 'delete') {
+      setResumeJobs(items => items.filter(item => item.job_id !== job.job_id));
+      setLive(initialLiveState);
+      setSelectedFile(null);
+      setFileName(null);
+      setDeletedNotice(true);
+      return;
+    }
+    const next = (result.body || job) as R12Job;
+    setResumeJobs((items) => items.map((item) => item.job_id === job.job_id ? next : item).filter((item) => item.state !== 'deleted'));
+    resumeJob(next);
+  };
+
   // ─── Live view renderers ────────────────────────────────────────────────
   // The interactive form is replaced by the matching live view once the
   // user has submitted. We render the comparison / failure / timeout /
   // moderation / provider_disabled / paywall / download_error views
   // through the same data-testid / data-view surface the simulated-state
   // branches already use, so existing tests don't drift.
+  if (live.view === 'unknown') {
+    return <section className="upload-tool" data-testid="upload-tool" data-view="unknown">
+      <h2 className="upload-tool-title">Restoration status unconfirmed</h2>
+      <p role="status">{UNKNOWN_RESULT}</p>
+      <div className="upload-tool-actions">
+        {live.jobId && <button type="button" className="upload-tool-cta" onClick={() => {
+          setLive(prev => ({ ...prev, view: 'progress' }));
+          void pollJob(resolveFetcher(apiFetcher), live.jobId!, 250, 0);
+        }}>Check restoration status</button>}
+        <a href="/contact/" className="upload-tool-cta">Contact support</a>
+      </div>
+    </section>;
+  }
+  if (live.view === 'quote' && live.quote) {
+    return <RestorationQuote quote={live.quote} confirming={quoteConfirming} resizeConsent={resizeConsent} onResizeConsentChange={setResizeConsent} onConfirm={() => void confirmQuote()} />;
+  }
   if (live.view === 'submitting' || live.view === 'progress') {
     return (
       <section className="upload-tool upload-tool--progress" data-testid="upload-tool" data-view="progress">
-        <h2 className="upload-tool-title">Restoring…</h2>
-        <p>The model is processing your photo. You will not be charged for failed or timed-out jobs. {SafeHatUpload}</p>
+        <h2 className="upload-tool-title">{live.job?.phase === 'waiting' ? 'Waiting to process' : live.job?.phase === 'dispatching' ? 'Preparing your restoration' : 'Restoring'}</h2>
+        <p>You can leave this page and return to check your job while it remains available.</p>
         <p className="upload-tool-poll" aria-live="polite">
-          Polling job {live.jobId ?? ''}…
+          Checking restoration status…
         </p>
       </section>
     );
@@ -601,40 +845,39 @@ export function UploadTool({
       <section className="upload-tool upload-tool--succeeded" data-testid="upload-tool" data-view="comparison">
         <h2 className="upload-tool-title">Your photo is ready</h2>
         <p>
-          Drag the handle below to compare before and after. AI restoration may
-          add plausible details not in the original. Compare with the original
-          before sharing. Downloads and re-downloads never deduct credits
-          (no debit).
+          {READY_RESULT}
         </p>
         <div className="upload-tool-actions">
-          <a href="#comparison" className="upload-tool-cta">Compare before / after</a>
           <button
             type="button"
             className="upload-tool-cta upload-tool-cta-secondary"
             data-testid="upload-download"
             onClick={() => void requestDownload()}
           >
-            Download HD
+            Download result
           </button>
-          <button
-            type="button"
-            className="upload-tool-link"
-            onClick={reset}
-          >
-            Try another photo
-          </button>
+          {live.job && <button type="button" className="upload-tool-cta upload-tool-cta-secondary" disabled={actionBusy} onClick={() => void mutateJob(live.job!, 'delete')}>Delete photo</button>}
+          <a href="/contact/" className="upload-tool-link">Contact support</a>
         </div>
+        {live.errorMessage && <p role="status">{live.errorMessage}</p>}
+        {!live.downloadUrl && !live.errorMessage && <p role="status">Loading your result preview…</p>}
+        {live.downloadUrl && (
+          <div className="upload-tool-comparison">
+          {originalPreview ? <figure><img src={originalPreview} alt="Original photo" style={{ maxWidth: '100%', height: 'auto' }} /><figcaption>Original — available only in this browser session.</figcaption></figure> : <p>Your original photo is not available in this browser session. Compare this result with the original you saved on your device.</p>}
+          <figure className="upload-tool-result"><img src={live.downloadUrl} onLoad={e=>resultVisible(e.currentTarget)} onError={()=>trackEvent('tool_error',{error_code:'BAD_RESPONSE',error_message:'download_failed',stage:'preview'})} alt="Restored photo" style={{ maxWidth: '100%', height: 'auto' }} /><figcaption>Review the restored photo before saving or sharing.</figcaption></figure>
+          </div>
+        )}
         {live.downloadUrl && (
           <p className="upload-tool-download" aria-live="polite">
-            Download link (no debit):{' '}
-            <a href={live.downloadUrl} rel="noopener noreferrer" target="_blank">
-              {live.downloadUrl}
+            Download your result. Downloading the same available result again uses no extra restorations.{' '}
+            <a href={live.downloadUrl} onClick={()=>trackEvent('result_download',{file_format:'unknown',download_stage:'open_existing'})} rel="noopener noreferrer" target="_blank">
+              Open result
             </a>{' '}
-            (expires {live.downloadExpiresAt || 'soon'}). Downloads and
-            re-downloads never deduct credits.
+
           </p>
         )}
         <p className="upload-tool-safehat">{SafeHatUpload}</p>
+        <p>For help removing an uploaded photo, <a href="/contact/">contact support</a>.</p>
       </section>
     );
   }
@@ -642,23 +885,16 @@ export function UploadTool({
   if (live.view === 'failure') {
     return (
       <section className="upload-tool upload-tool--failure" data-testid="upload-tool" data-view="failure">
-        <h2 className="upload-tool-title">Try another photo</h2>
+        <h2 className="upload-tool-title">Restoration did not complete</h2>
         <p>
-          {live.errorMessage || 'The restoration failed. You were not charged.'}{' '}
+          This restoration did not complete. Confirmed failed or safety-rejected restorations do not use restorations. Contact support if your balance looks wrong.{' '}
           {SafeHatUpload}
         </p>
         {live.errorCode && (
           <p className="upload-tool-codes">Reference code: {live.errorCode}</p>
         )}
         <div className="upload-tool-actions">
-          <button type="button" className="upload-tool-cta" onClick={reset}>
-            Try another photo
-          </button>
-          {live.canRetry && (
-            <button type="button" className="upload-tool-link" onClick={reset}>
-              Retry
-            </button>
-          )}
+          <a href="/contact/" className="upload-tool-cta">Contact support</a>
         </div>
       </section>
     );
@@ -669,16 +905,14 @@ export function UploadTool({
       <section className="upload-tool upload-tool--timeout" data-testid="upload-tool" data-view="timeout">
         <h2 className="upload-tool-title">Timed out</h2>
         <p>
-          {live.errorMessage || 'The model took too long. You were not charged.'}{' '}
+          This restoration did not complete. Confirmed failed or safety-rejected restorations do not use restorations. Contact support if your balance looks wrong.{' '}
           {SafeHatUpload}
         </p>
         {live.errorCode && (
           <p className="upload-tool-codes">Reference code: {live.errorCode}</p>
         )}
         <div className="upload-tool-actions">
-          <button type="button" className="upload-tool-cta" onClick={reset}>
-            Try another photo
-          </button>
+          <a href="/contact/" className="upload-tool-cta">Contact support</a>
         </div>
       </section>
     );
@@ -689,7 +923,7 @@ export function UploadTool({
       <section className="upload-tool upload-tool--moderation" data-testid="upload-tool" data-view="moderation_failure">
         <h2 className="upload-tool-title">This photo was held by safety review</h2>
         <p>
-          {live.errorMessage || 'We could not process this image. You were not charged.'}{' '}
+          This restoration did not complete. Confirmed failed or safety-rejected restorations do not use restorations. Contact support if your balance looks wrong.{' '}
           {SafeHatUpload}
         </p>
         {live.errorCode && (
@@ -697,9 +931,6 @@ export function UploadTool({
         )}
         <div className="upload-tool-actions">
           <a href="/contact/" className="upload-tool-cta">Contact us</a>
-          <button type="button" className="upload-tool-link" onClick={reset}>
-            Try another photo
-          </button>
         </div>
       </section>
     );
@@ -710,7 +941,7 @@ export function UploadTool({
       <section className="upload-tool upload-tool--disabled" data-testid="upload-tool" data-view="provider_disabled">
         <h2 className="upload-tool-title">Restoration unavailable</h2>
         <p className="upload-tool-provider-disabled">
-          Provider unavailable. The restoration provider is temporarily unavailable; please try again later. No charge was made.
+          This service is unavailable right now. Contact support for help.
         </p>
         {live.errorCode && (
           <p className="upload-tool-codes">Reference code: {live.errorCode}</p>
@@ -718,9 +949,6 @@ export function UploadTool({
         <p className="upload-tool-safehat">{SafeHatUpload}</p>
         <div className="upload-tool-actions">
           <a href="/contact/" className="upload-tool-link">Contact us</a>
-          <button type="button" className="upload-tool-link" onClick={reset}>
-            Try another photo
-          </button>
         </div>
       </section>
     );
@@ -728,20 +956,15 @@ export function UploadTool({
 
   if (live.view === 'paywall') {
     const code = live.errorCode;
-    const label = code === 'INSUFFICIENT_CREDITS' ? 'No credits remaining' : 'Free preview already used';
-    const detail =
-      code === 'INSUFFICIENT_CREDITS'
-        ? 'You have used all the credits on your current plan. Choose a plan to add more. Reference code: INSUFFICIENT_CREDITS'
-        : 'Your one-time free preview has already been used. Start live checkout from Pricing to add credits. Reference code: TRIAL_EXHAUSTED';
+    const label = 'Contact support about your allowance';
+    const detail = 'We cannot confirm your available restorations right now. Contact support for help with your balance.';
     return (
       <section className="upload-tool upload-tool--paywall" data-testid="upload-tool" data-view="paywall">
         <h2 className="upload-tool-title">{label}</h2>
         <p className="upload-tool-paywall-detail">{detail}</p>
         <div className="upload-tool-actions">
           <a href="/pricing/" className="upload-tool-cta">View payment availability</a>
-          <button type="button" className="upload-tool-link" onClick={reset}>
-            Try another photo
-          </button>
+          <a href="/contact/" className="upload-tool-cta">Contact support</a>
         </div>
       </section>
     );
@@ -751,14 +974,16 @@ export function UploadTool({
     return (
       <section className="upload-tool upload-tool--download-error" data-testid="upload-tool" data-view="download_error">
         <h2 className="upload-tool-title">Download link unavailable</h2>
-        <p>{live.errorMessage || 'We could not generate the download link. Please try again.'} {SafeHatUpload}</p>
+        <p>{live.errorMessage || UNKNOWN_DOWNLOAD} {SafeHatUpload}</p>
         {live.errorCode && (
           <p className="upload-tool-codes">Reference code: {live.errorCode}</p>
         )}
         <div className="upload-tool-actions">
-          <button type="button" className="upload-tool-cta" onClick={() => void requestDownload()}>
-            Request a new download link
-          </button>
+          {live.errorCode !== 'ASSET_EXPIRED' && <button type="button" className="upload-tool-cta" onClick={() => void requestDownload()}>
+            Request download again
+          </button>}
+          {live.errorCode === 'ASSET_EXPIRED' && <a href="/" className="upload-tool-cta">Upload another photo</a>}
+          <a href="/contact/" className="upload-tool-cta">Contact support</a>
         </div>
       </section>
     );
@@ -767,6 +992,7 @@ export function UploadTool({
   // Default: interactive form (live.view === 'upload')
   return (
     <section className="upload-tool" data-testid="upload-tool" data-view="upload">
+      {deletedNotice && <p role="status">Photo deletion requested. This result is no longer available here. Your payment and usage records are retained separately.</p>}
       <form className="upload-tool-form" onSubmit={onSubmit} noValidate>
         <label htmlFor={inputId} className="upload-tool-label">
           Upload a photo of a face
@@ -779,7 +1005,27 @@ export function UploadTool({
           accept={allowedMime.join(',')}
           onChange={onChange}
         />
-        <p className="upload-tool-helper">Photo file only. {HelperLine}</p>
+        <p className="upload-tool-helper">{PRODUCT_FACTS.upload}</p>
+        <p className="photo-free-note">{PRODUCT_FACTS.freeLogin}</p>
+        <fieldset className="upload-tool-processing" aria-label="Restoration type">
+          <legend>Choose restoration type</legend>
+          <label><input type="radio" name="r12-mode" checked={mode === 'free'} onChange={() => { setMode('free'); setResizeConsent(false); }} /> Free restoration</label>
+          <label><input type="radio" name="r12-mode" checked={mode === 'paid'} onChange={() => { setMode('paid'); }} /> Paid restoration</label>
+        </fieldset>
+        {live.errorCode === 'NORMALIZATION_CONSENT_REQUIRED' && <div className="upload-tool-consent" role="status"><p>{live.errorMessage}</p>{live.resizeProposal && <p>Proposed processing size: {live.resizeProposal.width} × {live.resizeProposal.height} px.</p>}<label><input type="checkbox" checked={resizeConsent} onChange={(event) => setResizeConsent(event.target.checked)} /> I agree to proportional resizing to the processing dimensions shown above.</label><p>Continue to prepare your photo. No restoration has started yet.</p></div>}
+        {live.errorMessage && live.errorCode !== 'NORMALIZATION_CONSENT_REQUIRED' && <p role="alert">{live.errorMessage}</p>}
+        {quota && <aside className="upload-tool-quota" aria-live="polite">
+          <p>Available restorations: {Math.floor((quota.balances_by_version?.find(balance => balance.catalog_version === R12_CATALOG_VERSION)?.spendable || 0) / 5)}.</p>
+          {quota.balances_by_version?.some(balance => balance.catalog_version !== R12_CATALOG_VERSION && balance.spendable > 0) && <p>Your earlier purchase balance is preserved. <a href="/contact/">Contact support to use it</a>.</p>}
+          {quota.reconciliation_required && <p role="status">Your balance is being checked. Do not submit a duplicate restoration.</p>}
+          {quota.free?.state === 'account_required' ? <p>Sign in with Google to use the recurring free preview.</p> : quota.free?.next_eligible_at ? <p>Next eligible: {formatUtc(quota.free.next_eligible_at)}.</p> : quota.free?.state === 'legacy_time_unknown' ? <p>Your previous preview needs support review before a next eligible date can be shown.</p> : null}
+          {quota.free?.state === 'legacy_time_unknown' && quota.free.next_eligible_at && <p>We cannot verify the date of your earlier free preview. For this older record, the next eligibility date is 30 days after we first recorded the missing date during the update. Contact support if this looks wrong.</p>}
+          {quota.free?.daily_state === 'daily_capacity_exhausted' ? <p>Today's 200 free results have been used. The daily allowance resets at {formatUtc(quota.free.daily_resets_at)}.</p> : quota.free?.daily_state === 'capacity_reserved' ? <p>No free processing slot is available right now.</p> : null}
+        </aside>}
+        {!submitAllowed && <div role="status">
+          <p>{guard?.provider_submit_paused ? PRICING_COPY['status.restoration_paused'] : PRICING_COPY['status.unverified']}</p>
+          <a href="/contact/" className="upload-tool-cta">Contact support</a>
+        </div>}
         {fileName && (
           <p className="upload-tool-filename" data-testid="upload-filename">
             {fileName}
@@ -821,11 +1067,15 @@ export function UploadTool({
           <a href="/pricing/" className="upload-tool-link">View plans</a>
         </div>
       </form>
+          {(resumeLoading || resumeError || resumeJobs.length > 0) && <section className="upload-tool-resume" aria-labelledby="resume-jobs-heading"><div className="upload-tool-resume-heading"><h3 id="resume-jobs-heading">Your restorations</h3><button type="button" className="upload-tool-link" onClick={() => void refreshJobs()} disabled={actionBusy || resumeLoading}>{resumeLoading ? 'Loading status…' : 'Refresh status'}</button></div>{resumeLoading && <p role="status">Loading your saved restoration status…</p>}{resumeError && <p role="alert">{resumeError}</p>}{resumeJobs.map((job) => <article key={job.job_id}><p>{job.state === 'expired' ? 'Result expired' : job.state === 'canceled' ? 'Canceled' : job.phase === 'waiting' ? 'Waiting to process' : job.phase === 'dispatching' ? 'Preparing your restoration' : job.phase === 'restoring' ? 'Restoring' : job.phase === 'reconciling' ? 'Result not confirmed — please do not submit it again.' : job.phase === 'complete' || job.state === 'succeeded' ? 'Complete' : 'Restoration status available.'}</p><div className="upload-tool-actions"><button type="button" className="upload-tool-link" onClick={() => resumeJob(job)}>Check restoration status</button>{job.cancelable && <button type="button" className="upload-tool-link" disabled={actionBusy} onClick={() => void mutateJob(job, 'cancel')}>Cancel waiting job</button>}{job.retryable && <button type="button" className="upload-tool-link" disabled={actionBusy} onClick={() => void mutateJob(job, 'retry')}>Try again</button>}<button type="button" className="upload-tool-link" disabled={actionBusy} onClick={() => void mutateJob(job, 'delete')}>Delete</button></div></article>)}</section>}
     </section>
   );
 }
 
-function stateToView(s: string | undefined): LiveView {
+function stateToView(s: string | undefined, phase?: R12Job['phase']): LiveView {
+  if (phase === 'reconciling') return 'unknown';
+  if (phase === 'complete' && s === 'succeeded') return 'comparison';
+  if (phase === 'terminal' && s === 'expired') return 'download_error';
   switch (s) {
     case 'queued':
     case 'processing':
@@ -842,9 +1092,12 @@ function stateToView(s: string | undefined): LiveView {
     case 'moderation_rejected':
       return 'moderation_failure';
     case 'blocked_at_output':
-      return 'provider_disabled';
+      return 'moderation_failure';
     case 'expired':
       return 'download_error';
+    case 'canceled':
+    case 'deleted':
+      return 'upload';
     default:
       return 'progress';
   }
@@ -858,9 +1111,9 @@ function mapErrorToLive(result: ApiFetchResult): LiveState {
   if (result.kind !== 'error') {
     return {
       ...initialLiveState,
-      view: 'failure',
+      view: 'unknown',
       errorCode: 'UNKNOWN_ERROR',
-      errorMessage: 'The upload service returned an error.'
+      errorMessage: UNKNOWN_RESULT
     };
   }
   const env = result.envelope;
@@ -883,6 +1136,8 @@ function mapErrorToLive(result: ApiFetchResult): LiveState {
 function errorCodeToView(code: string): LiveView {
   switch (code) {
     case 'PROVIDER_DISABLED_LICENSE_GATE':
+    case 'PROVIDER_UNAVAILABLE':
+    case 'NEW_PROVIDER_SUBMIT_PAUSED':
       return 'provider_disabled';
     case 'PROVIDER_TIMEOUT':
       return 'timeout';
@@ -896,7 +1151,7 @@ function errorCodeToView(code: string): LiveView {
     case 'GENERATION_FAILED':
       return 'failure';
     default:
-      return 'failure';
+      return 'unknown';
   }
 }
 

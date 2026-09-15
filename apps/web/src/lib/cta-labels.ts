@@ -1,6 +1,6 @@
 // CTA label matrix. Source of truth: docs/copy/site-copy-freeze.md §5.
 // These labels are FROZEN. Don't auto-generate from templates.
-// Future-state labels (Sign up to download HD, Choose Starter, etc.) are
+// Future-state labels (View download options, Choose Starter, etc.) are
 // design-source labels only; the runtime flow requires Owner G2 + payment
 // activation, neither of which is authorized at Stage 08A.
 //
@@ -28,12 +28,12 @@ export interface CtaContext {
 }
 
 const HOME_LABELS: Record<string, string> = {
-  idle: 'Try your one-time free preview',
+  idle: 'Try a free restoration',
   file_selected_valid: 'Restore this photo',
   file_rejected: 'Choose a JPG / PNG / WEBP under 20 MB',
   mid_generation: 'Restoring…',
   succeeded: 'Compare before / after',
-  succeeded_hd_click: 'Sign up to download HD',
+  succeeded_hd_click: 'View download options',
   failed: 'Try another photo'
 };
 
@@ -41,7 +41,7 @@ const PRICING_LABELS: Record<string, string> = {
   idle_starter: 'Choose Starter',
   idle_standard: 'Choose Standard',
   idle_family: 'Choose Family',
-  idle_annual: 'Save 17% with annual',
+  idle_annual: 'View current plans',
   failed: 'We could not send that. Please try again or email us.'
 };
 

@@ -74,7 +74,8 @@ const DEFAULT_OUTPUT = resolve(REPO_ROOT, 'apps/web/src/lib/legal-freeze.generat
 // operator-defaults wording. The freeze bytes hash rebases to `457ff013…`
 // — see docs/compliance/stage-1-paid-test-and-support-readiness.md §5 / §6.
 // R9 Owner-authorized factual correction; hash drift checks remain fail-closed.
-const PINNED_HASH = '926e87d2ad3473b8e893daaaae03d96600d0003e27a1f806634318637ec3b01b';
+// R12 accepted legal-section merge, rebuilt from the reviewed r9-legal sources.
+const PINNED_HASH = '4cecf439a2b4e08b5daffe1ce04515e5a37d2663b0388856d7df7b3d5bf5c591';
 // Stable JSON serializer: walks the parsed value and emits canonical bytes
 // with deterministic key ordering and no whitespace. This makes the TS file
 // deterministic across runs and across machines (no PYTHONHASHSEED-style

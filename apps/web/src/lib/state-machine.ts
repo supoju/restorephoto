@@ -149,7 +149,7 @@ const STATES: Record<FrontendState, StateDescriptor> = {
     actions: ['view_pricing'],
     error_codes: ['INSUFFICIENT_CREDITS'],
     debit: null,
-    label: 'No credits remaining'
+    label: 'No restorations remaining'
   },
   download_expired: {
     view: 'download_error',

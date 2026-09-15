@@ -19,8 +19,8 @@ test('upload comes before one truthful paired portrait comparison', () => {
   const image = screen.getByRole('img', { name: /Before:/ });
   expect(input.compareDocumentPosition(image) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   expect(image).toHaveAttribute('src', '/assets/hero-restore-v2/r9-before-960.webp');
-  expect(container.querySelector('figcaption')).toHaveTextContent('actual AI restoration output, not a customer photo');
-  expect(container.querySelector('figcaption')).toHaveTextContent('subtle');
+  expect(container.querySelector('figcaption')).toHaveTextContent('AI-generated sample portrait · actual restoration output.');
+  expect(container.querySelector('figcaption')).not.toHaveTextContent('customer photo');
   expect(container.querySelectorAll('img')).toHaveLength(2);
   expect(screen.getByRole('img', { name: /After:/ })).toHaveAttribute('src', '/assets/hero-restore-v2/r9-after-960.webp');
   fireEvent.change(screen.getByRole('slider'), {target:{value:'75'}});
@@ -44,9 +44,11 @@ test('rights consent is unique and still gates submission after selecting a file
   fireEvent.change(container.querySelector('input[type=file]')!, { target: { files: [new File(['test fixture'], 'fictional.png', {type:'image/png'})] } });
   expect(screen.getByRole('button', { name: 'Restore this photo' })).toBeDisabled();
   fireEvent.click(screen.getByRole('checkbox'));
-  expect(screen.getByRole('button', { name: 'Restore this photo' })).toBeEnabled();
-  expect(container.textContent).toMatch(/AI may add details or change facial features/);
-  expect(container.textContent).toMatch(/Not for ID, legal, immigration, or forensic use/);
+  // Consent is necessary but cannot override the R10 commercial/guard gate.
+  expect(screen.getByRole('button', { name: 'Restore this photo' })).toBeDisabled();
+  expect(screen.getByRole('link', { name: 'Contact support' })).toHaveAttribute('href', '/contact/');
+  expect(container.textContent).toMatch(/AI restoration may reconstruct missing details/);
+  expect(container.textContent).not.toMatch(/Not for ID, legal, immigration, or forensic use/);
   expect(container.querySelector('.archival-hero-cta')).toHaveAttribute('href', '#restore-photo');
 });
 
@@ -61,19 +63,19 @@ test('FAQ schema and visible answers are identical and do not advertise absent c
 test('privacy distinguishes scheduled storage cleanup from third-party policy and account deletion', () => {
   const { container } = render(<PrivacyPage />);
   const text = container.textContent || '';
-  expect(text).toContain('24-hour retention window from upload');
+  expect(text).toContain('photo-access deadline 24 hours after the original upload is first accepted');
   expect(text).toContain('deletion can occur later');
-  expect(text).toContain('cannot promise that every provider excludes all training use');
+  expect(text).toContain('do not promise that every provider excludes every training use');
   expect(text).not.toMatch(/every data category below is 24 hours|deletion is immediate on request|train our or any third party/);
 });
 
-test('About and crawler text use current four-offer facts; footer does not duplicate risk notice', () => {
+test('About and crawler text use current five-offer facts; footer does not duplicate risk notice', () => {
   const { container } = render(<><AboutPage /><Footer /></>);
   expect(container.textContent).not.toContain('800 credits');
-  expect(container.textContent).toContain('250 credits every 30 days');
+  expect(screen.getByRole('link', {name:'See current plans and restoration counts'})).toHaveAttribute('href','/pricing/');
   expect(container.querySelector('.site-footer-safehat')).toBeNull();
   const llms = readFileSync(resolve(__dirname, '../public/llms.txt'), 'utf8');
-  expect(llms).toContain('Starter Monthly: $7.99');
-  expect(llms).toContain('Small Pack: $4.99 one-time');
+  expect(llms).toContain('Monthly ($5.99');
+  expect(llms).toContain('Starter ($2.99 one-time');
   expect(llms).not.toMatch(/Monthly plans start at \$4\.99|or any\s+third-party AI model/);
 });
