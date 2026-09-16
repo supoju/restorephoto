@@ -134,7 +134,7 @@ function breadcrumb(items: Array<{ name: string; item: string }>): SchemaNode {
 
 export function homeMeta(): PageMeta {
   return {
-    title: `Face Photo Restorer – Restore Old Faces | ${BRAND}`,
+    title: `AI Face Photo Restorer – Restore Old & Blurry Faces | ${BRAND}`,
     description:
       'Restore old portraits and faded family photos with AI. Try a free preview, compare before and after, and save a photo worth sharing.',
     canonical: absoluteUrl('/'),
@@ -156,7 +156,7 @@ export function homeMeta(): PageMeta {
         '@type': 'WebPage',
         '@id': `${absoluteUrl('/')}#webpage`,
         url: absoluteUrl('/'),
-        name: `Face Photo Restorer – Restore Old Faces | ${BRAND}`,
+        name: `AI Face Photo Restorer – Restore Old & Blurry Faces | ${BRAND}`,
         isPartOf: { '@id': `${absoluteUrl('/')}#website` }
       },
       {

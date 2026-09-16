@@ -45,6 +45,10 @@ export function HomeBody() {
         <article><span aria-hidden="true">03</span><h3>Photos to share</h3><p>Compare the result, save the version you like, and share a familiar face with someone who remembers.</p></article>
       </div>
     </section>
+    <section className="archival-section" aria-labelledby="face-restoration-h2" data-block="face-restoration-seo">
+      <h2 id="face-restoration-h2" className="archival-section-h2">AI Face Restoration for Old Photos</h2>
+      <p className="archival-section-body">RestorePhoto is a face photo restorer built for old portraits and family photos where facial clarity matters most. Its AI face restoration process helps restore blurry faces and improve softly focused or faded facial details while keeping the original photo available for comparison. Use it for wedding portraits, childhood snapshots, scanned album photos, and other memories centered on recognizable people. Results can vary, and AI may reconstruct details that were not visible in the source. RestorePhoto focuses on face restoration and clarity; it does not currently offer scratch repair, tear reconstruction, or photo colorization.</p>
+    </section>
     <section className="archival-section" aria-labelledby="how-h2" data-block="how-it-works">
       <h2 id="how-h2" className="archival-section-h2">From your album to a fresh look</h2>
       <ol className="archival-how">

@@ -17,6 +17,16 @@ test('home has one AI caution, product-first hero, and real expandable compariso
  expect(RESTORATION_EXAMPLES.length).toBeGreaterThan(0);
  for(const e of RESTORATION_EXAMPLES){expect(s).toContain(e.caption);for(const side of ['before','after'])expect(readFileSync(resolve(__dirname,'../public'+e.base+side+'-960.webp')).length).toBeGreaterThan(1000);}
 });
+test('homepage keeps the face-restorer SEO contract narrow and factual', () => {
+ const s=html(HomePage);
+ expect(homeMeta().title).toBe('AI Face Photo Restorer – Restore Old & Blurry Faces | RestorePhoto');
+ expect(homeMeta().h1).toBe('Restore Old Photos with AI');
+ expect(s).toContain('AI Face Restoration for Old Photos');
+ for (const phrase of ['face photo restorer','AI face restoration','restore blurry faces','old portraits','family photos','facial clarity']) expect(s).toContain(phrase);
+ expect(s).toMatch(/does not currently offer scratch repair, tear reconstruction, or photo colorization/);
+ const block = s.match(/data-block="face-restoration-seo"[\s\S]*?<p class="archival-section-body">([^<]+)<\/p>/)?.[1] || '';
+ expect(block.trim().split(/\s+/)).toHaveLength(94);
+});
 test.each([AboutPage, FaqPage])('all product pages reuse free policy and offer no annual plan', Page=>{
  const s=html(Page);for(const fact of [PRODUCT_FACTS.freeLogin,PRODUCT_FACTS.freeCycle,PRODUCT_FACTS.freeSize])expect(s).toContain(fact);
  expect(s).not.toMatch(/no sign.?up|no login|one-time free|\$4\.99|\$7\.99|Save 17%/i);

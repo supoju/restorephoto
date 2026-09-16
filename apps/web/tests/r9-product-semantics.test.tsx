@@ -72,7 +72,7 @@ test('privacy distinguishes scheduled storage cleanup from third-party policy an
 test('About and crawler text use current five-offer facts; footer does not duplicate risk notice', () => {
   const { container } = render(<><AboutPage /><Footer /></>);
   expect(container.textContent).not.toContain('800 credits');
-  expect(screen.getByRole('link', {name:'See current plans and restoration counts'})).toHaveAttribute('href','/pricing/');
+  expect(screen.getByRole('link', {name:'See pricing and restoration allowances'})).toHaveAttribute('href','/pricing/');
   expect(container.querySelector('.site-footer-safehat')).toBeNull();
   const llms = readFileSync(resolve(__dirname, '../public/llms.txt'), 'utf8');
   expect(llms).toContain('Monthly ($5.99');
