@@ -5,6 +5,12 @@ import { validateUpload, MAX_BYTES_DEFAULT } from '@/lib/upload-validation';
 import type { FetchLike } from '@/lib/api-client';
 afterEach(cleanup);
 
+test('initial homepage upload state does not show a generic retry error before any upload attempt', () => {
+  const pendingFetcher: FetchLike = async () => new Promise<Response>(() => {});
+  render(<UploadTool apiFetcher={pendingFetcher} />);
+  expect(screen.queryByText('Please try again shortly or contact support.')).toBeNull();
+});
+
 test('20 MB processing-compatible boundary and empty files rejected', () => {
   expect(MAX_BYTES_DEFAULT).toBe(20_000_000);
   for (const delta of [-1, 0, 1]) {
@@ -29,8 +35,12 @@ test.each([true, false, null, 'false'])('owner-authorized runtime guard governs 
   fireEvent.submit(screen.getByTestId('upload-input').closest('form')!);
   expect(calls).not.toContain('/api/uploads/prepare');
   expect(calls).not.toContain('/api/uploads');
-  expect(screen.getByRole('link', { name: 'Contact support' })).toHaveAttribute('href', '/contact/');
   expect(screen.getByText('JPG, PNG or WebP · Max 20 MB')).toBeInTheDocument();
   expect(screen.queryByText(/16,777,216|8,192|processing adapter/)).toBeNull();
-  expect(screen.getByRole('status').textContent).toMatch(/temporarily paused|Please try again shortly/);
+  if (paused === true) {
+    expect(screen.getByRole('link', { name: 'Contact support' })).toHaveAttribute('href', '/contact/');
+    expect(screen.getByRole('status').textContent).toMatch(/temporarily paused/);
+  } else {
+    expect(screen.queryByText('Please try again shortly or contact support.')).toBeNull();
+  }
 });

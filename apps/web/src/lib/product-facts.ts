@@ -4,7 +4,7 @@ export const PRODUCT_FACTS = {
   freeLogin: 'Sign in with Google to try a free restoration. No payment required.',
   freeCycle: 'One successful free restoration at a time. Available again 30 days after a successful result is made available; unused free restorations do not accumulate.',
   freeSize: 'Free restorations process your photo at up to 512 pixels on its longest side. Larger photos are resized proportionally with your approval.',
-  billing: 'Choose a one-time pack or a monthly subscription. There is no annual plan.',
+  billing: 'Choose a one-time pack or a monthly subscription.',
   caution: 'AI restoration may reconstruct missing details and may not perfectly reproduce the original photo.',
   upload: 'JPG, PNG or WebP · Max 20 MB',
   uploadDetails: 'JPG, PNG or WebP. For processing, use a file at most 20,000,000 bytes (20 MB), with no side over 8,192 pixels and no more than 16,777,216 pixels in total.'

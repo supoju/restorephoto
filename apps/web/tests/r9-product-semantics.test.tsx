@@ -44,9 +44,10 @@ test('rights consent is unique and still gates submission after selecting a file
   fireEvent.change(container.querySelector('input[type=file]')!, { target: { files: [new File(['test fixture'], 'fictional.png', {type:'image/png'})] } });
   expect(screen.getByRole('button', { name: 'Restore this photo' })).toBeDisabled();
   fireEvent.click(screen.getByRole('checkbox'));
-  // Consent is necessary but cannot override the R10 commercial/guard gate.
+  // Consent is necessary but cannot override the runtime guard. A missing guard
+  // keeps submission disabled without presenting a failure before any request.
   expect(screen.getByRole('button', { name: 'Restore this photo' })).toBeDisabled();
-  expect(screen.getByRole('link', { name: 'Contact support' })).toHaveAttribute('href', '/contact/');
+  expect(screen.queryByText('Please try again shortly or contact support.')).toBeNull();
   expect(container.textContent).toMatch(/AI restoration may reconstruct missing details/);
   expect(container.textContent).not.toMatch(/Not for ID, legal, immigration, or forensic use/);
   expect(container.querySelector('.archival-hero-cta')).toHaveAttribute('href', '#restore-photo');

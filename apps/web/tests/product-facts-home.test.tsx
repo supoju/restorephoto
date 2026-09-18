@@ -27,7 +27,10 @@ test('homepage keeps the face-restorer SEO contract narrow and factual', () => {
  const block = s.match(/data-block="face-restoration-seo"[\s\S]*?<p class="archival-section-body">([^<]+)<\/p>/)?.[1] || '';
  expect(block.trim().split(/\s+/)).toHaveLength(94);
 });
-test.each([AboutPage, FaqPage])('all product pages reuse free policy and offer no annual plan', Page=>{
+test.each([HomePage, AboutPage, FaqPage, PricingPage])('public product pages do not publish the removed annual-plan sentence', Page=>{
+ const s=html(Page);expect(s).not.toContain('There is no annual plan.');
+});
+test.each([AboutPage, FaqPage])('all product pages reuse the free policy', Page=>{
  const s=html(Page);for(const fact of [PRODUCT_FACTS.freeLogin,PRODUCT_FACTS.freeCycle,PRODUCT_FACTS.freeSize])expect(s).toContain(fact);
  expect(s).not.toMatch(/no sign.?up|no login|one-time free|\$4\.99|\$7\.99|Save 17%/i);
 });

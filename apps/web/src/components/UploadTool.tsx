@@ -890,6 +890,7 @@ export function UploadTool({
           This restoration did not complete. Confirmed failed or safety-rejected restorations do not use restorations. Contact support if your balance looks wrong.{' '}
           {SafeHatUpload}
         </p>
+        <p>{PRICING_COPY.statusUnverified}</p>
         {live.errorCode && (
           <p className="upload-tool-codes">Reference code: {live.errorCode}</p>
         )}
@@ -1022,8 +1023,8 @@ export function UploadTool({
           {quota.free?.state === 'legacy_time_unknown' && quota.free.next_eligible_at && <p>We cannot verify the date of your earlier free preview. For this older record, the next eligibility date is 30 days after we first recorded the missing date during the update. Contact support if this looks wrong.</p>}
           {quota.free?.daily_state === 'daily_capacity_exhausted' ? <p>Today's 200 free results have been used. The daily allowance resets at {formatUtc(quota.free.daily_resets_at)}.</p> : quota.free?.daily_state === 'capacity_reserved' ? <p>No free processing slot is available right now.</p> : null}
         </aside>}
-        {!submitAllowed && <div role="status">
-          <p>{guard?.provider_submit_paused ? PRICING_COPY['status.restoration_paused'] : PRICING_COPY['status.unverified']}</p>
+        {!submitAllowed && guard?.provider_submit_paused === true && <div role="status">
+          <p>{PRICING_COPY['status.restoration_paused']}</p>
           <a href="/contact/" className="upload-tool-cta">Contact support</a>
         </div>}
         {fileName && (
