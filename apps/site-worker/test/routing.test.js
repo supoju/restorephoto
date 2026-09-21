@@ -13,6 +13,7 @@ test('known aliases and production www/http converge in one 308 with query prese
         const res = await worker.fetch(new Request(`${origin}${alias}?utm_source=x&return_to=%2Fpricing%2F`), { ASSETS: { fetch() { throw new Error('redirect must precede ASSETS'); } } });
         assert.equal(res.status, 308);
         assert.equal(new URL(res.headers.get('location'), origin).href, `${canonicalOrigin}${path}?utm_source=x&return_to=%2Fpricing%2F`);
+        assert.equal(res.headers.get('x-robots-tag'), null, 'canonical redirects must not emit a conflicting noindex directive');
       }
     }
   }

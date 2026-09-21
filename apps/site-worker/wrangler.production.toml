@@ -1,6 +1,6 @@
 # RestorePhoto isolated production site Worker.
 # Serves static assets and forwards only same-origin /api/* to restorephoto-api.
-# Only the site Worker releases the eight canonical public pages for indexing.
+# Only the site Worker releases the nine canonical public pages for indexing.
 # Static HTML stays noindex; API operational gates belong to restorephoto-api.
 name = "restorephoto-site"
 main = "src/index.js"

@@ -1,6 +1,6 @@
 // RestorePhoto site edge: the sole production indexing release layer.
 // Static HTML remains noindex. Only the explicit string flag, canonical HTTPS
-// origin, eight public paths, and a successful HTML response permit indexing.
+// origin, nine public paths, and a successful HTML response permit indexing.
 // API forwarding takes precedence and preserves the original Request and every
 // response field except X-Robots-Tag. No external proxy or CORS fallback.
 // Canonical site redirects, dynamic robots/sitemap, and hard HTML 404s run before
@@ -44,8 +44,8 @@ function addHtmlSecurityHeaders(headers) {
  * Existing X-Robots-Tag is replaced so a stale prerendered header cannot
  * override the staging hold.
  */
-const PUBLIC_PATHS = ['/', '/pricing/', '/about/', '/contact/', '/privacy/', '/terms/', '/refund/', '/cookies/'];
-const HTML_PATHS = new Set([...PUBLIC_PATHS, '/faq/', '/auth/complete/']);
+const PUBLIC_PATHS = ['/', '/pricing/', '/about/', '/contact/', '/privacy/', '/terms/', '/refund/', '/cookies/', '/faq/'];
+const HTML_PATHS = new Set([...PUBLIC_PATHS, '/auth/complete/']);
 const ORIGIN = 'https://restorephoto.org';
 function publicIndexing(url, env) {
   return env.public_indexing === 'true' && url.origin === ORIGIN;
@@ -166,7 +166,10 @@ export default {
     }
     if (target.href !== url.href) {
       const location = target.origin === url.origin ? target.pathname + target.search : target.href;
-      return new Response(null, { status: 308, headers: { Location: location, 'X-Robots-Tag': 'noindex,follow' } });
+      // Redirect aliases are intentionally excluded in favor of their canonical
+      // destination. Do not attach noindex: it creates a conflicting signal and
+      // makes Search Console classify a healthy alias as a noindex defect.
+      return new Response(null, { status: 308, headers: { Location: location } });
     }
 
     // Ops are generated here, never read from potentially stale static files.
