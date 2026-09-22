@@ -31,7 +31,7 @@ if(live){
   const r=await fetch(live+p.slice(0,-1)+'?source=qa',{redirect:'manual'});assert.equal(r.status,308);assert.ok(r.headers.get('location').endsWith(p+'?source=qa'));assert.equal(r.headers.get('x-robots-tag'),null);
  }
  const nf=await fetch(live+'/growth-missing-page/');assert.equal(nf.status,404);assert.match(nf.headers.get('x-robots-tag'),/noindex/);
- const r=await fetch(live+'/api/health');assert.equal(r.status,200);
+ const r=await fetch(live+'/api/healthz');assert.equal(r.status,200);
  for(const p of ['/build/client.js','/build/styles.css','/assets/clarity-consent.js']){
   const r=await fetch(live+p);assert.equal(r.status,200);const source=await readFile(root+'apps/web/public'+p);assert.equal(createHash('sha256').update(Buffer.from(await r.arrayBuffer())).digest('hex'),createHash('sha256').update(source).digest('hex'),'runtime asset mismatch '+p);
  }

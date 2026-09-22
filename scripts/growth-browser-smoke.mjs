@@ -22,7 +22,10 @@ try{
   await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:width<600});
   await send('Emulation.setTouchEmulationEnabled',{enabled:width<600});
   for(const route of ['/','/examples/','/guides/','/restore-blurry-face-photo/','/restore-old-family-photos/','/guides/how-to-scan-old-photos/']){
+   const previousDocument=await value('performance.timeOrigin');
    await send('Page.navigate',{url:base+route});
+   await poll(()=>value(`performance.timeOrigin!==${previousDocument} && document.readyState==='complete' && [...document.querySelectorAll('link[rel=stylesheet]')].length>0 && [...document.querySelectorAll('link[rel=stylesheet]')].every(x=>!!x.sheet)`),'new document and styles');
+   await value('document.fonts.ready.then(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))))');
    await poll(()=>value(`location.pathname===${JSON.stringify(route)} && document.readyState==='complete' && !!document.querySelector('h1')`),'page');
    // Cookie banner appears only after React effects; comparison also has an explicit ready marker.
    if(route==='/'){

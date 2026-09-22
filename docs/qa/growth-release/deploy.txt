@@ -1,0 +1,52 @@
+
+ ⛅️ wrangler 4.102.0 (update available 4.136.2)
+───────────────────────────────────────────────
+🌀 Building list of assets...
+✨ Read 72 files from the assets directory /home/projects/face-photo-restorer/apps/web/dist-static
+🌀 Starting asset upload...
+🌀 Found 27 new or modified static assets to upload. Proceeding with upload...
++ /assets/clarity-consent.js
++ /about/index.html
++ /contact/index.html
++ /refund/index.html
++ /restore-old-family-photos/index.html
++ /examples/index.html
++ /assets/examples/wedding-20260922/before-480.webp
++ /assets/examples/wedding-20260922/after-960.webp
++ /assets/examples/family-20260922/after-960.webp
++ /llms.txt
++ /guides/index.html
++ /pricing/index.html
++ /guides/how-to-scan-old-photos/index.html
++ /privacy/index.html
++ /assets/examples/wedding-20260922/after-480.webp
++ /assets/examples/family-20260922/after-480.webp
++ /assets/examples/wedding-20260922/before-960.webp
++ /assets/examples/family-20260922/before-960.webp
++ /auth/complete/index.html
++ /cookies/index.html
++ /restore-blurry-face-photo/index.html
++ /faq/index.html
++ /terms/index.html
++ /index.html
++ /assets/examples/family-20260922/before-480.webp
++ /build/styles.css
++ /build/client.js
+Uploaded 9 of 27 assets
+Uploaded 18 of 27 assets
+Uploaded 27 of 27 assets
+✨ Success! Uploaded 27 files (21 already uploaded) (1.10 sec)
+
+Total Upload: 8.50 KiB / gzip: 2.64 KiB
+Worker Startup Time: 1 ms
+Your Worker has access to the following bindings:
+Binding                                     Resource                  
+env.API (restorephoto-api)                  Worker                    
+env.ASSETS                                  Assets                    
+env.public_indexing ("true")                Environment Variable      
+
+Uploaded restorephoto-site (4.09 sec)
+Deployed restorephoto-site triggers (1.07 sec)
+  restorephoto.org (custom domain)
+  www.restorephoto.org (custom domain)
+Current Version ID: 1aeb6d60-0c28-4b49-b86b-7dfb84f63d6d

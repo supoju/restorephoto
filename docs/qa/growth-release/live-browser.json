@@ -1,0 +1,260 @@
+{
+  "base": "https://restorephoto.org",
+  "report": [
+    {
+      "route": "/",
+      "viewport": [
+        1366,
+        900
+      ],
+      "h1": "Restore Old Photos with AI",
+      "h1s": 1,
+      "width": 1366,
+      "scrollWidth": 1351,
+      "canonical": "https://restorephoto.org/",
+      "sliders": 3,
+      "interaction": "real pointer/touch + Home/End/ArrowLeft verified"
+    },
+    {
+      "route": "/examples/",
+      "viewport": [
+        1366,
+        900
+      ],
+      "h1": "See what changes. Keep what matters.",
+      "h1s": 1,
+      "width": 1366,
+      "scrollWidth": 1351,
+      "canonical": "https://restorephoto.org/examples/",
+      "sliders": 3,
+      "interaction": "real pointer/touch + Home/End/ArrowLeft verified"
+    },
+    {
+      "route": "/guides/",
+      "viewport": [
+        1366,
+        900
+      ],
+      "h1": "A little care. A better starting photo.",
+      "h1s": 1,
+      "width": 1366,
+      "scrollWidth": 1351,
+      "canonical": "https://restorephoto.org/guides/",
+      "sliders": 0,
+      "interaction": "not applicable"
+    },
+    {
+      "route": "/restore-blurry-face-photo/",
+      "viewport": [
+        1366,
+        900
+      ],
+      "h1": "Give a blurry face a clearer look.",
+      "h1s": 1,
+      "width": 1366,
+      "scrollWidth": 1351,
+      "canonical": "https://restorephoto.org/restore-blurry-face-photo/",
+      "sliders": 1,
+      "interaction": "real pointer/touch + Home/End/ArrowLeft verified"
+    },
+    {
+      "route": "/restore-old-family-photos/",
+      "viewport": [
+        1366,
+        900
+      ],
+      "h1": "Your family album deserves another look.",
+      "h1s": 1,
+      "width": 1366,
+      "scrollWidth": 1351,
+      "canonical": "https://restorephoto.org/restore-old-family-photos/",
+      "sliders": 2,
+      "interaction": "real pointer/touch + Home/End/ArrowLeft verified"
+    },
+    {
+      "route": "/guides/how-to-scan-old-photos/",
+      "viewport": [
+        1366,
+        900
+      ],
+      "h1": "A better scan is the best first step.",
+      "h1s": 1,
+      "width": 1366,
+      "scrollWidth": 1351,
+      "canonical": "https://restorephoto.org/guides/how-to-scan-old-photos/",
+      "sliders": 0,
+      "interaction": "not applicable"
+    },
+    {
+      "route": "/",
+      "viewport": [
+        390,
+        844
+      ],
+      "h1": "Restore Old Photos with AI",
+      "h1s": 1,
+      "width": 390,
+      "scrollWidth": 390,
+      "canonical": "https://restorephoto.org/",
+      "sliders": 3,
+      "interaction": "real pointer/touch + Home/End/ArrowLeft verified"
+    },
+    {
+      "route": "/examples/",
+      "viewport": [
+        390,
+        844
+      ],
+      "h1": "See what changes. Keep what matters.",
+      "h1s": 1,
+      "width": 390,
+      "scrollWidth": 390,
+      "canonical": "https://restorephoto.org/examples/",
+      "sliders": 3,
+      "interaction": "real pointer/touch + Home/End/ArrowLeft verified"
+    },
+    {
+      "route": "/guides/",
+      "viewport": [
+        390,
+        844
+      ],
+      "h1": "A little care. A better starting photo.",
+      "h1s": 1,
+      "width": 390,
+      "scrollWidth": 390,
+      "canonical": "https://restorephoto.org/guides/",
+      "sliders": 0,
+      "interaction": "not applicable"
+    },
+    {
+      "route": "/restore-blurry-face-photo/",
+      "viewport": [
+        390,
+        844
+      ],
+      "h1": "Give a blurry face a clearer look.",
+      "h1s": 1,
+      "width": 390,
+      "scrollWidth": 390,
+      "canonical": "https://restorephoto.org/restore-blurry-face-photo/",
+      "sliders": 1,
+      "interaction": "real pointer/touch + Home/End/ArrowLeft verified"
+    },
+    {
+      "route": "/restore-old-family-photos/",
+      "viewport": [
+        390,
+        844
+      ],
+      "h1": "Your family album deserves another look.",
+      "h1s": 1,
+      "width": 390,
+      "scrollWidth": 390,
+      "canonical": "https://restorephoto.org/restore-old-family-photos/",
+      "sliders": 2,
+      "interaction": "real pointer/touch + Home/End/ArrowLeft verified"
+    },
+    {
+      "route": "/guides/how-to-scan-old-photos/",
+      "viewport": [
+        390,
+        844
+      ],
+      "h1": "A better scan is the best first step.",
+      "h1s": 1,
+      "width": 390,
+      "scrollWidth": 390,
+      "canonical": "https://restorephoto.org/guides/how-to-scan-old-photos/",
+      "sliders": 0,
+      "interaction": "not applicable"
+    },
+    {
+      "route": "/",
+      "viewport": [
+        360,
+        800
+      ],
+      "h1": "Restore Old Photos with AI",
+      "h1s": 1,
+      "width": 360,
+      "scrollWidth": 360,
+      "canonical": "https://restorephoto.org/",
+      "sliders": 3,
+      "interaction": "real pointer/touch + Home/End/ArrowLeft verified"
+    },
+    {
+      "route": "/examples/",
+      "viewport": [
+        360,
+        800
+      ],
+      "h1": "See what changes. Keep what matters.",
+      "h1s": 1,
+      "width": 360,
+      "scrollWidth": 360,
+      "canonical": "https://restorephoto.org/examples/",
+      "sliders": 3,
+      "interaction": "real pointer/touch + Home/End/ArrowLeft verified"
+    },
+    {
+      "route": "/guides/",
+      "viewport": [
+        360,
+        800
+      ],
+      "h1": "A little care. A better starting photo.",
+      "h1s": 1,
+      "width": 360,
+      "scrollWidth": 360,
+      "canonical": "https://restorephoto.org/guides/",
+      "sliders": 0,
+      "interaction": "not applicable"
+    },
+    {
+      "route": "/restore-blurry-face-photo/",
+      "viewport": [
+        360,
+        800
+      ],
+      "h1": "Give a blurry face a clearer look.",
+      "h1s": 1,
+      "width": 360,
+      "scrollWidth": 360,
+      "canonical": "https://restorephoto.org/restore-blurry-face-photo/",
+      "sliders": 1,
+      "interaction": "real pointer/touch + Home/End/ArrowLeft verified"
+    },
+    {
+      "route": "/restore-old-family-photos/",
+      "viewport": [
+        360,
+        800
+      ],
+      "h1": "Your family album deserves another look.",
+      "h1s": 1,
+      "width": 360,
+      "scrollWidth": 360,
+      "canonical": "https://restorephoto.org/restore-old-family-photos/",
+      "sliders": 2,
+      "interaction": "real pointer/touch + Home/End/ArrowLeft verified"
+    },
+    {
+      "route": "/guides/how-to-scan-old-photos/",
+      "viewport": [
+        360,
+        800
+      ],
+      "h1": "A better scan is the best first step.",
+      "h1s": 1,
+      "width": 360,
+      "scrollWidth": 360,
+      "canonical": "https://restorephoto.org/guides/how-to-scan-old-photos/",
+      "sliders": 0,
+      "interaction": "not applicable"
+    }
+  ],
+  "exceptions": [],
+  "consoleErrors": [],
+  "businessMutations": []
+}

@@ -1,0 +1,53 @@
+{
+  "live": "https://restorephoto.org",
+  "records": [
+    {
+      "path": "/",
+      "status": 200,
+      "title": "AI Face Photo Restorer – Restore Old & Blurry Faces | RestorePhoto",
+      "h1": "Restore Old Photos with AI",
+      "canonical": "https://restorephoto.org/",
+      "images": 6
+    },
+    {
+      "path": "/examples/",
+      "status": 200,
+      "title": "AI Photo Restoration Before & After Examples | RestorePhoto",
+      "h1": "See what changes. Keep what matters.",
+      "canonical": "https://restorephoto.org/examples/",
+      "images": 6
+    },
+    {
+      "path": "/guides/",
+      "status": 200,
+      "title": "Photo Restoration Guides & Practical Tips | RestorePhoto",
+      "h1": "A little care. A better starting photo.",
+      "canonical": "https://restorephoto.org/guides/",
+      "images": 0
+    },
+    {
+      "path": "/restore-blurry-face-photo/",
+      "status": 200,
+      "title": "Restore Blurry Face Photos: Examples & Steps | RestorePhoto",
+      "h1": "Give a blurry face a clearer look.",
+      "canonical": "https://restorephoto.org/restore-blurry-face-photo/",
+      "images": 2
+    },
+    {
+      "path": "/restore-old-family-photos/",
+      "status": 200,
+      "title": "Restore Old Family Photos: Portraits & Albums | RestorePhoto",
+      "h1": "Your family album deserves another look.",
+      "canonical": "https://restorephoto.org/restore-old-family-photos/",
+      "images": 4
+    },
+    {
+      "path": "/guides/how-to-scan-old-photos/",
+      "status": 200,
+      "title": "How to Scan Old Photos for AI Restoration | RestorePhoto",
+      "h1": "A better scan is the best first step.",
+      "canonical": "https://restorephoto.org/guides/how-to-scan-old-photos/",
+      "images": 0
+    }
+  ]
+}
