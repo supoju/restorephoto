@@ -2,7 +2,7 @@
 // account IDs, provider errors, signed URLs, OAuth parameters or payment IDs.
 import {CATALOG_TIERS} from '@/lib/pricing-copy';
 export const GA_CONSENT_KEY='restorephoto-ga4-consent-v2';
-const PATHS=['/','/pricing','/about','/faq','/privacy','/terms','/refund','/cookies','/contact','/auth/complete'];
+const PATHS=['/examples','/guides','/restore-blurry-face-photo','/restore-old-family-photos','/guides/how-to-scan-old-photos','/','/pricing','/about','/faq','/privacy','/terms','/refund','/cookies','/contact','/auth/complete'];
 const EVENTS=['page_view','impression','cta_click','tool_start','tool_submit','tool_complete','tool_error','tool_retry','result_download','signup_start','signup_complete','upgrade_click','checkout_start','checkout_error','billing_portal_open'];
 export type AnalyticsEvent=typeof EVENTS[number];
 const ERROR_CODES=['NETWORK_ERROR','BAD_RESPONSE','STATUS_UNCONFIRMED','UPLOAD_TOO_LARGE','EMPTY_FILE','UNSUPPORTED_MEDIA_TYPE','UPLOAD_REJECTED','NORMALIZER_INPUT_LIMIT','NORMALIZATION_CONSENT_REQUIRED','PROCESSING_UNAVAILABLE','INSUFFICIENT_CREDITS','TRIAL_EXHAUSTED','ASSET_EXPIRED','DOWNLOAD_FAILED','AUTH_REQUIRED','SESSION_REQUIRED','PROVIDER_ERROR','PROVIDER_TIMEOUT','MODERATION_REJECTED','OUTPUT_MODERATION_REJECTED'];

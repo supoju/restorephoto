@@ -1,0 +1,21 @@
+import React from 'react';
+import {render,screen,fireEvent,act} from '@testing-library/react';
+import '@testing-library/jest-dom';
+import {HomePage} from '@/pages/Home';
+test('comparison is operated on the image divider, including keyboard and pointer clamping',async()=>{
+ let container:HTMLElement; await act(async()=>{container=render(<HomePage/>).container;});
+ const slider=screen.getAllByRole('slider')[0];
+ expect(slider.tagName).toBe('DIV');
+ expect(slider.closest('.r9-comparison')).not.toBeNull();
+ expect(slider).toHaveAttribute('tabindex','0');
+ fireEvent.keyDown(slider,{key:'ArrowRight'});expect(slider).toHaveAttribute('aria-valuenow','55');
+ fireEvent.keyDown(slider,{key:'End'});expect(slider).toHaveAttribute('aria-valuenow','100');
+ fireEvent.keyDown(slider,{key:'Home'});expect(slider).toHaveAttribute('aria-valuenow','0');
+ const frame=slider.closest('.r9-comparison')!;
+ Object.defineProperty(frame,'getBoundingClientRect',{value:()=>({left:0,width:200})});
+ Object.defineProperty(window,'PointerEvent',{value:MouseEvent,configurable:true});
+ fireEvent.pointerDown(slider,{clientX:150,button:0});expect(slider).toHaveAttribute('aria-valuenow','75');
+ fireEvent.pointerMove(slider,{clientX:300});expect(slider).toHaveAttribute('aria-valuenow','100');
+ fireEvent.pointerUp(slider,{clientX:300});
+ expect(container!.querySelector('.r9-comparison-control input')).toBeNull();
+});

@@ -15,7 +15,7 @@ describe('second synthetic restoration example', () => {
   });
 
   test('R9 removes the non-face garden example from the public page', () => {
-    const source = readFileSync(homePath, 'utf8');
+    const source = readFileSync(homePath, 'utf8') + readFileSync(resolve(repoRoot, 'apps/web/src/lib/restoration-examples.ts'), 'utf8');
     expect(source).not.toContain('/assets/examples/synthetic-cottage-v2/');
     expect(source).not.toContain('Second synthetic restoration example');
     expect(source).toContain('AI-generated sample portrait · actual restoration output.');

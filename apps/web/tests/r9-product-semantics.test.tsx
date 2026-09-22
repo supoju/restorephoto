@@ -13,17 +13,17 @@ import { createHash } from 'node:crypto';
 
 afterEach(cleanup);
 
-test('upload comes before one truthful paired portrait comparison', () => {
+test('hero and gallery expose three truthful paired comparisons with in-image controls', () => {
   const { container } = render(<HomePage />);
   const input = container.querySelector('input[type=file]')!;
-  const image = screen.getByRole('img', { name: /Before:/ });
-  expect(input.compareDocumentPosition(image) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  const image = screen.getAllByRole('img', { name: /Before:/ })[0];
+  expect(image.compareDocumentPosition(input) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   expect(image).toHaveAttribute('src', '/assets/hero-restore-v2/r9-before-960.webp');
   expect(container.querySelector('figcaption')).toHaveTextContent('AI-generated sample portrait · actual restoration output.');
   expect(container.querySelector('figcaption')).not.toHaveTextContent('customer photo');
-  expect(container.querySelectorAll('img')).toHaveLength(2);
-  expect(screen.getByRole('img', { name: /After:/ })).toHaveAttribute('src', '/assets/hero-restore-v2/r9-after-960.webp');
-  fireEvent.change(screen.getByRole('slider'), {target:{value:'75'}});
+  expect(container.querySelectorAll('img')).toHaveLength(6);
+  expect(screen.getAllByRole('img', { name: /After:/ })[0]).toHaveAttribute('src', '/assets/hero-restore-v2/r9-after-960.webp');
+  for(let i=0;i<5;i++) fireEvent.keyDown(screen.getAllByRole('slider')[0], {key:'ArrowRight'});
   expect(container.querySelector('.r9-comparison-after')).toHaveStyle({clipPath:'inset(0 0 0 75%)'});
   expect(container.innerHTML).not.toMatch(/cottage|before-simulated-degraded|identity-tiers|capability-preview/);
   expect(container.textContent).not.toMatch(/planned|coming after launch|Balanced|Creative/);

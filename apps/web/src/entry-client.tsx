@@ -8,6 +8,8 @@ import * as React from 'react';
 import { hydrateRoot, createRoot } from 'react-dom/client';
 import { Layout } from '@/components/Layout';
 import { HomePage } from '@/pages/Home';
+import { GrowthPage } from '@/pages/Growth';
+import { growthMeta } from '@/lib/growth-content';
 import { PricingPage } from '@/pages/Pricing';
 import { PrivacyPage } from '@/pages/Privacy';
 import { TermsPage } from '@/pages/Terms';
@@ -40,6 +42,11 @@ function normalizePath(p: string): string {
 }
 
 const ROUTES: Record<string, RouteDef> = {
+  '/examples': { body: () => <GrowthPage path="/examples" />, jsonLd: growthMeta('/examples').jsonLd },
+  '/guides': { body: () => <GrowthPage path="/guides" />, jsonLd: growthMeta('/guides').jsonLd },
+  '/restore-blurry-face-photo': { body: () => <GrowthPage path="/restore-blurry-face-photo" />, jsonLd: growthMeta('/restore-blurry-face-photo').jsonLd },
+  '/restore-old-family-photos': { body: () => <GrowthPage path="/restore-old-family-photos" />, jsonLd: growthMeta('/restore-old-family-photos').jsonLd },
+  '/guides/how-to-scan-old-photos': { body: () => <GrowthPage path="/guides/how-to-scan-old-photos" />, jsonLd: growthMeta('/guides/how-to-scan-old-photos').jsonLd },
   '/': { body: () => <HomePage />, jsonLd: homeMeta().jsonLd },
   '/pricing': { body: () => <PricingPage />, jsonLd: pricingMeta().jsonLd },
   '/privacy': { body: () => <PrivacyPage />, jsonLd: privacyMeta().jsonLd },

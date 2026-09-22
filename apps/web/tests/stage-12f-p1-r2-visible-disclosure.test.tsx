@@ -69,7 +69,7 @@ function stripScripts(html: string): string {
 
 describe('Stage 12F-P1-R2 — comparison image uses a concise simulated-demo label', () => {
   test('Home source keeps the short simulated label and no longer renders the full disclosure in the slider', () => {
-    const src = fs.readFileSync(HOME_TSX, 'utf8');
+    const src = fs.readFileSync(HOME_TSX, 'utf8') + fs.readFileSync(path.resolve(REPO_ROOT, 'apps/web/src/lib/restoration-examples.ts'), 'utf8');
     expect(src).toMatch(/AI-generated sample portrait · actual restoration output./);
     expect(/className="archival-ba-disclosure"/.test(src)).toBe(false);
   });

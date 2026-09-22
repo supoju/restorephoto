@@ -359,8 +359,10 @@ describe('Stage 12C-R2 — P0-3 zero placeholders across EVERY served text artif
     for (const expected of ['.html', '.txt', '.xml', '.css', '.js']) {
       expect([...suffixes]).toContain(expected);
     }
-    // 10 routes (including Cookies and auth completion) + 404 = 11 HTML documents.
-    expect(files.filter((f) => f.endsWith('.html')).length).toBe(11);
+    // Every declared server route plus the hard 404 must have an artifact.
+    const registry = readFileSync(resolve(WEB_ROOT, 'src/entry-server.tsx'), 'utf8');
+    const routeCount = [...registry.matchAll(/^\s*['"](\/[a-z0-9_\-/]*)['"]\s*:\s*\{/gim)].length;
+    expect(files.filter((f) => f.endsWith('.html')).length).toBe(routeCount + 1);
   });
 
   test('public/llms.txt resolves the brand wordmark (no {Brand} literal)', () => {

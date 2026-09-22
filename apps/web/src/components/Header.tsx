@@ -91,6 +91,8 @@ export function Header({ currentPath }: HeaderProps) {
                 About
               </a>
             </li>
+            <li><a href="/examples/" className={`site-nav-link${isActive(currentPath, '/examples') ? ' is-active' : ''}`} aria-current={isActive(currentPath, '/examples') ? 'page' : undefined}>Examples</a></li>
+            <li><a href="/guides/" className={`site-nav-link${isActive(currentPath, '/guides') ? ' is-active' : ''}`} aria-current={isActive(currentPath, '/guides') ? 'page' : undefined}>Guides</a></li>
           </ul>
         </nav>
         <div className="site-account">

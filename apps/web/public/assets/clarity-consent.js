@@ -2,7 +2,7 @@
 (function(){
  'use strict';
  var key='restorephoto-clarity-consent-v2',started=false,stopped=false,revision=0;
- var paths=['/','/pricing','/about','/faq','/privacy','/terms','/refund','/cookies'];
+ var paths=['/examples','/guides','/restore-blurry-face-photo','/restore-old-family-photos','/guides/how-to-scan-old-photos','/','/pricing','/about','/faq','/privacy','/terms','/refund','/cookies'];
  function publicPath(p){return paths.indexOf(p.replace(/\/$/,'')||'/')>=0;}
  if(!publicPath(location.pathname)||location.search||(location.hash&&!/^#[a-zA-Z0-9_-]{1,80}$/.test(location.hash)))return;
  try{if(document.referrer){var ref=new URL(document.referrer);if(ref.search||ref.hash||ref.username||ref.password||(ref.origin===location.origin?!publicPath(ref.pathname):ref.pathname!=='/'))return;}}catch(_){return;}

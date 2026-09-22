@@ -5,35 +5,24 @@ import { PRODUCT_FACTS } from '@/lib/product-facts';
 import { CATALOG_TIERS } from '@/lib/pricing-copy';
 
 // Append verified input/output pairs here; never manufacture a before/after transformation.
-export const RESTORATION_EXAMPLES = [{ id: 'portrait', title: 'A portrait, seen more clearly', base: '/assets/hero-restore-v2/r9-', before: '/assets/hero-restore-v2/r9-before-960.webp', after: '/assets/hero-restore-v2/r9-after-960.webp', caption: 'AI-generated sample portrait · actual restoration output.' }];
-function PhotoComparison({ example }: { example: typeof RESTORATION_EXAMPLES[number] }) {
-  const [comparison, setComparison] = React.useState(50);
-  return <figure className="archival-portrait-guide">
-    <h3>{example.title}</h3>
-    <div className="r9-comparison">
-      <img src={example.before} srcSet={`${example.base}before-480.webp 480w, ${example.base}before-960.webp 960w`} sizes="(max-width: 800px) calc(100vw - 40px), 560px" decoding="async" loading="lazy" alt="Before: sample portrait submitted for restoration" width="1536" height="1024" />
-      <img className="r9-comparison-after" src={example.after} srcSet={`${example.base}after-480.webp 480w, ${example.base}after-960.webp 960w`} sizes="(max-width: 800px) calc(100vw - 40px), 560px" decoding="async" loading="lazy" alt="After: actual restoration output from the same portrait" width="1536" height="1024" style={{ clipPath: `inset(0 0 0 ${comparison}%)` }} />
-      <span className="r9-comparison-before-label">Before</span><span className="r9-comparison-after-label">After</span>
-      <span className="r9-comparison-divider" style={{ left: `${comparison}%` }} aria-hidden="true" />
-    </div>
-    <label className="r9-comparison-control">Slide to compare<input type="range" min="0" max="100" value={comparison} aria-label="Compare original portrait and restored output" onChange={e => setComparison(Number(e.target.value))} /></label>
-    <figcaption>{example.caption}</figcaption>
-  </figure>;
-}
+import { RESTORATION_EXAMPLES } from '@/lib/restoration-examples';
+export { RESTORATION_EXAMPLES };
+import { GrowthLinks } from '@/pages/Growth';
+import { PhotoComparison } from '@/components/PhotoComparison';
 export function HomePage() { return <HomeBody />; }
 export function HomeBody() {
   return <div className="home-archival"><div className="home-shell">
-    <section className="archival-hero" aria-labelledby="hero-h1" data-block="hero">
+    <section className="archival-hero growth-home-hero" aria-labelledby="hero-h1" data-block="hero"><div>
       <p className="photo-eyebrow">Old photos. Familiar faces. Memories worth keeping.</p>
       <h1 id="hero-h1" className="archival-hero-h1">Restore Old Photos with AI</h1>
       <p className="archival-hero-subhead">Bring faded portraits and treasured family photos back into focus. Upload a photo, restore it, and compare the before and after.</p>
       <div className="photo-hero-actions"><a href="#restore-photo" data-analytics-cta="hero" data-analytics-destination="generator" className="archival-hero-cta">Try a free restoration</a><a href="#photo-examples" className="photo-secondary-cta">See before &amp; after</a></div>
-      <p className="photo-free-note">{PRODUCT_FACTS.freeLogin}</p>
+      <p className="photo-free-note">{PRODUCT_FACTS.freeLogin}</p></div><PhotoComparison example={RESTORATION_EXAMPLES[0]} priority/>
     </section>
     <section className="archival-upload-section" aria-labelledby="upload-h2" data-block="upload-card">
       <div id="restore-photo" className="archival-upload-card"><h2 id="upload-h2" className="archival-upload-h2">Start with a photo you love</h2><UploadTool /></div>
       <div id="photo-examples" className="photo-example-gallery" data-block="before-after" aria-label="Before and after photo examples">
-        {RESTORATION_EXAMPLES.map(example => <PhotoComparison key={example.id} example={example} />)}
+        <h2 className="archival-section-h2">More faces. More memories.</h2>{RESTORATION_EXAMPLES.slice(1).map(example => <PhotoComparison key={example.id} example={example} />)}<a href="/examples/">Explore all before &amp; after examples →</a>
       </div>
     </section>
     <p className="photo-result-note">{PRODUCT_FACTS.caution}</p>
@@ -62,6 +51,7 @@ export function HomeBody() {
       <div className="archival-faq">{FAQ_HOME.map(q => <details key={q.name} className="archival-faq-item"><summary className="archival-faq-q">{q.name}</summary><p className="archival-faq-a">{q.acceptedAnswer.text}</p></details>)}</div>
       <p><a href="/faq/">All questions, photo privacy &amp; restoration limits</a></p>
     </section>
+    <section className="archival-section" aria-labelledby="guides-h2"><h2 id="guides-h2" className="archival-section-h2">Get more from your photo</h2><GrowthLinks/><p><a href="/guides/">All restoration guides →</a></p></section>
     <section className="archival-section" aria-labelledby="plans-h2" data-block="pricing-teaser">
       <h2 id="plans-h2" className="archival-section-h2">One portrait or the whole album</h2>
       <p className="archival-section-body">{PRODUCT_FACTS.billing}</p>

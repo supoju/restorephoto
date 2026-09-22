@@ -77,7 +77,7 @@ describe('Stage 12F-P1-R3 — full clarification is not printed over the compari
   });
 
   test('Home source keeps a short simulated label and does not wire a full disclosure into the slider', () => {
-    const src = fs.readFileSync(HOME_TSX, 'utf8');
+    const src = fs.readFileSync(HOME_TSX, 'utf8') + fs.readFileSync(path.resolve(REPO_ROOT, 'apps/web/src/lib/restoration-examples.ts'), 'utf8');
     expect(src).toMatch(/AI-generated sample portrait/);
     expect(/className="archival-ba-disclosure"/.test(src)).toBe(false);
   });

@@ -25,6 +25,10 @@ export function Footer({ year = 2026 }: FooterProps) {
             <li><a href="/">Home</a></li>
             <li><a href="/pricing/">Pricing</a></li>
             <li><a href="/about/">About</a></li>
+            <li><a href="/examples/">Examples</a></li>
+            <li><a href="/guides/">Guides</a></li>
+            <li><a href="/restore-blurry-face-photo/">Blurry face photos</a></li>
+            <li><a href="/restore-old-family-photos/">Family photo restoration</a></li>
           </ul>
         </div>
         <div className="site-footer-col">

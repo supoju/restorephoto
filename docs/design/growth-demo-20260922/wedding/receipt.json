@@ -1,0 +1,42 @@
+{
+  "request_id": "01a0c7ad-9057-7712-a1c5-2759a5fae656",
+  "model": "fal-ai/codeformer",
+  "parameters": {
+    "fidelity": 0.5,
+    "upscale_factor": 2,
+    "face_upscale": false,
+    "seed": 0
+  },
+  "status": "COMPLETED",
+  "source": "AI-generated fictional people; FLUX 2 Klein 9B",
+  "normalization": "Synthetic source resized to 512px longest edge BEFORE model; display pair resized to identical 960/480 widths AFTER model. No retouching or fabricated After.",
+  "files": {
+    "synthetic_source": {
+      "path": "docs/design/growth-demo-20260922/wedding/synthetic-source.png",
+      "sha256": "857c4f6e35e5f552d8d52d0b2ce12a22b402496f90a5e6b418c49dd70a010388",
+      "dimensions": [
+        1024,
+        576
+      ],
+      "bytes": 971376
+    },
+    "actual_input": {
+      "path": "docs/design/growth-demo-20260922/wedding/input.png",
+      "sha256": "be071c9dfae7d503127f6516a96a4208289a702c079ef2d056cbd4e088e0e544",
+      "dimensions": [
+        512,
+        288
+      ],
+      "bytes": 235650
+    },
+    "actual_output": {
+      "path": "docs/design/growth-demo-20260922/wedding/fal-output.png",
+      "sha256": "3b9ced1bfa618bdf73a3107c7bbcf34d48ec50d6b35bd4d93e18035c798cd6b3",
+      "dimensions": [
+        1820,
+        1024
+      ],
+      "bytes": 1845201
+    }
+  }
+}

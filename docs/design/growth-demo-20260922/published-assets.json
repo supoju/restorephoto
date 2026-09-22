@@ -1,0 +1,74 @@
+[
+  {
+    "path": "apps/web/public/assets/examples/family-20260922/before-960.webp",
+    "sha256": "0ea08e384164211591566a6ffe40f8ee9b47b6d5b63752cfbbd5bef70cf60e65",
+    "dimensions": [
+      960,
+      540
+    ],
+    "bytes": 89698
+  },
+  {
+    "path": "apps/web/public/assets/examples/family-20260922/after-960.webp",
+    "sha256": "2c98baf4d4f2447888ab8401ffac472bae387dca5b11ad65a023d3fee15243bb",
+    "dimensions": [
+      960,
+      540
+    ],
+    "bytes": 80600
+  },
+  {
+    "path": "apps/web/public/assets/examples/family-20260922/before-480.webp",
+    "sha256": "8fdacd2beedf303d55ee3cc11eccead96143be2e94d9e085078ae819adae8376",
+    "dimensions": [
+      480,
+      270
+    ],
+    "bytes": 41816
+  },
+  {
+    "path": "apps/web/public/assets/examples/family-20260922/after-480.webp",
+    "sha256": "9654459e544881028c57be2f248ea53457b7ae6120fbf9da218380783b964559",
+    "dimensions": [
+      480,
+      270
+    ],
+    "bytes": 36764
+  },
+  {
+    "path": "apps/web/public/assets/examples/wedding-20260922/before-960.webp",
+    "sha256": "e449c287ecb501ee31377499bf4b8d4fb31556429cc5dad9aff2a9e29eb0d5cc",
+    "dimensions": [
+      960,
+      540
+    ],
+    "bytes": 52380
+  },
+  {
+    "path": "apps/web/public/assets/examples/wedding-20260922/after-960.webp",
+    "sha256": "e27f6ae28acb3d546ff64250835182800d1d8302500e74e2c90667f10cd3b03f",
+    "dimensions": [
+      960,
+      540
+    ],
+    "bytes": 48898
+  },
+  {
+    "path": "apps/web/public/assets/examples/wedding-20260922/before-480.webp",
+    "sha256": "f3d6a478bf3ece2a52343ff3a79d2120511416bcc555c446ec4f3f95a72217bf",
+    "dimensions": [
+      480,
+      270
+    ],
+    "bytes": 22632
+  },
+  {
+    "path": "apps/web/public/assets/examples/wedding-20260922/after-480.webp",
+    "sha256": "8d1fd88cf91edc88f456c143bbe12a46c82c8b1213ffd52f08cc7dbd997bf675",
+    "dimensions": [
+      480,
+      270
+    ],
+    "bytes": 19564
+  }
+]

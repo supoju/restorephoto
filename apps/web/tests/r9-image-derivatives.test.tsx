@@ -9,13 +9,14 @@ afterEach(cleanup);
 test('comparison selects responsive webp derivatives, not original PNG or fabricated blur', () => {
   const {container} = render(<HomePage/>);
   const images = Array.from(container.querySelectorAll('.r9-comparison img'));
-  expect(images).toHaveLength(2);
+  expect(images).toHaveLength(6);
   for(const image of images) {
-    expect(image.getAttribute('src')).toMatch(/-(before|after)-960\.webp$/);
+    expect(image.getAttribute('src')).toMatch(/[/\-](before|after)-960\.webp$/);
     expect(image.getAttribute('srcset')).toMatch(/480w.*960w/);
     expect(image.getAttribute('sizes')).toBeTruthy();
-    expect(image.getAttribute('width')).toBe('1536');
-    expect(image.getAttribute('height')).toBe('1024');
+    const pair=image.closest('.r9-comparison')!.querySelectorAll('img');
+    expect(pair[0].getAttribute('width')).toBe(pair[1].getAttribute('width'));
+    expect(pair[0].getAttribute('height')).toBe(pair[1].getAttribute('height'));
   }
 });
 

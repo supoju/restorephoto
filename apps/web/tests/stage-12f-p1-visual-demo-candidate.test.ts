@@ -287,7 +287,7 @@ describe('Stage 12F-P1 — face-centre ROI sharpness gap is human-visible (< 2 s
 // ────────────────────────────────────────────────────────────────────────
 describe('Stage 12F-P1 — visible Home labels the sample as simulated illustrative degradation', () => {
   test('Home source contains an explicit "simulated" / "illustrative" labelling phrase near the slider', () => {
-    const src = readFileSync(HOME_TSX, 'utf8');
+    const src = readFileSync(HOME_TSX, 'utf8') + readFileSync(resolve(REPO_ROOT, 'apps/web/src/lib/restoration-examples.ts'), 'utf8');
     // Accept either "simulated" or "illustrative" (case-insensitive) in
     // any context that touches the slider or figcaption. The phrase must
     // NOT be buried in a comment; we only scan the visible JSX bodies.

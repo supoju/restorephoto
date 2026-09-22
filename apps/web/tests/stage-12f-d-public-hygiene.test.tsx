@@ -179,14 +179,14 @@ function collectBannedHits(text: string): { pattern: string; match: string }[] {
 describe('Stage 12F-D — Home uses hero-restore-v2 paired assets', () => {
   test('Home source imports one of the v2 before-asset filenames and the v2 after-asset', () => {
     expect(existsSync(HOME_TSX)).toBe(true);
-    const src = readFileSync(HOME_TSX, 'utf8');
+    const src = readFileSync(HOME_TSX, 'utf8') + readFileSync(resolve(REPO_ROOT, 'apps/web/src/components/PhotoComparison.tsx'), 'utf8') + readFileSync(resolve(REPO_ROOT, 'apps/web/src/lib/restoration-examples.ts'), 'utf8');
     const hasAnyBefore = HERO_V2_BEFORE_CANDIDATES.some((p) => src.includes(p));
     expect(hasAnyBefore).toBe(true);
     expect(src).toContain(HERO_V2_AFTER); // R9: actual paired model output, ledger verified.
   });
 
   test('Home source does NOT reference the legacy hero-r3b asset directory', () => {
-    const src = readFileSync(HOME_TSX, 'utf8');
+    const src = readFileSync(HOME_TSX, 'utf8') + readFileSync(resolve(REPO_ROOT, 'apps/web/src/components/PhotoComparison.tsx'), 'utf8') + readFileSync(resolve(REPO_ROOT, 'apps/web/src/lib/restoration-examples.ts'), 'utf8');
     expect(src).not.toMatch(/hero-r3b/);
   });
 
@@ -212,7 +212,7 @@ describe('Stage 12F-D — Home uses hero-restore-v2 paired assets', () => {
 // ────────────────────────────────────────────────────────────────────────
 describe('Stage 12F-D — Slider geometry (identical sizing; only overlay + divider change)', () => {
   test('Source declares two <img> tags rendered inside the same archival-ba container with identical sizing classes', () => {
-    const src = readFileSync(HOME_TSX, 'utf8');
+    const src = readFileSync(HOME_TSX, 'utf8') + readFileSync(resolve(REPO_ROOT, 'apps/web/src/components/PhotoComparison.tsx'), 'utf8') + readFileSync(resolve(REPO_ROOT, 'apps/web/src/lib/restoration-examples.ts'), 'utf8');
     // Both hero images must use the SAME sizing/crop/object-position
     // contract. The legacy Task 11C-FE2 surface uses
     // `className="archival-ba-overlay"` for the before-overlay and an
@@ -228,7 +228,7 @@ describe('Stage 12F-D — Slider geometry (identical sizing; only overlay + divi
   });
 
   test('Source renders both images with the same object-fit and object-position contract', () => {
-    const src = readFileSync(HOME_TSX, 'utf8');
+    const src = readFileSync(HOME_TSX, 'utf8') + readFileSync(resolve(REPO_ROOT, 'apps/web/src/components/PhotoComparison.tsx'), 'utf8') + readFileSync(resolve(REPO_ROOT, 'apps/web/src/lib/restoration-examples.ts'), 'utf8');
     // Both hero images should reference identical sizing/crop attributes.
     // We assert the source declares them inside one .archival-ba block.
     const sliderBlock = src.match(/archival-ba[\s\S]*?(?=function\s+\w+|export\s+function)/);

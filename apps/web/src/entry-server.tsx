@@ -19,6 +19,8 @@ import { ANALYTICS_HEAD } from '@/lib/analytics-head';
 import { renderToString } from 'react-dom/server';
 import { Layout } from '@/components/Layout';
 import { HomePage } from '@/pages/Home';
+import { GrowthPage } from '@/pages/Growth';
+import { growthMeta } from '@/lib/growth-content';
 import { PricingPage } from '@/pages/Pricing';
 import { PrivacyPage } from '@/pages/Privacy';
 import { TermsPage } from '@/pages/Terms';
@@ -50,6 +52,11 @@ interface RouteRender {
 }
 
 const ROUTES: Record<string, RouteRender> = {
+  '/examples': { meta: growthMeta('/examples'), body: () => <GrowthPage path="/examples" />, robots: 'noindex,follow' },
+  '/guides': { meta: growthMeta('/guides'), body: () => <GrowthPage path="/guides" />, robots: 'noindex,follow' },
+  '/restore-blurry-face-photo': { meta: growthMeta('/restore-blurry-face-photo'), body: () => <GrowthPage path="/restore-blurry-face-photo" />, robots: 'noindex,follow' },
+  '/restore-old-family-photos': { meta: growthMeta('/restore-old-family-photos'), body: () => <GrowthPage path="/restore-old-family-photos" />, robots: 'noindex,follow' },
+  '/guides/how-to-scan-old-photos': { meta: growthMeta('/guides/how-to-scan-old-photos'), body: () => <GrowthPage path="/guides/how-to-scan-old-photos" />, robots: 'noindex,follow' },
   // Stage 11C-FE technical SEO hold (contract §6.6): every HTML route
   // emits `noindex,follow` while `public_indexing=false`. The visible
   // copy, JSON-LD, and per-page schema are unchanged; only the
