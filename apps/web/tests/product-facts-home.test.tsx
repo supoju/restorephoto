@@ -1,6 +1,7 @@
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server.node';
 import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { resolve } from 'node:path';
 import { HomePage, RESTORATION_EXAMPLES } from '@/pages/Home';
 import { AboutPage } from '@/pages/About';
@@ -10,6 +11,25 @@ import { PRODUCT_FACTS, PRODUCT_FAQ, HOME_FAQ } from '@/lib/product-facts';
 import { R12_PLANS } from '@/lib/r12-contract';
 import { homeMeta, faqMeta, FAQ_DETAILS } from '@/lib/page-meta';
 const html = (Page: React.ComponentType) => renderToStaticMarkup(<Page />);
+test('new synthetic demos bind each real model input/output and public derivatives to recorded hashes',()=>{
+ const root=resolve(__dirname,'../../..');
+ const manifest:{path:string;sha256:string;dimensions:number[]}[]=JSON.parse(readFileSync(resolve(root,'docs/design/growth-demo-20260923/published-assets.json'),'utf8'));
+ const hash=(path:string)=>createHash('sha256').update(readFileSync(path)).digest('hex');
+ for(const id of ['family','wedding']){
+   const receipt=JSON.parse(readFileSync(resolve(root,`docs/design/growth-demo-20260923/${id}/receipt.json`),'utf8'));
+   expect(receipt.status).toBe('COMPLETED');expect(receipt.request_id).toMatch(/^[\da-f-]+$/);
+   expect(hash(resolve(root,`docs/design/growth-demo-20260923/${id}/input.jpg`))).toBe(receipt.input_sha256);
+   expect(hash(resolve(root,`docs/design/growth-demo-20260923/${id}/fal-output.png`))).toBe(receipt.output_sha256);
+   const example=RESTORATION_EXAMPLES.find(e=>e.id===id)!;
+   expect(example.before).toContain(`${id}-20260923/before-960.webp`);
+   expect(example.after).toContain(`${id}-20260923/after-960.webp`);
+   for(const entry of manifest.filter((e:{path:string})=>e.path.includes(`/${id}-20260923/`))){
+     expect(hash(resolve(root,entry.path))).toBe(entry.sha256);
+     expect(entry.dimensions).toEqual(entry.path.includes('-960.')?[960,540]:[480,270]);
+   }
+   expect(manifest.filter((e:{path:string})=>e.path.includes(`/${id}-20260923/`))).toHaveLength(4);
+ }
+});
 test('home has one AI caution, product-first hero, and real expandable comparisons', () => {
  const s=html(HomePage);expect(s).toContain('Restore Old Photos with AI');expect(s.split(PRODUCT_FACTS.caution)).toHaveLength(2);
  expect(s).not.toMatch(/forensic|immigration|identity preservation|best-effort|Honest limits|noindex stub/i);

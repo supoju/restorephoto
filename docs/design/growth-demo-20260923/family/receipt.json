@@ -1,0 +1,13 @@
+{
+  "request_id": "01a0ce35-3747-7580-bbab-31e5fa334a40",
+  "model": "fal-ai/codeformer",
+  "parameters": {
+    "fidelity": 0.5,
+    "upscale_factor": 2,
+    "face_upscale": false,
+    "seed": 0
+  },
+  "input_sha256": "25895704fac965adf0be70d0b82ccc802958b61ac42f4c7d4cff8b005c45df40",
+  "status": "COMPLETED",
+  "output_sha256": "4f46e0730ab22b903685816a56996b71fed7f090ace32178cb271ee0ace139e6"
+}

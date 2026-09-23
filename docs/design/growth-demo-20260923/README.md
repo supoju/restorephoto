@@ -1,0 +1,9 @@
+# Synthetic before/after revision — 2026-09-23
+
+- Purpose: Replace two weak-difference family/wedding examples with visibly meaningful, honest same-input model outputs.
+- Source people: **fictional AI-generated** family and wedding scenes carried forward from `docs/design/growth-demo-20260922/{family,wedding}/synthetic-source.png` (FLUX 2 Klein 9B). No customer photographs, real-person uploads, logos or readable signs.
+- Input creation: each source was downsampled to 512×288 via Pillow LANCZOS, Gaussian blur radius 1.8, and JPEG quality 58; family color saturation was reduced to 0.82. The resulting `input.jpg` is the **exact** image submitted, not a display-only substitution. No manual retouching of the output.
+- Model: hosted `fal-ai/codeformer`, fidelity 0.5, upscale factor 2, face_upscale false, seed 0. Owner explicitly authorized two paid model calls in the project thread. One submission per scene. `receipt.json` records request ID and input/output SHA-256 without signed provider URLs or keys.
+- Display: Before derives only from submitted `input.jpg`; After derives only from the matching downloaded model output. Both are deterministically resized to matching 960×540 and 480×270 WebP. `published-assets.json` records all derivative hashes, bytes and dimensions. Generation and derivative scripts are in `scripts/restorephoto-demo-model-20260923.py` and `scripts/restorephoto-demo-derivatives-20260923.py`.
+- Visual review: differences in both faces are now evident at small presentation size; unchanged scene/framing and monochrome wedding retained. Facial details may have changed; captions and Examples prose warn accordingly. These cases are deliberately softened synthetic demonstrations, not a claim that typical customer photos improve equally or a faithful identity reconstruction.
+- Scope: no real user image, production upload, billing smoke, DNS or indexing change.

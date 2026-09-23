@@ -22,11 +22,11 @@ export function AnalyticsConsent(){
  return <>
    <button type="button" className="cookie-settings-link" onClick={()=>{read();setOpen(true);setSettings(true);requestAnimationFrame(()=>title.current?.focus());}}>Cookie settings</button>
    {open&&<aside className="cookie-banner" aria-label="Cookie preferences" data-testid="cookie-banner">
-     <h2 ref={title} tabIndex={-1}>Your cookie choices</h2>
-     <p>We use essential cookies to keep RestorePhoto working. With your permission, Google Analytics measures visits and tool use, and Microsoft Clarity provides heatmaps and masked session recordings. <a href="/cookies/">Cookie policy</a></p>
+     <h2 ref={title} tabIndex={-1}>{settings?'Cookie settings':'Cookies on RestorePhoto'}</h2>
+     <p>By using RestorePhoto, you agree to essential cookies that keep the site working. Optional analytics stay off unless you enable them in Cookie settings. Learn more in our <a href="/cookies/">Cookie policy</a>.</p>
      {gpc&&<p role="status">Your browser's privacy signal keeps optional analytics off.</p>}
-     {settings&&<fieldset><legend>Optional analytics</legend><label><input type="checkbox" checked={ga&&!gpc} disabled={gpc} onChange={e=>setGa(e.target.checked)}/> Google Analytics — visits and tool events</label><label><input type="checkbox" checked={clarity&&!gpc} disabled={gpc} onChange={e=>setClarity(e.target.checked)}/> Microsoft Clarity — heatmaps and masked recordings</label><p>You can change these choices anytime. After stopping Clarity, re-enabling it takes effect on the next page visit.</p></fieldset>}
-     <div className="cookie-actions"><button type="button" disabled={gpc} onClick={()=>save(true,true)}>Accept optional cookies</button><button type="button" onClick={()=>save(false,false)}>Essential only</button>{settings?<button type="button" onClick={()=>save(ga,clarity)}>Save preferences</button>:<button type="button" onClick={()=>setSettings(true)}>Settings</button>}</div>
+     {settings&&<fieldset><legend>Optional analytics (off by default)</legend><label><input type="checkbox" checked={ga&&!gpc} disabled={gpc} onChange={e=>setGa(e.target.checked)}/> Google Analytics — visits and tool events</label><label><input type="checkbox" checked={clarity&&!gpc} disabled={gpc} onChange={e=>setClarity(e.target.checked)}/> Microsoft Clarity — heatmaps and masked recordings</label><p>You can change these choices anytime. After stopping Clarity, re-enabling it takes effect on the next page visit.</p></fieldset>}
+     <div className="cookie-actions">{settings?<><button type="button" onClick={()=>save(ga,clarity)}>Save preferences</button><button type="button" onClick={()=>save(false,false)}>Essential only</button></>:<button type="button" onClick={()=>save(false,false)}>Got it</button>}</div>
      {error&&<p role="alert">Your browser could not save all settings. Please check your storage settings; these choices may not persist.</p>}
    </aside>}
  </>;
