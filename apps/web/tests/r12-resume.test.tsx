@@ -80,12 +80,14 @@ test('restoring an expired job offers reupload and never asks for an expired dow
   expect(calls.some(path => path.endsWith('/download'))).toBe(false);
 });
 
-test('queue API failure has an actionable error instead of an empty fake queue', async () => {
+test('queue API failure offers a quiet status check; an explicit retry shows an actionable error', async () => {
   const fetcher: FetchLike = async (url: RequestInfo | URL) => {
     if (String(url) === '/api/quota') return json(quota);
     return json({ error: 'temporarily unavailable' }, 503);
   };
   render(<UploadTool apiFetcher={fetcher} />);
+  const refresh = await screen.findByRole('button', { name: 'Refresh status' });
+  expect(screen.queryByRole('alert')).toBeNull();
+  await act(async () => { fireEvent.click(refresh); });
   expect(await screen.findByRole('alert')).toHaveTextContent('could not load your restoration queue');
-  expect(screen.getByRole('button', { name: 'Refresh status' })).toBeInTheDocument();
 });

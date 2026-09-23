@@ -234,6 +234,7 @@ export function UploadTool({
   const [resumeJobs, setResumeJobs] = React.useState<R12Job[]>([]);
   const [resumeLoading, setResumeLoading] = React.useState(false);
   const [resumeError, setResumeError] = React.useState<string | null>(null);
+  const [resumeNeedsRefresh, setResumeNeedsRefresh] = React.useState(false);
   const [actionBusy, setActionBusy] = React.useState(false);
   const [originalPreview, setOriginalPreview] = React.useState<string | null>(null);
   const [deletedNotice, setDeletedNotice] = React.useState(false);
@@ -280,7 +281,7 @@ export function UploadTool({
       return;
     }
     const jobs = (result.body as { jobs?: R12Job[] } | null)?.jobs;
-    if (Array.isArray(jobs)) setResumeJobs(jobs);
+    if (Array.isArray(jobs)) { setResumeJobs(jobs); setResumeNeedsRefresh(false); }
     else setResumeError('The restoration queue response was incomplete. Please try again.');
     setResumeLoading(false);
   };
@@ -329,12 +330,12 @@ export function UploadTool({
       if (quotaResult.kind === 'ok') setQuota(quotaResult.body as R12Quota);
       if (jobsResult.kind === 'ok') {
         const jobs = (jobsResult.body as { jobs?: R12Job[] } | null)?.jobs;
-        if (Array.isArray(jobs)) setResumeJobs(jobs);
-        else setResumeError('The restoration queue response was incomplete. Please try again.');
+        if (Array.isArray(jobs)) { setResumeJobs(jobs); setResumeNeedsRefresh(false); }
+        else setResumeNeedsRefresh(true); // No failed upload: expose a manual queue check instead.
       } else if (jobsResult.status === 401) {
         setResumeJobs([]); // Signing in is an entry step, not a failed restoration.
       } else {
-        setResumeError('We could not load your restoration queue. Try refreshing the status again.');
+        setResumeNeedsRefresh(true); // Background lookup failure is not a restoration failure.
       }
       setResumeLoading(false);
     };
@@ -1068,7 +1069,7 @@ export function UploadTool({
           <a href="/pricing/" className="upload-tool-link">View plans</a>
         </div>
       </form>
-          {(resumeLoading || resumeError || resumeJobs.length > 0) && <section className="upload-tool-resume" aria-labelledby="resume-jobs-heading"><div className="upload-tool-resume-heading"><h3 id="resume-jobs-heading">Your restorations</h3><button type="button" className="upload-tool-link" onClick={() => void refreshJobs()} disabled={actionBusy || resumeLoading}>{resumeLoading ? 'Loading status…' : 'Refresh status'}</button></div>{resumeLoading && <p role="status">Loading your saved restoration status…</p>}{resumeError && <p role="alert">{resumeError}</p>}{resumeJobs.map((job) => <article key={job.job_id}><p>{job.state === 'expired' ? 'Result expired' : job.state === 'canceled' ? 'Canceled' : job.phase === 'waiting' ? 'Waiting to process' : job.phase === 'dispatching' ? 'Preparing your restoration' : job.phase === 'restoring' ? 'Restoring' : job.phase === 'reconciling' ? 'Result not confirmed — please do not submit it again.' : job.phase === 'complete' || job.state === 'succeeded' ? 'Complete' : 'Restoration status available.'}</p><div className="upload-tool-actions"><button type="button" className="upload-tool-link" onClick={() => resumeJob(job)}>Check restoration status</button>{job.cancelable && <button type="button" className="upload-tool-link" disabled={actionBusy} onClick={() => void mutateJob(job, 'cancel')}>Cancel waiting job</button>}{job.retryable && <button type="button" className="upload-tool-link" disabled={actionBusy} onClick={() => void mutateJob(job, 'retry')}>Try again</button>}<button type="button" className="upload-tool-link" disabled={actionBusy} onClick={() => void mutateJob(job, 'delete')}>Delete</button></div></article>)}</section>}
+          {(resumeLoading || resumeError || resumeNeedsRefresh || resumeJobs.length > 0) && <section className="upload-tool-resume" aria-labelledby="resume-jobs-heading"><div className="upload-tool-resume-heading"><h3 id="resume-jobs-heading">Your restorations</h3><button type="button" className="upload-tool-link" onClick={() => void refreshJobs()} disabled={actionBusy || resumeLoading}>{resumeLoading ? 'Loading status…' : 'Refresh status'}</button></div>{resumeLoading && <p role="status">Loading your saved restoration status…</p>}{resumeError && <p role="alert">{resumeError}</p>}{resumeJobs.map((job) => <article key={job.job_id}><p>{job.state === 'expired' ? 'Result expired' : job.state === 'canceled' ? 'Canceled' : job.phase === 'waiting' ? 'Waiting to process' : job.phase === 'dispatching' ? 'Preparing your restoration' : job.phase === 'restoring' ? 'Restoring' : job.phase === 'reconciling' ? 'Result not confirmed — please do not submit it again.' : job.phase === 'complete' || job.state === 'succeeded' ? 'Complete' : 'Restoration status available.'}</p><div className="upload-tool-actions"><button type="button" className="upload-tool-link" onClick={() => resumeJob(job)}>Check restoration status</button>{job.cancelable && <button type="button" className="upload-tool-link" disabled={actionBusy} onClick={() => void mutateJob(job, 'cancel')}>Cancel waiting job</button>}{job.retryable && <button type="button" className="upload-tool-link" disabled={actionBusy} onClick={() => void mutateJob(job, 'retry')}>Try again</button>}<button type="button" className="upload-tool-link" disabled={actionBusy} onClick={() => void mutateJob(job, 'delete')}>Delete</button></div></article>)}</section>}
     </section>
   );
 }

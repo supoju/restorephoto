@@ -5,7 +5,7 @@ export const RESTORATION_EXAMPLES: RestorationExample[] = [
  {id:'wedding',title:'A wedding portrait in black and white',base:'/assets/examples/wedding-20260922/',before:'/assets/examples/wedding-20260922/before-960.webp',after:'/assets/examples/wedding-20260922/after-960.webp',caption:'AI-generated wedding scene · actual restoration output.',width:960,height:540}
 ];
 export const EXAMPLE_NOTES:Record<string,string>={
- portrait:'A single face makes it easier to compare eyes, skin texture, and the overall expression. A sharper-looking result is not proof that every reconstructed detail is accurate.',
+ portrait:'Compare the eyes, skin texture, and expression as you drag the divider. The face looks clearer, though small details may change.',
  family:'Look at both faces, not just the sharper one. Facial edges and hair look more defined here, while the background stays soft. Each face can change differently.',
- wedding:'Compare the mouth and teeth as well as sharpness: facial details changed in this result. This is not a colorization example or a guarantee that every black-and-white input will keep its tones.'
+ wedding:'The portrait looks sharper while remaining black and white. Compare the mouth and smile too: those details changed in this result.'
 };

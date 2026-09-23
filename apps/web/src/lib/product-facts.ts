@@ -7,7 +7,7 @@ export const PRODUCT_FACTS = {
   billing: 'Choose a one-time pack or a monthly subscription.',
   caution: 'AI restoration may reconstruct missing details and may not perfectly reproduce the original photo.',
   upload: 'JPG, PNG or WebP · Max 20 MB',
-  uploadDetails: 'JPG, PNG or WebP. For processing, use a file at most 20,000,000 bytes (20 MB), with no side over 8,192 pixels and no more than 16,777,216 pixels in total.'
+  uploadDetails: 'JPG, PNG or WebP · Max 20 MB. If your photo needs a smaller size for processing, we’ll let you know when you upload it.'
 } as const;
 export const PLAN_SUMMARY = R12_PLANS.map(p => `${p.name}: ${p.priceLabel}, ${p.photoCountLabel.toLowerCase()}.`).join(' ');
 const question = (name: string, text: string) => ({ '@type': 'Question', name, acceptedAnswer: { '@type': 'Answer', text } });

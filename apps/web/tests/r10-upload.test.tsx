@@ -10,6 +10,13 @@ test('initial homepage upload state does not show a generic retry error before a
   render(<UploadTool apiFetcher={pendingFetcher} />);
   expect(screen.queryByText('Please try again shortly or contact support.')).toBeNull();
 });
+test('initial background status failure does not show an upload error', async () => {
+  const fetcher: FetchLike = async () => new Response('unavailable', { status: 503 });
+  render(<UploadTool apiFetcher={fetcher} />);
+  await waitFor(() => expect(screen.getByTestId('upload-tool')).toHaveAttribute('data-view', 'upload'));
+  expect(screen.queryByRole('alert')).toBeNull();
+  expect(screen.queryByText('Please try again shortly or contact support.')).toBeNull();
+});
 
 test('20 MB processing-compatible boundary and empty files rejected', () => {
   expect(MAX_BYTES_DEFAULT).toBe(20_000_000);

@@ -30,15 +30,28 @@ test('homepage keeps the face-restorer SEO contract narrow and factual', () => {
 test.each([HomePage, AboutPage, FaqPage, PricingPage])('public product pages do not publish the removed annual-plan sentence', Page=>{
  const s=html(Page);expect(s).not.toContain('There is no annual plan.');
 });
-test.each([AboutPage, FaqPage])('all product pages reuse the free policy', Page=>{
- const s=html(Page);for(const fact of [PRODUCT_FACTS.freeLogin,PRODUCT_FACTS.freeCycle,PRODUCT_FACTS.freeSize])expect(s).toContain(fact);
+test('FAQ carries detailed free policy while About points to pricing',()=>{
+ const s=html(FaqPage);for(const fact of [PRODUCT_FACTS.freeLogin,PRODUCT_FACTS.freeCycle,PRODUCT_FACTS.freeSize])expect(s).toContain(fact);
+ const about=html(AboutPage);expect(about).toContain(PRODUCT_FACTS.freeLogin);expect(about).toContain('href="/pricing/"');
+ expect(about).not.toMatch(/512|30 days|Valid for|retention period/i);
  expect(s).not.toMatch(/no sign.?up|no login|one-time free|\$4\.99|\$7\.99|Save 17%/i);
 });
 test('homepage and FAQ schema reflect their own rendered question sets',()=>{
  expect(JSON.parse(homeMeta().jsonLd)['@graph'].find((n:any)=>n['@type']==='FAQPage').mainEntity).toEqual(HOME_FAQ);
  expect(JSON.parse(faqMeta().jsonLd)['@graph'].find((n:any)=>n['@type']==='FAQPage').mainEntity).toEqual(FAQ_DETAILS);
  expect(new Set(FAQ_DETAILS.map(q=>q.name)).size).toBe(FAQ_DETAILS.length);
- expect(html(FaqPage)).toContain('forensic');expect(html(FaqPage)).not.toContain('noindex stub');
+ const faq=html(FaqPage);
+ expect(faq).toContain('forensic');expect(faq).not.toContain('noindex stub');
+ expect(faq.match(/data-block="hero"[\s\S]*?<\/section>/)?.[0]).not.toMatch(/legal|immigration|forensic|ID use/i);
+ expect(faq).toContain('JPG, PNG or WebP · Max 20 MB');
+ expect(faq).not.toMatch(/bytes|8,192|16,777,216|decoded dimensions/i);
+});
+test('examples lead with before/after while keeping a short, honest caution',()=>{
+ const { GrowthPage } = require('@/pages/Growth');
+ const s=renderToStaticMarkup(<GrowthPage path="/examples" />);
+ expect(s).toContain('Three inputs. Three actual model outputs.');
+ expect(s).toContain('Keep the original close');
+ expect(s).not.toMatch(/What these examples do not prove|scratch removal|tear reconstruction|identity verification|not a colorization example/i);
 });
 test('frontend five-offer facts match immutable backend entries',()=>{
  const source=readFileSync(resolve(__dirname,'../../worker/src/restoration-offers.js'),'utf8');

@@ -12,11 +12,7 @@ export function FaqPage() {
     <>
       <section className="page-hero page-hero-faq" aria-labelledby="faq-h1" data-block="hero">
         <h1 id="faq-h1" className="page-h1">Frequently asked questions</h1>
-        <p className="page-safehat">
-          AI restoration may add plausible details not in the original. The
-          Service is not for ID, legal, immigration, or forensic use.
-        </p>
-        <p>Free previews, pricing, photo privacy, and getting the most from your restoration.</p>
+        <p>Find answers about trying a restoration, choosing a plan, and caring for your photos.</p>
       </section>
 
       <section className="block block-faq-stub" aria-labelledby="faq-stub-h2" data-block="FAQ-body-reuse-from-home">
