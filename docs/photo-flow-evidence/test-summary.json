@@ -1,0 +1,99 @@
+{
+  "fullSuite": {
+    "numTotalTests": 772,
+    "numPassedTests": 772,
+    "numFailedTests": 0,
+    "numPassedTestSuites": 74,
+    "numFailedTestSuites": 0
+  },
+  "focused": [
+    {
+      "file": "photo-flow-components.test.tsx",
+      "status": "passed",
+      "tests": 11
+    },
+    {
+      "file": "analytics-components.test.tsx",
+      "status": "passed",
+      "tests": 5
+    },
+    {
+      "file": "photo-flow-consent-migration.test.tsx",
+      "status": "passed",
+      "tests": 3
+    },
+    {
+      "file": "cookie-unified.test.tsx",
+      "status": "passed",
+      "tests": 4
+    },
+    {
+      "file": "photo-flow-consent.test.tsx",
+      "status": "passed",
+      "tests": 11
+    },
+    {
+      "file": "photo-flow-transport.test.ts",
+      "status": "passed",
+      "tests": 1
+    },
+    {
+      "file": "photo-flow-head.test.ts",
+      "status": "passed",
+      "tests": 2
+    },
+    {
+      "file": "plausible-head.test.ts",
+      "status": "passed",
+      "tests": 5
+    },
+    {
+      "file": "analytics.test.ts",
+      "status": "passed",
+      "tests": 10
+    },
+    {
+      "file": "growth-analytics.test.ts",
+      "status": "passed",
+      "tests": 5
+    }
+  ],
+  "focusedTotal": 57,
+  "previousBaselineFailures": "resolved with current production-derived source parity; original pricing and R9 assertions retained",
+  "newFailures": [],
+  "workers": {
+    "api": {
+      "name": "API Worker",
+      "tests": 189,
+      "pass": 189,
+      "fail": 0,
+      "lint": "passed",
+      "build": "passed",
+      "wranglerDryRun": "passed"
+    },
+    "site": {
+      "name": "Site Worker",
+      "tests": 53,
+      "pass": 53,
+      "fail": 0,
+      "lint": "passed",
+      "build": "passed",
+      "wranglerDryRun": "passed"
+    }
+  },
+  "apiSQLiteProbes": "BE3_R1, BE3_R2, BE3_R3 passed",
+  "typecheckBuildPrerender": "passed",
+  "sourceRebuildDeterministic": true,
+  "publicLegalBodyChanged": false,
+  "liveSDKAndLocalCollector": "passed: legacy=0, explicit choice allowed, withdrawal=0, GPC=0; actual document reload; coarse Google referrer",
+  "paidInferenceCalls": 0,
+  "cleanCIImageDependencies": {
+    "python": "3.11.15",
+    "Pillow": "12.2.0",
+    "numpy": "2.4.6",
+    "install": "uv pip install in a new isolated venv from scripts/requirements-ci.txt",
+    "visualFixtureTests": 11,
+    "passed": 11,
+    "failed": 0
+  }
+}

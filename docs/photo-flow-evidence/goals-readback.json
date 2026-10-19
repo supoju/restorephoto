@@ -1,0 +1,11 @@
+{
+  "goals": [
+    "tool_start",
+    "photo_upload_success",
+    "tool_submit",
+    "tool_complete",
+    "result_download",
+    "tool_error",
+    "photo_flow_cancelled"
+  ]
+}

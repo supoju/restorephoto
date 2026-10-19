@@ -3,41 +3,31 @@
 ## 0. Document control
 
 - Effective date: `2026-08-25`
-- Candidate revision: R9, authorized by docs/control/owner-product-reset-2026-09-09.md. Not yet published. Keeps the current catalog and eligible unused-credit refund rules; does not promise unverified automatic refunds.
+- Source repair: public sections restored verbatim from the currently deployed legal freeze, verified against direct production HTTP responses. See docs/photo-flow-evidence/legal-production-baseline.json. This repairs source provenance, not public policy or product terms.
 
 ## 1. Summary
 
-Credits are used once when a restoration succeeds. Downloads and re-downloads of that result cost no extra credits. Failed, timed-out, safety-rejected, or cancelled-before-processing jobs are not charged and do not consume the one-time free preview. If you think a charge is wrong or a service fault prevents downloading your result, contact support so we can review it. Eligible refunds go to your original payment method by default; you may request credits instead.
+Restorations are used only when a successful, available restoration is settled. A confirmed failed, timed-out, safety-rejected, or cancelled-before-processing job releases its user hold and does not use paid restorations or a free successful-preview allowance. If the outcome is unconfirmed, check the job or contact support before starting again. A download problem affecting a successful result may be reviewed for correction or refund.
 
-## 2. Purchases and credit use
+## 2. Purchases and restoration use
 
-The catalog is Small Pack ($4.99 one-time, 15 credits), Family Pack ($14.99 one-time, 75 credits), Starter Monthly ($7.99/month, 60 credits), and Standard Monthly ($14.99/month, 250 credits). Sign in to start Stripe Checkout. A checkout request alone is not a completed payment.
-
-A successful restoration uses 5 credits for SD, 10 for HD, or 20 for HD-premium. A new restoration that succeeds uses credits again, even for the same photo. Downloading an existing result again or renewing its download link does not charge again.
-
-The free preview is one-time only: one per network address, with no weekly or monthly refresh. Failed or rejected jobs do not use it. Only a successful result does.
+The current offers are Starter ($2.99 one-time, 30 restorations), Family ($5.99 one-time, 75 restorations), Archive ($9.99 one-time, 150 restorations), Monthly ($5.99 per month, 100 restorations per billing period), and Pro Monthly ($14.99 per month, 300 restorations per billing period). 1 photo = 1 restoration. New one-time packs are valid for 12 calendar months from purchase and do not renew. Monthly plans renew monthly until cancelled; unused monthly restorations do not roll over. Cancel anytime through subscription settings or contact support. Existing purchases retain their original allowance, expiry date, and processing terms. Google sign-in is required for the recurring free restoration. One successful free restoration is available at a time, and becomes available again 30 days after the successful result is made available. Unused free restorations do not accumulate.
 
 ## 3. Failures and safety rejections
 
-You are not charged while a job is waiting or processing. A failed or timed-out job, an invalid upload, a safety-rejected input or output, or a job cancelled before processing does not use paid credits or the free preview. Missing or unavailable safety checks also prevent a result from being delivered.
-
-A failed restoration may offer a retry. Safety-rejected images are not automatically retried; choose a different photo or contact support without sending the image. If credits were incorrectly deducted, request a review through /contact. We do not promise that every refund is automatic or immediate.
+A hold can exist while a job is waiting, processing, or awaiting confirmation. A confirmed failure releases the hold. An unknown outcome does not release the hold and does not create an automatic retry. Missing or unavailable safety checks prevent a result from being delivered. Safety and security attempts remain subject to protective limits.
 
 ## 4. Download problems
 
-A service-side fault that prevents downloading a successful result is eligible for review and correction or refund. Contact support with the reference shown by the service. Do not include your photo or private download link in the message.
+A service-side fault that prevents downloading a successful result is eligible for review and possible correction or refund. Removing a successfully delivered photo or allowing its storage period to expire does not by itself undo settled restoration use. Contact support without sending the photo, private link, password, or card details.
 
-Download files you want to keep before they expire. Removing a successfully delivered photo or allowing its storage period to expire does not by itself undo the credit use for that restoration.
+## 5. Unused restorations and expiry
 
-## 5. Unused credits and expiry
-
-Eligible unused purchased credits may be refunded in proportion to the unused balance. Refunds go to the original payment method by default. You may request credits instead. Promotional or bonus credits are not refundable.
-
-One-time pack credits are used oldest first and expire 12 months after they are added. Monthly credits refresh every 30 days and do not roll over. The pack expiry rule does not apply to subscriptions. Contact support about eligible unused credits; do not rely on receiving an expiry reminder.
+Eligible unused one-time restorations may be reviewed for a proportional refund based on the amount actually paid for that purchase, not a newer catalog price. New one-time packs expire after 12 calendar months. Existing purchases keep their original expiry date. Monthly allowances do not roll over.
 
 ## 6. Deletion and cancellation
 
-Use Delete on a result to request removal of its stored photo and output. Use /contact for account deletion, subscription cancellation, or refund requests. Support requests require review and may require verification; they are not instant deletion or refund commands. Photo deletion alone does not cancel a subscription. See /privacy for retention details.
+Use Delete to request removal of stored photo objects. Deletion does not automatically erase payment, usage, eligibility, security, or reconciliation records, cancel a subscription, or recall a request already sent to a provider. Use `/contact` for account deletion, subscription cancellation, or refund requests; requests require review.
 
 ## 7. Disputes and chargebacks
 
@@ -45,7 +35,7 @@ Contact support first if you have a billing question. For a chargeback, we may p
 
 ## 8. Refund method and currency
 
-Refunds go to the original payment method in the original currency unless you choose credits. We do not refund in cash, gift cards, or a different currency. Bank transfer fees or currency-conversion costs imposed by your bank are not refunded. Processing time depends on the payment provider and bank.
+Refunds go to the original payment method in the original currency unless you choose restorations. We do not refund in cash, gift cards, or a different currency. Bank transfer fees or currency-conversion costs imposed by your bank are not refunded. Processing time depends on the payment provider and bank.
 
 ## 9. Tax
 

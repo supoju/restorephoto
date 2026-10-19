@@ -1,0 +1,44 @@
+// Only low-cardinality business facts cross this boundary. Task/quote IDs stay in sessionStorage.
+export const PLAUSIBLE_FLOW_CONSENT_KEY='restorephoto-plausible-flow-consent-v1';
+export const FLOW_SCHEMA:Record<string,Record<string,string[]>>={
+ tool_start:{},tool_submit:{},photo_upload_success:{},tool_complete:{},
+ result_download:{download_stage:['clicked']},
+ tool_error:{stage:['validation','upload','processing','result_fetch','download'],reason:['unsupported_format','file_too_large','empty_file','upload_rejected','timeout','rate_limited','provider_error','result_unavailable','network_error','invalid_response','moderation_rejected','auth_required','quota_exhausted','service_unavailable','unknown']},
+ photo_flow_cancelled:{stage:['upload','processing']}
+};
+export function flowReason(code:unknown):string{
+ switch(code){
+ case 'UNSUPPORTED_MEDIA_TYPE':return 'unsupported_format';
+ case 'UPLOAD_TOO_LARGE':case 'NORMALIZER_INPUT_LIMIT':return 'file_too_large';
+ case 'EMPTY_FILE':return 'empty_file';case 'UPLOAD_REJECTED':return 'upload_rejected';
+ case 'PROVIDER_TIMEOUT':case 'TIMEOUT':return 'timeout';
+ case 'RATE_LIMITED':case 'RATE_LIMIT_EXCEEDED':case 'TOO_MANY_REQUESTS':return 'rate_limited';
+ case 'PROVIDER_ERROR':case 'PROVIDER_FAILED':return 'provider_error';
+ case 'ASSET_EXPIRED':case 'RESULT_UNAVAILABLE':case 'DOWNLOAD_FAILED':return 'result_unavailable';
+ case 'NETWORK_ERROR':return 'network_error';case 'BAD_RESPONSE':return 'invalid_response';
+ case 'MODERATION_REJECTED':case 'OUTPUT_MODERATION_REJECTED':return 'moderation_rejected';
+ case 'AUTH_REQUIRED':case 'SESSION_REQUIRED':return 'auth_required';
+ case 'INSUFFICIENT_CREDITS':case 'TRIAL_EXHAUSTED':return 'quota_exhausted';
+ case 'PROCESSING_UNAVAILABLE':case 'SERVICE_UNAVAILABLE':return 'service_unavailable';
+ default:return 'unknown';
+ }
+}
+export function analyticsTestMode(){
+ if(typeof window==='undefined')return null;
+ const w=window as any;
+ if(w.__fprAnalyticsTest===true)return 'true';
+ if(process.env.NODE_ENV!=='production'||!['restorephoto.org','www.restorephoto.org'].includes(location.hostname)||navigator.webdriver||w.Cypress||w._phantom||w.__nightmare)return null;
+ return 'false';
+}
+export function trackPlausibleFlow(event:string,input:Record<string,unknown>,onceKey?:string):boolean{
+ try{
+ const w=window as any,mode=analyticsTestMode(),schema=FLOW_SCHEMA[event];
+ if(!schema||mode===null||w.navigator.globalPrivacyControl===true||localStorage.getItem('restorephoto-ga4-consent-v2')!=='granted'||localStorage.getItem(PLAUSIBLE_FLOW_CONSENT_KEY)!=='granted'||typeof w.plausible!=='function')return false;
+ const props:Record<string,string>={test_mode:mode};
+ for(const [key,values] of Object.entries(schema))if(values.includes(input[key] as string))props[key]=input[key] as string;
+ // Persist before invoking a queued/async SDK: callbacks, refreshes and transport failures cannot replay it.
+ // Never retry analytics automatically: at-most-once attempts deliberately prefer undercount to duplication.
+ if(onceKey){const key='fpr-plausible-flow:'+event+':'+onceKey;if(sessionStorage.getItem(key))return false;sessionStorage.setItem(key,'1');}
+ w.plausible(event,{props});return true;
+ }catch{return false;}
+}

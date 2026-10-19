@@ -1,14 +1,15 @@
 // Explicit, consent-gated events only. Never ingest DOM text, filenames,
 // account IDs, provider errors, signed URLs, OAuth parameters or payment IDs.
+import {FLOW_SCHEMA,analyticsTestMode,trackPlausibleFlow} from '@/lib/photo-flow-analytics';
 import {CATALOG_TIERS} from '@/lib/pricing-copy';
 export const GA_CONSENT_KEY='restorephoto-ga4-consent-v2';
 const PATHS=['/examples','/guides','/restore-blurry-face-photo','/restore-old-family-photos','/guides/how-to-scan-old-photos','/','/pricing','/about','/faq','/privacy','/terms','/refund','/cookies','/contact','/auth/complete'];
-const EVENTS=['page_view','impression','cta_click','tool_start','tool_submit','tool_complete','tool_error','tool_retry','result_download','signup_start','signup_complete','upgrade_click','checkout_start','checkout_error','billing_portal_open'];
+const EVENTS=['page_view','impression','cta_click','photo_upload_success','photo_flow_cancelled','tool_start','tool_submit','tool_complete','tool_error','tool_retry','result_download','signup_start','signup_complete','upgrade_click','checkout_start','checkout_error','billing_portal_open'];
 export type AnalyticsEvent=typeof EVENTS[number];
 const ERROR_CODES=['NETWORK_ERROR','BAD_RESPONSE','STATUS_UNCONFIRMED','UPLOAD_TOO_LARGE','EMPTY_FILE','UNSUPPORTED_MEDIA_TYPE','UPLOAD_REJECTED','NORMALIZER_INPUT_LIMIT','NORMALIZATION_CONSENT_REQUIRED','PROCESSING_UNAVAILABLE','INSUFFICIENT_CREDITS','TRIAL_EXHAUSTED','ASSET_EXPIRED','DOWNLOAD_FAILED','AUTH_REQUIRED','SESSION_REQUIRED','PROVIDER_ERROR','PROVIDER_TIMEOUT','MODERATION_REJECTED','OUTPUT_MODERATION_REJECTED'];
 const ALIASES:Record<string,string>={signup_complete:'login',checkout_start:'begin_checkout'};
 const SCHEMA:Record<string,string[]>={page_view:[],impression:['above_the_fold_time'],cta_click:['location','destination'],tool_start:['input_type','input_size','input_format'],tool_submit:['input_size','mode'],tool_complete:['duration_ms','resumed'],tool_error:['error_code','error_message','stage'],tool_retry:['retry_count'],result_download:['file_format','download_stage'],signup_start:['signup_location'],signup_complete:['auth_method'],upgrade_click:['location','plan'],checkout_start:['plan','price'],checkout_error:['plan','error_code'],billing_portal_open:[]};
-const ENUMS:Record<string,string[]>={location:['hero','pricing','footer','tool','header'],signup_location:['hero','pricing','footer','tool','header','account'],destination:['generator','pricing','checkout'],input_type:['file'],input_format:['image/jpeg','image/jpg','image/png','image/webp'],mode:['free','paid'],stage:['validation','prepare','submit','processing','status','preview','download'],file_format:['png','jpeg','webp','unknown'],download_stage:['requested','open_existing'],auth_method:['google'],error_message:['validation_failed','status_unconfirmed','processing_failed','download_failed','service_unavailable']};
+const ENUMS:Record<string,string[]>={location:['hero','pricing','footer','tool','header'],signup_location:['hero','pricing','footer','tool','header','account'],destination:['generator','pricing','checkout'],input_type:['file'],input_format:['image/jpeg','image/jpg','image/png','image/webp'],mode:['free','paid'],stage:['validation','upload','processing','result_fetch','download'],file_format:['png','jpeg','webp','unknown'],download_stage:['clicked'],auth_method:['google'],error_message:['validation_failed','status_unconfirmed','processing_failed','download_failed','service_unavailable']};
 const NUMBERS:Record<string,number>={input_size:536870912,duration_ms:86400000,above_the_fold_time:86400000,retry_count:1000,price:100000};
 export function gaConfigured(){return /^G-[A-Z0-9]{6,20}$/.test(process.env.GA4_MEASUREMENT_ID||'')&&process.env.GA4_ENHANCED_MEASUREMENT_DISABLED==='true';}
 function w():any{return typeof window==='undefined'?null:window;}
@@ -30,17 +31,26 @@ export function safeParams(event:string,input:Record<string,unknown>={}){
 }
 // Deduplication keys remain local to this tab, never included in payloads.
 export function trackEvent(event:AnalyticsEvent,input:Record<string,unknown>={},onceKey?:string):boolean{
+ if(!EVENTS.includes(event)||analyticsTestMode()===null)return false;
+ const plausible=safePath()!=='/404'&&trackPlausibleFlow(event,input,onceKey);
+ return trackGaEvent(event,input,onceKey)||plausible;
+}
+function trackGaEvent(event:AnalyticsEvent,input:Record<string,unknown>={},onceKey?:string):boolean{
  try{
   if(!EVENTS.includes(event)||!hasAnalyticsConsent()||!w()?.__fprGaReady||typeof w().gtag!=='function'||safePath()==='/404')return false;
   let seen:string[]=[];try{seen=JSON.parse(sessionStorage.getItem('fpr-ga-once')||'[]');if(!Array.isArray(seen))seen=[];}catch{}
-  if(onceKey&&seen.includes(onceKey))return false;
+  if(onceKey){
+   if(seen.includes(onceKey))return false;
+   // A blocked/full store suppresses this sink rather than risking replay.
+   sessionStorage.setItem('fpr-ga-once',JSON.stringify([...seen,onceKey]));
+  }
   const ua=navigator.userAgent,host=referrer();
   const common={...campaigns(),page_slug:safePath(),page_location:location.origin+(safePath()==='/'?'/':safePath()+'/'),page_referrer:host==='direct'?'':`https://${host}/`,referrer:host,device_type:/iPad|tablet/i.test(ua)?'tablet':/mobile|Android/i.test(ua)?'mobile':'desktop',os:/Android/i.test(ua)?'android':/iPhone|iPad/i.test(ua)?'ios':/Windows/i.test(ua)?'windows':/Mac/i.test(ua)?'macos':/Linux/i.test(ua)?'linux':'other'};
-  const params:any={...common,...safeParams(event,input),transport_type:'beacon'};
+  const params:any={...common,...safeParams(event,input),test_mode:analyticsTestMode(),transport_type:'beacon'};
+  for(const [key,values] of Object.entries(FLOW_SCHEMA[event]||{}))if(values.includes(input[key] as string))params[key]=input[key];
   if(event==='signup_complete')params.method='google';
   if(event==='checkout_start'){const p=CATALOG_TIERS.find(p=>p.slug===params.plan);if(!p)return false;params.price=p.amountCents/100;params.value=p.amountCents/100;params.currency='USD';params.items=[{item_id:p.slug,item_name:p.name,price:p.amountCents/100,quantity:1}];}
   w().gtag('event',ALIASES[event]||event,params);
-  if(onceKey)try{sessionStorage.setItem('fpr-ga-once',JSON.stringify([...seen,onceKey].slice(-200)));}catch{}
   return true;
  }catch{return false;}
 }
@@ -53,11 +63,11 @@ export function confirmLogin(authenticated:boolean){
 }
 export function setAnalyticsConsent(granted:boolean){
  try{localStorage.setItem(GA_CONSENT_KEY,granted?'granted':'denied');}catch{return;}
- if(!granted){w().__fprGaReady=false;w()[`ga-disable-${process.env.GA4_MEASUREMENT_ID}`]=true;try{sessionStorage.removeItem('fpr-ga-login-start');sessionStorage.removeItem('fpr-ga-source');sessionStorage.removeItem('fpr-ga-once');}catch{}if(w().gtag)w().gtag('consent','update',{analytics_storage:'denied',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});}
+ if(!granted){w().__fprGaReady=false;w()[`ga-disable-${process.env.GA4_MEASUREMENT_ID}`]=true;try{sessionStorage.removeItem('fpr-ga-login-start');sessionStorage.removeItem('fpr-ga-source');}catch{}if(w().gtag)w().gtag('consent','update',{analytics_storage:'denied',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});}
  window.dispatchEvent(new Event('fpr:ga-consent'));
 }
 export function installAnalytics(){
- if(!gaConfigured()||!w())return ()=>{};
+ if(!gaConfigured()||!w()||analyticsTestMode()===null)return ()=>{};
  let pageSent=Boolean(w().__fprGaPageSent),impressionSent=Boolean(w().__fprGaImpressionSent),observer:IntersectionObserver|null=null;
  const impression=()=>{if(impressionSent||document.visibilityState!=='visible')return;const h=document.querySelector('h1');if(!h)return;const r=h.getBoundingClientRect();if(r.bottom<=0||r.top>=innerHeight||r.right<=0||r.left>=innerWidth)return;if(trackEvent('impression',{above_the_fold_time:Math.round(performance.now())})){impressionSent=true;w().__fprGaImpressionSent=true;}};
  const begin=()=>{

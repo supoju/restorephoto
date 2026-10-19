@@ -75,7 +75,9 @@ const DEFAULT_OUTPUT = resolve(REPO_ROOT, 'apps/web/src/lib/legal-freeze.generat
 // — see docs/compliance/stage-1-paid-test-and-support-readiness.md §5 / §6.
 // R9 Owner-authorized factual correction; hash drift checks remain fail-closed.
 // R12 accepted legal-section merge, rebuilt from the reviewed r9-legal sources.
-const PINNED_HASH = '4cecf439a2b4e08b5daffe1ce04515e5a37d2663b0388856d7df7b3d5bf5c591';
+// PR #1 source-provenance repair: public sections match direct production HTTP;
+// R9 Markdown and derived metadata rebuilt without changing public policy text.
+const PINNED_HASH = '7f18a25e0aab6b8fe79c8c6a8c129fbc800c43c7f1e50936a8f165735cb3461c';
 // Stable JSON serializer: walks the parsed value and emits canonical bytes
 // with deterministic key ordering and no whitespace. This makes the TS file
 // deterministic across runs and across machines (no PYTHONHASHSEED-style

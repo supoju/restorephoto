@@ -25,6 +25,7 @@
 
 import * as React from 'react';
 import {trackEvent} from '@/lib/analytics';
+import {flowReason} from '@/lib/photo-flow-analytics';
 import { PRODUCT_FACTS } from '@/lib/product-facts';
 import { MAX_BYTES_DEFAULT } from '@/lib/upload-validation';
 import { COMMERCIAL_RELEASE_APPROVED, useServiceGuard } from '@/lib/service-guard';
@@ -243,19 +244,22 @@ export function UploadTool({
   const abortRef = React.useRef<AbortController | null>(null);
   const mounted = React.useRef(true);
   const telemetry = React.useRef({startedAt:0,retries:0,selection:0,resumed:false});
-  const errorSeen = React.useRef('');
+  const flowId = React.useRef(generateIdempotencyKey());
+  const failed=(stage:string,code:unknown,id=live.jobId||flowId.current)=>{
+    trackEvent('tool_error',{stage,reason:flowReason(code),error_code:code},`failed:${stage}:${id}`);
+  };
   React.useEffect(()=>{
     if(simulatedState)return;
-    const code=issue?.code||live.errorCode;
-    const stage=issue?'validation':live.view==='unknown'?'status':live.view==='download_error'?'download':live.view==='upload'?'prepare':'processing';
-    const signature=`${telemetry.current.selection}:${live.jobId}:${live.view}:${code}`;
-    if(code!=='NORMALIZATION_CONSENT_REQUIRED'&&(code||['failure','timeout','moderation_failure'].includes(live.view))&&signature!==errorSeen.current){
-      errorSeen.current=signature;
-      trackEvent('tool_error',{error_code:code,error_message:stage==='validation'?'validation_failed':stage==='status'?'status_unconfirmed':stage==='download'?'download_failed':'processing_failed',stage});
+    if(issue){failed('validation',issue.code,flowId.current);return;}
+    // Unknown polling/network status is not a confirmed final failure. Internal
+    // provider retries stay non-terminal; only authoritative terminal states count.
+    const job=live.job;
+    if(job&&['failed','timed_out','moderation_rejected','blocked_at_output'].includes(job.state)){
+      failed('processing',live.errorCode||(job as any).error?.error_code||(job.state==='timed_out'?'PROVIDER_TIMEOUT':job.state.includes('moderation')||job.state==='blocked_at_output'?'MODERATION_REJECTED':'PROVIDER_ERROR'),job.job_id);
     }
-  },[issue,live.view,live.errorCode,live.jobId,simulatedState]);
+  },[issue,live.job,live.errorCode,simulatedState]);
   const resultVisible=(image:HTMLImageElement)=>{
-    if(!live.jobId||image.naturalWidth<=0)return;
+    if(!live.jobId||image.naturalWidth<=0||!live.job||!['succeeded','downloaded'].includes(live.job.state))return;
     trackEvent('tool_complete',{resumed:telemetry.current.resumed,...(telemetry.current.startedAt?{duration_ms:Date.now()-telemetry.current.startedAt}:{})},`complete:${live.jobId}`);
   };
 
@@ -294,6 +298,7 @@ export function UploadTool({
       setIssue(null);
       return;
     }
+    flowId.current=generateIdempotencyKey();
     telemetry.current={startedAt:0,retries:0,selection:telemetry.current.selection+1,resumed:false};
     trackEvent('tool_start',{input_type:'file',input_size:file.size,input_format:file.type});
     setFileName(file.name);
@@ -359,6 +364,7 @@ export function UploadTool({
       });
       if (!active) return;
       const body = result.kind === 'ok' ? result.body as { url?: string; expires_at?: string; debit_outcome?: string } | null : null;
+      if(!body||!validDownloadUrl(body.url))failed('result_fetch',(result.kind!=='ok'?result.envelope?.error_code:null)||(result.kind==='network_error'?'NETWORK_ERROR':'RESULT_UNAVAILABLE'),jobId);
       setLive(previous => {
         if (previous.jobId !== jobId || previous.view !== 'comparison') return previous;
         if (!body || !validDownloadUrl(body.url)) return { ...previous, errorMessage: 'The result preview could not load. Use Download result to try again; no new restoration will be started.' };
@@ -547,6 +553,7 @@ export function UploadTool({
       credentials: 'include'
     });
     if (submitResult.kind === 'network_error') {
+      failed('upload','NETWORK_ERROR',flowId.current);
       setLive({
         ...initialLiveState,
         view: 'unknown',
@@ -564,6 +571,7 @@ export function UploadTool({
         setLive({ ...initialLiveState, view: 'upload', errorCode: 'NORMALIZATION_CONSENT_REQUIRED', errorMessage: 'This image needs proportional resizing. Review the proposed size and approve resizing to continue.', resizeProposal });
         return;
       }
+      failed('upload',submitResult.envelope?.error_code||(submitResult.status===429?'RATE_LIMITED':'UNKNOWN_ERROR'),flowId.current);
       if (['NORMALIZER_INPUT_LIMIT', 'UPLOAD_REJECTED'].includes(submitResult.envelope?.error_code || '')) {
         setLive({ ...initialLiveState, view: 'upload', errorCode: submitResult.envelope!.error_code,
           errorMessage: 'No restoration was started. This photo could not be prepared. Save a smaller JPG, PNG or WebP (up to 20 MB) and choose it below.' });
@@ -575,7 +583,8 @@ export function UploadTool({
     // A prepared quote is the only source of dimensions and cost. Preparing
     // does not enqueue or reserve a successful result.
     const quote = submitResult.body as R12Quote | null;
-    if (!quote || quote.catalog_version !== R12_CATALOG_VERSION || quote.spec_version !== R12_SPEC_VERSION) {
+    if (!quote?.quote_id || quote.catalog_version !== R12_CATALOG_VERSION || quote.spec_version !== R12_SPEC_VERSION) {
+      failed('upload','BAD_RESPONSE',flowId.current);
       setLive({
         ...initialLiveState,
         view: 'unknown',
@@ -584,6 +593,7 @@ export function UploadTool({
       });
       return;
     }
+    trackEvent('photo_upload_success',{},`upload:${quote.quote_id}`);
     setLive({ ...initialLiveState, view: 'quote', quote });
   };
 
@@ -599,11 +609,11 @@ export function UploadTool({
       return;
     }
     telemetry.current.startedAt=Date.now();
-    trackEvent('tool_submit',{input_size:selectedFile?.size,mode});
+    trackEvent('tool_submit',{input_size:selectedFile?.size,mode},`submit:${quote.quote_id}`);
     setQuoteConfirming(true);
     setLive((previous) => ({ ...previous, view: 'submitting' }));
     const result = await withSession(resolveFetcher(apiFetcher), '/api/uploads', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ quote_id: quote.quote_id, quote_version: quote.quote_version, confirm: true }), credentials: 'include' });
-    if (result.kind !== 'ok') { setQuoteConfirming(false); setLive(mapErrorToLive(result)); return; }
+    if (result.kind !== 'ok') { if(result.kind==='error'&&result.envelope?.error_code&&result.envelope.error_code!=='STATUS_UNCONFIRMED')failed('processing',result.envelope.error_code,quote.quote_id);setQuoteConfirming(false); setLive(mapErrorToLive(result)); return; }
     const job = result.body as R12Job | null;
     if (!job?.job_id) { setQuoteConfirming(false); setLive({ ...initialLiveState, view: 'unknown', errorMessage: UNKNOWN_RESULT }); return; }
     setQuoteConfirming(false);
@@ -709,6 +719,7 @@ export function UploadTool({
       credentials: 'include'
     });
     if (result.kind === 'network_error') {
+      failed('download','NETWORK_ERROR',jobId);
       setLive((prev) => ({
         ...prev,
         view: 'download_error',
@@ -719,6 +730,7 @@ export function UploadTool({
     }
     if (result.kind === 'error') {
       const env = parseErrorEnvelope(result.rawBody, result.status);
+      failed('download',env?.error_code||(result.status===429?'RATE_LIMITED':'DOWNLOAD_FAILED'),jobId);
       if (env?.error_code === 'ASSET_EXPIRED') {
         setLive((prev) => ({
           ...prev,
@@ -744,6 +756,7 @@ export function UploadTool({
       debit_outcome?: string;
     }) || {};
     if (!validDownloadUrl(body.url)) {
+      failed('download','RESULT_UNAVAILABLE',jobId);
       setLive((prev) => ({
         ...prev,
         view: 'download_error',
@@ -759,7 +772,7 @@ export function UploadTool({
       downloadExpiresAt: body.expires_at ?? null,
       downloadNeverDebits: body.debit_outcome === 'zero'
     }));
-    trackEvent('result_download',{file_format:'unknown',download_stage:'requested'});
+    trackEvent('result_download',{download_stage:'clicked'},`download:${jobId}`);
     // Best-effort: open the signed URL in a new tab. The signed URL is
     // a same-origin R2 signed URL; opening in a new tab keeps the
     // comparison view intact.
@@ -794,6 +807,7 @@ export function UploadTool({
     });
     setActionBusy(false);
     if (result.kind !== 'ok') { setLive(mapErrorToLive(result)); return; }
+    if(action==='cancel')trackEvent('photo_flow_cancelled',{stage:'processing'},`cancel:${job.job_id}`);
     if (action === 'delete') {
       setResumeJobs(items => items.filter(item => item.job_id !== job.job_id));
       setLive(initialLiveState);
@@ -865,13 +879,13 @@ export function UploadTool({
         {live.downloadUrl && (
           <div className="upload-tool-comparison">
           {originalPreview ? <figure><img src={originalPreview} alt="Original photo" style={{ maxWidth: '100%', height: 'auto' }} /><figcaption>Original — available only in this browser session.</figcaption></figure> : <p>Your original photo is not available in this browser session. Compare this result with the original you saved on your device.</p>}
-          <figure className="upload-tool-result"><img src={live.downloadUrl} onLoad={e=>resultVisible(e.currentTarget)} onError={()=>trackEvent('tool_error',{error_code:'BAD_RESPONSE',error_message:'download_failed',stage:'preview'})} alt="Restored photo" style={{ maxWidth: '100%', height: 'auto' }} /><figcaption>Review the restored photo before saving or sharing.</figcaption></figure>
+          <figure className="upload-tool-result"><img src={live.downloadUrl} onLoad={e=>resultVisible(e.currentTarget)} onError={()=>failed('result_fetch','RESULT_UNAVAILABLE')} alt="Restored photo" style={{ maxWidth: '100%', height: 'auto' }} /><figcaption>Review the restored photo before saving or sharing.</figcaption></figure>
           </div>
         )}
         {live.downloadUrl && (
           <p className="upload-tool-download" aria-live="polite">
             Download your result. Downloading the same available result again uses no extra restorations.{' '}
-            <a href={live.downloadUrl} onClick={()=>trackEvent('result_download',{file_format:'unknown',download_stage:'open_existing'})} rel="noopener noreferrer" target="_blank">
+            <a href={live.downloadUrl} onClick={()=>trackEvent('result_download',{download_stage:'clicked'},`download:${live.jobId}`)} rel="noopener noreferrer" target="_blank">
               Open result
             </a>{' '}
 

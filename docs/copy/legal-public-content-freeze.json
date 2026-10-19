@@ -5,7 +5,7 @@
   "drafts": {
     "privacy": {
       "source_path": "docs/copy/r9-legal/privacy-draft.md",
-      "source_sha256": "9b3600c38dceb3ebbc6088aec58db3430eda4e7a99079bab46c149ef6b907f34",
+      "source_sha256": "8648f28a7c2a06cd98f0c09559c4eec91eb65a864025ef5d526b39c11ff7f72c",
       "sections": [
         {
           "id": "who-we-are",
@@ -145,11 +145,11 @@
         }
       ],
       "effective_date_placeholder": "2026-08-25",
-      "source_byte_count": 5785
+      "source_byte_count": 5886
     },
     "terms": {
       "source_path": "docs/copy/r9-legal/terms-draft.md",
-      "source_sha256": "fa84241e61332c208efbb12c8a103365277c762c9fd1bb00eead080990cc0d3e",
+      "source_sha256": "959477199fad9edb76c99b52996786aeb4c171b5e33e2b938a72634e77af2853",
       "sections": [
         {
           "id": "acceptance",
@@ -365,11 +365,11 @@
         }
       ],
       "effective_date_placeholder": "2026-08-25",
-      "source_byte_count": 7773
+      "source_byte_count": 7870
     },
     "refund": {
       "source_path": "docs/copy/r9-legal/refund-draft.md",
-      "source_sha256": "5e1ace6a9d15af3f8a4b5b577fa230fa903251a80074f769f7289987d5cf855d",
+      "source_sha256": "ce588ac33fe85a18dadbc4eb5656cd1318e7fada4710052dbf38fda11caeab60",
       "sections": [
         {
           "id": "summary",
@@ -517,7 +517,7 @@
         }
       ],
       "effective_date_placeholder": "2026-08-25",
-      "source_byte_count": 4507
+      "source_byte_count": 4554
     }
   },
   "owner_placeholders_in_public_body": [],
@@ -526,5 +526,5 @@
     "terms": "2026-08-25",
     "refund": "2026-08-25"
   },
-  "inputs_combined_sha256": "12e5c5e198ef96273d89ce90b833276521b52068a22069e1ffdd9c11b11e8120"
+  "inputs_combined_sha256": "c2fce8ac9f7acbf365faba00b804bd7de1cc27f275212ee04d29241feb58d417"
 }
