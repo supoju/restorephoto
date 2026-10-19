@@ -52,7 +52,7 @@ Wire harness 另外注入一个独立的 provider_error 测试事件来核查属
 - 先写入去重状态再调用 SDK：异步队列、刷新和收包失败不会自动重播。代价是统计可能少记；不为了埋点补发而重跑模型。
 - 存储不可写时抑制对应去重事件，统计异常不影响产品功能。撤销同意不清除成功阶段的去重记录，避免重新同意后重复计数。
 - 不保证跨标签页、清空 sessionStorage、关闭标签后的全局去重；客户端去重不是任务级数据库统计。
-- Plausible 业务事件需要现有 Cookie settings 的 visits/tool 同意，GPC 优先阻止。GA4 未配置时 Plausible 的业务桥接仍可工作；Clarity 保持独立同意。
+- Plausible 业务事件同时检查独立的 `restorephoto-plausible-flow-consent-v1` 与 GA4 visits/tool 选择；旧 GA4 granted 不会生成新授权。Cookie choice 升为 v3，旧用户可重新选择且新范围默认不勾选。应用发送层和页面 transformRequest 都检查，撤回/GPC 优先阻止。GA4 未配置时 Plausible 的业务桥接仍可工作；Clarity 保持独立同意。
 - Cookie-free 公共 pageview/engagement 与可选业务事件分开披露；并非宣称关闭可选统计就从来不产生公共页面测量。
 - 开发/非正式域/已识别自动化默认关闭。真实投递测试必须显式设置内部测试开关；SDK 网络 payload 全部带 `test_mode=true`。此标记不是可靠的“真人鉴别器”，不能承诺排除未识别机器人或人工内部访问。
 - `analytics-head.ts` 再次按事件及固定枚举过滤属性、剔除私有路径/query/hash、OAuth/API 路径、原始错误和私有对象；关闭自动表单、文件下载及出站链接采集。
@@ -116,7 +116,7 @@ node scripts/photo-flow-wire-check.mjs
 
 Wire runner 需要 Chrome 与 playwright-core；可通过 `CHROME_BIN` / `PLAYWRIGHT_MODULE` 指定现有路径。默认仅下载公开现有 SDK、使用本地收集器，不发送生产事件。`--live` 是明确选择将标记测试事件写入当前 Plausible；勿在日常 CI 中运行此选项。
 
-类型检查、构建、15 路由及 404 预渲染已实跑。全量测试中仍有两项基线失败：旧 legal pricing 文案断言、R9 法律输入文件 hash 断言。已在未修改基线复现，不把它们视作埋点回归；也不绕过或移除 CI 闸门。本分支保持 Draft/NEEDS_REVIEW，不能作为生产发布 GO。
+PR #1 后续修复已解决旧 legal pricing 文案断言和 R9 来源哈希不一致：先用直接 HTTP 核对正式站正文，再恢复过时的 Markdown 来源，重新构建 freeze；公开 sections 与有效日期不变。原测试未删除、未放宽。新增正文解析同态校验及来源综合哈希校验。最终本地验证见 test-summary.json；完整云端 CI 回执见 PR 最新评论。分支保持 Draft，交 hawk 复审，不自动视为生产发布 GO。
 
 ## 不触发生产部署
 

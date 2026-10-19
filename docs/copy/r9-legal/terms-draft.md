@@ -3,7 +3,7 @@
 ## 0. Document control
 
 - Effective date: `2026-08-25`
-- Candidate revision: R9, authorized by docs/control/owner-product-reset-2026-09-09.md. Not yet published. Governing law and liability terms retained from the existing source.
+- Source repair: public sections restored verbatim from the currently deployed legal freeze, verified against direct production HTTP responses. See docs/photo-flow-evidence/legal-production-baseline.json. This repairs source provenance, not public policy or product terms.
 
 ## 1. Acceptance
 
@@ -13,7 +13,7 @@ The Service is provided by the operator of RestorePhoto ("we", "us", "our"). Con
 
 ## 2. The Service
 
-You upload a photo containing a human face. The Service sends it through safety checks and an AI restoration model and, if successful, returns a result for comparison and download. The Service is intended for personal and family-photo restoration, not forensic, ID-verification, immigration, or legal use. We may decline or stop processing for safety, legal, or technical reasons.
+The Service accepts a static JPEG, PNG, or WebP photo for safety checks, image preparation, and AI restoration. It is intended for personal and family-photo restoration, not forensic, ID-verification, immigration, or legal use. We may decline or stop processing for safety, legal, or technical reasons.
 
 ## 3. Your responsibilities
 
@@ -21,29 +21,19 @@ You confirm that you have the right to upload and process the image, including l
 
 ## 4. AI restoration limits
 
-AI may add plausible details not present in the original or change facial features. Results may be subtle or may not improve a damaged photo. We do not guarantee identity preservation or fitness for identity verification. Failed restorations are not charged.
+AI may add plausible details not present in the original or change facial features. Results may be subtle or may not improve a damaged photo. We do not guarantee identity preservation or fitness for identity verification. Larger processing dimensions do not mean a different or better model. The Service uses fal.ai for restoration and OpenAI for safety checks; we do not claim endorsement by these providers or rights to redistribute their models.
 
-Restoration uses fal.ai's hosted service; safety checks use OpenAI. We do not claim endorsement by these providers or rights to redistribute their models. See /privacy for processing disclosures.
+## 5. Fees and restorations
 
-## 5. Fees and credits
-
-The catalog is Small Pack ($4.99 one-time, 15 credits), Family Pack ($14.99 one-time, 75 credits), Starter Monthly ($7.99/month, 60 credits), and Standard Monthly ($14.99/month, 250 credits). Sign in to start Stripe Checkout. Payment is confirmed by Stripe; a checkout request alone is not a completed payment, and checkout may be unavailable.
-
-- Credits are used once when a restoration succeeds, not when you download: 5 credits for SD, 10 for HD, or 20 for HD-premium.
-- Downloading the same result again or renewing its download link costs no additional credits.
-- Failed, timed-out, safety-rejected, or cancelled-before-processing jobs are not charged and do not consume the free preview.
-- Starting a new restoration that succeeds uses credits again, even if you use the same photo.
-- The free preview is one-time only: one per network address, with no recurring refresh. Only a successful result uses it.
-- One-time pack credits are used oldest first and expire 12 months after they are added. Monthly credits refresh every 30 days and do not roll over. The pack expiry rule does not apply to subscriptions. Do not rely on receiving an expiry reminder.
-- Eligible unused credits follow the proportional refund rules in /refund. We may change future prices with reasonable notice or refuse a purchase suspected of fraud or abuse.
+The current offers are Starter ($2.99 one-time, 30 restorations), Family ($5.99 one-time, 75 restorations), Archive ($9.99 one-time, 150 restorations), Monthly ($5.99 per month, 100 restorations per billing period), and Pro Monthly ($14.99 per month, 300 restorations per billing period). 1 photo = 1 restoration. New one-time packs are valid for 12 calendar months from purchase and do not renew. Monthly plans renew monthly until cancelled; unused monthly restorations do not roll over. Cancel anytime through subscription settings or contact support. Existing purchases retain their original allowance, expiry date, and processing terms. An allowance is held when you confirm and consumed only after a successful result. Failed restorations are not charged. Unconfirmed results are not proof of failure. Google sign-in is required for the recurring free restoration. One successful free restoration is available at a time, and becomes available again 30 days after the successful result is made available. Unused free restorations do not accumulate.
 
 ## 6. Refunds and failures
 
-See /refund. Failed, timed-out, and rejected restorations are not charged. Contact support if credits were deducted incorrectly or a service fault prevents downloading a successful result. Eligible refunds go to the original payment method by default; you may request credits instead.
+See /refund. Failed, timed-out, and rejected restorations are not charged. Contact support if restorations were deducted incorrectly or a service fault prevents downloading a successful result. Eligible refunds go to the original payment method by default; you may request restorations instead.
 
 ## 7. Safety checks and removals
 
-We check uploaded photos and generated results. If a required safety check fails, is unavailable, or cannot be validated, the result is not provided and credits are not charged. Automated checks are not a complete detection system for illegal or exploitative content. We may keep limited records for security or legal obligations and suspend repeat abuse. Report concerns through /contact without attaching images.
+We check uploaded photos and generated results. If a required safety check fails, is unavailable, or cannot be validated, the result is not provided and restorations are not charged. Automated checks are not a complete detection system for illegal or exploitative content. We may keep limited records for security or legal obligations and suspend repeat abuse. Report concerns through /contact without attaching images.
 
 ## 8. Intellectual property
 
@@ -55,7 +45,7 @@ We claim no ownership of the generated restoration result. We grant you a licens
 
 ## 9. Accounts and termination
 
-You may stop using the Service at any time. Google sign-in provides account access. For account deletion or subscription cancellation requests, contact /contact; there is no self-service account deletion page. Requests require review and may require verification. Photo deletion and account requests are different processes; see /privacy.
+Google sign-in is required for the recurring free restoration. A separate secure identity cookie may help restore an existing session but does not grant a new free preview. Removing cookies does not delete server-side records, reset eligibility, or cancel a subscription. Existing purchases retain their original restorations, expiry date, and processing terms.
 
 We may suspend or terminate access for violations, abuse, or legal requirements, with or without notice depending on severity. Terms that by their nature should survive termination remain applicable.
 

@@ -9,37 +9,37 @@
         "results": [
           {
             "name": "tool_complete",
-            "events": 5,
+            "events": 6,
             "visitors": 1,
             "conversion_rate": 100
           },
           {
             "name": "result_download",
-            "events": 5,
+            "events": 6,
             "visitors": 1,
             "conversion_rate": 100
           },
           {
             "name": "tool_error",
-            "events": 5,
+            "events": 6,
             "visitors": 1,
             "conversion_rate": 100
           },
           {
             "name": "tool_submit",
-            "events": 5,
+            "events": 6,
             "visitors": 1,
             "conversion_rate": 100
           },
           {
             "name": "photo_upload_success",
-            "events": 5,
+            "events": 6,
             "visitors": 1,
             "conversion_rate": 100
           },
           {
             "name": "tool_start",
-            "events": 5,
+            "events": 6,
             "visitors": 1,
             "conversion_rate": 100
           }
@@ -56,7 +56,7 @@
         "results": [
           {
             "name": "true",
-            "events": 38,
+            "events": 46,
             "percentage": 100,
             "visitors": 1
           }
@@ -73,7 +73,7 @@
         "results": [
           {
             "name": "processing",
-            "events": 5,
+            "events": 6,
             "visitors": 1,
             "conversion_rate": 100
           }
@@ -90,7 +90,7 @@
         "results": [
           {
             "name": "provider_error",
-            "events": 5,
+            "events": 6,
             "visitors": 1,
             "conversion_rate": 100
           }

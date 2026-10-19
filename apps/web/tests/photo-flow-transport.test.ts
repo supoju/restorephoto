@@ -2,7 +2,7 @@ import {runInNewContext} from 'node:vm';
 import {ANALYTICS_HEAD} from '@/lib/analytics-head';
 import {trackEvent,GA_CONSENT_KEY} from '@/lib/analytics';
 const win=window as any;
-beforeEach(()=>{localStorage.clear();sessionStorage.clear();win.plausible=jest.fn();win.__fprAnalyticsTest=true;win.__fprGaReady=false;localStorage.setItem(GA_CONSENT_KEY,'granted');history.replaceState({},'','/');});
+beforeEach(()=>{localStorage.clear();sessionStorage.clear();win.plausible=jest.fn();win.__fprAnalyticsTest=true;win.__fprGaReady=false;localStorage.setItem(GA_CONSENT_KEY,'granted');localStorage.setItem('restorephoto-plausible-flow-consent-v1','granted');history.replaceState({},'','/');});
 afterEach(()=>{delete win.plausible;delete win.__fprAnalyticsTest;});
 test('business event reaches Plausible independently of GA configuration, once with local-only key',()=>{
  delete process.env.GA4_MEASUREMENT_ID;

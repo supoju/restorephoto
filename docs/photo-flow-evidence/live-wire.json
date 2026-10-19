@@ -105,6 +105,10 @@
     202
   ],
   "unmarkedAutomationRequests": 0,
+  "legacyConsentBusinessEvents": 0,
+  "gpcBusinessEvents": 0,
+  "withdrawnBusinessEvents": 0,
+  "explicitConsentViaSettings": true,
   "realDocumentReloadRecovery": true,
   "paidInferenceCalls": 0
 }

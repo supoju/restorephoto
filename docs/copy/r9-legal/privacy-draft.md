@@ -3,7 +3,7 @@
 ## 0. Document control
 
 - Effective date: `2026-08-25`
-- Candidate revision: R9, authorized by docs/control/owner-product-reset-2026-09-09.md. Not yet published. Replaces conflicting public text, not technical safety controls.
+- Source repair: public sections restored verbatim from the currently deployed legal freeze, verified against direct production HTTP responses. See docs/photo-flow-evidence/legal-production-baseline.json. This repairs source provenance, not public policy or product terms.
 
 ## 1. Who we are
 
@@ -11,25 +11,21 @@ RestorePhoto is a face photo restoration service at restorephoto.org. Contact su
 
 ## 2. Information used to provide the service
 
-We process your uploaded photo and the generated result so you can restore, compare, and download it. Photos are stored privately on Cloudflare. Uploads must be JPG, PNG, or WEBP, up to 20 MB and 16,777,216 pixels, with no side exceeding 8,192 pixels.
+We process your uploaded photo and generated result so you can restore, compare, and download it. Cloudflare processes uploads to check and prepare image dimensions before restoration. Use a static JPEG, PNG, or WebP file no larger than 20,000,000 bytes, with no side over 8,192 pixels and no more than 16,777,216 pixels in total. If a file exceeds the processing limit, re-export a smaller file and select it again.
 
-If you sign in with Google, we use your verified email and Google account identifier to provide account access. We do not retain Google access, refresh, or ID tokens. Support messages, payment and credit records, and security records are separate from your photo files.
+We retain limited image fingerprints, processing settings, quote and confirmation records, and job-attempt records to protect requests from changes and prevent duplicate charging. These records can be linked to a job and are not anonymous. We do not retain Google access, refresh, or ID tokens.
 
-Cloudflare receives network information, including an IP address, to deliver and protect the service. The service also uses limited usage and error information to understand performance and prevent abuse. We do not send photo contents, payment details, or private photo links to analytics. See /cookies for session and measurement information.
+We use cookie-free Plausible analytics hosted at plausible.shipsolo.io to measure public page visits and engagement. Measurements include public page paths, campaign tags, referring website domains and basic browser/device information. Network requests also expose the visitor IP address to the analytics host. We do not send photo contents, private download links, account identifiers, payment details or OAuth parameters to analytics. Automatic form, file-download and outbound-link tracking is disabled.
 
 ## 3. How photos are processed
 
-Photos are sent to OpenAI for safety checks and to fal.ai for AI restoration. The generated output is checked before a result is made available. Cloudflare provides hosting and storage, Google provides optional sign-in, and Stripe processes payments. Card details are handled by Stripe rather than the photo upload form.
-
-We do not train an AI model ourselves using your photos, sell your photos, or use them for advertising. Photos are sent to third-party services to process your request. Their data-use and retention terms apply; we cannot promise that every provider excludes all training use. Do not upload sensitive photos unless you accept this processing.
-
-Providers may process information outside your country. Contact support before uploading if you need clarification about processing locations or safeguards.
+Photos are sent to OpenAI for safety checks and to fal.ai for AI restoration. Cloudflare provides hosting, storage, and image preparation; Google provides sign-in; Stripe processes payments. Card details are handled by Stripe rather than the photo upload form. Provider data-use, retention, location, and terms apply; we do not promise that every provider excludes every training use. Providers may process information outside your country. Do not upload sensitive photos unless you accept this processing.
 
 ## 4. AI and safety limits
 
 AI restoration may add plausible details that were not in the original photo or change facial features. Results are not guaranteed to preserve identity and are not for forensic, ID, immigration, or legal use.
 
-Safety checks apply to both uploaded photos and generated results. If a required check fails, is unavailable, or cannot be validated, the service does not provide a restoration result and does not charge credits. Automated checks cannot detect every kind of illegal or harmful content and are not a complete system for detecting child sexual abuse material.
+Safety checks apply to both uploaded photos and generated results. If a required check fails, is unavailable, or cannot be validated, the service does not provide a restoration result and does not charge restorations. Automated checks cannot detect every kind of illegal or harmful content and are not a complete system for detecting child sexual abuse material.
 
 Do not upload illegal material. Report abuse through /contact without attaching images. We may restrict access and retain information necessary to handle abuse or legal obligations. We review legally valid requests from authorities and provide notice where lawful.
 
@@ -39,13 +35,7 @@ You must have the right to upload and process the photo, including permission or
 
 ## 6. Retention and deletion
 
-Stored original photos and results are scheduled for cleanup after a 24-hour retention window from upload. Cleanup retries failures, so deletion can occur later. Results share the original upload's cleanup deadline. Download a result you want to keep before it expires.
-
-Use Delete on the result to request removal of the stored original and output. Wait for the success message; a failed request may need retrying. For account or other deletion requests, use /contact. Support requests require review and are not instant deletion commands.
-
-Photo cleanup does not automatically delete account, payment, credit, support, or security records. These may remain where needed to operate the service, resolve disputes, prevent abuse, or meet legal obligations. Contact support about the information associated with your account.
-
-Provider-side retention follows each provider's terms and is not covered by our storage cleanup. Deletion cannot recall downloaded files or guarantee removal from third-party systems or browser caches.
+Original uploads, prepared images, and results share a photo-access deadline 24 hours after the original upload is first accepted. Waiting, refreshing, retrying, and crossing midnight do not extend that deadline. Results may be available for less than 24 hours. Cleanup retries failures, so physical deletion can occur later. Photo deletion does not automatically erase account, payment, usage, support, security, eligibility, or reconciliation records. It does not cancel a subscription or recall a request already sent to a processing provider. Provider-side retention is separate from our photo cleanup.
 
 ## 7. Your rights
 
@@ -57,7 +47,7 @@ We use private photo storage, short-lived access links, upload validation, and a
 
 ## 9. Payments
 
-The catalog is Small Pack ($4.99 one-time, 15 credits), Family Pack ($14.99 one-time, 75 credits), Starter Monthly ($7.99/month, 60 credits), and Standard Monthly ($14.99/month, 250 credits). Sign in to start Stripe Checkout. A checkout request is not a completed payment. See /pricing and /refund for credit and refund rules.
+The current offers are Starter ($2.99 one-time, 30 restorations), Family ($5.99 one-time, 75 restorations), Archive ($9.99 one-time, 150 restorations), Monthly ($5.99 per month, 100 restorations per billing period), and Pro Monthly ($14.99 per month, 300 restorations per billing period). 1 photo = 1 restoration. New one-time packs are valid for 12 calendar months from purchase and do not renew. Monthly plans renew monthly until cancelled; unused monthly restorations do not roll over. Cancel anytime through subscription settings or contact support. Existing purchases retain their original allowance, expiry date, and processing terms. A checkout request is not a completed payment.
 
 ## 10. Changes and contact
 

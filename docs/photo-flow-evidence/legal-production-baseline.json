@@ -1,0 +1,56 @@
+{
+  "retrieval": "Direct curl/8.5.0 HTTP GET, no browser tracking or model requests; scraper content was stale and rejected",
+  "pages": {
+    "privacy": {
+      "url": "https://restorephoto.org/privacy/",
+      "httpStatus": 200,
+      "htmlSha256": "7ae6789e82d6f0bcf6c38a1d275a6b64a996b6ec77cdb63b99ffeac50ece556e",
+      "verifiedSectionCount": 10,
+      "sectionsSha256": "cf48ca2504b8d3c6559b3a52e9f6e0d31a07af50bb5a0b86bcbecbd02cb99f6b",
+      "oldMarkdownSha256": "e988e548478fa93daeb708531d03ece9696735ce7cb66b6e9ae3a363f0c2679c",
+      "oldPinnedSourceSha256": "9b3600c38dceb3ebbc6088aec58db3430eda4e7a99079bab46c149ef6b907f34",
+      "publicSectionsExactlyMatchExistingFreeze": true
+    },
+    "terms": {
+      "url": "https://restorephoto.org/terms/",
+      "httpStatus": 200,
+      "htmlSha256": "7261fbb52e2900e4961edd6e4aa5837e004fefffbef2c3f46accf108dec90142",
+      "verifiedSectionCount": 16,
+      "sectionsSha256": "e55e135affce9f4484d727a73d1a9a603ab521a1858c771b8c048a3a964edac5",
+      "oldMarkdownSha256": "156526445146d5e296502fa0f4ae57f249ea2c624b9d573a36b4ce5ac63c7663",
+      "oldPinnedSourceSha256": "fa84241e61332c208efbb12c8a103365277c762c9fd1bb00eead080990cc0d3e",
+      "publicSectionsExactlyMatchExistingFreeze": true
+    },
+    "refund": {
+      "url": "https://restorephoto.org/refund/",
+      "httpStatus": 200,
+      "htmlSha256": "25e2c09d8626b513272db9fe25860bbc7143a39cc1eef69bac6b708de72d79f5",
+      "verifiedSectionCount": 12,
+      "sectionsSha256": "24c19a007005fb61d62a32f10d5d316e0d676e2e7b75a5ac5b377e4306332dd6",
+      "oldMarkdownSha256": "5fe762529598a78a5f1ff30657daf9d8e626124d43dccc1e1a50f0d2c70cbe31",
+      "oldPinnedSourceSha256": "5e1ace6a9d15af3f8a4b5b577fa230fa903251a80074f769f7289987d5cf855d",
+      "publicSectionsExactlyMatchExistingFreeze": true
+    }
+  },
+  "pricing": {
+    "url": "https://restorephoto.org/pricing/",
+    "httpStatus": 200,
+    "htmlSha256": "58216d1bee6d00891d9a6f3bd21aaa356f9f7a0b30472c2962f73c3193147ebf",
+    "verifiedVisibleCatalogLabels": [
+      "Starter",
+      "Family",
+      "Archive",
+      "Monthly",
+      "Pro Monthly",
+      "$2.99",
+      "$5.99",
+      "$9.99",
+      "$14.99",
+      "30 restorations",
+      "75 restorations",
+      "150 restorations",
+      "100 restorations",
+      "300 restorations"
+    ]
+  }
+}

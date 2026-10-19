@@ -1,4 +1,5 @@
 // Only low-cardinality business facts cross this boundary. Task/quote IDs stay in sessionStorage.
+export const PLAUSIBLE_FLOW_CONSENT_KEY='restorephoto-plausible-flow-consent-v1';
 export const FLOW_SCHEMA:Record<string,Record<string,string[]>>={
  tool_start:{},tool_submit:{},photo_upload_success:{},tool_complete:{},
  result_download:{download_stage:['clicked']},
@@ -32,7 +33,7 @@ export function analyticsTestMode(){
 export function trackPlausibleFlow(event:string,input:Record<string,unknown>,onceKey?:string):boolean{
  try{
  const w=window as any,mode=analyticsTestMode(),schema=FLOW_SCHEMA[event];
- if(!schema||mode===null||w.navigator.globalPrivacyControl===true||localStorage.getItem('restorephoto-ga4-consent-v2')!=='granted'||typeof w.plausible!=='function')return false;
+ if(!schema||mode===null||w.navigator.globalPrivacyControl===true||localStorage.getItem('restorephoto-ga4-consent-v2')!=='granted'||localStorage.getItem(PLAUSIBLE_FLOW_CONSENT_KEY)!=='granted'||typeof w.plausible!=='function')return false;
  const props:Record<string,string>={test_mode:mode};
  for(const [key,values] of Object.entries(schema))if(values.includes(input[key] as string))props[key]=input[key] as string;
  // Persist before invoking a queued/async SDK: callbacks, refreshes and transport failures cannot replay it.

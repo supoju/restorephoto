@@ -1,4 +1,4 @@
-import {FLOW_SCHEMA} from './photo-flow-analytics';
+import {FLOW_SCHEMA,PLAUSIBLE_FLOW_CONSENT_KEY} from './photo-flow-analytics';
 // Owner-provided Plausible site ID. Never attach account, photo, payment or OAuth data.
 export const ANALYTICS_HEAD = `<!-- Privacy-friendly analytics by Plausible -->
 <script async src="https://plausible.shipsolo.io/js/pa-lCvv98N5Qz2jlddHZwQQq.js"></script>
@@ -15,7 +15,7 @@ export const ANALYTICS_HEAD = `<!-- Privacy-friendly analytics by Plausible -->
       var schemas=${JSON.stringify(FLOW_SCHEMA)};
       var schema=schemas[event.n];
       if(!schema&&!['pageview','engagement'].includes(event.n))return null;
-      if(schema){try{if(localStorage.getItem('restorephoto-ga4-consent-v2')!=='granted')return null;}catch(e){return null;}}
+      if(schema){try{if(localStorage.getItem('restorephoto-ga4-consent-v2')!=='granted'||localStorage.getItem('${PLAUSIBLE_FLOW_CONSENT_KEY}')!=='granted')return null;}catch(e){return null;}}
       var props={test_mode:test?'true':'false'};
       if(schema)Object.keys(schema).forEach(function(key){if(event.p&&schema[key].indexOf(event.p[key])>=0)props[key]=event.p[key];});
       var page=new URL(event.u,location.origin);

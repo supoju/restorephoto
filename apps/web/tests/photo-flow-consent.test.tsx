@@ -20,7 +20,7 @@ test('the existing settings explicitly name Plausible; consent and withdrawal ga
  expect(win.plausible).toHaveBeenCalledTimes(1);
 });
 test('a blocked deduplication store suppresses telemetry rather than risking replay',()=>{
- localStorage.setItem(GA_CONSENT_KEY,'granted');const spy=jest.spyOn(Storage.prototype,'setItem').mockImplementation(()=>{throw Error('blocked');});
+ localStorage.setItem(GA_CONSENT_KEY,'granted');localStorage.setItem('restorephoto-plausible-flow-consent-v1','granted');const spy=jest.spyOn(Storage.prototype,'setItem').mockImplementation(()=>{throw Error('blocked');});
  try{expect(trackEvent('tool_complete',{},'complete:fixture')).toBe(false);expect(win.plausible).not.toHaveBeenCalled();}finally{spy.mockRestore();}
 });
 test.each([['UNSUPPORTED_MEDIA_TYPE','unsupported_format'],['UPLOAD_TOO_LARGE','file_too_large'],['PROVIDER_TIMEOUT','timeout'],['RATE_LIMITED','rate_limited'],['PROVIDER_ERROR','provider_error'],['ASSET_EXPIRED','result_unavailable'],['NETWORK_ERROR','network_error'],['untrusted free text','unknown']])('fixed reason mapping %s', (code,reason)=>{expect(flowReason(code)).toBe(reason);});

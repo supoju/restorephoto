@@ -1,12 +1,13 @@
 import * as React from 'react';
 import {GA_CONSENT_KEY,installAnalytics,setAnalyticsConsent} from '@/lib/analytics';
-export const COOKIE_CHOICE_KEY='restorephoto-cookie-choice-v2';
+import {PLAUSIBLE_FLOW_CONSENT_KEY} from '@/lib/photo-flow-analytics';
+export const COOKIE_CHOICE_KEY='restorephoto-cookie-choice-v3';
 export const CLARITY_CHOICE_KEY='restorephoto-clarity-consent-v2';
 export function AnalyticsConsent(){
  const [open,setOpen]=React.useState(false),[settings,setSettings]=React.useState(false);
  const [ga,setGa]=React.useState(false),[clarity,setClarity]=React.useState(false),[gpc,setGpc]=React.useState(false),[error,setError]=React.useState(false);
  const title=React.useRef<HTMLHeadingElement>(null);
- const read=()=>{try{setGa(localStorage.getItem(GA_CONSENT_KEY)==='granted');setClarity(localStorage.getItem(CLARITY_CHOICE_KEY)==='granted');}catch{}};
+ const read=()=>{try{setGa(localStorage.getItem(GA_CONSENT_KEY)==='granted'&&localStorage.getItem(PLAUSIBLE_FLOW_CONSENT_KEY)==='granted');setClarity(localStorage.getItem(CLARITY_CHOICE_KEY)==='granted');}catch{}};
  React.useEffect(()=>{
    const privacy=(navigator as Navigator&{globalPrivacyControl?:boolean}).globalPrivacyControl===true;setGpc(privacy);
    try{setOpen(localStorage.getItem(COOKIE_CHOICE_KEY)!=='saved'&&!privacy);}catch{setOpen(!privacy);}read();
@@ -16,7 +17,7 @@ export function AnalyticsConsent(){
  },[]);
  const save=(google:boolean,microsoft:boolean)=>{
    google=google&&!gpc;microsoft=microsoft&&!gpc;
-   try{localStorage.setItem(CLARITY_CHOICE_KEY,microsoft?'granted':'denied');localStorage.setItem(GA_CONSENT_KEY,google?'granted':'denied');localStorage.setItem(COOKIE_CHOICE_KEY,'saved');}catch{setError(true);return;}
+   try{localStorage.setItem(PLAUSIBLE_FLOW_CONSENT_KEY,'denied');localStorage.setItem(CLARITY_CHOICE_KEY,microsoft?'granted':'denied');localStorage.setItem(GA_CONSENT_KEY,google?'granted':'denied');localStorage.setItem(COOKIE_CHOICE_KEY,'saved');localStorage.setItem(PLAUSIBLE_FLOW_CONSENT_KEY,google?'granted':'denied');}catch{setError(true);return;}
    setGa(google);setClarity(microsoft);setAnalyticsConsent(google);window.dispatchEvent(new Event('fpr:cookie-consent'));setOpen(false);setSettings(false);setError(false);
  };
  return <>
