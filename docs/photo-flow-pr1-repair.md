@@ -45,6 +45,8 @@
 
 ## 3. 验证及复审边界
 
+完整云端首轮修复验证（run 39261192654）已通过原法律检查，继续运行后暴露既有图片 QA 的环境缺口：Runner 缺 Pillow/NumPy（本地已安装）。补充 `scripts/requirements-ci.txt` 固定版本，并在原 verify job 中安装；不跳过图片测试、不修改素材、不绕过任何断言。部署条件保持不变。最终完整云端回执必须以包含此依赖修复的提交为准。
+
 - 本地最终全量 Web 计数和 Worker 检查结果见 `test-summary.json`。
 - 全量云端 CI 及对应提交以 PR 最新修复回执为准；必须包含 API Worker 和 Site Worker 的 tests/lint/build、两项 wrangler dry-run，不能只报告前端专项通过。
 - CI 不改动、不绕过；deploy job 仍仅适用于非 PR 的 main，此 PR 保持 Draft，不合并、不部署。

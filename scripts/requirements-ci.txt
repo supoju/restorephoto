@@ -1,0 +1,4 @@
+# Offline image-dimension, sharpness and simulated-degradation QA only.
+# Matched to the toolchain used to validate the existing approved demo assets.
+Pillow==12.2.0
+numpy==2.4.6

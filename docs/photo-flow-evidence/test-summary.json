@@ -86,5 +86,14 @@
   "sourceRebuildDeterministic": true,
   "publicLegalBodyChanged": false,
   "liveSDKAndLocalCollector": "passed: legacy=0, explicit choice allowed, withdrawal=0, GPC=0; actual document reload; coarse Google referrer",
-  "paidInferenceCalls": 0
+  "paidInferenceCalls": 0,
+  "cleanCIImageDependencies": {
+    "python": "3.11.15",
+    "Pillow": "12.2.0",
+    "numpy": "2.4.6",
+    "install": "uv pip install in a new isolated venv from scripts/requirements-ci.txt",
+    "visualFixtureTests": 11,
+    "passed": 11,
+    "failed": 0
+  }
 }
