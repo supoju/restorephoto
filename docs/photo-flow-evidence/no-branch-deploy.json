@@ -1,0 +1,51 @@
+{
+  "githubWorkflow": ".github/workflows/staging-cd.yml",
+  "deployIf": "github.event_name != 'pull_request' && github.ref == 'refs/heads/main'",
+  "githubWebhooks": [],
+  "cloudflare": [
+    {
+      "worker": "restorephoto-site",
+      "responses": [
+        {
+          "endpoint": "https://dash.cloudflare.com/api/v4/accounts/[id]/builds/workers/[id]",
+          "status": 404,
+          "errors": [
+            {
+              "code": 12040,
+              "message": "No build configuration associated with that script tag was found for this account"
+            }
+          ],
+          "result": null
+        },
+        {
+          "endpoint": "https://dash.cloudflare.com/api/v4/accounts/[id]/builds/workers/[id]/deploy_hooks",
+          "status": 200,
+          "errors": [],
+          "result": []
+        }
+      ]
+    },
+    {
+      "worker": "restorephoto-api",
+      "responses": [
+        {
+          "endpoint": "https://dash.cloudflare.com/api/v4/accounts/[id]/builds/workers/[id]",
+          "status": 404,
+          "errors": [
+            {
+              "code": 12040,
+              "message": "No build configuration associated with that script tag was found for this account"
+            }
+          ],
+          "result": null
+        },
+        {
+          "endpoint": "https://dash.cloudflare.com/api/v4/accounts/[id]/builds/workers/[id]/deploy_hooks",
+          "status": 200,
+          "errors": [],
+          "result": []
+        }
+      ]
+    }
+  ]
+}

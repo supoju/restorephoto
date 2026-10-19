@@ -1,0 +1,75 @@
+{
+  "fullSuite": {
+    "numTotalTests": 765,
+    "numPassedTests": 763,
+    "numFailedTests": 2,
+    "numPassedTestSuites": 70,
+    "numFailedTestSuites": 2
+  },
+  "focused": [
+    {
+      "file": "photo-flow-components.test.tsx",
+      "status": "passed",
+      "tests": 11
+    },
+    {
+      "file": "cookie-unified.test.tsx",
+      "status": "passed",
+      "tests": 4
+    },
+    {
+      "file": "analytics-components.test.tsx",
+      "status": "passed",
+      "tests": 5
+    },
+    {
+      "file": "photo-flow-consent.test.tsx",
+      "status": "passed",
+      "tests": 11
+    },
+    {
+      "file": "plausible-head.test.ts",
+      "status": "passed",
+      "tests": 5
+    },
+    {
+      "file": "analytics.test.ts",
+      "status": "passed",
+      "tests": 10
+    },
+    {
+      "file": "photo-flow-head.test.ts",
+      "status": "passed",
+      "tests": 2
+    },
+    {
+      "file": "growth-analytics.test.ts",
+      "status": "passed",
+      "tests": 5
+    },
+    {
+      "file": "photo-flow-transport.test.ts",
+      "status": "passed",
+      "tests": 1
+    }
+  ],
+  "focusedTotal": 54,
+  "unchangedBaselineFailures": [
+    {
+      "file": "fpr-b1-no-collection-legal-pricing.test.tsx",
+      "tests": [
+        "FPR G3 operational legal and pricing contract legal drafts carry the frozen catalog and bounded Pack-expiry disclosure"
+      ]
+    },
+    {
+      "file": "r9-public-render.test.tsx",
+      "tests": [
+        "active legal input sources are R9 files and hashes track their bytes"
+      ]
+    }
+  ],
+  "newFailures": [],
+  "typecheckBuildPrerender": "passed",
+  "liveSDKAndLocalCollector": "passed; actual document reload; coarse Google referrer; business stages once",
+  "paidInferenceCalls": 0
+}

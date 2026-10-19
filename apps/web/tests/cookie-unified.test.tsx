@@ -22,7 +22,7 @@ test('one compact notice has a single action; continued use never implies option
 test('settings allow explicit selective opt-in and withdrawal without inferring another provider permission',()=>{
  render(<AnalyticsConsent/>);
  fireEvent.click(screen.getByRole('button',{name:'Cookie settings'}));
- fireEvent.click(screen.getByLabelText('Google Analytics — visits and tool events'));
+ fireEvent.click(screen.getByLabelText('Visits and tool events — Plausible and Google Analytics (when configured)'));
  fireEvent.click(screen.getByRole('button',{name:'Save preferences'}));
  expect(localStorage.getItem(GA_CONSENT_KEY)).toBe('granted');
  expect(localStorage.getItem(CLARITY_CHOICE_KEY)).toBe('denied');
@@ -41,7 +41,7 @@ test('GPC avoids nagging and keeps optional controls disabled',()=>{
  Object.defineProperty(navigator,'globalPrivacyControl',{value:true,configurable:true});render(<AnalyticsConsent/>);
  expect(screen.queryByTestId('cookie-banner')).toBeNull();
  fireEvent.click(screen.getByRole('button',{name:'Cookie settings'}));
- expect(screen.getByLabelText('Google Analytics — visits and tool events')).toBeDisabled();
+ expect(screen.getByLabelText('Visits and tool events — Plausible and Google Analytics (when configured)')).toBeDisabled();
  fireEvent.click(screen.getByRole('button',{name:'Essential only'}));
  expect(localStorage.getItem(COOKIE_CHOICE_KEY)).toBe('saved');
 });

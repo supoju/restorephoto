@@ -1,0 +1,121 @@
+{
+  "results": {
+    "conversions": {
+      "status": 200,
+      "body": {
+        "meta": {
+          "date_range_label": "19 Oct"
+        },
+        "results": [
+          {
+            "name": "tool_complete",
+            "events": 5,
+            "visitors": 1,
+            "conversion_rate": 100
+          },
+          {
+            "name": "result_download",
+            "events": 5,
+            "visitors": 1,
+            "conversion_rate": 100
+          },
+          {
+            "name": "tool_error",
+            "events": 5,
+            "visitors": 1,
+            "conversion_rate": 100
+          },
+          {
+            "name": "tool_submit",
+            "events": 5,
+            "visitors": 1,
+            "conversion_rate": 100
+          },
+          {
+            "name": "photo_upload_success",
+            "events": 5,
+            "visitors": 1,
+            "conversion_rate": 100
+          },
+          {
+            "name": "tool_start",
+            "events": 5,
+            "visitors": 1,
+            "conversion_rate": 100
+          }
+        ],
+        "skip_imported_reason": null
+      }
+    },
+    "test_mode": {
+      "status": 200,
+      "body": {
+        "meta": {
+          "date_range_label": "19 Oct"
+        },
+        "results": [
+          {
+            "name": "true",
+            "events": 38,
+            "percentage": 100,
+            "visitors": 1
+          }
+        ],
+        "skip_imported_reason": null
+      }
+    },
+    "stage": {
+      "status": 200,
+      "body": {
+        "meta": {
+          "date_range_label": "19 Oct"
+        },
+        "results": [
+          {
+            "name": "processing",
+            "events": 5,
+            "visitors": 1,
+            "conversion_rate": 100
+          }
+        ],
+        "skip_imported_reason": null
+      }
+    },
+    "reason": {
+      "status": 200,
+      "body": {
+        "meta": {
+          "date_range_label": "19 Oct"
+        },
+        "results": [
+          {
+            "name": "provider_error",
+            "events": 5,
+            "visitors": 1,
+            "conversion_rate": 100
+          }
+        ],
+        "skip_imported_reason": null
+      }
+    },
+    "exclude_tests": {
+      "status": 200,
+      "body": {
+        "meta": {
+          "date_range_label": "19 Oct"
+        },
+        "results": [],
+        "skip_imported_reason": null
+      }
+    }
+  },
+  "flags": {
+    "hasGoals": "true",
+    "hasProps": "true",
+    "funnelsAvailable": "true",
+    "propsAvailable": "true",
+    "conversionsOptedOut": "false",
+    "funnelsOptedOut": "false",
+    "propsOptedOut": "false"
+  }
+}

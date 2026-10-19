@@ -18,6 +18,7 @@
 // per §2 of site-copy-freeze.md.
 
 import * as React from 'react';
+import {PlausibleFlowDisclosure} from '@/components/PlausibleFlowDisclosure';
 import {ClarityDisclosure} from '@/components/ClarityDisclosure';
 import {GoogleAnalyticsDisclosure} from '@/components/GoogleAnalyticsDisclosure';
 import { privacyMeta, placeholderBrand } from '@/lib/page-meta';
@@ -132,6 +133,7 @@ export function PrivacyPage() {
 
       <ClarityDisclosure />
       <GoogleAnalyticsDisclosure />
+      <PlausibleFlowDisclosure />
       <div className="legal-grid">
         <aside className="legal-toc" aria-label="Section navigation">
           <h2 className="legal-toc-heading">Contents</h2>

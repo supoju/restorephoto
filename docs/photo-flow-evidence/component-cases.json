@@ -1,0 +1,385 @@
+[
+  {
+    "case": "full flow: actual prepare success, result usable, duplicate callbacks/downloads and refresh recovery dedup",
+    "counts": {
+      "tool_start": 1,
+      "photo_upload_success": 1,
+      "tool_submit": 1,
+      "tool_complete": 1,
+      "result_download": 1
+    },
+    "events": [
+      {
+        "event": "tool_start",
+        "props": {
+          "test_mode": "true"
+        }
+      },
+      {
+        "event": "photo_upload_success",
+        "props": {
+          "test_mode": "true"
+        }
+      },
+      {
+        "event": "tool_submit",
+        "props": {
+          "test_mode": "true"
+        }
+      },
+      {
+        "event": "tool_complete",
+        "props": {
+          "test_mode": "true"
+        }
+      },
+      {
+        "event": "result_download",
+        "props": {
+          "test_mode": "true",
+          "download_stage": "clicked"
+        }
+      }
+    ]
+  },
+  {
+    "case": "upload failure reports upload reason, never upload success",
+    "counts": {
+      "tool_start": 1,
+      "tool_error": 1
+    },
+    "events": [
+      {
+        "event": "tool_start",
+        "props": {
+          "test_mode": "true"
+        }
+      },
+      {
+        "event": "tool_error",
+        "props": {
+          "test_mode": "true",
+          "stage": "upload",
+          "reason": "rate_limited"
+        }
+      }
+    ]
+  },
+  {
+    "case": "terminal provider failure reports processing once",
+    "counts": {
+      "tool_start": 1,
+      "photo_upload_success": 1,
+      "tool_submit": 1,
+      "tool_error": 1
+    },
+    "events": [
+      {
+        "event": "tool_start",
+        "props": {
+          "test_mode": "true"
+        }
+      },
+      {
+        "event": "photo_upload_success",
+        "props": {
+          "test_mode": "true"
+        }
+      },
+      {
+        "event": "tool_submit",
+        "props": {
+          "test_mode": "true"
+        }
+      },
+      {
+        "event": "tool_error",
+        "props": {
+          "test_mode": "true",
+          "stage": "processing",
+          "reason": "provider_error"
+        }
+      }
+    ]
+  },
+  {
+    "case": "poll timeout then status retry success is not final failure",
+    "counts": {
+      "tool_start": 1,
+      "photo_upload_success": 1,
+      "tool_submit": 1,
+      "tool_complete": 1
+    },
+    "events": [
+      {
+        "event": "tool_start",
+        "props": {
+          "test_mode": "true"
+        }
+      },
+      {
+        "event": "photo_upload_success",
+        "props": {
+          "test_mode": "true"
+        }
+      },
+      {
+        "event": "tool_submit",
+        "props": {
+          "test_mode": "true"
+        }
+      },
+      {
+        "event": "tool_complete",
+        "props": {
+          "test_mode": "true"
+        }
+      }
+    ]
+  },
+  {
+    "case": "result grant and manual download failures are separate stages",
+    "counts": {
+      "tool_start": 1,
+      "photo_upload_success": 1,
+      "tool_submit": 1,
+      "tool_error": 2
+    },
+    "events": [
+      {
+        "event": "tool_start",
+        "props": {
+          "test_mode": "true"
+        }
+      },
+      {
+        "event": "photo_upload_success",
+        "props": {
+          "test_mode": "true"
+        }
+      },
+      {
+        "event": "tool_submit",
+        "props": {
+          "test_mode": "true"
+        }
+      },
+      {
+        "event": "tool_error",
+        "props": {
+          "test_mode": "true",
+          "stage": "result_fetch",
+          "reason": "result_unavailable"
+        }
+      },
+      {
+        "event": "tool_error",
+        "props": {
+          "test_mode": "true",
+          "stage": "download",
+          "reason": "result_unavailable"
+        }
+      }
+    ]
+  },
+  {
+    "case": "confirmed user cancellation is not a flow error",
+    "counts": {
+      "photo_flow_cancelled": 1
+    },
+    "events": [
+      {
+        "event": "photo_flow_cancelled",
+        "props": {
+          "test_mode": "true",
+          "stage": "processing"
+        }
+      }
+    ]
+  },
+  {
+    "case": "analytics outage does not break flow or cause extra model submission",
+    "counts": {
+      "tool_start": 1,
+      "photo_upload_success": 1,
+      "tool_submit": 1,
+      "tool_complete": 1,
+      "result_download": 1
+    },
+    "events": [
+      {
+        "event": "tool_start",
+        "props": {
+          "test_mode": "true"
+        }
+      },
+      {
+        "event": "photo_upload_success",
+        "props": {
+          "test_mode": "true"
+        }
+      },
+      {
+        "event": "tool_submit",
+        "props": {
+          "test_mode": "true"
+        }
+      },
+      {
+        "event": "tool_complete",
+        "props": {
+          "test_mode": "true"
+        }
+      },
+      {
+        "event": "result_download",
+        "props": {
+          "test_mode": "true",
+          "download_stage": "clicked"
+        }
+      }
+    ]
+  },
+  {
+    "case": "unmarked automation/dev sends no business events",
+    "counts": {},
+    "events": []
+  },
+  {
+    "case": "lost submission response remains unconfirmed, not a final processing failure",
+    "counts": {
+      "tool_start": 1,
+      "photo_upload_success": 1,
+      "tool_submit": 1
+    },
+    "events": [
+      {
+        "event": "tool_start",
+        "props": {
+          "test_mode": "true"
+        }
+      },
+      {
+        "event": "photo_upload_success",
+        "props": {
+          "test_mode": "true"
+        }
+      },
+      {
+        "event": "tool_submit",
+        "props": {
+          "test_mode": "true"
+        }
+      }
+    ]
+  },
+  {
+    "case": "a new user task has a new quote/job and counts separately in the same tab",
+    "counts": {
+      "tool_start": 2,
+      "photo_upload_success": 2,
+      "tool_submit": 2,
+      "tool_complete": 2,
+      "result_download": 2
+    },
+    "events": [
+      {
+        "event": "tool_start",
+        "props": {
+          "test_mode": "true"
+        }
+      },
+      {
+        "event": "photo_upload_success",
+        "props": {
+          "test_mode": "true"
+        }
+      },
+      {
+        "event": "tool_submit",
+        "props": {
+          "test_mode": "true"
+        }
+      },
+      {
+        "event": "tool_complete",
+        "props": {
+          "test_mode": "true"
+        }
+      },
+      {
+        "event": "result_download",
+        "props": {
+          "test_mode": "true",
+          "download_stage": "clicked"
+        }
+      },
+      {
+        "event": "tool_start",
+        "props": {
+          "test_mode": "true"
+        }
+      },
+      {
+        "event": "photo_upload_success",
+        "props": {
+          "test_mode": "true"
+        }
+      },
+      {
+        "event": "tool_submit",
+        "props": {
+          "test_mode": "true"
+        }
+      },
+      {
+        "event": "tool_complete",
+        "props": {
+          "test_mode": "true"
+        }
+      },
+      {
+        "event": "result_download",
+        "props": {
+          "test_mode": "true",
+          "download_stage": "clicked"
+        }
+      }
+    ]
+  },
+  {
+    "case": "provider timeout handled by internal retry is not a terminal failure or new task",
+    "counts": {
+      "tool_start": 1,
+      "photo_upload_success": 1,
+      "tool_submit": 1,
+      "tool_complete": 1
+    },
+    "events": [
+      {
+        "event": "tool_start",
+        "props": {
+          "test_mode": "true"
+        }
+      },
+      {
+        "event": "photo_upload_success",
+        "props": {
+          "test_mode": "true"
+        }
+      },
+      {
+        "event": "tool_submit",
+        "props": {
+          "test_mode": "true"
+        }
+      },
+      {
+        "event": "tool_complete",
+        "props": {
+          "test_mode": "true"
+        }
+      }
+    ]
+  }
+]

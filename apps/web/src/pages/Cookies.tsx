@@ -1,4 +1,5 @@
 import * as React from 'react';
+import {PlausibleFlowDisclosure} from '@/components/PlausibleFlowDisclosure';
 import {ClarityDisclosure} from '@/components/ClarityDisclosure';
 import {GoogleAnalyticsDisclosure} from '@/components/GoogleAnalyticsDisclosure';
 import { LegalText } from '@/lib/legal-text';
@@ -12,6 +13,7 @@ export function CookiesPage() {
       </section>
       <ClarityDisclosure />
       <GoogleAnalyticsDisclosure />
+      <PlausibleFlowDisclosure />
       <div className="legal-body legal-body-standalone">
         <section className="legal-section"><h2 className="legal-h2">Essential session cookies</h2><LegalText text="RestorePhoto uses a secure, HttpOnly, SameSite session cookie to bind authenticated requests, OAuth state, and account access. The cookie is required for sign-in and billing actions and is not used for advertising." className="legal-p" /></section>
         <section className="legal-section"><h2 className="legal-h2">Service providers</h2><LegalText text="Payments are processed by Stripe. Google processes sign-in data for Google OAuth. Uploaded photos are processed by FAL/OpenAI under the disclosures in the Privacy Policy. Provider tokens are not retained by RestorePhoto." className="legal-p" /></section>

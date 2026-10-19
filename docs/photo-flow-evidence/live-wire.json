@@ -1,0 +1,110 @@
+{
+  "mode": "explicit-test-marked-live-ingest",
+  "sdkSha256": "6160ee05b54b418e0a521c56e687316aaf6c523b180330c69bd8cf34b6a534e1",
+  "counts": {
+    "tool_start": 1,
+    "photo_upload_success": 1,
+    "tool_submit": 1,
+    "tool_complete": 1,
+    "result_download": 1,
+    "tool_error": 1
+  },
+  "events": [
+    {
+      "n": "pageview",
+      "v": 33,
+      "u": "https://restorephoto.org/",
+      "d": "restorephoto.org",
+      "r": "https://www.google.com",
+      "p": {
+        "test_mode": "true"
+      }
+    },
+    {
+      "n": "tool_start",
+      "v": 33,
+      "u": "https://restorephoto.org/",
+      "d": "restorephoto.org",
+      "r": "https://www.google.com",
+      "p": {
+        "test_mode": "true"
+      }
+    },
+    {
+      "n": "photo_upload_success",
+      "v": 33,
+      "u": "https://restorephoto.org/",
+      "d": "restorephoto.org",
+      "r": "https://www.google.com",
+      "p": {
+        "test_mode": "true"
+      }
+    },
+    {
+      "n": "tool_submit",
+      "v": 33,
+      "u": "https://restorephoto.org/",
+      "d": "restorephoto.org",
+      "r": "https://www.google.com",
+      "p": {
+        "test_mode": "true"
+      }
+    },
+    {
+      "n": "tool_complete",
+      "v": 33,
+      "u": "https://restorephoto.org/",
+      "d": "restorephoto.org",
+      "r": "https://www.google.com",
+      "p": {
+        "test_mode": "true"
+      }
+    },
+    {
+      "n": "result_download",
+      "v": 33,
+      "u": "https://restorephoto.org/",
+      "d": "restorephoto.org",
+      "r": "https://www.google.com",
+      "p": {
+        "test_mode": "true",
+        "download_stage": "clicked"
+      }
+    },
+    {
+      "n": "pageview",
+      "v": 33,
+      "u": "https://restorephoto.org/",
+      "d": "restorephoto.org",
+      "r": "https://www.google.com",
+      "p": {
+        "test_mode": "true"
+      }
+    },
+    {
+      "n": "tool_error",
+      "v": 33,
+      "u": "https://restorephoto.org/",
+      "d": "restorephoto.org",
+      "r": "https://www.google.com",
+      "p": {
+        "test_mode": "true",
+        "stage": "processing",
+        "reason": "provider_error"
+      }
+    }
+  ],
+  "responseStatuses": [
+    202,
+    202,
+    202,
+    202,
+    202,
+    202,
+    202,
+    202
+  ],
+  "unmarkedAutomationRequests": 0,
+  "realDocumentReloadRecovery": true,
+  "paidInferenceCalls": 0
+}
