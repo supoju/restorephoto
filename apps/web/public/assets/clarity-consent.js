@@ -13,7 +13,7 @@
   var ticket=++revision;
   try{var response=await fetch('/api/auth/account',{credentials:'same-origin',cache:'no-store'});var account=await response.json();if(!response.ok||account.authenticated!==false||ticket!==revision||stopped||preference()!=='granted')return;}catch(_){return;}
   started=true;
-  (function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src='https://www.clarity.ms/tag/'+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window,document,'clarity','script','yioaqzake7');
+  (function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src='https://www.clarity.ms/tag/'+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window,document,'clarity','script','z0ovzaxork');
   window.clarity('consentv2',{ad_Storage:'denied',analytics_Storage:'granted'});
  }
  function boot(){

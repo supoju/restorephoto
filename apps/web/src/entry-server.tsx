@@ -164,7 +164,7 @@ export default function render(pathname: string, ctx: RenderContext = {}): strin
 <link rel="icon" type="image/x-icon" href="/favicon.ico">
 <link rel="stylesheet" href="/build/styles.css">
 ${ANALYTICS_HEAD}
-<script defer data-project="yioaqzake7" src="/assets/clarity-consent.js"></script>
+<script defer data-project="z0ovzaxork" src="/assets/clarity-consent.js"></script>
 </head>
 <body>
 <main class="not-found">
@@ -220,7 +220,7 @@ ${ANALYTICS_HEAD}
 <meta name="twitter:image:alt" content="${escapeAttr(meta.h1)}">
 <script type="application/ld+json">${headJsonLd}</script>
 ${ANALYTICS_HEAD}
-<script defer data-project="yioaqzake7" src="/assets/clarity-consent.js"></script>
+<script defer data-project="z0ovzaxork" src="/assets/clarity-consent.js"></script>
 </head>
 <body data-referrer-channel="${escapeAttr(ctx.referrerChannel || 'direct')}">
 <div id="app">${bodyHtml}</div>
