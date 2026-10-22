@@ -19,7 +19,7 @@ test('hero and gallery expose three truthful paired comparisons with in-image co
   const image = screen.getAllByRole('img', { name: /Before:/ })[0];
   expect(image.compareDocumentPosition(input) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   expect(image).toHaveAttribute('src', '/assets/hero-restore-v2/r9-before-960.webp');
-  expect(container.querySelector('figcaption')).toHaveTextContent('AI-generated sample portrait · actual restoration output.');
+  expect(container.querySelector('figcaption')).toHaveTextContent('Actual restoration output.');
   expect(container.querySelector('figcaption')).not.toHaveTextContent('customer photo');
   expect(container.querySelectorAll('img')).toHaveLength(6);
   expect(screen.getAllByRole('img', { name: /After:/ })[0]).toHaveAttribute('src', '/assets/hero-restore-v2/r9-after-960.webp');
@@ -50,7 +50,7 @@ test('rights consent is unique and still gates submission after selecting a file
   expect(screen.queryByText('Please try again shortly or contact support.')).toBeNull();
   expect(container.textContent).toMatch(/AI restoration may reconstruct missing details/);
   expect(container.textContent).not.toMatch(/Not for ID, legal, immigration, or forensic use/);
-  expect(container.querySelector('.archival-hero-cta')).toHaveAttribute('href', '#restore-photo');
+  expect(container.querySelector('.archival-hero-cta')).toHaveAttribute('type', 'button');
 });
 
 test('FAQ schema and visible answers are identical and do not advertise absent controls', () => {

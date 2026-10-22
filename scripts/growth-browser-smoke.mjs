@@ -21,7 +21,7 @@ try{
  for(const [width,height] of [[1366,900],[390,844],[360,800]]){
   await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:width<600});
   await send('Emulation.setTouchEmulationEnabled',{enabled:width<600});
-  for(const route of ['/','/examples/','/guides/','/restore-blurry-face-photo/','/restore-old-family-photos/','/guides/how-to-scan-old-photos/']){
+  for(const route of ['/','/examples/','/guides/','/restore-blurry-face-photo/','/restore-old-family-photos/','/guides/how-to-scan-old-photos/','/tools/crop-rotate-photo/']){
    const previousDocument=await value('performance.timeOrigin');
    await send('Page.navigate',{url:base+route});
    await poll(()=>value(`performance.timeOrigin!==${previousDocument} && document.readyState==='complete' && [...document.querySelectorAll('link[rel=stylesheet]')].length>0 && [...document.querySelectorAll('link[rel=stylesheet]')].every(x=>!!x.sheet)`),'new document and styles');
@@ -39,6 +39,10 @@ try{
    assert.equal(state.canonical,'https://restorephoto.org'+route);
    if(route==='/'){
     const cta=await value("(()=>{const r=document.querySelector('.archival-hero-cta').getBoundingClientRect();return {height:r.height,bottom:r.bottom}})()");assert.ok(cta.height>=44&&cta.bottom<height,'home CTA fold');
+   }
+   if(route==='/tools/crop-rotate-photo/'){
+    const tool=await value("(()=>{const b=[...document.querySelectorAll('button')].find(x=>x.textContent==='Choose a photo to crop or rotate');if(!b)return null;const r=b.getBoundingClientRect();return {height:r.height,bottom:r.bottom,hit:document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===b};})()");
+    assert.ok(tool&&tool.height>=44&&tool.bottom<height&&tool.hit,'local editor CTA fold and hit target');
    }
    await shot(`${route==='/'?'home':route.replaceAll('/','_')}-${width}.png`);
    for(let i=0;i<state.sliders;i++){

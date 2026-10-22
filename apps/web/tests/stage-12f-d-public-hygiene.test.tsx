@@ -233,7 +233,7 @@ describe('Stage 12F-D — Slider geometry (identical sizing; only overlay + divi
     // We assert the source declares them inside one .archival-ba block.
     const sliderBlock = src.match(/archival-ba[\s\S]*?(?=function\s+\w+|export\s+function)/);
     expect(sliderBlock).toBeNull();
-    expect(src).toContain('AI-generated sample portrait · actual restoration output.');
+    expect(src).toContain('Actual restoration output.');
   });
 
   test('Overlay is a full-size positioned layer, so its clip-path can reveal the before image', () => {

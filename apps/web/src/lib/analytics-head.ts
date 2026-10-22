@@ -21,7 +21,7 @@ export const ANALYTICS_HEAD = `<!-- Privacy-friendly analytics by Plausible -->
       var page=new URL(event.u,location.origin);
       if(page.pathname.indexOf('/api')===0||page.pathname.indexOf('/auth/')===0)return null;
       var path=page.pathname.replace(/\\/$/,'')||'/';
-      var allowed=['/','/pricing','/about','/faq','/terms','/privacy','/refund','/cookies','/contact','/examples','/guides','/restore-blurry-face-photo','/restore-old-family-photos','/guides/how-to-scan-old-photos'];
+      var allowed=['/','/pricing','/about','/faq','/terms','/privacy','/refund','/cookies','/contact','/examples','/guides','/restore-blurry-face-photo','/restore-old-family-photos','/guides/how-to-scan-old-photos','/tools/crop-rotate-photo'];
       var clean=new URL(allowed.indexOf(path)>=0?path:'/404',location.origin);
       ['utm_source','utm_medium','utm_campaign','utm_content','utm_term'].forEach(function(key){
         var value=page.searchParams.get(key);

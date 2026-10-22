@@ -3,8 +3,8 @@ import type {PageMeta} from './page-meta';
 export const GROWTH_PAGES={
  '/examples':{title:'AI Photo Restoration Before & After Examples | RestorePhoto',h1:'See what changes. Keep what matters.',description:'Compare three synthetic portrait, family, and wedding photos with actual AI restoration outputs. Drag each divider to inspect facial details and limitations.'},
  '/guides':{title:'Photo Restoration Guides & Practical Tips | RestorePhoto',h1:'A little care. A better starting photo.',description:'Practical guides to blurry faces, family photo restoration, and scanning old photos. Learn what to upload and how to judge an AI-restored result.'},
- '/restore-blurry-face-photo':{title:'Restore Blurry Face Photos: Examples & Steps | RestorePhoto',h1:'Give a blurry face a clearer look.',description:'Learn when AI can help a blurry face photo, compare a real model output on a synthetic portrait, and try restoring a recognizable face online.'},
- '/restore-old-family-photos':{title:'Restore Old Family Photos: Portraits & Albums | RestorePhoto',h1:'Your family album deserves another look.',description:'Restore facial clarity in old family photos. Compare family and wedding examples, prepare a scan, and keep the original alongside your AI-restored copy.'},
+ '/restore-blurry-face-photo':{title:'Restore Blurry Face Photos Online | RestorePhoto',h1:'Restore Blurry Face Photos',description:'Try restoring a recognizable blurry face photo online, learn where AI can help, and compare the result carefully.'},
+ '/restore-old-family-photos':{title:'Restore Old Family Photos Online | RestorePhoto',h1:'Restore Old Family Photos',description:'Restore facial clarity in old family photos online. Process one copy at a time, review each face, and keep the original.'},
  '/guides/how-to-scan-old-photos':{title:'How to Scan Old Photos for AI Restoration | RestorePhoto',h1:'A better scan is the best first step.',description:'Scan old photographs safely: choose resolution and file formats, avoid glare, keep an archival master, and prepare a separate copy for AI restoration.'}
 } as const;
 export type GrowthPath=keyof typeof GROWTH_PAGES;

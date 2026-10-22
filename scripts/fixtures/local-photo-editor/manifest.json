@@ -1,0 +1,22 @@
+{
+  "geometry-private-test.png": {
+    "sha256": "0c5f321fb9966f29da6d9a723beb42ce8f6772e9eaf168879112363ce2659a95",
+    "bytes": 174
+  },
+  "transparent-private-test.png": {
+    "sha256": "18fc91e8d5f6a38381a258a8a89c1585783e81ef0bd882d7df854fe17f40bf29",
+    "bytes": 169
+  },
+  "geometry-private-test.webp": {
+    "sha256": "8ef763669007cb54ceb52c84974192059d23a9d1826286a05c75f7c124063c9e",
+    "bytes": 76
+  },
+  "corrupt-private-test.png": {
+    "sha256": "5464533c9647b67eb320c40ccc5959537c09102ae75388f6a7675b433e745c9d",
+    "bytes": 12
+  },
+  "exif6-private-test.jpg": {
+    "sha256": "8c8d28fa94b22254453aac777d536a203d2183458fa4f12ac043195f61127d06",
+    "bytes": 2803
+  }
+}

@@ -22,6 +22,8 @@
   window.addEventListener('fpr:cookie-consent',sync);
   window.addEventListener('storage',function(e){if(e.key===key||e.key===null)sync();});
   document.addEventListener('change',function(e){if(e.target&&e.target.matches('input[type=file]'))stop();},true);
+  // Programmatic/local-editor handoff must stop before a private preview is rendered.
+  window.addEventListener('restorephoto:private-preview',stop);
   document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a');if(a&&(a.pathname.indexOf('/api/')===0||a.pathname.indexOf('/auth/')===0))stop();},true);
   window.addEventListener('fpr:auth-changed',stop);
   sync();

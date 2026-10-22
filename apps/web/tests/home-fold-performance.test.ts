@@ -9,7 +9,7 @@ describe('Home fold and image-performance contract', () => {
   test('places a visible primary jump CTA before the comparison/upload area', () => {
     const source = home();
     const heroIndex = source.indexOf('className="archival-hero growth-home-hero"');
-    const ctaIndex = source.indexOf('href="#restore-photo"');
+    const ctaIndex = source.indexOf('data-primary-action="upload"');
     const uploadIndex = source.indexOf('id="restore-photo"');
     expect(heroIndex).toBeGreaterThanOrEqual(0);
     expect(ctaIndex).toBeGreaterThan(heroIndex);
