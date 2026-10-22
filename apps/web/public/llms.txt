@@ -20,6 +20,7 @@
 - [Blurry faces](https://restorephoto.org/restore-blurry-face-photo/): When restoration helps and how to compare facial details.
 - [Family photos](https://restorephoto.org/restore-old-family-photos/): Family-album workflow and multi-face limitations.
 - [Scanning guide](https://restorephoto.org/guides/how-to-scan-old-photos/): Safe handling, resolution, formats, and archival masters.
+- [Crop and rotate](https://restorephoto.org/tools/crop-rotate-photo/): Free local browser crop and 90-degree rotation; no upload while editing.
 - [FAQ](https://restorephoto.org/faq/): Current eligibility, formats, and processing limits.
 
 ## Key facts

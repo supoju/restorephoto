@@ -16,7 +16,7 @@ export function HomeBody() {
       <p className="photo-eyebrow">Old photos. Familiar faces. Memories worth keeping.</p>
       <h1 id="hero-h1" className="archival-hero-h1">Restore Old Photos with AI</h1>
       <p className="archival-hero-subhead">Bring faded portraits and treasured family photos back into focus. Upload a photo, restore it, and compare the before and after.</p>
-      <div className="photo-hero-actions"><a href="#restore-photo" data-analytics-cta="hero" data-analytics-destination="generator" className="archival-hero-cta">Try a free restoration</a><a href="#photo-examples" className="photo-secondary-cta">See before &amp; after</a></div>
+      <div className="photo-hero-actions"><button type="button" data-analytics-cta="hero" data-analytics-destination="generator" className="archival-hero-cta" data-primary-action="upload" onClick={()=>window.dispatchEvent(new Event('restorephoto:choose-file'))}>Upload a photo to enhance</button></div>
       <p className="photo-free-note">{PRODUCT_FACTS.freeLogin}</p></div><PhotoComparison example={RESTORATION_EXAMPLES[0]} priority/>
     </section>
     <section className="archival-upload-section" aria-labelledby="upload-h2" data-block="upload-card">
@@ -51,7 +51,7 @@ export function HomeBody() {
       <div className="archival-faq">{FAQ_HOME.map(q => <details key={q.name} className="archival-faq-item"><summary className="archival-faq-q">{q.name}</summary><p className="archival-faq-a">{q.acceptedAnswer.text}</p></details>)}</div>
       <p><a href="/faq/">All questions, photo privacy &amp; restoration limits</a></p>
     </section>
-    <section className="archival-section" aria-labelledby="guides-h2"><h2 id="guides-h2" className="archival-section-h2">Get more from your photo</h2><GrowthLinks/><p><a href="/guides/">All restoration guides →</a></p></section>
+    <section className="archival-section" aria-labelledby="guides-h2"><h2 id="guides-h2" className="archival-section-h2">Get more from your photo</h2><GrowthLinks/><p><a href="/tools/crop-rotate-photo/">Crop or rotate a working copy locally →</a></p><p><a href="/guides/">All restoration guides →</a></p></section>
     <section className="archival-section" aria-labelledby="plans-h2" data-block="pricing-teaser">
       <h2 id="plans-h2" className="archival-section-h2">One portrait or the whole album</h2>
       <p className="archival-section-body">{PRODUCT_FACTS.billing}</p>

@@ -48,6 +48,8 @@ import {
 } from '@/lib/api-client';
 
 export interface UploadToolProps {
+  /** Explicit user-initiated handoff; never auto-submits. */
+  initialFile?: File | null;
   /** Override the default max upload size (bytes). Default = 20 MB. */
   maxBytes?: number;
   /** When set, renders the simulated state instead of accepting real files. */
@@ -218,7 +220,8 @@ export function UploadTool({
   maxBytes = MAX_BYTES_DEFAULT,
   simulatedState,
   showDevBlock = false,
-  apiFetcher
+  apiFetcher,
+  initialFile
 }: UploadToolProps = {}) {
   const { guard } = useServiceGuard(apiFetcher, !simulatedState);
   const submitAllowed = COMMERCIAL_RELEASE_APPROVED && guard?.provider_submit_paused === false;
@@ -264,6 +267,7 @@ export function UploadTool({
   };
 
   const inputId = React.useId();
+  const inputRef = React.useRef<HTMLInputElement | null>(null);
   const consentId = React.useId();
   const liveRegionRef = React.useRef<HTMLDivElement | null>(null);
   React.useEffect(() => {
@@ -272,6 +276,11 @@ export function UploadTool({
     setOriginalPreview(url);
     return () => URL.revokeObjectURL(url);
   }, [selectedFile]);
+  React.useEffect(() => {
+    const open = () => inputRef.current?.click();
+    window.addEventListener('restorephoto:choose-file', open);
+    return () => window.removeEventListener('restorephoto:choose-file', open);
+  }, []);
 
   const refreshJobs = async () => {
     if (resumeLoading) return;
@@ -290,8 +299,9 @@ export function UploadTool({
     setResumeLoading(false);
   };
 
-  const onChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+  const selectFile = (file: File | null | undefined) => {
+    // Stop synchronously before private state/preview, including programmatic handoff.
+    window.dispatchEvent(new Event('restorephoto:private-preview'));
     if (!file) {
       setFileName(null);
       setSelectedFile(null);
@@ -306,6 +316,10 @@ export function UploadTool({
     setSelectedFile(file);
     setIssue(detectFileIssue(file, maxBytes, allowedMime));
   };
+  const onChange = (e: React.ChangeEvent<HTMLInputElement>) => selectFile(e.target.files?.[0]);
+  React.useEffect(() => {
+    if (initialFile) { selectFile(initialFile); setConsent(false); setResizeConsent(false); }
+  }, [initialFile]);
 
   // Cancel any pending poll on unmount.
   React.useEffect(() => {
@@ -1014,6 +1028,7 @@ export function UploadTool({
           Upload a photo of a face
         </label>
         <input
+          ref={inputRef}
           id={inputId}
           className="upload-tool-input"
           data-testid="upload-input"

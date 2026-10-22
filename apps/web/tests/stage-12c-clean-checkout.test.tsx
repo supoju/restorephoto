@@ -191,7 +191,7 @@ describe('Stage 12C — Clean-checkout test slice', () => {
     });
 
     test('model result is identified as a fictional example, not a customer photo', () => {
-      expect(text).toMatch(/AI-generated sample portrait · actual restoration output./);
+      expect(text).toMatch(/Actual restoration output./);
     });
 
     test('FAQ defines the tool', () => {

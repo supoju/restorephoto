@@ -1,0 +1,119 @@
+{
+  "method": "Identical-coordinate lossless crops of the existing public pairs; no sharpening, resize, or model call.",
+  "records": [
+    {
+      "example": "portrait",
+      "side": "before",
+      "source": "apps/web/public/assets/hero-restore-v2/r9-before-960.webp",
+      "source_sha256": "2f15f419698743ee4dcf67bc291a2ee979ca0281d8c44e57a6ff11398cb07c47",
+      "crop_box": [
+        330,
+        60,
+        630,
+        360
+      ],
+      "dimensions": [
+        300,
+        300
+      ],
+      "output": "apps/web/public/assets/examples/face-details/portrait-before.webp",
+      "sha256": "007c2288208df566b862f5a0e8c2c450125f8f08e7cef208c8cb9906a896327c",
+      "bytes": 53840
+    },
+    {
+      "example": "portrait",
+      "side": "after",
+      "source": "apps/web/public/assets/hero-restore-v2/r9-after-960.webp",
+      "source_sha256": "0071988e55cfaa5f48114b732912614e8ac4a526c183b7f6f3afa19dded21e39",
+      "crop_box": [
+        330,
+        60,
+        630,
+        360
+      ],
+      "dimensions": [
+        300,
+        300
+      ],
+      "output": "apps/web/public/assets/examples/face-details/portrait-after.webp",
+      "sha256": "6030c69f2ca285c57be3199c2a297b1edc5895ad3edd1d0ea7c0ba4ae9d35a48",
+      "bytes": 73128
+    },
+    {
+      "example": "family",
+      "side": "before",
+      "source": "apps/web/public/assets/examples/family-20260923/before-960.webp",
+      "source_sha256": "46c741f6fbb15e560b5c6bce9c9cd25c933b135ba0eb5ffb6713cf8c1affab38",
+      "crop_box": [
+        300,
+        35,
+        520,
+        255
+      ],
+      "dimensions": [
+        220,
+        220
+      ],
+      "output": "apps/web/public/assets/examples/face-details/family-before.webp",
+      "sha256": "c7007505b735e74a787797d6c7f60a029f3befee15e5abac62e8d97333c9f2d9",
+      "bytes": 37620
+    },
+    {
+      "example": "family",
+      "side": "after",
+      "source": "apps/web/public/assets/examples/family-20260923/after-960.webp",
+      "source_sha256": "3d300cfda7b3fa1eea41b76d4c9ba46bb89ec2091386d151cfd0841d8b8b15a0",
+      "crop_box": [
+        300,
+        35,
+        520,
+        255
+      ],
+      "dimensions": [
+        220,
+        220
+      ],
+      "output": "apps/web/public/assets/examples/face-details/family-after.webp",
+      "sha256": "3b51a1760a36a62aca0e41ba695fccfafd87e152d18d2c4891724e3c54c5f904",
+      "bytes": 46152
+    },
+    {
+      "example": "wedding",
+      "side": "before",
+      "source": "apps/web/public/assets/examples/wedding-20260923/before-960.webp",
+      "source_sha256": "9e06d8b36c4c893cfc1f9ddd375afd1653c0070dc5a9fe7d2b25cdce95288ba2",
+      "crop_box": [
+        220,
+        70,
+        460,
+        310
+      ],
+      "dimensions": [
+        240,
+        240
+      ],
+      "output": "apps/web/public/assets/examples/face-details/wedding-before.webp",
+      "sha256": "7b264187c0280d9b9a31cd0fbfc988e5ac59052da762f3af8d34fbff73cbef29",
+      "bytes": 18792
+    },
+    {
+      "example": "wedding",
+      "side": "after",
+      "source": "apps/web/public/assets/examples/wedding-20260923/after-960.webp",
+      "source_sha256": "86ee3b5e04817a9776f83b76768fcd642b2d9f2d20c2f9b78da7d4e6d2156fda",
+      "crop_box": [
+        220,
+        70,
+        460,
+        310
+      ],
+      "dimensions": [
+        240,
+        240
+      ],
+      "output": "apps/web/public/assets/examples/face-details/wedding-after.webp",
+      "sha256": "72a72d2c4277e28431da462359c80aeefc983f032a70bd3d921463a7cc57f886",
+      "bytes": 29680
+    }
+  ]
+}

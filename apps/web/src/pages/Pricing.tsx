@@ -13,7 +13,7 @@ export function PricingPage({apiFetcher}:PricingPageProps={}){
  return <div className="pricing-simple">
   <link rel="stylesheet" href="/assets/pricing-simple.css"/>
   <section className="pricing-intro" aria-labelledby="pricing-h1"><h1 id="pricing-h1">Simple photo restoration pricing</h1><p>1 photo = 1 restoration.</p></section>
-  <div className="pricing-free-banner"><div><strong>1 free restoration every 30 days</strong><span>Google sign-in · No payment required</span></div><a href="/#restore-photo" data-analytics-cta="pricing" data-analytics-destination="generator">Try it free</a></div>
+  <div className="pricing-free-banner"><div><strong>1 free restoration every 30 days</strong><span>Google sign-in · No payment required</span></div><a href="/#restore-photo" data-primary-action="try" data-analytics-cta="pricing" data-analytics-destination="generator">Try it free</a></div>
   {returned==='success'&&<p role="status">Your current plan and balance are shown below and refresh automatically. If your new purchase is not listed yet, payment confirmation is still pending. Please do not purchase again. <a href="/contact/">Need help?</a></p>}
   {returned==='cancel'&&<p role="status">You left checkout. If you are unsure whether a payment completed, contact support before trying again.</p>}
   <AccountRestorations apiFetcher={apiFetcher}/>

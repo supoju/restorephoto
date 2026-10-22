@@ -33,7 +33,7 @@ test('new synthetic demos bind each real model input/output and public derivativ
 test('home has one AI caution, product-first hero, and real expandable comparisons', () => {
  const s=html(HomePage);expect(s).toContain('Restore Old Photos with AI');expect(s.split(PRODUCT_FACTS.caution)).toHaveLength(2);
  expect(s).not.toMatch(/forensic|immigration|identity preservation|best-effort|Honest limits|noindex stub/i);
- expect(s).toContain('Try a free restoration');expect(s).toContain('photo-example-gallery');
+ expect(s).toContain('Upload a photo to enhance');expect(s).toContain('photo-example-gallery');
  expect(RESTORATION_EXAMPLES.length).toBeGreaterThan(0);
  for(const e of RESTORATION_EXAMPLES){expect(s).toContain(e.caption);for(const side of ['before','after'])expect(readFileSync(resolve(__dirname,'../public'+e.base+side+'-960.webp')).length).toBeGreaterThan(1000);}
 });
