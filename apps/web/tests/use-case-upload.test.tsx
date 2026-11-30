@@ -15,11 +15,11 @@ test('explicit local-copy handoff selects only, stops recording and never auto-s
 test('whole-photo production page has only its paid uploader and same-page actions',()=>{
  const html=renderToString(<GrowthPage path="/restore-old-family-photos"/>);const d=new DOMParser().parseFromString(html,'text/html');
  expect(d.querySelectorAll('input[type=file]')).toHaveLength(1);
- expect(d.querySelector('.growth-hero a.growth-cta')?.getAttribute('href')).toBe('#restore-old-photo');
+ expect(d.querySelector('.growth-hero .growth-cta')).toBeNull();expect(d.querySelector('.tool-workspace-demo [role=slider]')).not.toBeNull();
  expect(d.body.textContent).toContain('Whole-photo restoration uses 4 credits');
  expect(d.body.textContent).not.toContain('Prepare free restoration');
- expect(d.querySelector('.growth-start a')?.getAttribute('href')).toBe('#restore-old-photo');
+ expect(d.querySelector('.growth-start')).toBeNull();
 });
 test.each(['/restore-blurry-face-photo'] as const)('use-case %s has one uploader and same-page hero/footer actions',path=>{
- const html=renderToString(<GrowthPage path={path}/>);const d=new DOMParser().parseFromString(html,'text/html');expect(d.querySelectorAll('input[type=file]')).toHaveLength(1);expect(d.querySelector('.growth-hero button')?.textContent).toContain('Upload a photo');expect(d.querySelector('.growth-start a')?.getAttribute('href')).toBe('#restore-photo');
+ const html=renderToString(<GrowthPage path={path}/>);const d=new DOMParser().parseFromString(html,'text/html');expect(d.querySelectorAll('input[type=file]')).toHaveLength(1);expect(d.querySelector('.growth-hero button')).toBeNull();expect(d.querySelector('.growth-start')).toBeNull();expect(d.querySelector('.tool-workspace-demo [role=slider]')).not.toBeNull();
 });

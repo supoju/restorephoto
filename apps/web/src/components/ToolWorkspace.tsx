@@ -1,0 +1,22 @@
+import * as React from 'react';
+import {UploadTool} from '@/components/UploadTool';
+import {PhotoComparison} from '@/components/PhotoComparison';
+import {RESTORATION_EXAMPLES,EXAMPLE_NOTES} from '@/lib/restoration-examples';
+import {OLD_PHOTO_EXAMPLES} from '@/lib/old-photo-demos';
+export function ToolWorkspace({wholePhoto=false}:{wholePhoto?:boolean}){
+ const portrait=RESTORATION_EXAMPLES[0];
+ const example=wholePhoto?OLD_PHOTO_EXAMPLES[0]:{...portrait,caption:'Synthetic portrait; actual corresponding face-enhancement output. Not a customer photo.',note:EXAMPLE_NOTES[portrait.id]};
+ return <section className="tool-workspace" aria-label="Photo restoration workspace">
+  <section id={wholePhoto?'restore-old-photo':'restore-photo'} className="tool-workspace-input" aria-labelledby="tool-upload-title">
+   <h2 id="tool-upload-title">{wholePhoto?'Restore your old photo':'Enhance your photo'}</h2>
+   <p className="tool-workspace-intro">{wholePhoto?'Whole-photo restoration uses 4 credits per successful result.':'Face enhancement uses 1 credit per successful paid result. A free face preview is available if eligible.'}</p>
+   <UploadTool restorationType={wholePhoto?'old_photo':'face'}/>
+   <p className="tool-workspace-footnote">Choose a file to begin. Selecting it does not start processing. Review the dimensions and cost before confirming.</p>
+  </section>
+  <aside className="tool-workspace-demo" data-old-photo-case={wholePhoto?example.id:undefined} aria-label={wholePhoto?'Whole-photo repair example':'Face enhancement example'}>
+   <p className="photo-eyebrow">{wholePhoto?'WHOLE-PHOTO REPAIR':'FACE ENHANCEMENT'} · BEFORE & AFTER</p>
+   <PhotoComparison example={example} priority/>
+   <p className="tool-workspace-footnote">Your result may differ. Keep the original and compare details carefully.</p>
+  </aside>
+ </section>;
+}

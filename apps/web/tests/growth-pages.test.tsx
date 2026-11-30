@@ -31,7 +31,7 @@ test('gallery exposes six labelled static face crops without adding controls or 
 });
 test.each(paths)('growth page %s is SSR crawlable with unique canonical and body',path=>{
  const html=render(path);expect(html).not.toContain('<title>404');expect(html.match(/<h1[\s>]/g)).toHaveLength(1);
- expect(html).toContain(`https://restorephoto.org${path}/`);expect(html).toContain('application/ld+json');expect(html).toContain(path==='/restore-old-family-photos'?'href="#restore-old-photo"':path.startsWith('/restore-')?'href="#restore-photo"':'/#restore-photo');
+ expect(html).toContain(`https://restorephoto.org${path}/`);expect(html).toContain('application/ld+json');expect(html).toContain(path==='/restore-old-family-photos'?'id="restore-old-photo"':path.startsWith('/restore-')?'id="restore-photo"':'/#restore-photo');
  expect(html).toContain('name="robots" content="noindex,follow"');
 });
 test('homepage exposes three genuine examples and crawlable growth links',()=>{
