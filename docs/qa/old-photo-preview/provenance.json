@@ -1,0 +1,38 @@
+[
+  {
+    "case": "family",
+    "generator": "gpt-image-2-medium",
+    "provider": "openai-codex",
+    "generation_request_id": "d6924080-5031-4669-a6ba-4fd5decbe085",
+    "source_sha256": "7b173c13237394e44c1aeaebf471c8fa08d6ac041331595a715df57b61dce1d4",
+    "source_file": "openai_codex_gpt-image-2-medium_20261130_202131_0fa0fc4e.png",
+    "input_normalization": "EXIF transpose, RGB conversion and proportional thumbnail at most 1536px, PNG export",
+    "fictional_people": true,
+    "customer_input": false,
+    "public_release_approved": false
+  },
+  {
+    "case": "mono",
+    "generator": "gpt-image-2-medium",
+    "provider": "openai-codex",
+    "generation_request_id": "27a60fa2-73c8-4daf-972e-fc1ea1ba9fed",
+    "source_sha256": "fea3137729ee8ec3422317997a541829a168e7d5443ce152b5a8b066aa23835b",
+    "source_file": "openai_codex_gpt-image-2-medium_20261130_202237_a06c5a35.png",
+    "input_normalization": "EXIF transpose, RGB conversion and proportional thumbnail at most 1536px, PNG export",
+    "fictional_people": true,
+    "customer_input": false,
+    "public_release_approved": false
+  },
+  {
+    "case": "picnic",
+    "generator": "gpt-image-2-medium",
+    "provider": "openai-codex",
+    "generation_request_id": "70e6ec6e-57dd-407b-aafc-9bfacd990244",
+    "source_sha256": "3dd46d14084a3c6350ba9bcc724f4b17db23849843ba44c4ed7fe13ca29f9dd5",
+    "source_file": "openai_codex_gpt-image-2-medium_20261130_202235_dc81b3f1.png",
+    "input_normalization": "EXIF transpose, RGB conversion and proportional thumbnail at most 1536px, PNG export",
+    "fictional_people": true,
+    "customer_input": false,
+    "public_release_approved": false
+  }
+]

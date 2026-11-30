@@ -23,6 +23,8 @@
 - [Crop and rotate](https://restorephoto.org/tools/crop-rotate-photo/): Free local browser crop and 90-degree rotation; no upload while editing.
 - [FAQ](https://restorephoto.org/faq/): Current eligibility, formats, and processing limits.
 
+- [Old photo restoration guide](https://restorephoto.org/guides/how-to-restore-old-photos/): A complete preservation, repair-selection, comparison and archiving workflow.
+
 ## Key facts
 
 - RestorePhoto is an AI face photo restoration tool for blurry, faded, or damaged

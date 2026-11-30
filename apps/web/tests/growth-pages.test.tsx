@@ -9,14 +9,14 @@ test('blurry-face visitors see the existing comparison before the detailed selec
  expect(html.indexOf('data-example="portrait"')).toBeLessThan(html.indexOf('Can a blurry face photo be restored?'));
  expect(html).toContain('Scratch removal, torn-photo reconstruction, and colorization are not offered.');
 });
-test('family visitors see paired examples before selection advice and understand one-photo processing',()=>{
+test('family visitors see a private whole-photo comparison, never the old face-only uploader',()=>{
  const html=render('/restore-old-family-photos');
- const example=html.indexOf('data-example="family"');
- expect(html).toContain('Restore one photo first. The tool processes one photo at a time, not a whole album.');
- expect(html.indexOf('Restore one photo first. The tool processes one photo at a time, not a whole album.')).toBeLessThan(example);
- expect(example).toBeLessThan(html.indexOf('Choose one photograph where the people are still recognizable.'));
- expect(html.match(/data-example=/g)).toHaveLength(2);
- expect(html).toContain('there is no individual face selector or per-face retry');
+ expect(html).toContain('Whole-photo restoration preview');
+ expect(html).toContain('Processing is not enabled in this private preview');
+ expect(html.match(/data-old-photo-case=/g)).toHaveLength(3);
+ expect(html).not.toContain('data-testid="upload-tool"');
+ expect(html).toContain('Review every face as well as clothing, background and frame edges.');
+ expect(html).toContain('Keep the untouched scan');
 });
 test('gallery exposes six labelled static face crops without adding controls or changing other pages',()=>{
  const html=render('/examples');
@@ -25,13 +25,13 @@ test('gallery exposes six labelled static face crops without adding controls or 
   expect(html).toContain(`alt="${side==='before'?'Before':'After'}: ${id} face detail`);
  }
  expect(html.match(/class="face-detail-pair"/g)).toHaveLength(3);
- expect(html.match(/role="slider"/g)).toHaveLength(3);
+ expect(html.match(/role="slider"/g)).toHaveLength(6);
  expect(html).toContain('Same area, same crop. No extra sharpening.');
  for(const path of ['/','/restore-blurry-face-photo','/restore-old-family-photos'])expect(render(path)).not.toContain('/assets/examples/face-details/');
 });
 test.each(paths)('growth page %s is SSR crawlable with unique canonical and body',path=>{
  const html=render(path);expect(html).not.toContain('<title>404');expect(html.match(/<h1[\s>]/g)).toHaveLength(1);
- expect(html).toContain(`https://restorephoto.org${path}/`);expect(html).toContain('application/ld+json');expect(html).toContain(path.startsWith('/restore-')?'href="#restore-photo"':'/#restore-photo');
+ expect(html).toContain(`https://restorephoto.org${path}/`);expect(html).toContain('application/ld+json');expect(html).toContain(path==='/restore-old-family-photos'?'href="#old-photo-preview"':path.startsWith('/restore-')?'href="#restore-photo"':'/#restore-photo');
  expect(html).toContain('name="robots" content="noindex,follow"');
 });
 test('homepage exposes three genuine examples and crawlable growth links',()=>{

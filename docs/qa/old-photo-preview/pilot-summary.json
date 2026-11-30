@@ -1,0 +1,19 @@
+{
+  "actual_calls": 9,
+  "all_completed": true,
+  "reserved_usd": 1.8,
+  "estimated_list_price_usd": 0.6,
+  "provider_billed_usd": null,
+  "call_cap": 12,
+  "usd_cap": 3,
+  "actual_generated_inputs": 3,
+  "recommended_routes": [
+    "Topaz Dust-Scratch V2 conservative cleanup",
+    "fal Photo Restoration opt-in stronger reconstruction, pending aspect-ratio acceptance"
+  ],
+  "rejected_default": "Topaz Recover 3",
+  "aspect_ratio_rejected": [
+    "photo-picnic"
+  ],
+  "identity_fidelity_certified": false
+}

@@ -43,6 +43,7 @@ function normalizePath(p: string): string {
 }
 
 const ROUTES: Record<string, RouteDef> = {
+  '/guides/how-to-restore-old-photos': { body: () => <GrowthPage path="/guides/how-to-restore-old-photos" />, jsonLd: growthMeta('/guides/how-to-restore-old-photos').jsonLd },
   '/examples': { body: () => <GrowthPage path="/examples" />, jsonLd: growthMeta('/examples').jsonLd },
   '/guides': { body: () => <GrowthPage path="/guides" />, jsonLd: growthMeta('/guides').jsonLd },
   '/restore-blurry-face-photo': { body: () => <GrowthPage path="/restore-blurry-face-photo" />, jsonLd: growthMeta('/restore-blurry-face-photo').jsonLd },

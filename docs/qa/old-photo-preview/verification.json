@@ -1,0 +1,210 @@
+{
+  "base_commit": "109686437227460ad07056b36b3a5d3880302a9d",
+  "frontend_verify_exit": 0,
+  "frontend_test_files": 82,
+  "frontend_tests_passed": 799,
+  "site_worker_tests": 53,
+  "browser_local_cases": 20,
+  "offline_review_qa": {
+    "offline": true,
+    "models": 3,
+    "cases": 3,
+    "externalRequests": 0,
+    "passed": true
+  },
+  "pilot_validation": {
+    "valid_rows": 9,
+    "request_hashes_recomputed": true,
+    "input_output_hashes_verified": true,
+    "live_schema_fields_checked": true,
+    "rejected_mutations": 6,
+    "credential_leaks": 0,
+    "caps_verified": true
+  },
+  "api_production_activation": false,
+  "pushed": false,
+  "deployed": false,
+  "tests_warning": "Existing React act, punycode and VM-module warnings remain; no new browser pageerrors observed. Test-generated legacy provenance timestamp drift reverted to original bytes.",
+  "public_asset_files": [
+    {
+      "path": "dust-family/after-480.webp",
+      "sha256": "753b49f5820c30907ed5283a3e0de9b7854385741bdcfd44d6a330bef354df25",
+      "bytes": 37536
+    },
+    {
+      "path": "dust-family/after-960.webp",
+      "sha256": "cfc6139f8cf6cab45c2b6c827bfd7d3e0b20c0ede025704cef2ae93cc384bab5",
+      "bytes": 102850
+    },
+    {
+      "path": "dust-family/before-480.webp",
+      "sha256": "0a936a9ceedb07ab044fa6c3ce774f978cf23b09add7180106204769e296d031",
+      "bytes": 36934
+    },
+    {
+      "path": "dust-family/before-960.webp",
+      "sha256": "26d54fb54ebdf4cf364f7bab5dec14265ff310ff3aa560684eb9376cafd0e6ee",
+      "bytes": 104216
+    },
+    {
+      "path": "dust-mono/after-480.webp",
+      "sha256": "f074a89d2acc62ccadaa39dba7e1910306a6df76ecf23265b3a18576e344e016",
+      "bytes": 11238
+    },
+    {
+      "path": "dust-mono/after-960.webp",
+      "sha256": "6547baa46971ef0a3808685e25e8346d5c4d23631a140b164c316a00a25277ea",
+      "bytes": 28050
+    },
+    {
+      "path": "dust-mono/before-480.webp",
+      "sha256": "cf485b8aefbf8597c34e7be857b1e7d85797f7611ade92db8957699a4cdee683",
+      "bytes": 15990
+    },
+    {
+      "path": "dust-mono/before-960.webp",
+      "sha256": "c3f185d79130fccb73e7413f692209a2bb52ee6756220b567514d90ebe78d772",
+      "bytes": 53104
+    },
+    {
+      "path": "dust-picnic/after-480.webp",
+      "sha256": "151578813badd09bdeec3051d69beb8f7a67faedff0942dded0a25ba40ecff3c",
+      "bytes": 41850
+    },
+    {
+      "path": "dust-picnic/after-960.webp",
+      "sha256": "77b953cbed44d137fbb2a1229b4263cdaf9c1202f50c23da984433a0301d18be",
+      "bytes": 107126
+    },
+    {
+      "path": "dust-picnic/before-480.webp",
+      "sha256": "959123440de5e4b8aaf7b532856159ef2b5cc0600f18786706053a6c4043b52a",
+      "bytes": 41672
+    },
+    {
+      "path": "dust-picnic/before-960.webp",
+      "sha256": "15420d408f369c80dd6427660baec795ad4cd6e6910d00c0481c4b9cd153f901",
+      "bytes": 117670
+    },
+    {
+      "path": "photo-family/after-480.webp",
+      "sha256": "5d103e40a36f95a571a9aa9d8c2b6cade1f9d2a0da195345966592784f46ddb9",
+      "bytes": 42208
+    },
+    {
+      "path": "photo-family/after-960.webp",
+      "sha256": "97cf8f28a586c2940e862f2364057cc8aa1b50ad1adec391b2cfbce96730e276",
+      "bytes": 114524
+    },
+    {
+      "path": "photo-family/before-480.webp",
+      "sha256": "0a936a9ceedb07ab044fa6c3ce774f978cf23b09add7180106204769e296d031",
+      "bytes": 36934
+    },
+    {
+      "path": "photo-family/before-960.webp",
+      "sha256": "26d54fb54ebdf4cf364f7bab5dec14265ff310ff3aa560684eb9376cafd0e6ee",
+      "bytes": 104216
+    },
+    {
+      "path": "photo-mono/after-480.webp",
+      "sha256": "74bc749ba6e2337ea1799be1d7196e4738876d98553f7781a22dba67a47c267c",
+      "bytes": 21896
+    },
+    {
+      "path": "photo-mono/after-960.webp",
+      "sha256": "6513514bd6843be88b88841f32d7bfcdbcc1a81f452999eea13b012b8bb337d3",
+      "bytes": 64042
+    },
+    {
+      "path": "photo-mono/before-480.webp",
+      "sha256": "cf485b8aefbf8597c34e7be857b1e7d85797f7611ade92db8957699a4cdee683",
+      "bytes": 15990
+    },
+    {
+      "path": "photo-mono/before-960.webp",
+      "sha256": "c3f185d79130fccb73e7413f692209a2bb52ee6756220b567514d90ebe78d772",
+      "bytes": 53104
+    },
+    {
+      "path": "photo-picnic/after-480.webp",
+      "sha256": "a5b152080c53a1db27d904cce40f41cc7588c3ceefb0eac4c2599723311ab6f5",
+      "bytes": 58904
+    },
+    {
+      "path": "photo-picnic/after-960.webp",
+      "sha256": "e644f13f4d913751787506c075697a51d8755fd1511ff30ce6939239192aad41",
+      "bytes": 171484
+    },
+    {
+      "path": "photo-picnic/before-480.webp",
+      "sha256": "959123440de5e4b8aaf7b532856159ef2b5cc0600f18786706053a6c4043b52a",
+      "bytes": 41672
+    },
+    {
+      "path": "photo-picnic/before-960.webp",
+      "sha256": "15420d408f369c80dd6427660baec795ad4cd6e6910d00c0481c4b9cd153f901",
+      "bytes": 117670
+    },
+    {
+      "path": "recover-family/after-480.webp",
+      "sha256": "731d606e53ef5b268ee30a3fc71b9ac416c1473c727b2674678c3de75557d78e",
+      "bytes": 35330
+    },
+    {
+      "path": "recover-family/after-960.webp",
+      "sha256": "f0ee18214412a2c504272e90955887506dfc8abe4feec528b53e8a5762fcd863",
+      "bytes": 105306
+    },
+    {
+      "path": "recover-family/before-480.webp",
+      "sha256": "0a936a9ceedb07ab044fa6c3ce774f978cf23b09add7180106204769e296d031",
+      "bytes": 36934
+    },
+    {
+      "path": "recover-family/before-960.webp",
+      "sha256": "26d54fb54ebdf4cf364f7bab5dec14265ff310ff3aa560684eb9376cafd0e6ee",
+      "bytes": 104216
+    },
+    {
+      "path": "recover-mono/after-480.webp",
+      "sha256": "3e402b7a1de6058322494cb68a49826028e09af202487e045dfb37c554ae852c",
+      "bytes": 14156
+    },
+    {
+      "path": "recover-mono/after-960.webp",
+      "sha256": "01758cb14df40538b7fb4da34fed3f624da09c6914e3322505dc8f1c47a468b2",
+      "bytes": 41080
+    },
+    {
+      "path": "recover-mono/before-480.webp",
+      "sha256": "cf485b8aefbf8597c34e7be857b1e7d85797f7611ade92db8957699a4cdee683",
+      "bytes": 15990
+    },
+    {
+      "path": "recover-mono/before-960.webp",
+      "sha256": "c3f185d79130fccb73e7413f692209a2bb52ee6756220b567514d90ebe78d772",
+      "bytes": 53104
+    },
+    {
+      "path": "recover-picnic/after-480.webp",
+      "sha256": "ad2591c7b983f285df18dd5fce58d7b4d5ff17541934ad673192abba0da4fa13",
+      "bytes": 44966
+    },
+    {
+      "path": "recover-picnic/after-960.webp",
+      "sha256": "6f4c7611d519c7b6760754cb78383d78c3721f7dc7914db7c14a17d90a3c2ebe",
+      "bytes": 122646
+    },
+    {
+      "path": "recover-picnic/before-480.webp",
+      "sha256": "959123440de5e4b8aaf7b532856159ef2b5cc0600f18786706053a6c4043b52a",
+      "bytes": 41672
+    },
+    {
+      "path": "recover-picnic/before-960.webp",
+      "sha256": "15420d408f369c80dd6427660baec795ad4cd6e6910d00c0481c4b9cd153f901",
+      "bytes": 117670
+    }
+  ]
+}

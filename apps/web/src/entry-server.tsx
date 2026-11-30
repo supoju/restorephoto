@@ -53,6 +53,7 @@ interface RouteRender {
 }
 
 const ROUTES: Record<string, RouteRender> = {
+  '/guides/how-to-restore-old-photos': { meta: growthMeta('/guides/how-to-restore-old-photos'), body: () => <GrowthPage path="/guides/how-to-restore-old-photos" />, robots: 'noindex,follow' },
   '/examples': { meta: growthMeta('/examples'), body: () => <GrowthPage path="/examples" />, robots: 'noindex,follow' },
   '/guides': { meta: growthMeta('/guides'), body: () => <GrowthPage path="/guides" />, robots: 'noindex,follow' },
   '/restore-blurry-face-photo': { meta: growthMeta('/restore-blurry-face-photo'), body: () => <GrowthPage path="/restore-blurry-face-photo" />, robots: 'noindex,follow' },

@@ -26,6 +26,7 @@ export function HomeBody() {
       </div>
     </section>
     <p className="photo-result-note">{PRODUCT_FACTS.caution}</p>
+    <section className="archival-section" aria-labelledby="repair-choice-h2"><h2 id="repair-choice-h2" className="archival-section-h2">Choose the repair your photo needs</h2><div className="photo-value-grid"><article><h3>Blurry faces</h3><p>Improve the clarity of a recognizable face. The current upload flow uses face enhancement, not whole-print scratch removal.</p><a href="/restore-blurry-face-photo/">Face Enhancer</a></article><article><h3>Scratches and faded prints</h3><p>Compare actual whole-photo repair tests. This private preview does not submit photos or use your allowance.</p><a href="/restore-old-family-photos/">Whole-photo repair preview</a></article><article><h3>Start with a good copy</h3><p>Digitize safely, keep a master, and choose a repair for the damage you have.</p><a href="/guides/how-to-restore-old-photos/">Old-photo restoration guide</a></article></div></section>
     <section className="archival-section" aria-labelledby="uses-h2" data-block="common-uses">
       <h2 id="uses-h2" className="archival-section-h2">For the photos you want to keep</h2>
       <div className="photo-value-grid">

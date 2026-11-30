@@ -64,35 +64,10 @@ export function Header({ currentPath }: HeaderProps) {
         </a>
         <nav className="site-nav" aria-label="Primary">
           <ul className="site-nav-list">
-            <li>
-              <a
-                href="/"
-                className={`site-nav-link${isActive(currentPath, '/') ? ' is-active' : ''}`}
-                aria-current={isActive(currentPath, '/') ? 'page' : undefined}
-              >
-                Home
-              </a>
-            </li>
-            <li>
-              <a
-                href="/pricing/"
-                className={`site-nav-link${isActive(currentPath, '/pricing') ? ' is-active' : ''}`}
-                aria-current={isActive(currentPath, '/pricing') ? 'page' : undefined}
-              >
-                Pricing
-              </a>
-            </li>
-            <li>
-              <a
-                href="/about/"
-                className={`site-nav-link${isActive(currentPath, '/about') ? ' is-active' : ''}`}
-                aria-current={isActive(currentPath, '/about') ? 'page' : undefined}
-              >
-                About
-              </a>
-            </li>
-            <li><a href="/examples/" className={`site-nav-link${isActive(currentPath, '/examples') ? ' is-active' : ''}`} aria-current={isActive(currentPath, '/examples') ? 'page' : undefined}>Examples</a></li>
-            <li><a href="/guides/" className={`site-nav-link${isActive(currentPath, '/guides') ? ' is-active' : ''}`} aria-current={isActive(currentPath, '/guides') ? 'page' : undefined}>Guides</a></li>
+            <li><a href="/restore-blurry-face-photo/" aria-label="Face Enhancer" className={`site-nav-link${isActive(currentPath, '/restore-blurry-face-photo') ? ' is-active' : ''}`} aria-current={isActive(currentPath, '/restore-blurry-face-photo') ? 'page' : undefined}>Face Enhancer</a></li>
+            <li><a href="/restore-old-family-photos/" aria-label="Old Photo Restoration" className={`site-nav-link${isActive(currentPath, '/restore-old-family-photos') ? ' is-active' : ''}`} aria-current={isActive(currentPath, '/restore-old-family-photos') ? 'page' : undefined}><span className="nav-wide-label">Old Photo Restoration</span><span className="nav-compact-label" aria-hidden="true">Old Photos</span></a></li>
+            {([['/examples','Examples'],['/guides','Guides'],['/pricing','Pricing']] as const).map(([path,label])=><li className="nav-secondary" key={path}><a href={path+'/'} className={`site-nav-link${isActive(currentPath,path)?' is-active':''}`} aria-current={isActive(currentPath,path)?'page':undefined}>{label}</a></li>)}
+            <li className="nav-mobile-more"><details><summary>Menu</summary><div className="nav-mobile-panel"><a href="/examples/">Examples</a><a href="/guides/">Guides</a><a href="/pricing/">Pricing</a><a href="/tools/crop-rotate-photo/">Crop &amp; rotate</a></div></details></li>
           </ul>
         </nav>
         <div className="site-account">

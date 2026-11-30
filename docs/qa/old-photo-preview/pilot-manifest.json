@@ -1,0 +1,281 @@
+[
+  {
+    "case": "family",
+    "endpoint": "fal-ai/image-apps-v2/photo-restoration",
+    "parameters": {
+      "enhance_resolution": true,
+      "fix_colors": true,
+      "remove_scratches": true,
+      "aspect_ratio": {
+        "ratio": "16:9"
+      }
+    },
+    "input_sha256": "47a5668ead82ddd7a69653724c8b76e392fcf169049f2cf3862b954f25e44008",
+    "request_sha256": "c47971be7db39613557a0ddb4f0c7c63ff449be8686a55cca061b746a40a6e7e",
+    "input_dimensions": [
+      1536,
+      864
+    ],
+    "reserved_usd": 0.04,
+    "billing_actual_usd": null,
+    "state": "COMPLETED",
+    "label": "PRIVATE_CANDIDATE_NOT_RELEASE_CLEARED",
+    "seed_control": "not_exposed",
+    "request_id": "01a22c69-5e2c-7a03-ac3e-619602b19bbe",
+    "output_dimensions": [
+      4096,
+      2304
+    ],
+    "output_sha256": "5276248cda10476267f562bfd7200a95145585b8f06a3ccd2ba06745de5695f2",
+    "finished_utc": "2026-11-30T12:24:28Z",
+    "aspect_ratio_match": true,
+    "display_transform": "Proportional resize only; no crop, sharpening or retouching.",
+    "public_use": "PRIVATE_PREVIEW_ONLY"
+  },
+  {
+    "case": "mono",
+    "endpoint": "fal-ai/image-apps-v2/photo-restoration",
+    "parameters": {
+      "enhance_resolution": true,
+      "fix_colors": false,
+      "remove_scratches": true,
+      "aspect_ratio": {
+        "ratio": "4:3"
+      }
+    },
+    "input_sha256": "1fe41aecfa4605ca8ae06fcfd52c4fe1845b60971ae9facf5b5e239d9e53760a",
+    "request_sha256": "303ad1815666760579117260ea19b5d882b8851293b173a2a5f034e307dc3af3",
+    "input_dimensions": [
+      1448,
+      1086
+    ],
+    "reserved_usd": 0.04,
+    "billing_actual_usd": null,
+    "state": "COMPLETED",
+    "label": "PRIVATE_CANDIDATE_NOT_RELEASE_CLEARED",
+    "seed_control": "not_exposed",
+    "request_id": "01a22c6a-1f23-70c0-912d-364440bc042e",
+    "output_dimensions": [
+      4096,
+      3072
+    ],
+    "output_sha256": "e3268e4b6eafc43ea2243a0170884c8e18fda898bd415b719423b8bffa255b05",
+    "finished_utc": "2026-11-30T12:25:07Z",
+    "aspect_ratio_match": true,
+    "display_transform": "Proportional resize only; no crop, sharpening or retouching.",
+    "public_use": "PRIVATE_PREVIEW_ONLY"
+  },
+  {
+    "case": "picnic",
+    "endpoint": "fal-ai/image-apps-v2/photo-restoration",
+    "parameters": {
+      "enhance_resolution": true,
+      "fix_colors": true,
+      "remove_scratches": true,
+      "aspect_ratio": {
+        "ratio": "4:3"
+      }
+    },
+    "input_sha256": "a50440ae9c1741fd4e368d2e42e600791471c3ecdde4fa6da02a29c9f5fd6ef0",
+    "request_sha256": "c9a01f54926083c83ea8d73ab51c8766f44bc3eacca554f9e5cb202fa22ba87c",
+    "input_dimensions": [
+      1536,
+      1024
+    ],
+    "reserved_usd": 0.04,
+    "billing_actual_usd": null,
+    "state": "COMPLETED",
+    "label": "PRIVATE_CANDIDATE_NOT_RELEASE_CLEARED",
+    "seed_control": "not_exposed",
+    "request_id": "01a22c6a-8a17-7370-8805-d83dd2b97f29",
+    "output_dimensions": [
+      4096,
+      3072
+    ],
+    "output_sha256": "0fab5cda441f899a2c70373c243391a4d67f1a3836c231a8d668b632bbf439ad",
+    "finished_utc": "2026-11-30T12:25:50Z",
+    "aspect_ratio_match": false,
+    "display_transform": "Proportional resize only; no crop, sharpening or retouching.",
+    "public_use": "PRIVATE_PREVIEW_ONLY"
+  },
+  {
+    "case": "family",
+    "endpoint": "topaz/restore/image",
+    "parameters": {
+      "output_format": "png",
+      "model": "Dust-Scratch V2",
+      "enable_safety_checker": true
+    },
+    "input_sha256": "47a5668ead82ddd7a69653724c8b76e392fcf169049f2cf3862b954f25e44008",
+    "request_sha256": "9d7e410bbf1e5cdfeaebb14ae8030759cd412c218deb7587849ed9ba8bf1aad1",
+    "input_dimensions": [
+      1536,
+      864
+    ],
+    "reserved_usd": 0.08,
+    "billing_actual_usd": null,
+    "state": "COMPLETED",
+    "label": "PRIVATE_CANDIDATE_NOT_RELEASE_CLEARED",
+    "seed_control": "not_exposed",
+    "request_id": "01a22c6b-313e-7eb3-ac16-a412754cdbf1",
+    "output_dimensions": [
+      1536,
+      864
+    ],
+    "output_sha256": "14485388169ab628025f9eec88f8b1ee0e147e39b6a215fd3f7b577887511471",
+    "finished_utc": "2026-11-30T12:26:38Z",
+    "aspect_ratio_match": true,
+    "display_transform": "Proportional resize only; no crop, sharpening or retouching.",
+    "public_use": "PRIVATE_PREVIEW_ONLY"
+  },
+  {
+    "case": "mono",
+    "endpoint": "topaz/restore/image",
+    "parameters": {
+      "output_format": "png",
+      "model": "Dust-Scratch V2",
+      "enable_safety_checker": true
+    },
+    "input_sha256": "1fe41aecfa4605ca8ae06fcfd52c4fe1845b60971ae9facf5b5e239d9e53760a",
+    "request_sha256": "a79365ed1f2645f4d3d0ed69a0c8262ee00f8f431d81653a863076445a1b7196",
+    "input_dimensions": [
+      1448,
+      1086
+    ],
+    "reserved_usd": 0.08,
+    "billing_actual_usd": null,
+    "state": "COMPLETED",
+    "label": "PRIVATE_CANDIDATE_NOT_RELEASE_CLEARED",
+    "seed_control": "not_exposed",
+    "request_id": "01a22c6b-eefd-70b3-8140-05f9a98bf0b5",
+    "output_dimensions": [
+      1448,
+      1086
+    ],
+    "output_sha256": "b792b1b5bce88936922b3a17b0f6225503095a63edaf3f36bb82fdede7be0611",
+    "finished_utc": "2026-11-30T12:27:27Z",
+    "aspect_ratio_match": true,
+    "display_transform": "Proportional resize only; no crop, sharpening or retouching.",
+    "public_use": "PRIVATE_PREVIEW_ONLY"
+  },
+  {
+    "case": "picnic",
+    "endpoint": "topaz/restore/image",
+    "parameters": {
+      "output_format": "png",
+      "model": "Dust-Scratch V2",
+      "enable_safety_checker": true
+    },
+    "input_sha256": "a50440ae9c1741fd4e368d2e42e600791471c3ecdde4fa6da02a29c9f5fd6ef0",
+    "request_sha256": "82f97d94a4a5479b336a94efadccebccfe2b770a73313d81c9f16a398f21a921",
+    "input_dimensions": [
+      1536,
+      1024
+    ],
+    "reserved_usd": 0.08,
+    "billing_actual_usd": null,
+    "state": "COMPLETED",
+    "label": "PRIVATE_CANDIDATE_NOT_RELEASE_CLEARED",
+    "seed_control": "not_exposed",
+    "request_id": "01a22c6c-addb-7d83-b74c-e23c0411701b",
+    "output_dimensions": [
+      1536,
+      1024
+    ],
+    "output_sha256": "b0f7bcd2098aad2cd8bc92e4e30499427ddeb8bd7e2bbc34f255a8da760ea44b",
+    "finished_utc": "2026-11-30T12:28:17Z",
+    "aspect_ratio_match": true,
+    "display_transform": "Proportional resize only; no crop, sharpening or retouching.",
+    "public_use": "PRIVATE_PREVIEW_ONLY"
+  },
+  {
+    "case": "family",
+    "endpoint": "topaz/restore/image",
+    "parameters": {
+      "output_format": "png",
+      "model": "Recover 3",
+      "enable_safety_checker": true
+    },
+    "input_sha256": "47a5668ead82ddd7a69653724c8b76e392fcf169049f2cf3862b954f25e44008",
+    "request_sha256": "94ababe1c434ca8a77f9ae5a1a1c8da22153af96b1d7bb6f1c6c2780920e3634",
+    "input_dimensions": [
+      1536,
+      864
+    ],
+    "reserved_usd": 0.48,
+    "billing_actual_usd": null,
+    "state": "COMPLETED",
+    "label": "PRIVATE_CANDIDATE_NOT_RELEASE_CLEARED",
+    "seed_control": "not_exposed",
+    "request_id": "01a22c6e-282e-7052-8d67-cf09258b4ddf",
+    "output_dimensions": [
+      1536,
+      864
+    ],
+    "output_sha256": "762bec27311cdc96f2816a95f6a91501a5f84f835e9fe340796deae595be1846",
+    "finished_utc": "2026-11-30T12:29:45Z",
+    "aspect_ratio_match": true,
+    "display_transform": "Proportional resize only; no crop, sharpening or retouching.",
+    "public_use": "PRIVATE_PREVIEW_ONLY"
+  },
+  {
+    "case": "mono",
+    "endpoint": "topaz/restore/image",
+    "parameters": {
+      "output_format": "png",
+      "model": "Recover 3",
+      "enable_safety_checker": true
+    },
+    "input_sha256": "1fe41aecfa4605ca8ae06fcfd52c4fe1845b60971ae9facf5b5e239d9e53760a",
+    "request_sha256": "f2b6c8145a0bd1976cdae417761b49e50dd5b59b0ff593404dfbc7113487dd83",
+    "input_dimensions": [
+      1448,
+      1086
+    ],
+    "reserved_usd": 0.48,
+    "billing_actual_usd": null,
+    "state": "COMPLETED",
+    "label": "PRIVATE_CANDIDATE_NOT_RELEASE_CLEARED",
+    "seed_control": "not_exposed",
+    "request_id": "01a22c6e-c7bb-7cf2-957a-f46941f7cc45",
+    "output_dimensions": [
+      1448,
+      1086
+    ],
+    "output_sha256": "f3f29e93e225edea83cc86419b70eea7c4a50fb162c539ca28057fdda8b0359c",
+    "finished_utc": "2026-11-30T12:30:26Z",
+    "aspect_ratio_match": true,
+    "display_transform": "Proportional resize only; no crop, sharpening or retouching.",
+    "public_use": "PRIVATE_PREVIEW_ONLY"
+  },
+  {
+    "case": "picnic",
+    "endpoint": "topaz/restore/image",
+    "parameters": {
+      "output_format": "png",
+      "model": "Recover 3",
+      "enable_safety_checker": true
+    },
+    "input_sha256": "a50440ae9c1741fd4e368d2e42e600791471c3ecdde4fa6da02a29c9f5fd6ef0",
+    "request_sha256": "1c6f2bf6939c5efe1ba77b812f8fafb45979c86df6d0bdffec84a9ca527e76bc",
+    "input_dimensions": [
+      1536,
+      1024
+    ],
+    "reserved_usd": 0.48,
+    "billing_actual_usd": null,
+    "state": "COMPLETED",
+    "label": "PRIVATE_CANDIDATE_NOT_RELEASE_CLEARED",
+    "seed_control": "not_exposed",
+    "request_id": "01a22c6f-6760-7b93-b05f-1af3135f9c16",
+    "output_dimensions": [
+      1536,
+      1024
+    ],
+    "output_sha256": "ab55a825ba47f123fd8f8dc371208ec4630079dbfc1fb7144a22e64c52f3cfb0",
+    "finished_utc": "2026-11-30T12:30:46Z",
+    "aspect_ratio_match": true,
+    "display_transform": "Proportional resize only; no crop, sharpening or retouching.",
+    "public_use": "PRIVATE_PREVIEW_ONLY"
+  }
+]
