@@ -51,7 +51,7 @@ export function HomeBody() {
       <div className="archival-faq">{FAQ_HOME.map(q => <details key={q.name} className="archival-faq-item"><summary className="archival-faq-q">{q.name}</summary><p className="archival-faq-a">{q.acceptedAnswer.text}</p></details>)}</div>
       <p><a href="/faq/">All questions, photo privacy &amp; restoration limits</a></p>
     </section>
-    <section className="archival-section" aria-labelledby="guides-h2"><h2 id="guides-h2" className="archival-section-h2">Get more from your photo</h2><GrowthLinks/><p><a href="/tools/crop-rotate-photo/">Crop or rotate a working copy locally →</a></p><p><a href="/guides/">All restoration guides →</a></p></section>
+    <section className="archival-section" aria-labelledby="guides-h2"><h2 id="guides-h2" className="archival-section-h2">Get more from your photo</h2><GrowthLinks/><p><a href="/guides/how-to-restore-old-photos/">How to restore old photos →</a></p><p><a href="/tools/crop-rotate-photo/">Crop or rotate a working copy locally →</a></p><p><a href="/guides/">All restoration guides →</a></p></section>
     <section className="archival-section" aria-labelledby="plans-h2" data-block="pricing-teaser">
       <h2 id="plans-h2" className="archival-section-h2">One portrait or the whole album</h2>
       <p className="archival-section-body">{PRODUCT_FACTS.billing}</p>
