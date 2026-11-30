@@ -1,5 +1,7 @@
 import { consumeJob } from './producer.js';
 import { FalCodeFormerAdapter } from '../fal-codeformer.js';
+import { FalPhotoRestorationAdapter } from '../fal-photo-restoration.js';
+import { paddingGeometry, photoInputOptions, unpadPhotoOutput } from '../old-photo-geometry.js';
 import { ModerationError } from '../openai-moderation.js';
 import { ImageNormalizationError, validateProviderOutput } from '../image-normalizer.js';
 
@@ -58,6 +60,10 @@ async function persistProviderStatus(repository, job, requestId, rawStatus) {
 }
 
 async function runJob(job, env) {
+  const restorationType = job.restoration_type || 'face';
+  const wholePhoto = restorationType === 'old_photo';
+  if (!['face','old_photo'].includes(restorationType) || (wholePhoto && (Number(job.cost_credits) !== 4 || job.spec_version !== 'r12_pixels_v1'))) return { state: 'blocked_at_output', error_code: 'INVALID_REQUEST' };
+  if (wholePhoto) env = { ...env, PROVIDER: env.OLD_PHOTO_PROVIDER || (env.PROVIDER instanceof FalCodeFormerAdapter ? new FalPhotoRestorationAdapter({ transport: env.PROVIDER.transport, key: env.PROVIDER.key, baseUrl: env.PROVIDER.baseUrl }) : null) };
   if (env.PROTECTIVE_GUARD?.provider_submit_paused) {
     // No input/moderation/result/settlement while held. A provider observation
     // is not a local terminal outcome; unknown and outages remain unresolved.
@@ -102,7 +108,7 @@ async function runJob(job, env) {
       if (typeof env.INPUT_SIGNER.sign !== 'function') throw Object.assign(new Error('input grant unavailable'), { code: 'R2_UNAVAILABLE', retryable: true });
       const grant = await env.INPUT_SIGNER.sign({ key: job.input_object_key, owner: job.visitor_id, purpose: 'provider-input', ttl: 900 });
       if (!grant?.url) throw Object.assign(new Error('input grant unavailable'), { code: 'R2_UNAVAILABLE', retryable: true });
-      submissionInput = { image_url: grant.url, fidelity: job.fidelity ?? 0.5, upscale_factor: job.upscale_factor ?? 2, face_upscale: Boolean(job.face_upscale), seed: job.seed ?? 0 };
+      submissionInput = wholePhoto ? { image_url: grant.url, ...photoInputOptions(input, Number(job.input_width), Number(job.input_height)) } : { image_url: grant.url, fidelity: job.fidelity ?? 0.5, upscale_factor: job.upscale_factor ?? 2, face_upscale: Boolean(job.face_upscale), seed: job.seed ?? 0 };
     } else submissionInput = { image: input, job };
     let submitted;
     if (!(await reservationValid(repository, job))) return entitlementHeld(job);
@@ -153,7 +159,7 @@ async function runJob(job, env) {
       validated = await validateProviderOutput({
         images: env.OUTPUT_IMAGES,
         bytes: output,
-        expectedOutput: { width: Number(job.input_width) * 2, height: Number(job.input_height) * 2 },
+        expectedOutput: wholePhoto ? (()=>{const g=paddingGeometry(Number(job.input_width),Number(job.input_height));return{width:g.width*2,height:g.height*2};})() : { width: Number(job.input_width) * 2, height: Number(job.input_height) * 2 },
         declaredMime: declaredOutputMime,
       });
     } catch (error) {
@@ -164,6 +170,19 @@ async function runJob(job, env) {
     }
     output = validated.bytes;
     outputMime = validated.mime;
+    if (wholePhoto) {
+      if (outputMime !== 'image/png') {
+        if (!env.OUTPUT_IMAGES?.input) throw Object.assign(new Error('whole-photo output decoder unavailable'), { code: 'OUTPUT_VALIDATION_UNAVAILABLE', retryable: true });
+        const converted = await env.OUTPUT_IMAGES.input(new Blob([output]).stream()).transform({}).output({ format: 'image/png', anim: false });
+        const response = await converted.response();
+        if (!response.ok) throw Object.assign(new Error('whole-photo PNG conversion failed'), { code: 'OUTPUT_INVALID', retryable: false });
+        const canonical = await validateProviderOutput({ images: env.OUTPUT_IMAGES, bytes: new Uint8Array(await response.arrayBuffer()), expectedOutput: validated.decoded, declaredMime: 'image/png' });
+        output = canonical.bytes;
+      }
+      output = unpadPhotoOutput(output, Number(job.input_width), Number(job.input_height));
+      outputMime = 'image/png';
+      await validateProviderOutput({ images: env.OUTPUT_IMAGES, bytes: output, expectedOutput: {width:Number(job.input_width)*2,height:Number(job.input_height)*2}, declaredMime:'image/png' });
+    }
   }
   let post;
   try { post = await moderation.check({ image: output, mime: outputMime, phase: 'output' }); }

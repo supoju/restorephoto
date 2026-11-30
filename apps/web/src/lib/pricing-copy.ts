@@ -5,11 +5,11 @@ export const FREE_PREVIEW = { slug:'free_preview',name:'Free restoration',priceL
 export const CATALOG_TIERS = R12_PLANS;
 const q=(name:string,text:string)=>({'@type':'Question',name,acceptedAnswer:{'@type':'Answer',text}});
 export const FAQ_PRICING = [
- q('Is a subscription required?', 'No. Try one free restoration every 30 days, buy a one-time pack, or choose a monthly plan. 1 photo = 1 restoration.'),
+ q('Is a subscription required?', 'No. Try one free face enhancement every 30 days or buy a one-time credit pack. Face enhancement uses 1 credit; whole-photo restoration uses 4 credits.'),
  q('Can I buy another one-time pack later?', 'Yes. Buy another pack whenever you need more restorations. Each purchase adds its own allowance and expiry date.'),
- q('Do one-time restorations expire?', 'Yes. Restorations from each new one-time pack are valid for 12 months from purchase. Monthly allowances expire at the end of their billing period and do not roll over. Existing purchases retain their original terms.'),
- q('What happens if a restoration fails?', 'Failed restorations are not charged. A successful restoration uses one allowance. If a job is still processing, check its status before submitting it again.'),
- q('Can I cancel a monthly plan anytime?', 'Yes. Cancel anytime using Manage subscription, or contact support for help. Cancellation stops future renewals; you keep unused restorations until the end of the period already paid for.')
+ q('Do one-time restorations expire?', 'Yes. Credits from each one-time pack are valid for 12 calendar months from purchase. Packs do not renew automatically.'),
+ q('What happens if a restoration fails?', 'Failed restorations are not charged. A successful face enhancement uses 1 credit; a whole-photo restoration uses 4 credits. If a job is still processing, check its status before submitting it again.'),
+ q('Is whole-photo restoration free?', 'No. Free eligibility applies only to face enhancement. Whole-photo restoration requires 4 paid credits per successful result.')
 ];
 // Operational errors remain available for the upload flow, not a permanent pricing-page banner.
 export const PRICING_COPY = {
@@ -19,5 +19,5 @@ export const PRICING_COPY = {
  statusBothPaused:'Please try again shortly or contact support.',
  'status.unverified':'Please try again shortly or contact support.',
  'status.restoration_paused':'Photo restoration is temporarily paused. Your existing photos and balance are unchanged.',
- sharedRules:['1 photo = 1 restoration. Failed restorations are not charged.']
+ sharedRules:['Face enhancement: 1 credit. Whole-photo restoration: 4 credits. Failed restorations are not charged.']
 } as const;

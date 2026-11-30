@@ -55,8 +55,8 @@ describe('Stage 09E: SEO R3 repairs', () => {
 
   describe('Pricing current simple offer scope',()=>{
     test('states the ordinary charging rule without legal or resolution calculators',()=>{
-      const {container}=render(<PricingPage/>);const text=container.textContent||'';expect(text).toContain('1 photo = 1 restoration.');expect(text).not.toMatch(/forensic-grade|ID-grade|No unconstrained plan|credits|pixels/);
-      expect(container.querySelector('[data-slug="restore_pro_monthly"]')).toHaveTextContent('300 restorations/month');
+      const {container}=render(<PricingPage/>);const text=container.textContent||'';expect(text).toContain('Face enhancement: 1 credit. Whole-photo restoration: 4 credits.');expect(text).not.toMatch(/forensic-grade|ID-grade|No unconstrained plan|pixels/);
+      expect(container.querySelector('[data-slug="credits_archive"]')).toHaveTextContent('120 credits'); expect(container.querySelector('[data-slug="restore_pro_monthly"]')).toBeNull();
     });
   });
 });

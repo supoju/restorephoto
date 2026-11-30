@@ -57,7 +57,7 @@ describe('Stage 10-R1 — Pricing preserved honesty guards', () => {
     expect(text).not.toMatch(/#subscribe-/);
   });
 
-  test('1 free restoration every 30 days entry stays informational with a working support link', () => {
+  test('1 free face enhancement every 30 days entry stays informational with a working support link', () => {
     const free = container.querySelector('.pricing-free-banner');
     expect(free).not.toBeNull();
     const support = within(free as HTMLElement).getByRole('link', { name: 'Try it free' });
@@ -69,18 +69,18 @@ describe('Stage 10-R1 — Pricing preserved honesty guards', () => {
     // R11 keeps the free entry compact and renders two paid cards per
     // active group. Exercise the real switcher before combining visible
     // copy for the R12 catalog assertion.
-    expect(text).toContain('1 free restoration every 30 days');
+    expect(text).toContain('1 free face enhancement every 30 days');
     expect(text).toContain('Starter');
     expect(text).toContain('Family');
     expect(screen.queryByRole('tab')).toBeNull();
     text = `${text}\n${gatherText(container)}`;
-    expect(text).toContain('Monthly');
-    expect(text).toContain('Pro Monthly');
+    expect(text).not.toContain('Monthly');
+    expect(text).toContain('Archive');
     // R12 frozen prices (subscriptions only — packs are one-time).
     expect(text).toContain('$2.99'); // Starter
     expect(text).toContain('$9.99'); // Family
     expect(text).toContain('$5.99'); // Monthly
-    expect(text).toContain('$14.99'); // Pro Monthly
+    expect(text).not.toContain('$14.99'); // Retired Pro Monthly
     // Pre-R9 legacy prices MUST NOT appear anywhere on /pricing.
     for (const banned of ['$4.99 / mo', '$9.99 / mo', '$19.99 / mo', '$49.99 / year', '$99.99 / year', '$199.99 / year']) {
       expect(text).not.toContain(banned);

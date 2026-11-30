@@ -12,12 +12,13 @@ test('explicit local-copy handoff selects only, stops recording and never auto-s
  expect(await screen.findByTestId('upload-filename')).toHaveTextContent('photo-prepared.png');expect(events.length).toBeGreaterThan(0);expect(screen.getByTestId('upload-consent')).not.toBeChecked();expect(calls.every(c=>c.startsWith('GET'))).toBe(true);
  view.unmount();window.removeEventListener('restorephoto:private-preview',stop);
 });
-test('whole-photo private preview has no face-only uploader or false free-processing action',()=>{
+test('whole-photo production page has only its paid uploader and same-page actions',()=>{
  const html=renderToString(<GrowthPage path="/restore-old-family-photos"/>);const d=new DOMParser().parseFromString(html,'text/html');
- expect(d.querySelectorAll('input[type=file]')).toHaveLength(0);
- expect(d.querySelector('.growth-hero a.growth-cta')?.getAttribute('href')).toBe('#old-photo-preview');
- expect(d.body.textContent).toContain('Processing is not enabled in this private preview');
- expect(d.querySelector('.growth-start')).toBeNull();
+ expect(d.querySelectorAll('input[type=file]')).toHaveLength(1);
+ expect(d.querySelector('.growth-hero a.growth-cta')?.getAttribute('href')).toBe('#restore-old-photo');
+ expect(d.body.textContent).toContain('Whole-photo restoration uses 4 credits');
+ expect(d.body.textContent).not.toContain('Prepare free restoration');
+ expect(d.querySelector('.growth-start a')?.getAttribute('href')).toBe('#restore-old-photo');
 });
 test.each(['/restore-blurry-face-photo'] as const)('use-case %s has one uploader and same-page hero/footer actions',path=>{
  const html=renderToString(<GrowthPage path={path}/>);const d=new DOMParser().parseFromString(html,'text/html');expect(d.querySelectorAll('input[type=file]')).toHaveLength(1);expect(d.querySelector('.growth-hero button')?.textContent).toContain('Upload a photo');expect(d.querySelector('.growth-start a')?.getAttribute('href')).toBe('#restore-photo');

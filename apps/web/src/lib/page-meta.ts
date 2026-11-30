@@ -178,7 +178,7 @@ export function pricingMeta(): PageMeta {
   return {
     title: `Photo Restoration Pricing | ${BRAND}`,
     description:
-      "Try one free restoration every 30 days. One-time packs from $2.99 or monthly plans from $5.99. 1 photo = 1 restoration. No subscription required.",
+      "Try one free face enhancement every 30 days. One-time packs from $2.99 for 25 credits. Face enhancement costs 1 credit; whole-photo restoration costs 4. No subscription.",
     canonical: absoluteUrl('/pricing'),
     h1: 'Simple photo restoration pricing',
     jsonLd: jsonGraph([
@@ -246,7 +246,7 @@ export function refundMeta(): PageMeta {
   return {
     title: `Refund Policy – ${BRAND} Face Photo Restorer`,
     description:
-      'When failed, timed-out, or rejected jobs are not charged, when monthly restorations do not roll over, and how cancellation and disputes work.',
+      'When failed, timed-out, or rejected jobs are not charged, when credits expire, and how cancellation and disputes work.',
     canonical: absoluteUrl('/refund'),
     h1: 'Refund Policy',
     jsonLd: jsonGraph([

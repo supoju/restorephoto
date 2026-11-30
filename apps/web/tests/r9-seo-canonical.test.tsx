@@ -27,5 +27,5 @@ test('404 has no home canonical and website identity resolves without invented r
   expect(graph.find((x: any) => x['@type'] === 'WebSite')['@id']).toBe('https://restorephoto.org/#website');
   expect(graph.find((x: any) => x['@type'] === 'SoftwareApplication').url).toBe('https://restorephoto.org/');
   expect(homeMeta().jsonLd).not.toMatch(/aggregateRating|reviewRating/);
-  expect(pricingMeta().description).toBe("Try one free restoration every 30 days. One-time packs from $2.99 or monthly plans from $5.99. 1 photo = 1 restoration. No subscription required.");
+  expect(pricingMeta().description).toBe("Try one free face enhancement every 30 days. One-time packs from $2.99 for 25 credits. Face enhancement costs 1 credit; whole-photo restoration costs 4. No subscription.");
 });

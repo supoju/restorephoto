@@ -5,7 +5,7 @@
   "drafts": {
     "privacy": {
       "source_path": "docs/copy/r9-legal/privacy-draft.md",
-      "source_sha256": "8648f28a7c2a06cd98f0c09559c4eec91eb65a864025ef5d526b39c11ff7f72c",
+      "source_sha256": "c1809f02b24222bd8465c831b1c787ec970cca19295cb60b45e23b25a400eb87",
       "sections": [
         {
           "id": "who-we-are",
@@ -63,7 +63,7 @@
             },
             {
               "type": "paragraph",
-              "text": "Safety checks apply to both uploaded photos and generated results. If a required check fails, is unavailable, or cannot be validated, the service does not provide a restoration result and does not charge restorations. Automated checks cannot detect every kind of illegal or harmful content and are not a complete system for detecting child sexual abuse material."
+              "text": "Safety checks apply to both uploaded photos and generated results. If a required check fails, is unavailable, or cannot be validated, the service does not provide a restoration result and does not consume credits or the free successful-preview allowance. Automated checks cannot detect every kind of illegal or harmful content and are not a complete system for detecting child sexual abuse material."
             },
             {
               "type": "paragraph",
@@ -127,7 +127,7 @@
           "blocks": [
             {
               "type": "paragraph",
-              "text": "The current offers are Starter ($2.99 one-time, 30 restorations), Family ($5.99 one-time, 75 restorations), Archive ($9.99 one-time, 150 restorations), Monthly ($5.99 per month, 100 restorations per billing period), and Pro Monthly ($14.99 per month, 300 restorations per billing period). 1 photo = 1 restoration. New one-time packs are valid for 12 calendar months from purchase and do not renew. Monthly plans renew monthly until cancelled; unused monthly restorations do not roll over. Cancel anytime through subscription settings or contact support. Existing purchases retain their original allowance, expiry date, and processing terms. A checkout request is not a completed payment."
+              "text": "The current offers are Starter ($2.99 one-time, 25 credits), Family ($5.99 one-time, 60 credits), and Archive ($9.99 one-time, 120 credits). New one-time packs are valid for 12 calendar months from purchase and do not renew. No new monthly subscriptions are offered. Existing purchases retain their original allowance, expiry date, and processing terms. Credits are not a count of photos: a paid Face Enhancer job costs 1 credit and an Old Photo Restoration job costs 4 credits. Four successful Old Photo Restoration jobs use 16 credits. A checkout request is not a completed payment."
             }
           ]
         },
@@ -145,11 +145,11 @@
         }
       ],
       "effective_date_placeholder": "2026-08-25",
-      "source_byte_count": 5886
+      "source_byte_count": 5748
     },
     "terms": {
       "source_path": "docs/copy/r9-legal/terms-draft.md",
-      "source_sha256": "959477199fad9edb76c99b52996786aeb4c171b5e33e2b938a72634e77af2853",
+      "source_sha256": "4ed13c5354acd15d020babaff437b2a4c36a6e92b38719782888a8aaed8622ab",
       "sections": [
         {
           "id": "acceptance",
@@ -176,6 +176,10 @@
             {
               "type": "paragraph",
               "text": "The Service accepts a static JPEG, PNG, or WebP photo for safety checks, image preparation, and AI restoration. It is intended for personal and family-photo restoration, not forensic, ID-verification, immigration, or legal use. We may decline or stop processing for safety, legal, or technical reasons."
+            },
+            {
+              "type": "paragraph",
+              "text": "Face Enhancer and Old Photo Restoration are independent jobs, not a chained process. The free Face Enhancer preview uses processing up to 512 pixels on the long side. Old Photo Restoration is paid only. Paid jobs use processing up to 1024 pixels on the long side, with expected 2x output up to 2048 pixels on the long side while retaining the original frame; output size is not a quality or identity guarantee. If an image needs to be scaled down for processing, your consent is required before continuing."
             }
           ]
         },
@@ -204,14 +208,14 @@
           ]
         },
         {
-          "id": "fees-and-restorations",
+          "id": "fees-and-credits",
           "level": "2",
           "number": "5",
-          "title": "Fees and restorations",
+          "title": "Fees and credits",
           "blocks": [
             {
               "type": "paragraph",
-              "text": "The current offers are Starter ($2.99 one-time, 30 restorations), Family ($5.99 one-time, 75 restorations), Archive ($9.99 one-time, 150 restorations), Monthly ($5.99 per month, 100 restorations per billing period), and Pro Monthly ($14.99 per month, 300 restorations per billing period). 1 photo = 1 restoration. New one-time packs are valid for 12 calendar months from purchase and do not renew. Monthly plans renew monthly until cancelled; unused monthly restorations do not roll over. Cancel anytime through subscription settings or contact support. Existing purchases retain their original allowance, expiry date, and processing terms. An allowance is held when you confirm and consumed only after a successful result. Failed restorations are not charged. Unconfirmed results are not proof of failure. Google sign-in is required for the recurring free restoration. One successful free restoration is available at a time, and becomes available again 30 days after the successful result is made available. Unused free restorations do not accumulate."
+              "text": "The current offers are Starter ($2.99 one-time, 25 credits), Family ($5.99 one-time, 60 credits), and Archive ($9.99 one-time, 120 credits). New one-time packs are valid for 12 calendar months from purchase and do not renew. No new monthly subscriptions are offered. Existing purchases retain their original allowance, expiry date, and processing terms. Credits are not a count of photos: a paid Face Enhancer job costs 1 credit and an Old Photo Restoration job costs 4 credits. Four successful Old Photo Restoration jobs use 16 credits. Credits are held when you confirm and consumed only after a successful output has passed required safety checks and been stored for delivery. Holds remain while processing or reconciling an unconfirmed outcome. Only a definitive failure releases a hold; an unknown outcome is not proof of failure and does not authorize an automatic retry. Google sign-in is required for the recurring free Face Enhancer preview. One successful free restoration is available at a time, and becomes available again 30 days after the successful result is made available. Unused free restorations do not accumulate."
             }
           ]
         },
@@ -223,7 +227,7 @@
           "blocks": [
             {
               "type": "paragraph",
-              "text": "See /refund. Failed, timed-out, and rejected restorations are not charged. Contact support if restorations were deducted incorrectly or a service fault prevents downloading a successful result. Eligible refunds go to the original payment method by default; you may request restorations instead."
+              "text": "See /refund. Definitively failed, timed-out, and safety-rejected jobs do not consume credits or the free successful-preview allowance. An unconfirmed outcome remains on hold while reconciling. Contact support if credits were deducted incorrectly or a service fault prevents downloading a successful result. Eligible refunds go to the original payment method by default; you may request credits instead."
             }
           ]
         },
@@ -235,7 +239,7 @@
           "blocks": [
             {
               "type": "paragraph",
-              "text": "We check uploaded photos and generated results. If a required safety check fails, is unavailable, or cannot be validated, the result is not provided and restorations are not charged. Automated checks are not a complete detection system for illegal or exploitative content. We may keep limited records for security or legal obligations and suspend repeat abuse. Report concerns through /contact without attaching images."
+              "text": "We check uploaded photos and generated results. If a required safety check fails, is unavailable, or cannot be validated, the result is not provided and credits and the free successful-preview allowance are not consumed. Automated checks are not a complete detection system for illegal or exploitative content. We may keep limited records for security or legal obligations and suspend repeat abuse. Report concerns through /contact without attaching images."
             }
           ]
         },
@@ -267,7 +271,7 @@
           "blocks": [
             {
               "type": "paragraph",
-              "text": "Google sign-in is required for the recurring free restoration. A separate secure identity cookie may help restore an existing session but does not grant a new free preview. Removing cookies does not delete server-side records, reset eligibility, or cancel a subscription. Existing purchases retain their original restorations, expiry date, and processing terms."
+              "text": "Google sign-in is required for the recurring free Face Enhancer preview. A separate secure identity cookie may help restore an existing session but does not grant a new free preview. Removing cookies does not delete server-side records, reset eligibility, or cancel a subscription. Existing purchases retain their original allowance, expiry date, and processing terms."
             },
             {
               "type": "paragraph",
@@ -365,11 +369,11 @@
         }
       ],
       "effective_date_placeholder": "2026-08-25",
-      "source_byte_count": 7870
+      "source_byte_count": 8535
     },
     "refund": {
       "source_path": "docs/copy/r9-legal/refund-draft.md",
-      "source_sha256": "ce588ac33fe85a18dadbc4eb5656cd1318e7fada4710052dbf38fda11caeab60",
+      "source_sha256": "e493a23159771ed2332ae14fbadd65fa863b020a83a09e90f70424ed33985af5",
       "sections": [
         {
           "id": "summary",
@@ -379,19 +383,19 @@
           "blocks": [
             {
               "type": "paragraph",
-              "text": "Restorations are used only when a successful, available restoration is settled. A confirmed failed, timed-out, safety-rejected, or cancelled-before-processing job releases its user hold and does not use paid restorations or a free successful-preview allowance. If the outcome is unconfirmed, check the job or contact support before starting again. A download problem affecting a successful result may be reviewed for correction or refund."
+              "text": "Credits are consumed only when a successful output has passed required safety checks and been stored for delivery. A confirmed failed, timed-out, safety-rejected, or cancelled-before-processing job releases its user hold and does not use paid credits or a free successful-preview allowance. If the outcome is unconfirmed, check the job or contact support before starting again. A download problem affecting a successful result may be reviewed for correction or refund."
             }
           ]
         },
         {
-          "id": "purchases-and-restoration-use",
+          "id": "purchases-and-credit-use",
           "level": "2",
           "number": "2",
-          "title": "Purchases and restoration use",
+          "title": "Purchases and credit use",
           "blocks": [
             {
               "type": "paragraph",
-              "text": "The current offers are Starter ($2.99 one-time, 30 restorations), Family ($5.99 one-time, 75 restorations), Archive ($9.99 one-time, 150 restorations), Monthly ($5.99 per month, 100 restorations per billing period), and Pro Monthly ($14.99 per month, 300 restorations per billing period). 1 photo = 1 restoration. New one-time packs are valid for 12 calendar months from purchase and do not renew. Monthly plans renew monthly until cancelled; unused monthly restorations do not roll over. Cancel anytime through subscription settings or contact support. Existing purchases retain their original allowance, expiry date, and processing terms. Google sign-in is required for the recurring free restoration. One successful free restoration is available at a time, and becomes available again 30 days after the successful result is made available. Unused free restorations do not accumulate."
+              "text": "The current offers are Starter ($2.99 one-time, 25 credits), Family ($5.99 one-time, 60 credits), and Archive ($9.99 one-time, 120 credits). New one-time packs are valid for 12 calendar months from purchase and do not renew. No new monthly subscriptions are offered. Existing purchases retain their original allowance, expiry date, and processing terms. Credits are not a count of photos: a paid Face Enhancer job costs 1 credit and an Old Photo Restoration job costs 4 credits. Four successful Old Photo Restoration jobs use 16 credits. Google sign-in is required for the recurring free Face Enhancer preview. One successful free restoration is available at a time, and becomes available again 30 days after the successful result is made available. Unused free restorations do not accumulate."
             }
           ]
         },
@@ -403,7 +407,7 @@
           "blocks": [
             {
               "type": "paragraph",
-              "text": "A hold can exist while a job is waiting, processing, or awaiting confirmation. A confirmed failure releases the hold. An unknown outcome does not release the hold and does not create an automatic retry. Missing or unavailable safety checks prevent a result from being delivered. Safety and security attempts remain subject to protective limits."
+              "text": "A hold can exist while a job is waiting, processing, or reconciling an unconfirmed outcome. A confirmed failure releases the hold. An unknown outcome does not release the hold and does not create an automatic retry. Missing or unavailable safety checks prevent a result from being delivered. Safety and security attempts remain subject to protective limits."
             }
           ]
         },
@@ -415,19 +419,19 @@
           "blocks": [
             {
               "type": "paragraph",
-              "text": "A service-side fault that prevents downloading a successful result is eligible for review and possible correction or refund. Removing a successfully delivered photo or allowing its storage period to expire does not by itself undo settled restoration use. Contact support without sending the photo, private link, password, or card details."
+              "text": "A service-side fault that prevents downloading a successful result is eligible for review and possible correction or refund. Removing a successfully delivered photo or allowing its storage period to expire does not by itself undo settled credit use. Contact support without sending the photo, private link, password, or card details."
             }
           ]
         },
         {
-          "id": "unused-restorations-and-expiry",
+          "id": "unused-credits-and-expiry",
           "level": "2",
           "number": "5",
-          "title": "Unused restorations and expiry",
+          "title": "Unused credits and expiry",
           "blocks": [
             {
               "type": "paragraph",
-              "text": "Eligible unused one-time restorations may be reviewed for a proportional refund based on the amount actually paid for that purchase, not a newer catalog price. New one-time packs expire after 12 calendar months. Existing purchases keep their original expiry date. Monthly allowances do not roll over."
+              "text": "Eligible unused one-time credits may be reviewed for a proportional refund based on the amount actually paid for that purchase, not a newer catalog price. New one-time packs expire after 12 calendar months. Existing purchases keep their original expiry date. Historical entitlements remain subject to their original terms."
             }
           ]
         },
@@ -463,7 +467,7 @@
           "blocks": [
             {
               "type": "paragraph",
-              "text": "Refunds go to the original payment method in the original currency unless you choose restorations. We do not refund in cash, gift cards, or a different currency. Bank transfer fees or currency-conversion costs imposed by your bank are not refunded. Processing time depends on the payment provider and bank."
+              "text": "Refunds go to the original payment method in the original currency unless you choose credits. We do not refund in cash, gift cards, or a different currency. Bank transfer fees or currency-conversion costs imposed by your bank are not refunded. Processing time depends on the payment provider and bank."
             }
           ]
         },
@@ -517,7 +521,7 @@
         }
       ],
       "effective_date_placeholder": "2026-08-25",
-      "source_byte_count": 4554
+      "source_byte_count": 4434
     }
   },
   "owner_placeholders_in_public_body": [],
@@ -526,5 +530,5 @@
     "terms": "2026-08-25",
     "refund": "2026-08-25"
   },
-  "inputs_combined_sha256": "c2fce8ac9f7acbf365faba00b804bd7de1cc27f275212ee04d29241feb58d417"
+  "inputs_combined_sha256": "5815a5fba0262a4d33a9f112e2765fa5493a5f1e0bf6c482cb35a28138d2c7ef"
 }

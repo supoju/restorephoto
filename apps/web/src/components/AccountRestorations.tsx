@@ -2,7 +2,7 @@ import * as React from 'react';
 import type {FetchLike} from '@/lib/api-client';
 import {formatUtc} from '@/lib/r12-contract';
 const browserFetch:FetchLike=(url,init)=>fetch(url,init);
-type Plan={name:string;kind:string;restorations_granted:number|null;restorations_available:number|null;restorations_used:number|null;restorations_reserved:number|null;expires_at:number;status:string};
+type Plan={name:string;kind:string;credits_granted:number|null;credits_available:number|null;credits_used:number|null;credits_reserved:number|null;expires_at:number;status:string};
 type Balance={balances_by_version:Array<{catalog_version:string;spendable:number}>;paid_plans:Plan[];reconciliation_required?:boolean;free?:{available:boolean;state:string;next_eligible_at?:number|null}};
 export function AccountRestorations({apiFetcher,authenticated,compact=false}:{apiFetcher?:FetchLike;authenticated?:boolean;compact?:boolean}){
  const fetcher=apiFetcher||browserFetch;
@@ -31,14 +31,14 @@ export function AccountRestorations({apiFetcher,authenticated,compact=false}:{ap
   return()=>{active=false;++generation;clearTimeout(timer);for(const e of ['focus','pageshow','fpr:quota-changed','fpr:auth-changed'])window.removeEventListener(e,changed);};
  },[fetcher,authenticated]);
  if(!signedIn||authenticated===false)return null;
- const count=balance?Math.floor((balance.balances_by_version.find(b=>b.catalog_version==='r12_20260911')?.spendable||0)/5):null;
- if(compact)return <a className="account-balance-link" href="/auth/complete/">{count===null?'Your plan & balance':`${count} photos left`}</a>;
+ const count=balance?(balance.balances_by_version.find(b=>b.catalog_version==='r12_20260911')?.spendable ?? 0):null;
+ if(compact)return <a className="account-balance-link" href="/auth/complete/">{count===null?'Your plan & balance':`${count} credits available`}</a>;
  return <section className="account-restorations" aria-label="Your plan and balance">
   <div className="account-balance-heading"><h2>Your restorations</h2><button type="button" disabled={busy} onClick={()=>refreshRef.current()}>Refresh balance</button></div>
-  {error?<p role="alert">Could not load your balance. Please refresh; your purchased photos have not been removed.</p>:!balance?<p role="status">Loading your balance…</p>:<>
-   <p className="account-balance-total" role="status">{count} photos left</p><p>Paid restorations available now. Photos being processed are held separately and charged only on success.</p>
+  {error?<p role="alert">Could not load your balance. Please refresh; your purchased credits have not been removed.</p>:!balance?<p role="status">Loading your balance…</p>:<>
+   <p className="account-balance-total" role="status">{count} credits available</p><p>Face enhancement uses 1 credit; whole-photo restoration uses 4. Credits for processing jobs are held separately and charged only on success.</p>
    {balance.reconciliation_required&&<p role="alert">Your balance needs review. Please contact support before purchasing again.</p>}
-   {balance.paid_plans.length===0?<p>No paid pack or monthly allowance has been credited to this account yet.</p>:<div className="account-plan-grid">{balance.paid_plans.map((p,i)=><article className="account-plan" key={i}><h3>{p.name}</h3><p>{p.kind==='monthly'?'Monthly plan':'One-time pack'} · {p.status}</p>{p.restorations_available!==null?<><strong>{p.restorations_available} available</strong><p>{p.restorations_used} used · {p.restorations_granted} purchased{p.restorations_reserved?` · ${p.restorations_reserved} processing`:''}</p></>:<p>Earlier allowance preserved. Contact support to use it.</p>}<p>Valid until {formatUtc(p.expires_at)}</p></article>)}</div>}
+   {balance.paid_plans.length===0?<p>No paid credit pack has been credited to this account yet.</p>:<div className="account-plan-grid">{balance.paid_plans.map((p,i)=><article className="account-plan" key={i}><h3>{p.name}</h3><p>{p.kind==='monthly'?'Monthly plan':'One-time pack'} · {p.status}</p>{Number.isSafeInteger(p.credits_available)?<><strong>{p.credits_available} available</strong><p>{p.credits_used} credits used · {p.credits_granted} credits purchased{p.credits_reserved?` · ${p.credits_reserved} processing`:''}</p></>:<p>Earlier allowance preserved. Contact support to use it.</p>}<p>Valid until {formatUtc(p.expires_at)}</p></article>)}</div>}
    <p>{balance.free?.available?'Free restoration: 1 available.':balance.free?.next_eligible_at?`Next free restoration: ${formatUtc(balance.free.next_eligible_at)}.`:'Free restoration is not available right now.'}</p>
    <a className="button-link" href="/#restore-photo">Restore a photo</a>
   </>}

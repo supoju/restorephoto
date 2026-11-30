@@ -48,6 +48,7 @@ import {
 } from '@/lib/api-client';
 
 export interface UploadToolProps {
+  restorationType?: 'face' | 'old_photo';
   /** Explicit user-initiated handoff; never auto-submits. */
   initialFile?: File | null;
   /** Override the default max upload size (bytes). Default = 20 MB. */
@@ -68,7 +69,7 @@ const SafeHatUpload =
   'I confirm I have the right to upload and process this image.';
 
 const HelperLine =
-  'Choose free or paid restoration. 1 photo = 1 restoration.';
+  'Free face preview or paid credits: face enhancement 1 credit; whole-photo restoration 4 credits.';
 
 // ────────────────────────────────────────────────────────────────────────────
 // Per-validation error copy. Each validation error owns a unique user-visible
@@ -221,7 +222,8 @@ export function UploadTool({
   simulatedState,
   showDevBlock = false,
   apiFetcher,
-  initialFile
+  initialFile,
+  restorationType = 'face'
 }: UploadToolProps = {}) {
   const { guard } = useServiceGuard(apiFetcher, !simulatedState);
   const submitAllowed = COMMERCIAL_RELEASE_APPROVED && guard?.provider_submit_paused === false;
@@ -231,7 +233,7 @@ export function UploadTool({
   const [selectedFile, setSelectedFile] = React.useState<File | null>(null);
   const [issue, setIssue] = React.useState(null as FileIssue | null);
   const [consent, setConsent] = React.useState(false);
-  const [mode, setMode] = React.useState<'free' | 'paid'>('free');
+  const [mode, setMode] = React.useState<'free' | 'paid'>(restorationType === 'old_photo' ? 'paid' : 'free');
   const targetLongSide = mode === 'free' ? '512' : '1024';
   const [resizeConsent, setResizeConsent] = React.useState(false);
   const [quota, setQuota] = React.useState<R12Quota | null>(null);
@@ -519,7 +521,7 @@ export function UploadTool({
       : REJECTED_CTA
     : fileName
     ? 'Restore this photo'
-    : 'Prepare free restoration';
+    : mode === 'paid' ? 'Prepare paid restoration' : 'Prepare free restoration';
 
   // Submit is gated on: a valid file, no validation issue, explicit
   // consent, and the live view is still `upload` (not currently busy).
@@ -556,6 +558,7 @@ export function UploadTool({
     fd.append('file', file);
     fd.append('consent', 'true');
     fd.append('mode', mode);
+    fd.append('restoration_type', restorationType);
     fd.append('entitlement_version', R12_CATALOG_VERSION);
     fd.append('target_long_side', mode === 'free' ? '512' : targetLongSide);
     fd.append('resize_consent', String(resizeConsent));
@@ -1025,7 +1028,7 @@ export function UploadTool({
       {deletedNotice && <p role="status">Photo deletion requested. This result is no longer available here. Your payment and usage records are retained separately.</p>}
       <form className="upload-tool-form" onSubmit={onSubmit} noValidate>
         <label htmlFor={inputId} className="upload-tool-label">
-          Upload a photo of a face
+          {restorationType === 'old_photo' ? 'Upload an old photo' : 'Upload a photo of a face'}
         </label>
         <input
           ref={inputRef}
@@ -1037,16 +1040,16 @@ export function UploadTool({
           onChange={onChange}
         />
         <p className="upload-tool-helper">{PRODUCT_FACTS.upload}</p>
-        <p className="photo-free-note">{PRODUCT_FACTS.freeLogin}</p>
+        <p className="photo-free-note">{restorationType === 'old_photo' ? 'Whole-photo restoration costs 4 credits. Free eligibility applies only to Face Enhancer.' : PRODUCT_FACTS.freeLogin}</p>
         <fieldset className="upload-tool-processing" aria-label="Restoration type">
           <legend>Choose restoration type</legend>
-          <label><input type="radio" name="r12-mode" checked={mode === 'free'} onChange={() => { setMode('free'); setResizeConsent(false); }} /> Free restoration</label>
+          {restorationType === 'face' && <label><input type="radio" name="r12-mode" checked={mode === 'free'} onChange={() => { setMode('free'); setResizeConsent(false); }} /> Free restoration</label>}
           <label><input type="radio" name="r12-mode" checked={mode === 'paid'} onChange={() => { setMode('paid'); }} /> Paid restoration</label>
         </fieldset>
         {live.errorCode === 'NORMALIZATION_CONSENT_REQUIRED' && <div className="upload-tool-consent" role="status"><p>{live.errorMessage}</p>{live.resizeProposal && <p>Proposed processing size: {live.resizeProposal.width} × {live.resizeProposal.height} px.</p>}<label><input type="checkbox" checked={resizeConsent} onChange={(event) => setResizeConsent(event.target.checked)} /> I agree to proportional resizing to the processing dimensions shown above.</label><p>Continue to prepare your photo. No restoration has started yet.</p></div>}
         {live.errorMessage && live.errorCode !== 'NORMALIZATION_CONSENT_REQUIRED' && <p role="alert">{live.errorMessage}</p>}
         {quota && <aside className="upload-tool-quota" aria-live="polite">
-          <p>Available restorations: {Math.floor((quota.balances_by_version?.find(balance => balance.catalog_version === R12_CATALOG_VERSION)?.spendable || 0) / 5)}.</p>
+          <p>Available credits: {quota.balances_by_version?.find(balance => balance.catalog_version === R12_CATALOG_VERSION)?.spendable ?? 0}.</p>
           {quota.balances_by_version?.some(balance => balance.catalog_version !== R12_CATALOG_VERSION && balance.spendable > 0) && <p>Your earlier purchase balance is preserved. <a href="/contact/">Contact support to use it</a>.</p>}
           {quota.reconciliation_required && <p role="status">Your balance is being checked. Do not submit a duplicate restoration.</p>}
           {quota.free?.state === 'account_required' ? <p>Sign in with Google to use the recurring free preview.</p> : quota.free?.next_eligible_at ? <p>Next eligible: {formatUtc(quota.free.next_eligible_at)}.</p> : quota.free?.state === 'legacy_time_unknown' ? <p>Your previous preview needs support review before a next eligible date can be shown.</p> : null}

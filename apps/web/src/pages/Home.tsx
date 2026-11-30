@@ -16,7 +16,7 @@ export function HomeBody() {
       <p className="photo-eyebrow">Old photos. Familiar faces. Memories worth keeping.</p>
       <h1 id="hero-h1" className="archival-hero-h1">Restore Old Photos with AI</h1>
       <p className="archival-hero-subhead">Bring faded portraits and treasured family photos back into focus. Upload a photo, restore it, and compare the before and after.</p>
-      <div className="photo-hero-actions"><button type="button" data-analytics-cta="hero" data-analytics-destination="generator" className="archival-hero-cta" data-primary-action="upload" onClick={()=>window.dispatchEvent(new Event('restorephoto:choose-file'))}>Upload a photo to enhance</button></div>
+      <div className="photo-hero-actions"><button type="button" data-analytics-cta="hero" data-analytics-destination="generator" className="archival-hero-cta" data-primary-action="upload" onClick={()=>window.dispatchEvent(new Event('restorephoto:choose-file'))}>Upload a photo to enhance</button><a className="archival-hero-cta" href="/restore-blurry-face-photo/">Face Enhancer · 1 credit</a><a className="archival-hero-cta" href="/restore-old-family-photos/">Old Photo Restoration · 4 credits</a></div>
       <p className="photo-free-note">{PRODUCT_FACTS.freeLogin}</p></div><PhotoComparison example={RESTORATION_EXAMPLES[0]} priority/>
     </section>
     <section className="archival-upload-section" aria-labelledby="upload-h2" data-block="upload-card">
@@ -26,7 +26,7 @@ export function HomeBody() {
       </div>
     </section>
     <p className="photo-result-note">{PRODUCT_FACTS.caution}</p>
-    <section className="archival-section" aria-labelledby="repair-choice-h2"><h2 id="repair-choice-h2" className="archival-section-h2">Choose the repair your photo needs</h2><div className="photo-value-grid"><article><h3>Blurry faces</h3><p>Improve the clarity of a recognizable face. The current upload flow uses face enhancement, not whole-print scratch removal.</p><a href="/restore-blurry-face-photo/">Face Enhancer</a></article><article><h3>Scratches and faded prints</h3><p>Compare actual whole-photo repair tests. This private preview does not submit photos or use your allowance.</p><a href="/restore-old-family-photos/">Whole-photo repair preview</a></article><article><h3>Start with a good copy</h3><p>Digitize safely, keep a master, and choose a repair for the damage you have.</p><a href="/guides/how-to-restore-old-photos/">Old-photo restoration guide</a></article></div></section>
+    <section className="archival-section" aria-labelledby="repair-choice-h2"><h2 id="repair-choice-h2" className="archival-section-h2">Choose the repair your photo needs</h2><div className="photo-value-grid"><article><h3>Blurry faces</h3><p>Improve the clarity of a recognizable face. The current upload flow uses face enhancement, not whole-print scratch removal.</p><a href="/restore-blurry-face-photo/">Face Enhancer</a></article><article><h3>Scratches and faded prints</h3><p>Try whole-photo restoration for fading and visible damage. Review the quote first; 4 credits are charged only for a successful result.</p><a href="/restore-old-family-photos/">Old Photo Restoration</a></article><article><h3>Start with a good copy</h3><p>Digitize safely, keep a master, and choose a repair for the damage you have.</p><a href="/guides/how-to-restore-old-photos/">Old-photo restoration guide</a></article></div></section>
     <section className="archival-section" aria-labelledby="uses-h2" data-block="common-uses">
       <h2 id="uses-h2" className="archival-section-h2">For the photos you want to keep</h2>
       <div className="photo-value-grid">
@@ -37,13 +37,13 @@ export function HomeBody() {
     </section>
     <section className="archival-section" aria-labelledby="face-restoration-h2" data-block="face-restoration-seo">
       <h2 id="face-restoration-h2" className="archival-section-h2">AI Face Restoration for Old Photos</h2>
-      <p className="archival-section-body">RestorePhoto is a face photo restorer built for old portraits and family photos where facial clarity matters most. Its AI face restoration process helps restore blurry faces and improve softly focused or faded facial details while keeping the original photo available for comparison. Use it for wedding portraits, childhood snapshots, scanned album photos, and other memories centered on recognizable people. Results can vary, and AI may reconstruct details that were not visible in the source. RestorePhoto focuses on face restoration and clarity; it does not currently offer scratch repair, tear reconstruction, or photo colorization.</p>
+      <p className="archival-section-body">RestorePhoto is a face photo restorer built for old portraits and family photos where facial clarity matters most. Its AI face restoration process helps restore blurry faces and improve softly focused or faded facial details while keeping the original photo available for comparison. Use it for wedding portraits, childhood snapshots, scanned album photos, and other memories centered on recognizable people. Results can vary, and AI may reconstruct details that were not visible in the source. Choose Face Enhancer for facial clarity or Old Photo Restoration for whole-photo fading and visible damage. Neither guarantees removal of every scratch or recovery of missing detail.</p>
     </section>
     <section className="archival-section" aria-labelledby="how-h2" data-block="how-it-works">
       <h2 id="how-h2" className="archival-section-h2">From your album to a fresh look</h2>
       <ol className="archival-how">
         <li><h3 className="archival-how-h3">1. Upload</h3><p className="archival-how-p">Choose a JPG, PNG, or WebP photo. Sign in with Google to try it free.</p></li>
-        <li><h3 className="archival-how-h3">2. Restore</h3><p className="archival-how-p">Confirm your photo. 1 photo = 1 restoration.</p></li>
+        <li><h3 className="archival-how-h3">2. Restore</h3><p className="archival-how-p">Confirm your photo. Face enhancement: 1 credit. Whole-photo restoration: 4 credits.</p></li>
         <li><h3 className="archival-how-h3">3. Keep &amp; share</h3><p className="archival-how-p">Compare your original and result, then download the photo you want to keep.</p></li>
       </ol>
     </section>
@@ -57,7 +57,7 @@ export function HomeBody() {
       <h2 id="plans-h2" className="archival-section-h2">One portrait or the whole album</h2>
       <p className="archival-section-body">{PRODUCT_FACTS.billing}</p>
       <div className="photo-plan-grid">{CATALOG_TIERS.map(tier => <article key={tier.slug}><h3>{tier.name}</h3><p><strong>{tier.priceLabel}</strong></p><p>{tier.photoCountLabel}</p></article>)}</div>
-      <p className="photo-free-note">1 photo = 1 restoration. Failed restorations are not charged.</p>
+      <p className="photo-free-note">Face enhancement: 1 credit. Whole-photo restoration: 4 credits. Failed restorations are not charged.</p>
       <a href="/pricing/" className="archival-pricing-teaser-cta">Compare plans</a>
     </section>
   </div></div>;

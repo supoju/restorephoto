@@ -40,6 +40,10 @@ max_retries = 1
 max_concurrency = 1
 
 [vars]
+# Owner-approved one-time credit packs; historical bindings below remain unchanged.
+STRIPE_PRICE_CREDITS_STARTER = "price_1UhVH2GZr9JIMVMVN1XXq2S0"
+STRIPE_PRICE_CREDITS_FAMILY = "price_1UhVH2GZr9JIMVMV7C0JmsST"
+STRIPE_PRICE_CREDITS_ARCHIVE = "price_1UhVH3GZr9JIMVMVHR0vZ8QR"
 # Owner-authorized restorations_20260915 catalog. Historical prices above remain immutable.
 STRIPE_PRICE_RESTORE_STARTER = "price_1UFsO6GZr9JIMVMVJgwxP9wz"
 STRIPE_PRICE_RESTORE_FAMILY = "price_1UFsO7GZr9JIMVMVqpH9ETJ4"

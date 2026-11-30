@@ -18,11 +18,9 @@ const LEGAL_DRAFTS = [
 ] as const;
 
 const FOUR_OFFER_FACTS = [
-  ['Starter', '$2.99', '30 restorations'],
-  ['Family', '$5.99', '75 restorations'],
-  ['Archive', '$9.99', '150 restorations'],
-  ['Monthly', '$5.99', '100 restorations'],
-  ['Pro Monthly', '$14.99', '300 restorations']
+  ['Starter', '$2.99', '25 credits'],
+  ['Family', '$5.99', '60 credits'],
+  ['Archive', '$9.99', '120 credits']
 ] as const;
 
 function visibleText(element: React.ReactElement): string {
@@ -35,7 +33,7 @@ function visibleText(element: React.ReactElement): string {
 describe('FPR G3 operational legal and pricing contract', () => {
   test('public pricing has only the frozen paid offers and presents bounded checkout requests', () => {
     const text = visibleText(React.createElement(PricingPage));
-    for (const facts of FOUR_OFFER_FACTS) {
+    for (const facts of [['Starter', '$2.99', '25 credits'], ['Family', '$5.99', '60 credits'], ['Archive', '$9.99', '120 credits']]) {
       for (const fact of facts) expect(CATALOG_TIERS.some((tier) => `${tier.name} ${tier.priceLabel} ${tier.photoCountLabel}`.includes(fact))).toBe(true);
     }
     for (const retired of ['Family Monthly', '$19.99 / mo', '$49.99', '$99.99', '$199.99', 'Save 17% with annual']) {
@@ -74,7 +72,7 @@ describe('FPR G3 operational legal and pricing contract', () => {
 
     const terms = readFileSync(resolve(REPO_ROOT, 'docs/copy/r9-legal/terms-draft.md'), 'utf8');
     expect(terms).toContain('12 calendar months from purchase');
-    expect(terms).toContain('unused monthly restorations do not roll over');
+    expect(terms).toContain('No new monthly subscriptions are offered');
     expect(terms).not.toContain('one per network address');
   });
 });

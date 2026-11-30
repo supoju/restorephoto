@@ -76,7 +76,7 @@ test('About and crawler text use current five-offer facts; footer does not dupli
   expect(container.querySelector('[aria-labelledby="about-plans-h2"] a')).toHaveAttribute('href','/pricing/');
   expect(container.querySelector('.site-footer-safehat')).toBeNull();
   const llms = readFileSync(resolve(__dirname, '../public/llms.txt'), 'utf8');
-  expect(llms).toContain('Monthly ($5.99');
+  expect(llms).toContain('Family ($5.99 one-time, 60 credits)'); expect(llms).not.toContain('Pro Monthly');
   expect(llms).toContain('Starter ($2.99 one-time');
   expect(llms).not.toMatch(/Monthly plans start at \$4\.99|or any\s+third-party AI model/);
 });

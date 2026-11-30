@@ -1,4 +1,6 @@
-# RestorePhoto：第一阶段私有预览
+# RestorePhoto：第一阶段私有预览（历史记录）
+
+> 本文记录初始私测阶段，不代表当前发布授权。Hunter 后续明确批准部署及使用 `restorephoto-private-review.html` 图片，并采纳独立人脸/整图模型与 credits 套餐。当前发布契约、验证边界见 `docs/release/credits-old-photo-20261130.md`。下文“不可部署/待批准”均为当时状态，不再作为本次发布限制。
 
 ## 授权与边界
 

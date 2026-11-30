@@ -51,8 +51,8 @@ const offerEnv=Object.fromEntries(RESTORATION_OFFERS.map(p=>[p.priceEnv,`price_$
 function registry(p){return {catalog_version:p.catalogVersion,spec_version:p.specVersion,plan:p.plan,price_id:offerEnv[p.priceEnv],product_id:`prod_${p.plan}`,currency:'usd',amount_cents:p.amountCents,credits:p.credits,mode:p.mode,recurring_interval:p.recurringInterval,recurring_interval_count:p.recurringIntervalCount,livemode:0,active:1,verified_at:1,verification_source:'local synthetic test'};}
 function stripe(calls=[]){return createStripeClient({apiKey:'sk_test_local_fixture',webhookSecret:'whsec_local_fixture',origin:'https://local.test',priceIds:offerEnv,registryLookup:async plan=>registry(RESTORATION_PLAN_CATALOG[plan]),transport:async(url,init)=>{calls.push({url,params:new URLSearchParams(init.body)});return new Response(JSON.stringify({id:'cs_local_'+calls.length,url:'https://checkout.stripe.com/local-synthetic'}));}});}
 test('new offers are exactly owner-approved and old catalog entries stay immutable',()=>{
- assert.deepEqual(RESTORATION_OFFERS.map(p=>[p.amountCents,p.restorations,p.credits]),[[299,30,150],[599,75,375],[999,150,750],[599,100,500],[1499,300,1500]]);
- assert.equal(publicCatalog().offer_version,OFFER_VERSION);assert.equal(publicCatalog().plans.length,5);
+ assert.deepEqual(RESTORATION_OFFERS.map(p=>[p.amountCents,p.restorations,p.credits]),[[299,25,25],[599,60,60],[999,120,120]]);
+ assert.equal(publicCatalog().offer_version,OFFER_VERSION);assert.equal(publicCatalog().plans.length,3);
  assert.deepEqual(Object.values(R12_PLAN_CATALOG).map(p=>p.amountCents),[299,899,599,1499]);
 });
 test('12 calendar month expiry clamps leap day, while historical purchase keeps 365-day rule',()=>{
@@ -62,7 +62,7 @@ test('12 calendar month expiry clamps leap day, while historical purchase keeps 
 test('public offer discovery is anonymous, exact and fail-closed until all registry prices verify',async()=>{
  const held=createApp();const r=await held.fetch(new Request('https://local.test/api/public-catalog'));assert.equal(r.status,200);assert.equal((await r.json()).checkout_available,false);
  const active=createApp({providerEnabled:true,paymentEnabled:true,protectiveGuard:{checkout_paused:false,provider_submit_paused:false},stripeClient:stripe()});
- const b=await(await active.fetch(new Request('https://local.test/api/public-catalog'))).json();assert.equal(b.checkout_available,true);assert.equal(b.plans.length,5);
+ const b=await(await active.fetch(new Request('https://local.test/api/public-catalog'))).json();assert.equal(b.checkout_available,true);assert.equal(b.plans.length,3);
 });
 test('new checkout identity never falls back to an old price, and old offers stop accepting new orders after rollout',async()=>{
  const calls=[],c=stripe(calls);assert.equal(await c.currentCatalogReady(),true);
@@ -83,19 +83,19 @@ for(const p of RESTORATION_OFFERS)test(`real SQLite grant and ordinary photo con
  assert.equal(f.db.prepare('SELECT credits_balance FROM visitors WHERE visitor_id=?').get(v).credits_balance,p.credits);
  if(p.mode==='subscription')assert.equal((await f.repo.getBillingCustomer(v)).customer_id,'cus_'+p.plan);
  const quotaResponse=await createApp({store:f.repo,now:()=>864100000}).fetch(new Request('https://local.test/api/quota',{headers:{cookie:'__Host-fpr_session=buyer'}}));
- const quota=await quotaResponse.json();assert.equal(quota.paid_plans[0].name,p.name);assert.equal(quota.paid_plans[0].restorations_available,p.restorations);assert.equal(quota.paid_plans[0].restorations_granted,p.restorations);assert.equal(quota.paid_plans[0].restorations_used,0);assert.equal(quota.paid_plans[0].kind,p.mode==='payment'?'one_time':'monthly');assert.ok(quota.paid_plans[0].expires_at>864100);assert.equal(quota.payment_status,'active');assert.equal(quotaResponse.headers.get('cache-control'),'private, no-store');
+ const quota=await quotaResponse.json();assert.equal(quota.paid_plans[0].credits_available,p.credits);assert.equal(quota.paid_plans[0].credits_granted,p.credits);assert.equal(quota.paid_plans[0].credits_reserved,0);assert.equal(quota.paid_plans[0].name,p.name);assert.equal(quota.paid_plans[0].restorations_available,p.restorations);assert.equal(quota.paid_plans[0].restorations_granted,p.restorations);assert.equal(quota.paid_plans[0].restorations_used,0);assert.equal(quota.paid_plans[0].kind,p.mode==='payment'?'one_time':'monthly');assert.ok(quota.paid_plans[0].expires_at>864100);assert.equal(quota.payment_status,'active');assert.equal(quotaResponse.headers.get('cache-control'),'private, no-store');
  const app=createApp({store:f.repo,images:localImagesBinding(),assets:{putNormalized:async id=>'normalized/'+id,deleteObject:async()=>{}},queue:{send:async()=>{}},now:()=>864100000});
  const prepare=async(target)=>{const form=new FormData();form.set('file',new Blob([png(100,80)],{type:'image/png'}),'local.png');for(const [key,value]of Object.entries({consent:'true',mode:'paid',entitlement_version:'r12_20260911',target_long_side:String(target),resize_consent:'true'}))form.set(key,value);return app.fetch(new Request('https://local.test/api/uploads/prepare',{method:'POST',headers:{cookie:'__Host-fpr_session=buyer','Idempotency-Key':'test-prepare-'+p.plan+'-'+target},body:form}));};
  assert.equal((await prepare(1536)).status,400,'new money cannot enter old multi-credit size tiers');
- const response=await prepare(1024);assert.equal(response.status,201,await response.clone().text());const quote=await response.json();assert.equal(quote.cost_credits,5);assert.equal(quote.standard_equivalent,1);
+ const response=await prepare(1024);assert.equal(response.status,201,await response.clone().text());const quote=await response.json();assert.equal(quote.cost_credits,1);assert.equal(quote.standard_equivalent,1);
  const confirm=await app.fetch(new Request('https://local.test/api/uploads',{method:'POST',headers:{cookie:'__Host-fpr_session=buyer','Idempotency-Key':'test-confirm-'+p.plan,'content-type':'application/json'},body:JSON.stringify({quote_id:quote.quote_id,quote_version:1,confirm:true})}));assert.equal(confirm.status,202,await confirm.clone().text());const job=await confirm.json();
  assert.equal(f.db.prepare('SELECT credits_balance FROM visitors WHERE visitor_id=?').get(v).credits_balance,p.credits,'not charged on confirmation');
  await f.repo.completeGeneration(job.job_id,{output_object_key:'output/local.png'});await f.repo.completeGeneration(job.job_id,{output_object_key:'output/local.png'});
- assert.equal(f.db.prepare('SELECT credits_balance FROM visitors WHERE visitor_id=?').get(v).credits_balance,p.credits-5,'exactly one restoration; repeat settlement cannot double-charge');assert.equal(f.db.prepare('SELECT COUNT(*) AS n FROM credit_transactions').get().n,1);
+ assert.equal(f.db.prepare('SELECT credits_balance FROM visitors WHERE visitor_id=?').get(v).credits_balance,p.credits-1,'exactly one restoration; repeat settlement cannot double-charge');assert.equal(f.db.prepare('SELECT COUNT(*) AS n FROM credit_transactions').get().n,1);
  f.db.close();
 });
 
-test('HTTP purchase API binds all five new offers, rejects retired orders and client amount injection before transport',async()=>{
+test('HTTP purchase API binds all three new offers, rejects retired orders and client amount injection before transport',async()=>{
  const f=fixture();await f.repo.ensureVisitor('buyer');const calls=[];const app=createApp({store:f.repo,paymentEnabled:true,stripeClient:stripe(calls),protectiveGuard:{checkout_paused:false,provider_submit_paused:false}});
  const post=body=>app.fetch(new Request('https://local.test/api/billing/checkout',{method:'POST',headers:{cookie:'__Host-fpr_session=buyer','content-type':'application/json','Idempotency-Key':'offer-api-idempotency-'+body.plan},body:JSON.stringify(body)}));
  for(const p of RESTORATION_OFFERS){const r=await post({plan:p.plan,catalog_version:'r12_20260911'});assert.equal(r.status,200,await r.clone().text());const receipt=await r.json();const row=await f.repo.getStripeCheckoutSession(receipt.session_id);assert.equal(row.credits,p.credits);assert.equal(row.amountCents,p.amountCents);assert.equal(row.mode,p.mode);}

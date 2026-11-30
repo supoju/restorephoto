@@ -326,7 +326,7 @@ describe('Stage 09E: verbatim legal render from typed freeze', () => {
     const view = render(React.createElement(RefundPage));
     const text = normalize(gatherText(view.container));
     // Sample from §1 "Summary in one paragraph"
-    expect(text).toContain('Restorations are used only when a successful, available restoration is settled');
+    expect(text).toContain('Credits are consumed only when a successful output has passed required safety checks and been stored for delivery');
     // Sample from §2 (rolling free-preview policy).
     expect(text).toContain('One successful free restoration is available at a time');
     expect(text).toContain('becomes available again 30 days after the successful result is made available');

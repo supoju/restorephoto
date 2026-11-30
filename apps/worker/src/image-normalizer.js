@@ -225,10 +225,22 @@ async function verifyDecodedSourcePng(bytes, expected) {
   const compressed = new Uint8Array(idat.reduce((total, part) => total + part.byteLength, 0));
   let at = 0; for (const part of idat) { compressed.set(part, at); at += part.byteLength; }
   try {
-    const decoded = await streamBytes(new Blob([compressed]).stream().pipeThrough(new DecompressionStream('deflate')), expectedBytes, 'UPLOAD_REJECTED');
-    if (decoded.byteLength !== expectedBytes) throw new ImageNormalizationError('UPLOAD_REJECTED');
-    let rowOffset = 0;
-    for (const pass of passes) for (let row = 0; row < pass.rows; row += 1) { if (decoded[rowOffset] > 4) throw new ImageNormalizationError('UPLOAD_REJECTED'); rowOffset += 1 + pass.rowBytes; }
+    // Validate bounded decompressed scanlines as a stream. A 4096x3072 fal
+    // result must not create both chunk storage and a second 48 MiB JS canvas.
+    const filters = []; let rowOffset = 0;
+    for (const pass of passes) for (let row = 0; row < pass.rows; row += 1) { filters.push(rowOffset); rowOffset += 1 + pass.rowBytes; }
+    const reader = new Blob([compressed]).stream().pipeThrough(new DecompressionStream('deflate')).getReader();
+    let received = 0; let filter = 0;
+    try {
+      while (true) {
+        const {done,value} = await reader.read(); if (done) break;
+        const end = received + value.byteLength;
+        if (end > expectedBytes) throw new ImageNormalizationError('UPLOAD_REJECTED');
+        while (filter < filters.length && filters[filter] < end) { if (value[filters[filter]-received] > 4) throw new ImageNormalizationError('UPLOAD_REJECTED'); filter += 1; }
+        received = end;
+      }
+      if (received !== expectedBytes || filter !== filters.length) throw new ImageNormalizationError('UPLOAD_REJECTED');
+    } finally { try { await reader.cancel(); } finally { reader.releaseLock(); } }
   } catch (error) {
     if (error instanceof ImageNormalizationError) throw error;
     throw new ImageNormalizationError('UPLOAD_REJECTED');

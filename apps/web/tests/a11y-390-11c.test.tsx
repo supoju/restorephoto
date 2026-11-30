@@ -117,8 +117,8 @@ describe('accessibility — labels and live regions', () => {
     expect(status!.getAttribute('aria-atomic')).toBe('true');
   });
 
-  test('Pricing has five named purchase buttons, disabled until the catalog is verified',()=>{
-    render(<PricingPage/>);const buttons=screen.getAllByRole('button',{name:/^Buy /});expect(buttons).toHaveLength(5);for(const button of buttons){expect(button).toBeDisabled();expect(button.textContent?.trim()).toBeTruthy();}expect(screen.getByRole('link',{name:'Try it free'})).toHaveAttribute('href','/#restore-photo');
+  test('Pricing has three named purchase buttons, disabled until the catalog is verified',()=>{
+    render(<PricingPage/>);const buttons=screen.getAllByRole('button',{name:/^Buy /});expect(buttons).toHaveLength(3);for(const button of buttons){expect(button).toBeDisabled();expect(button.textContent?.trim()).toBeTruthy();}expect(screen.getByRole('link',{name:'Try it free'})).toHaveAttribute('href','/#restore-photo');
   });
 
   test('Pricing — every form control has an accessible name', () => {

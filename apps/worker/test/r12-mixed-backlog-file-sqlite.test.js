@@ -195,6 +195,7 @@ if (!process.env.R12_FAIRNESS_MUTATION_CHILD) test('R12 mixed durable backlog re
   const directory = mkdtempSync(`${tmpdir()}/fpr-r12-fairness-mutation-`);
   try {
     cpSync(new URL('../src/', import.meta.url), `${directory}/src`, { recursive: true });
+    cpSync(new URL('../node_modules/pngjs/', import.meta.url), `${directory}/node_modules/pngjs`, { recursive: true });
     cpSync(new URL('../migrations/', import.meta.url), `${directory}/migrations`, { recursive: true });
     mkdirSync(`${directory}/test`);
     writeFileSync(`${directory}/test/mixed.test.mjs`, readFileSync(new URL(import.meta.url), 'utf8'));

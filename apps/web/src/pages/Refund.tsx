@@ -16,7 +16,7 @@ import {
 assertLegalFreezeEmbedded();
 
 const SAFE_HAT_REFUND =
-  'Failed, timed-out, and rejected jobs are never charged. AI restoration may add plausible details not in the original. The Service is not for ID, legal, immigration, or forensic use.';
+  'Definitive failures and safety rejections do not use credits. Credits for unresolved or reconciling jobs remain held until the outcome is confirmed. AI restoration may add plausible details not in the original. The Service is not for ID, legal, immigration, or forensic use.';
 
 type FreezeBlock =
   | { type: 'paragraph'; text: string }

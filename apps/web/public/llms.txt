@@ -7,7 +7,7 @@
 ## Pages
 
 - [Home](https://restorephoto.org/): Upload a portrait and compare the result.
-- [Pricing](https://restorephoto.org/pricing/): Free preview, packs, and monthly plans.
+- [Pricing](https://restorephoto.org/pricing/): Free face enhancement and one-time credit packs.
 - [Privacy](https://restorephoto.org/privacy/): Data handling and processing providers.
 - [Terms](https://restorephoto.org/terms/): Acceptable use and restoration limits.
 - [Refund](https://restorephoto.org/refund/): Credits, cancellation, and refund requests.
@@ -15,7 +15,7 @@
 - [About](https://restorephoto.org/about/): What the tool does and its limits.
 - [Cookies](https://restorephoto.org/cookies/): Essential cookies and service measurement.
 
-- [Examples](https://restorephoto.org/examples/): Three synthetic inputs paired with actual model outputs; not customer photos.
+- [Examples](https://restorephoto.org/examples/): Synthetic face and whole-photo inputs paired with actual model outputs; not customer photos.
 - [Guides](https://restorephoto.org/guides/): Preparation, scanning, and result-review guides.
 - [Blurry faces](https://restorephoto.org/restore-blurry-face-photo/): When restoration helps and how to compare facial details.
 - [Family photos](https://restorephoto.org/restore-old-family-photos/): Family-album workflow and multi-face limitations.
@@ -27,14 +27,13 @@
 
 ## Key facts
 
-- RestorePhoto is an AI face photo restoration tool for blurry, faded, or damaged
-  faces in old family photos.
+- RestorePhoto offers Face Enhancer for recognizable blurry faces and Old Photo Restoration for whole-photo fading and visible damage. Paid inputs process at up to 1024 pixels on the longest side; expected output is 2× the processing dimensions. Results do not guarantee identity preservation or recovery of missing details.
 - AI restoration may reconstruct missing details and may not perfectly reproduce the original photo.
 - Users can compare the original and restored versions before downloading.
-- An eligible verified Google account has one successful free preview available
+- An eligible verified Google account has one successful free face enhancement available
   at a time. It becomes available again 30 days after a successful result is
-  made available. Free previews use a processing input up to 512 pixels on its
-  longest side; unused previews do not accumulate.
-- The current offers are Starter ($2.99 one-time, 30 restorations), Family ($5.99 one-time, 75 restorations), Archive ($9.99 one-time, 150 restorations), Monthly ($5.99 per month, 100 restorations per billing period), and Pro Monthly ($14.99 per month, 300 restorations per billing period). One photo uses one restoration. New one-time packs are valid for 12 calendar months from purchase and do not renew. Monthly plans renew monthly until cancelled; unused monthly restorations do not roll over. Cancel anytime through subscription settings or contact support. Existing purchases retain their original allowance, expiry date, and processing terms.
+  made available. Free face enhancements use a processing input up to 512 pixels on its
+  longest side; unused free enhancements do not accumulate.
+- The current offers are Starter ($2.99 one-time, 25 credits), Family ($5.99 one-time, 60 credits), and Archive ($9.99 one-time, 120 credits). Face enhancement uses 1 credit; whole-photo restoration uses 4 credits. Free eligibility applies only to face enhancement. New one-time packs are valid for 12 calendar months from purchase and do not renew. Subscriptions are not offered for new purchases. Existing purchases retain their original allowance, expiry date, and processing terms.
 - Failed restorations are not charged.
 - Photos are sent to third-party services for processing. Provider data-use and retention terms apply; see Privacy.

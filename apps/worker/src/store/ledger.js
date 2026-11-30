@@ -165,8 +165,9 @@ export class EntitlementLedger {
       const expiry=isPack?row.expires_at:row.period_end;
       const allocation=s.allocations.find(a=>a.id===id && a.source===row.ledger_source);
       const spendable=s.reconciliation?0:Math.max(0,allocation?.available || 0);
-      const cost=row.catalog_version==='r12_20260911'?5:null;
+      const cost=row.catalog_version==='r12_20260911'?(RESTORATION_PLAN_CATALOG[identity?.plan]?1:5):null;
       return {name:RESTORATION_PLAN_CATALOG[identity?.plan]?.name || (isPack?'Earlier photo pack':'Earlier monthly plan'),kind:isPack?'one_time':'monthly',catalog_version:row.catalog_version,
+        credits_granted:row.credits_granted,credits_available:spendable,credits_used:row.credits_used,credits_reserved:row.credits_job_reserved || 0,
         restorations_granted:cost?Math.floor(row.credits_granted/cost):null,restorations_available:cost?Math.floor(spendable/cost):null,
         restorations_used:cost?Math.floor(row.credits_used/cost):null,restorations_reserved:cost?Math.ceil((row.credits_job_reserved || 0)/cost):null,
         expires_at:expiry,status:expiry<=this.now()?'expired':(isPack?row.status:row.subscription_status),purchased_at:isPack?row.granted_at:row.period_start};

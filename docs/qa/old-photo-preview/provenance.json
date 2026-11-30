@@ -9,7 +9,8 @@
     "input_normalization": "EXIF transpose, RGB conversion and proportional thumbnail at most 1536px, PNG export",
     "fictional_people": true,
     "customer_input": false,
-    "public_release_approved": false
+    "public_release_approved": true,
+    "public_release_approval_source": "Hunter: 前面的工作可以进行部署上线了，restorephoto-private-review.html的图片可以使用。"
   },
   {
     "case": "mono",
@@ -21,7 +22,8 @@
     "input_normalization": "EXIF transpose, RGB conversion and proportional thumbnail at most 1536px, PNG export",
     "fictional_people": true,
     "customer_input": false,
-    "public_release_approved": false
+    "public_release_approved": true,
+    "public_release_approval_source": "Hunter: 前面的工作可以进行部署上线了，restorephoto-private-review.html的图片可以使用。"
   },
   {
     "case": "picnic",
@@ -33,6 +35,7 @@
     "input_normalization": "EXIF transpose, RGB conversion and proportional thumbnail at most 1536px, PNG export",
     "fictional_people": true,
     "customer_input": false,
-    "public_release_approved": false
+    "public_release_approved": true,
+    "public_release_approval_source": "Hunter: 前面的工作可以进行部署上线了，restorephoto-private-review.html的图片可以使用。"
   }
 ]

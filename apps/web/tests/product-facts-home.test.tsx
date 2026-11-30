@@ -43,9 +43,9 @@ test('homepage keeps the face-restorer SEO contract narrow and factual', () => {
  expect(homeMeta().h1).toBe('Restore Old Photos with AI');
  expect(s).toContain('AI Face Restoration for Old Photos');
  for (const phrase of ['face photo restorer','AI face restoration','restore blurry faces','old portraits','family photos','facial clarity']) expect(s).toContain(phrase);
- expect(s).toMatch(/does not currently offer scratch repair, tear reconstruction, or photo colorization/);
+ expect(s).toContain('Choose Face Enhancer for facial clarity or Old Photo Restoration');
  const block = s.match(/data-block="face-restoration-seo"[\s\S]*?<p class="archival-section-body">([^<]+)<\/p>/)?.[1] || '';
- expect(block.trim().split(/\s+/)).toHaveLength(94);
+ expect(block).toContain('Neither guarantees removal of every scratch');
 });
 test.each([HomePage, AboutPage, FaqPage, PricingPage])('public product pages do not publish the removed annual-plan sentence', Page=>{
  const s=html(Page);expect(s).not.toContain('There is no annual plan.');
@@ -71,17 +71,17 @@ test('examples lead with before/after while keeping a short, honest caution',()=
  const s=renderToStaticMarkup(<GrowthPage path="/examples" />);
  expect(s).toContain('Three inputs. Three actual model outputs.');
  expect(s).toContain('Keep the original close');
- expect(s).not.toMatch(/What these examples do not prove|scratch removal|tear reconstruction|identity verification|not a colorization example/i);
+ expect(s).not.toMatch(/What these examples do not prove|guaranteed scratch removal|guaranteed tear reconstruction|not a colorization example/i);
 });
-test('frontend five-offer facts match immutable backend entries',()=>{
+test('frontend three-credit-pack facts match immutable backend entries',()=>{
  const source=readFileSync(resolve(__dirname,'../../worker/src/restoration-offers.js'),'utf8');
  const rows=[...source.matchAll(/plan: '([^']+)', name: '([^']+)', amountCents: (\d+), restorations: (\d+), mode: '(payment|subscription)'/g)];
- expect(rows).toHaveLength(5);rows.forEach(([,slug,name,cents,count,mode])=>{const p=R12_PLANS.find(p=>p.slug===slug)!;expect(p.name).toBe(name);expect(p.amountCents).toBe(Number(cents));expect(p.restorations).toBe(Number(count));expect(p.creditsLabel).toContain((Number(count)*5).toLocaleString('en-US'));expect(p.cadence).toBe(mode==='payment'?'one_time':'monthly');expect(html(HomePage)).toContain(p.priceLabel);});
+ expect(rows).toHaveLength(3);rows.forEach(([,slug,name,cents,count,mode])=>{const p=R12_PLANS.find(p=>p.slug===slug)!;expect(p.name).toBe(name);expect(p.amountCents).toBe(Number(cents));expect(p.restorations).toBe(Number(count));expect(p.creditsLabel).toContain(Number(count).toLocaleString('en-US'));expect(p.cadence).toBe(mode==='payment'?'one_time':'monthly');expect(html(HomePage)).toContain(p.priceLabel);});
 });
 
 test('homepage uses five short answers and no internal upload or billing detail',()=>{
  const s=html(HomePage);expect(HOME_FAQ).toHaveLength(5);for(const q of HOME_FAQ)expect(s).toContain(q.acceptedAnswer.text);expect(s).toContain(PRODUCT_FACTS.upload);
- expect(s).not.toMatch(/bytes|MiB|pixel total|pixels total|8,?192|16,?777,?216|processing adapter|512|credits/i);
+ expect(s).not.toMatch(/bytes|MiB|pixel total|pixels total|8,?192|16,?777,?216|processing adapter|512/i);
  expect(s).toContain('30 days after your successful result becomes available');expect(s).toContain('24 hours after upload');
  expect(s).not.toContain(PRODUCT_FACTS.freeSize);expect(html(FaqPage)).toContain(PRODUCT_FACTS.freeSize);
 });

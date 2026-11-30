@@ -3,7 +3,7 @@
 ## 0. Document control
 
 - Effective date: `2026-08-25`
-- Source repair: public sections restored verbatim from the currently deployed legal freeze, verified against direct production HTTP responses. See docs/photo-flow-evidence/legal-production-baseline.json. This repairs source provenance, not public policy or product terms.
+- Release repair: Owner-authorized credit-pack and independent restoration-job release. Historical purchases retain their original terms; unrelated privacy, safety, and legal provisions are preserved.
 
 ## 1. Acceptance
 
@@ -15,6 +15,8 @@ The Service is provided by the operator of RestorePhoto ("we", "us", "our"). Con
 
 The Service accepts a static JPEG, PNG, or WebP photo for safety checks, image preparation, and AI restoration. It is intended for personal and family-photo restoration, not forensic, ID-verification, immigration, or legal use. We may decline or stop processing for safety, legal, or technical reasons.
 
+Face Enhancer and Old Photo Restoration are independent jobs, not a chained process. The free Face Enhancer preview uses processing up to 512 pixels on the long side. Old Photo Restoration is paid only. Paid jobs use processing up to 1024 pixels on the long side, with expected 2x output up to 2048 pixels on the long side while retaining the original frame; output size is not a quality or identity guarantee. If an image needs to be scaled down for processing, your consent is required before continuing.
+
 ## 3. Your responsibilities
 
 You confirm that you have the right to upload and process the image, including lawful authority for recognizable third parties. The image must not contain child sexual abuse material, non-consensual intimate imagery, illegal content, or content that infringes another person's rights. You must not use the Service for a sanctioned party or a purpose prohibited by applicable export-control or sanctions law. If you cannot confirm these requirements, do not upload.
@@ -23,17 +25,17 @@ You confirm that you have the right to upload and process the image, including l
 
 AI may add plausible details not present in the original or change facial features. Results may be subtle or may not improve a damaged photo. We do not guarantee identity preservation or fitness for identity verification. Larger processing dimensions do not mean a different or better model. The Service uses fal.ai for restoration and OpenAI for safety checks; we do not claim endorsement by these providers or rights to redistribute their models.
 
-## 5. Fees and restorations
+## 5. Fees and credits
 
-The current offers are Starter ($2.99 one-time, 30 restorations), Family ($5.99 one-time, 75 restorations), Archive ($9.99 one-time, 150 restorations), Monthly ($5.99 per month, 100 restorations per billing period), and Pro Monthly ($14.99 per month, 300 restorations per billing period). 1 photo = 1 restoration. New one-time packs are valid for 12 calendar months from purchase and do not renew. Monthly plans renew monthly until cancelled; unused monthly restorations do not roll over. Cancel anytime through subscription settings or contact support. Existing purchases retain their original allowance, expiry date, and processing terms. An allowance is held when you confirm and consumed only after a successful result. Failed restorations are not charged. Unconfirmed results are not proof of failure. Google sign-in is required for the recurring free restoration. One successful free restoration is available at a time, and becomes available again 30 days after the successful result is made available. Unused free restorations do not accumulate.
+The current offers are Starter ($2.99 one-time, 25 credits), Family ($5.99 one-time, 60 credits), and Archive ($9.99 one-time, 120 credits). New one-time packs are valid for 12 calendar months from purchase and do not renew. No new monthly subscriptions are offered. Existing purchases retain their original allowance, expiry date, and processing terms. Credits are not a count of photos: a paid Face Enhancer job costs 1 credit and an Old Photo Restoration job costs 4 credits. Four successful Old Photo Restoration jobs use 16 credits. Credits are held when you confirm and consumed only after a successful output has passed required safety checks and been stored for delivery. Holds remain while processing or reconciling an unconfirmed outcome. Only a definitive failure releases a hold; an unknown outcome is not proof of failure and does not authorize an automatic retry. Google sign-in is required for the recurring free Face Enhancer preview. One successful free restoration is available at a time, and becomes available again 30 days after the successful result is made available. Unused free restorations do not accumulate.
 
 ## 6. Refunds and failures
 
-See /refund. Failed, timed-out, and rejected restorations are not charged. Contact support if restorations were deducted incorrectly or a service fault prevents downloading a successful result. Eligible refunds go to the original payment method by default; you may request restorations instead.
+See /refund. Definitively failed, timed-out, and safety-rejected jobs do not consume credits or the free successful-preview allowance. An unconfirmed outcome remains on hold while reconciling. Contact support if credits were deducted incorrectly or a service fault prevents downloading a successful result. Eligible refunds go to the original payment method by default; you may request credits instead.
 
 ## 7. Safety checks and removals
 
-We check uploaded photos and generated results. If a required safety check fails, is unavailable, or cannot be validated, the result is not provided and restorations are not charged. Automated checks are not a complete detection system for illegal or exploitative content. We may keep limited records for security or legal obligations and suspend repeat abuse. Report concerns through /contact without attaching images.
+We check uploaded photos and generated results. If a required safety check fails, is unavailable, or cannot be validated, the result is not provided and credits and the free successful-preview allowance are not consumed. Automated checks are not a complete detection system for illegal or exploitative content. We may keep limited records for security or legal obligations and suspend repeat abuse. Report concerns through /contact without attaching images.
 
 ## 8. Intellectual property
 
@@ -45,7 +47,7 @@ We claim no ownership of the generated restoration result. We grant you a licens
 
 ## 9. Accounts and termination
 
-Google sign-in is required for the recurring free restoration. A separate secure identity cookie may help restore an existing session but does not grant a new free preview. Removing cookies does not delete server-side records, reset eligibility, or cancel a subscription. Existing purchases retain their original restorations, expiry date, and processing terms.
+Google sign-in is required for the recurring free Face Enhancer preview. A separate secure identity cookie may help restore an existing session but does not grant a new free preview. Removing cookies does not delete server-side records, reset eligibility, or cancel a subscription. Existing purchases retain their original allowance, expiry date, and processing terms.
 
 We may suspend or terminate access for violations, abuse, or legal requirements, with or without notice depending on severity. Terms that by their nature should survive termination remain applicable.
 

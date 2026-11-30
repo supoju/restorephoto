@@ -47,7 +47,7 @@ function pillowFixture(format, width = 640, height = 320, { progressive = false 
 
 test('R12 catalog is exact, public, versioned and old Stripe mappings fail closed', () => {
   assert.deepEqual(Object.values(R12_PLAN_CATALOG).map((p) => [p.amountCents,p.credits,p.standardCount]), [[299,150,30],[899,500,100],[599,375,75],[1499,1000,200]]);
-  assert.equal(publicCatalog().plans.length, 5);
+  assert.equal(publicCatalog().plans.length, 3);
   const env = Object.fromEntries(Object.values(R12_PLAN_CATALOG).map((p, i) => [p.priceEnv, `price_${i}`]));
   const item = R12_PLAN_CATALOG.pack_small;
   const registry = { catalog_version:item.catalogVersion, plan:item.plan, spec_version:item.specVersion, price_id:'price_0', product_id:'prod_0', amount_cents:299,credits:150,currency:'usd',mode:'payment',recurring_interval:null,recurring_interval_count:null,livemode:0,active:1,verified_at:1,verification_source:'synthetic fixture' };
@@ -341,10 +341,10 @@ test('R12 prepare/confirm uses normalized private bytes and atomically creates a
   const app = createApp({ store:f.repo,images,assets:{putNormalized:async (id,_owner,bytes) => { written.set(id,bytes); return `normalized/${id}.png`; },deleteObject:async()=>{}},queue:{send:async()=>{}},now:()=>1000000 });
   const form = new FormData(); form.set('file',new Blob([png(1025,512)],{type:'image/png'}),'fixture.png'); form.set('consent','true'); form.set('mode','paid'); form.set('entitlement_version','r12_20260911'); form.set('target_long_side','1024'); form.set('resize_consent','true');
   const prepared = await app.fetch(new Request('https://local.test/api/uploads/prepare',{method:'POST',headers:{cookie:'__Host-fpr_session=v','Idempotency-Key':'r12-prepare-idempotency-001'},body:form})); assert.equal(prepared.status,201); const quote = await prepared.json();
-  assert.deepEqual(Object.keys(quote).sort(), ['catalog_version','cost_credits','created_at','expected_output','expires_at','mode','normalized_sha256','original','processing','quote_id','quote_version','resize_consent','resized','retention_deadline_at','spec_version','standard_equivalent']);
-  assert.equal(quote.cost_credits,5); assert.equal(written.size,1); assert.equal((await f.repo.getR12Quote(quote.quote_id,'v')).state,'ready');
+  assert.deepEqual(Object.keys(quote).sort(), ['catalog_version','cost_credits','created_at','expected_output','expires_at','mode','normalized_sha256','original','processing','quote_id','quote_version','resize_consent','resized','restoration_type','retention_deadline_at','spec_version','standard_equivalent']);
+  assert.equal(quote.cost_credits,1); assert.equal(written.size,1); assert.equal((await f.repo.getR12Quote(quote.quote_id,'v')).state,'ready');
   const confirmed = await app.fetch(new Request('https://local.test/api/uploads',{method:'POST',headers:{cookie:'__Host-fpr_session=v','Idempotency-Key':'r12-confirm-idempotency-001','content-type':'application/json'},body:JSON.stringify({quote_id:quote.quote_id,quote_version:1,confirm:true})})); assert.equal(confirmed.status,202); const confirmation = await confirmed.clone().json();
-  assert.deepEqual(Object.keys(confirmation).sort(), ['cancelable','catalog_version','completed_at','cost_credits','created_at','debit_outcome','error_code','expected_output','job_id','mode','phase','poll_after_ms','processing','reconciliation_required','reservation_state','result_available','retention_deadline_at','retry_count','retryable','spec_version','state','waiting_expires_at']);
+  assert.deepEqual(Object.keys(confirmation).sort(), ['cancelable','catalog_version','completed_at','cost_credits','created_at','debit_outcome','error_code','expected_output','job_id','mode','phase','poll_after_ms','processing','reconciliation_required','reservation_state','restoration_type','result_available','retention_deadline_at','retry_count','retryable','spec_version','state','waiting_expires_at']);
   assert.equal(confirmation.state, 'queued'); assert.equal(confirmation.phase, 'waiting'); assert.equal(confirmation.reservation_state, 'reserved'); assert.equal(confirmation.result_available, false);
   assert.equal(f.db.prepare('SELECT count(*) n FROM generation_outbox').get().n,1);
   const replayedConfirm = await app.fetch(new Request('https://local.test/api/uploads',{method:'POST',headers:{cookie:'__Host-fpr_session=v','Idempotency-Key':'r12-confirm-idempotency-001','content-type':'application/json'},body:JSON.stringify({quote_id:quote.quote_id,quote_version:1,confirm:true})}));
@@ -374,14 +374,14 @@ test('R12 prepare/confirm uses normalized private bytes and atomically creates a
   const succeeded = await app.fetch(new Request(`https://local.test/api/jobs/${confirmation.job_id}`, { headers: { cookie: '__Host-fpr_session=v' } }));
   assert.equal(succeeded.status, 200, await succeeded.clone().text());
   const jobEnvelope = await succeeded.json();
-  assert.deepEqual(Object.keys(jobEnvelope).sort(), ['cancelable','catalog_version','completed_at','cost_credits','created_at','debit_outcome','error_code','expected_output','job_id','mode','phase','poll_after_ms','processing','reconciliation_required','reservation_state','result_available','retention_deadline_at','retry_count','retryable','spec_version','state','waiting_expires_at']);
+  assert.deepEqual(Object.keys(jobEnvelope).sort(), ['cancelable','catalog_version','completed_at','cost_credits','created_at','debit_outcome','error_code','expected_output','job_id','mode','phase','poll_after_ms','processing','reconciliation_required','reservation_state','restoration_type','result_available','retention_deadline_at','retry_count','retryable','spec_version','state','waiting_expires_at']);
   assert.equal(jobEnvelope.state, 'succeeded'); assert.equal(jobEnvelope.phase, 'complete'); assert.equal(jobEnvelope.reservation_state, 'settled'); assert.equal(jobEnvelope.result_available, true);
   const sameKeyRetry = await app.fetch(new Request('https://local.test/api/uploads',{method:'POST',headers:{cookie:'__Host-fpr_session=v','Idempotency-Key':'r12-confirm-idempotency-001','content-type':'application/json'},body:JSON.stringify({quote_id:quote.quote_id,quote_version:1,confirm:true})}));
   assert.equal(sameKeyRetry.status, 202); assert.deepEqual(await sameKeyRetry.json(), confirmation, 'a same-key HTTP retry after settlement is read-only');
   assert.equal(f.db.prepare("SELECT count(*) AS n FROM generation_attempts WHERE job_id=?").get(confirmation.job_id).n, 1);
   assert.equal(f.db.prepare("SELECT state FROM generation_outbox WHERE job_id=?").get(confirmation.job_id).state, 'delivered');
   assert.deepEqual({ ...f.db.prepare("SELECT status,submission_started FROM generation_reservations WHERE job_id=?").get(confirmation.job_id) }, { status: 'settled', submission_started: 1 });
-  assert.deepEqual({ ...f.db.prepare("SELECT credits_remaining,credits_used,credits_job_reserved FROM r12_pack_credit_lots WHERE lot_id='lot_r12'").get() }, { credits_remaining: 145, credits_used: 5, credits_job_reserved: 0 });
+  assert.deepEqual({ ...f.db.prepare("SELECT credits_remaining,credits_used,credits_job_reserved FROM r12_pack_credit_lots WHERE lot_id='lot_r12'").get() }, { credits_remaining: 149, credits_used: 1, credits_job_reserved: 0 });
   f.db.close();
 });
 
@@ -422,7 +422,7 @@ test('R12 same confirmation key replays its original receipt while a real paid c
   assert.equal(submits,1); assert.equal(db.prepare("SELECT count(*) AS n FROM generation_attempts WHERE job_id=?").get(original.job_id).n,1);
   assert.equal(db.prepare("SELECT state FROM generation_outbox WHERE job_id=?").get(original.job_id).state,'delivered');
   assert.deepEqual({ ...db.prepare("SELECT status,submission_started FROM generation_reservations WHERE job_id=?").get(original.job_id) },{status:'unknown',submission_started:1});
-  assert.deepEqual({ ...db.prepare("SELECT credits_remaining,credits_used,credits_job_reserved FROM r12_pack_credit_lots WHERE lot_id='pending-lot'").get() },{credits_remaining:5,credits_used:0,credits_job_reserved:5});
+  assert.deepEqual({ ...db.prepare("SELECT credits_remaining,credits_used,credits_job_reserved FROM r12_pack_credit_lots WHERE lot_id='pending-lot'").get() },{credits_remaining:5,credits_used:0,credits_job_reserved:1});
   assert.equal(db.prepare("SELECT count(*) AS n FROM credit_transactions WHERE job_id=?").get(original.job_id).n,0);
   db.close();
 });
@@ -1204,7 +1204,7 @@ test('R12 retry receipt reads the current settled envelope after the real consum
   const replay = await app.fetch(request());
   assert.equal(replay.status,202,await replay.clone().text());
   assert.deepEqual(await replay.json(),{
-    job_id:'retry-consumer',state:'succeeded',phase:'complete',mode:'free',catalog_version:'r12_20260911',spec_version:'r12_pixels_v1',
+    job_id:'retry-consumer',restoration_type:'face',state:'succeeded',phase:'complete',mode:'free',catalog_version:'r12_20260911',spec_version:'r12_pixels_v1',
     processing:{width:512,height:512},expected_output:{width:1024,height:1024},cost_credits:0,reservation_state:'settled',debit_outcome:'trial_consumed',retry_count:1,
     retryable:false,cancelable:false,poll_after_ms:1000,created_at:1000,retention_deadline_at:999999,waiting_expires_at:999999,completed_at:1000,result_available:true,reconciliation_required:false,error_code:null,
   });

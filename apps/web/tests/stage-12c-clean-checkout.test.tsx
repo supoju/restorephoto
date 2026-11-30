@@ -184,7 +184,7 @@ describe('Stage 12C — Clean-checkout test slice', () => {
     });
 
     test('Block 3 — preview helper uses the R12 account and 30-day eligibility policy', () => {
-      expect(text).toContain('Sign in with Google to try a free restoration.');
+      expect(text).toContain('Sign in with Google to try a free face enhancement.');
       expect(text).toContain('JPG, PNG or WebP · Max 20 MB');
       expect(text).toContain('30 days after your successful result becomes available');
       expect(text).not.toContain('512 pixels');
@@ -235,7 +235,7 @@ describe('Stage 12C — Clean-checkout test slice', () => {
     });
 
     test('current R12 offers remain visible', () => {
-      expect(text).toMatch(/Pro Monthly\s*\$14\.99 per month/);
+      expect(text).toMatch(/Archive\s*\$9\.99 one-time\s*120 credits/); expect(text).not.toContain('Pro Monthly');
     });
 
     test('Hero <figure> Before/After slider uses local hero-restore-v2 assets', () => {

@@ -1,4 +1,4 @@
-import { RESTORATION_PLAN_CATALOG, PAID_PROCESSING_LONG_SIDE } from './restoration-offers.js';
+import { RESTORATION_PLAN_CATALOG, PAID_PROCESSING_LONG_SIDE, RESTORATION_CREDIT_COST, WHOLE_PHOTO_CREDIT_COST } from './restoration-offers.js';
 export { FalCodeFormerAdapter, FalAdapterError, createDeterministicMockTransport, mapFalError, mapFalState, FAL_CODEFORMER_INPUT_FIELDS } from './fal-codeformer.js';
 import { FalCodeFormerAdapter } from './fal-codeformer.js';
 import { D1Repository, STRIPE_PROCESSING_LEASE_SECONDS } from './store/d1.js';
@@ -11,6 +11,7 @@ import { createGrantService, createFalHttpTransport, createFalOutputFetcher, cre
 import { createStripeClient, StripeClientError, PLAN_CATALOG } from './stripe-client.js';
 import { publicCatalog, ALL_R12_PLAN_CATALOG as R12_PLAN_CATALOG } from './catalog.js';
 import { normalizeImage, ImageNormalizationError, pixelDebit } from './image-normalizer.js';
+import { padPhotoInput } from './old-photo-geometry.js';
 import { R12Scheduler } from './queue/scheduler.js';
 import { PHOTO_RETENTION_SECONDS, processRetentionSweep, processOAuthTransactionCleanup } from './retention.js';
 import { authorizationUrl, createOAuthTransaction, createGoogleJwksResolver, googleAccountContract, googleOAuthReady, googleOAuthConfig, stateDigest, verifyGoogleIdToken, verifyGoogleIdTokenClaims, decryptOAuthVerifier, encryptOAuthVerifier } from './google-oauth.js';
@@ -254,7 +255,7 @@ function r12JobResponse(job) {
   const reservation = job.reservation_state ?? (job.state === 'succeeded' ? 'settled' : ['failed','timed_out','moderation_rejected','blocked_at_output','canceled'].includes(job.state) ? 'released' : null);
   const reconciliation = reservation === 'unknown' || phase === 'reconciling';
   const response = {
-    job_id: job.job_id, state: job.state, phase, mode: Number(job.cost_credits) === 0 ? 'free' : 'paid',
+    job_id: job.job_id, restoration_type: job.restoration_type || 'face', state: job.state, phase, mode: Number(job.cost_credits) === 0 ? 'free' : 'paid',
     catalog_version: job.catalog_version || 'legacy_r11', spec_version: job.spec_version || 'legacy_preserved',
     processing: { width: Number(job.input_width), height: Number(job.input_height) }, expected_output: { width: Number(job.input_width) * 2, height: Number(job.input_height) * 2 },
     cost_credits: Number(job.cost_credits) || 0, reservation_state: reservation, debit_outcome: job.debit_outcome || 'zero', retry_count: Number(job.retry_count) || 0,
@@ -732,7 +733,9 @@ export function createApp({ store = new MemoryStore(), providerEnabled = false, 
       if (!validR12IdempotencyKey(key) || !assets?.putNormalized || !images || typeof store.saveR12Quote !== 'function') return error('INVALID_REQUEST', rid);
       const parsed = await uploadFile(request); if (parsed.error) return error(parsed.error, rid);
       const mode = parsed.form.get('mode'); const version = parsed.form.get('entitlement_version'); const rawTarget = parsed.form.get('target_long_side'); const rawResizeConsent = parsed.form.get('resize_consent'); const resizeConsent = rawResizeConsent === 'true';
-      const allowedPrepareFields = new Set(['file', 'consent', 'mode', 'entitlement_version', 'target_long_side', 'resize_consent']);
+      const restorationType = parsed.form.get('restoration_type') ?? 'face';
+      if (!['face','old_photo'].includes(restorationType) || parsed.form.getAll('restoration_type').length > 1 || (restorationType === 'old_photo' && (mode !== 'paid' || rawTarget !== '1024'))) return error('INVALID_REQUEST', rid);
+      const allowedPrepareFields = new Set(['file', 'consent', 'mode', 'entitlement_version', 'target_long_side', 'resize_consent', 'restoration_type']);
       const historicalSizeAllowed = mode === 'paid' && ['1536','2048'].includes(rawTarget) && Boolean(await store.hasHistoricalProcessingBalance?.(owner));
       const exactPrepareCombination = (mode === 'free' && version === 'r12_20260911' && rawTarget === '512')
         || (mode === 'paid' && version === 'r12_20260911' && (rawTarget === String(PAID_PROCESSING_LONG_SIDE) || historicalSizeAllowed))
@@ -757,7 +760,7 @@ export function createApp({ store = new MemoryStore(), providerEnabled = false, 
       const bytes = new Uint8Array(await parsed.file.arrayBuffer());
       const requestHash = await r12BodySha256({
         file_sha256: [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))].map((value) => value.toString(16).padStart(2, '0')).join(''),
-        consent: parsed.form.get('consent'), mode, entitlement_version: version,
+        consent: parsed.form.get('consent'), mode, entitlement_version: version, restoration_type: restorationType,
         target_long_side: rawTarget, resize_consent: parsed.form.get('resize_consent'),
       });
       const quoteId = `quote_${crypto.randomUUID().replaceAll('-', '')}`;
@@ -775,13 +778,19 @@ export function createApp({ store = new MemoryStore(), providerEnabled = false, 
         return error('SAFETY_BUDGET_UNAVAILABLE', rid);
       }
       let normalized;
-      try { normalized = await normalizeImage({ images, source: new Blob([bytes]).stream(), sourceBytes: bytes.byteLength, sourceMime: parsed.mime, targetLongSide: target, resizeConsent }); }
+      try {
+        normalized = await normalizeImage({ images, source: new Blob([bytes]).stream(), sourceBytes: bytes.byteLength, sourceMime: parsed.mime, targetLongSide: target, resizeConsent });
+        if (restorationType === 'old_photo') {
+          normalized.bytes = padPhotoInput(normalized.bytes, normalized.processing.width, normalized.processing.height).bytes;
+          normalized.normalized_sha256 = [...new Uint8Array(await crypto.subtle.digest('SHA-256', normalized.bytes))].map(b=>b.toString(16).padStart(2,'0')).join('');
+        }
+      }
       catch (failure) { await store.releaseIdempotency?.(idempotencyKey, 'POST', '/uploads/prepare'); return error(failure instanceof ImageNormalizationError ? failure.code : 'UPLOAD_REJECTED', rid, failure?.details || {}); }
       const nowSeconds = Math.floor(now() / 1000); const originalHash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))].map((value) => value.toString(16).padStart(2,'0')).join('');
-      const cost = pixelDebit({ mode, ...normalized.processing });
+      const cost = mode === 'free' ? 0 : historicalSizeAllowed ? pixelDebit({ mode, ...normalized.processing }) : restorationType === 'old_photo' ? WHOLE_PHOTO_CREDIT_COST : RESTORATION_CREDIT_COST;
       try {
         const objectKey = await assets.putNormalized(quoteId, owner, normalized.bytes);
-        const quote = { quote_id: quoteId, quote_version: 1, catalog_version: 'r12_20260911', spec_version: 'r12_pixels_v1', mode, original: normalized.original, processing: normalized.processing, expected_output: normalized.expected_output, normalized_sha256: normalized.normalized_sha256, cost_credits: cost, standard_equivalent: cost / 5, resized: normalized.resized, resize_consent: resizeConsent, created_at: nowSeconds, expires_at: nowSeconds + 900, retention_deadline_at: nowSeconds + PHOTO_RETENTION_SECONDS };
+        const quote = { quote_id: quoteId, quote_version: 1, catalog_version: 'r12_20260911', spec_version: 'r12_pixels_v1', mode, restoration_type: restorationType, original: normalized.original, processing: normalized.processing, expected_output: normalized.expected_output, normalized_sha256: normalized.normalized_sha256, cost_credits: cost, standard_equivalent: historicalSizeAllowed ? cost / 5 : cost, resized: normalized.resized, resize_consent: resizeConsent, created_at: nowSeconds, expires_at: nowSeconds + 900, retention_deadline_at: nowSeconds + PHOTO_RETENTION_SECONDS };
         const saved = await store.saveR12Quote({ ...quote, visitor_id: owner, request_hash: originalHash, original_sha256: originalHash, normalized_object_key: objectKey, source_width: normalized.original.width, source_height: normalized.original.height, input_width: normalized.processing.width, input_height: normalized.processing.height, input_bytes: normalized.bytes.byteLength, target_long_side: target });
         if (!saved) { await assets.deleteObject?.(objectKey); await store.releaseIdempotency?.(idempotencyKey, 'POST', '/uploads/prepare'); return error('DURABLE_ROUTE_UNAVAILABLE', rid); }
         await store.setIdempotency?.(idempotencyKey, 'POST', '/uploads/prepare', quote, 201);
