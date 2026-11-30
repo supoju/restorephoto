@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { JSDOM } from '../../web/node_modules/jsdom/lib/api.js';
 import worker from '../src/index.js';
 
@@ -106,3 +107,46 @@ for (const host of ['restorephoto.org', 'preview.workers.dev', 'preview.pages.de
     });
   }
 }
+
+test('how-to-restore-old-photos guide sitemap lastModified matches the page and forbidden pages are absent', async () => {
+  const guideUrl = 'https://restorephoto.org/guides/how-to-restore-old-photos/';
+  const forbiddenLocs = [
+    'https://restorephoto.org/photo-restorer/',
+    'https://restorephoto.org/restorephoto/',
+    'https://restorephoto.org/how-to-restore-blurry-old-photos-on-phone/',
+    'https://restorephoto.org/guides/how-to-restore-blurry-old-photos-on-phone/'
+  ];
+  const xmlText = await readFile(new URL('../../web/public/sitemap.xml', import.meta.url), 'utf8');
+  const pageSource = await readFile(new URL('../../web/src/pages/HowToRestoreOldPhotos.tsx', import.meta.url), 'utf8');
+  const declared = pageSource.match(/HOW_TO_RESTORE_OLD_PHOTOS_LAST_MODIFIED = '(\d{4}-\d{2}-\d{2})'/);
+  assert.ok(declared, 'guide page declares lastModified');
+  const locAt = xmlText.indexOf(`<loc>${guideUrl}</loc>`);
+  assert.notEqual(locAt, -1, 'sitemap lists the guide URL');
+  const lastmod = xmlText.slice(locAt).match(/<lastmod>([^<]+)<\/lastmod>/);
+  assert.ok(lastmod, 'sitemap lastModified is present');
+  assert.equal(lastmod[1], declared[1]);
+  for (const forbidden of forbiddenLocs) assert.equal(xmlText.includes(forbidden), false, forbidden);
+
+  const dynamic = await worker.fetch(new Request('https://restorephoto.org/sitemap.xml'), {
+    public_indexing: 'true',
+    ASSETS: { fetch() { throw new Error('ops must not fetch stale assets'); } }
+  });
+  assert.equal(dynamic.status, 200);
+  const dynamicLocs = [...new JSDOM(await dynamic.text(), { contentType: 'application/xml' }).window.document.querySelectorAll('loc')].map((node) => node.textContent);
+  for (const forbidden of forbiddenLocs) assert.equal(dynamicLocs.includes(forbidden), false, forbidden);
+
+  for (const path of [
+    '/photo-restorer',
+    '/photo-restorer/',
+    '/restorephoto',
+    '/restorephoto/',
+    '/how-to-restore-blurry-old-photos-on-phone',
+    '/how-to-restore-blurry-old-photos-on-phone/',
+    '/guides/how-to-restore-blurry-old-photos-on-phone',
+    '/guides/how-to-restore-blurry-old-photos-on-phone/'
+  ]) {
+    const res = await worker.fetch(new Request(`https://restorephoto.org${path}`), { public_indexing: 'true', ASSETS: assets() });
+    assert.equal(res.status, 404, path);
+    assert.match(res.headers.get('x-robots-tag') || '', /noindex/);
+  }
+});
