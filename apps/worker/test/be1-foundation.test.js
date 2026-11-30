@@ -60,9 +60,11 @@ test('R2 private store writes owner metadata and creates a 15 minute grant', asy
 test('R2 download grant tolerates signer clock drift without extending the advertised TTL', async () => {
   const bucket = new FakeBucket();
   await bucket.put('fpr_output/result_job_clock.png', new Uint8Array([2]), { customMetadata: { owner: 'visitor-1' } });
-  const signer = { async sign() { return { url: 'https://worker.test/api/private-grants/browser-output/token', expiresAt: 1_900_001, ttl: 900 }; } };
+  let signedArgs;
+  const signer = { async sign(args) { signedArgs = args; return { url: 'https://worker.test/api/private-grants/browser-output/token', expiresAt: 1_900_001, ttl: 900 }; } };
   const store = new R2PrivateStore({ input: bucket, output: bucket, signer, now: () => 1_000_000 });
   const grant = await store.createDownloadGrant('job_clock', 'visitor-1');
+  assert.equal(signedArgs.purpose, 'browser-output');
   assert.equal(grant.expires_at, 1_900_000);
   assert.equal(grant.url.includes('/api/private-grants/browser-output/'), true);
 });

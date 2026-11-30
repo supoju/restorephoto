@@ -1,0 +1,13 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {hydrateR12StripeEvent} from '../src/stripe-event-hydration.js';
+test('same signed metadata in a different JSON key order is accepted, but changed ownership is rejected',async()=>{
+ const original={id:'cs_reordered',livemode:true,mode:'payment',payment_status:'paid',metadata:{visitor_id:'buyer',plan:'restore_starter',price_id:'price_starter',catalog_version:'r12_20260911',spec_version:'r12_pixels_v1'}};
+ const full={...original,metadata:Object.fromEntries(Object.entries(original.metadata).reverse()),line_items:{data:[{quantity:1,price:{id:'price_starter'}}]}};
+ const event={type:'checkout.session.completed',livemode:true,data:{object:original}};
+ assert.equal((await hydrateR12StripeEvent(event,async()=>full)).data.object.id,original.id);
+ for(const metadata of [{...full.metadata,visitor_id:'attacker'},{...full.metadata,extra:'x'},null,{},[]])await assert.rejects(()=>hydrateR12StripeEvent(event,async()=>({...full,metadata})));
+});
+test('thin Checkout webhook retrieves verified line items before entitlement validation',async()=>{const original={id:'cs_live_example',livemode:true,mode:'payment',payment_status:'paid',metadata:{plan:'pack_small'}};const full={...original,line_items:{data:[{quantity:1,price:{id:'price_example'}}]}};const paths=[];const e=await hydrateR12StripeEvent({type:'checkout.session.completed',livemode:true,data:{object:original}},async p=>{paths.push(p);return full;});assert.deepEqual(e.data.object.line_items,full.line_items);assert.match(paths[0],/^\/v1\/checkout\/sessions\/cs_live_example\?/);});
+test('retrieval cannot substitute a different checkout or Stripe mode',async()=>{for(const change of [{id:'cs_other'},{livemode:false}])await assert.rejects(()=>hydrateR12StripeEvent({type:'checkout.session.completed',livemode:true,data:{object:{id:'cs_example'}}},async()=>({id:'cs_example',livemode:true,...change})));});
+test('modern paid invoice resolves price object and uses billed line period',async()=>{const invoice={id:'in_example',livemode:true,status:'paid',period_start:1,period_end:1,lines:{data:[{quantity:1,pricing:{price_details:{price:'price_example'}},period:{start:10,end:20}}]},payments:{data:[{payment:{payment_intent:'pi_example'}}]}};const e=await hydrateR12StripeEvent({type:'invoice.paid',livemode:true,data:{object:invoice}},async p=>p.startsWith('/v1/invoices/')?invoice:{id:'price_example',livemode:true});assert.equal(e.data.object.lines.data[0].price.id,'price_example');assert.equal(e.data.object.period_start,10);assert.equal(e.data.object.period_end,20);});

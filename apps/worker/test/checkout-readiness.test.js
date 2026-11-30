@@ -6,6 +6,8 @@ import { createStripeClient, PLAN_CATALOG } from '../src/stripe-client.js';
 
 // Synthetic configuration only. All external transport is intercepted.
 const base = {
+  // Exercise the original readiness predicate with emergency gates explicitly open.
+  new_checkout_paused: 'false', new_provider_submit_paused: 'false',
   PUBLIC_ORIGIN: 'https://local.test', SESSION_SECRET: 'checkout-session-fixture-'.repeat(3),
   fpr_input: {}, fpr_output: {}, fpr_jobs: { send: async () => {} },
   provider_live: 'true', real_api_spend: 'true', licensed_hosted_boundary_accepted: 'true', moderation_live: 'true',
@@ -65,6 +67,22 @@ test('all four frozen offers remain available with live and test readiness', asy
       assert.equal(calls[0].get('mode'), catalog.mode);
       assert.equal(calls[0].get('line_items[0][price]'), base[catalog.priceEnv]);
     }
+  }
+});
+test('R10 pause blocks all four fresh/cached checkout URLs in a fully ready signed-session runtime', async () => {
+  for (const plan of Object.keys(PLAN_CATALOG)) {
+    const { calls, runtime, checkout } = await fixture();
+    for (const flags of [{ new_checkout_paused: 'true' }, { new_checkout_paused: undefined }, { new_checkout_paused: 'FALSE' }]) {
+      const response = await checkout(runtime(flags), plan);
+      assert.equal(response.status, 503);
+      assert.equal((await response.json()).error_code, 'NEW_CHECKOUT_PAUSED');
+    }
+    assert.equal(calls.length, 0);
+    assert.equal((await checkout(runtime(), plan)).status, 200);
+    assert.equal(calls.length, 1);
+    const replay = await checkout(runtime({ new_checkout_paused: 'true' }), plan);
+    assert.equal(replay.status, 503);
+    assert.equal(calls.length, 1);
   }
 });
 test('service holds preserve paid pack, renewal, refund events and duplicate handling', async () => {

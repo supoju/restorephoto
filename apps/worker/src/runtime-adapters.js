@@ -4,9 +4,10 @@ const encoder = new TextEncoder();
 const MAX_GRANT_TTL_SECONDS = 900;
 const MIN_GRANT_SECRET_BYTES = 32;
 const PURPOSES = Object.freeze({
-  'provider-input': { prefix: 'fpr_input/', bucket: 'input' },
-  'browser-output': { prefix: 'fpr_output/', bucket: 'output' },
+  'provider-input': { prefixes: ['fpr_input/', 'normalized/'], bucket: 'input' },
+  'browser-output': { prefixes: ['fpr_output/'], bucket: 'output' },
 });
+const keyAllowed = (policy, key) => typeof key === 'string' && policy.prefixes.some((prefix) => key.startsWith(prefix));
 
 function base64Url(bytes) {
   let binary = ''; for (const byte of bytes) binary += String.fromCharCode(byte);
@@ -32,7 +33,7 @@ export function createGrantService({ secret = '', origin = '', input, output, no
   const normalizedOrigin = new URL(origin).origin;
   async function sign({ key, owner, purpose, ttl = MAX_GRANT_TTL_SECONDS } = {}) {
     const policy = PURPOSES[purpose];
-    if (!policy || !Number.isInteger(ttl) || ttl < 1 || ttl > MAX_GRANT_TTL_SECONDS || typeof key !== 'string' || !key.startsWith(policy.prefix) || typeof owner !== 'string' || !owner) throw new Error('invalid private grant owner or request');
+    if (!policy || !Number.isInteger(ttl) || ttl < 1 || ttl > MAX_GRANT_TTL_SECONDS || !keyAllowed(policy, key) || typeof owner !== 'string' || !owner) throw new Error('invalid private grant owner or request');
     const bucket = policy.bucket === 'input' ? input : output;
     const object = await bucket.head(key);
     if (!object || object.customMetadata?.owner !== owner) throw new Error('private object unavailable for owner');
@@ -50,7 +51,7 @@ export function createGrantService({ secret = '', origin = '', input, output, no
       if (!constantTimeEqual(expected, fromBase64Url(suppliedMac))) return denied();
       const claims = JSON.parse(new TextDecoder().decode(fromBase64Url(payload)));
       const policy = PURPOSES[purpose];
-      if (claims.aud !== purpose || !Number.isInteger(claims.exp) || claims.exp <= Math.floor(now() / 1000) || claims.exp > Math.floor(now() / 1000) + MAX_GRANT_TTL_SECONDS || typeof claims.key !== 'string' || !claims.key.startsWith(policy.prefix)) return denied();
+      if (claims.aud !== purpose || !Number.isInteger(claims.exp) || claims.exp <= Math.floor(now() / 1000) || claims.exp > Math.floor(now() / 1000) + MAX_GRANT_TTL_SECONDS || !keyAllowed(policy, claims.key)) return denied();
       const bucket = policy.bucket === 'input' ? input : output;
       const object = await bucket.get(claims.key); if (!object) return denied();
       const headers = new Headers({ 'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff' });
@@ -123,7 +124,10 @@ export function createOpenAIModerationTransport({ apiKey = '', fetchImpl = globa
     let response;
     try { response = await fetchImpl('https://api.openai.com/v1/moderations', { method: 'POST', redirect: 'manual', headers: { authorization: `Bearer ${apiKey}`, 'content-type': 'application/json' }, body: JSON.stringify(payload) }); }
     catch { throw new ModerationError('moderation_unavailable'); }
-    if (!response.ok || response.status >= 300 && response.status < 400 || !(response.headers.get('content-type') || '').toLowerCase().startsWith('application/json')) throw new ModerationError('moderation_unavailable');
+    if (!response.ok || response.status >= 300 && response.status < 400 || !(response.headers.get('content-type') || '').toLowerCase().startsWith('application/json')) {
+      console.error(JSON.stringify({ event: 'moderation_http_error', status: response.status, content_type: (response.headers.get('content-type') || '').split(';')[0] || 'missing' }));
+      throw new ModerationError('moderation_unavailable');
+    }
     const body = await response.json().catch(() => null); const flagged = body?.results?.[0]?.flagged;
     if (typeof flagged !== 'boolean' || !Array.isArray(body.results) || body.results.length !== 1) throw new ModerationError('moderation_unavailable');
     return { flagged };

@@ -3,11 +3,16 @@
 name = "restorephoto-api"
 main = "src/index.js"
 compatibility_date = "2026-08-21"
+compatibility_flags = ["nodejs_compat"]
+
 workers_dev = false
 preview_urls = false
 
+[images]
+binding = "IMAGES"
+
 [triggers]
-crons = ["*/15 * * * *"]
+crons = ["* * * * *"]
 
 [[d1_databases]]
 binding = "fpr_db"
@@ -35,6 +40,40 @@ max_retries = 1
 max_concurrency = 1
 
 [vars]
+# Owner-authorized restorations_20260915 catalog. Historical prices above remain immutable.
+STRIPE_PRICE_RESTORE_STARTER = "price_1UFsO6GZr9JIMVMVJgwxP9wz"
+STRIPE_PRICE_RESTORE_FAMILY = "price_1UFsO7GZr9JIMVMVqpH9ETJ4"
+STRIPE_PRICE_RESTORE_ARCHIVE = "price_1UFsO8GZr9JIMVMV36XxMtEC"
+STRIPE_PRICE_RESTORE_MONTHLY = "price_1UFsO9GZr9JIMVMVuahq56ak"
+STRIPE_PRICE_RESTORE_PRO_MONTHLY = "price_1UFsOAGZr9JIMVMVoFXFKCmW"
+STRIPE_PORTAL_CONFIGURATION_ID = "bpc_1UFsOCGZr9JIMVMV75ErBDW2"
+
+STRIPE_PRICE_R12_PACK_SMALL = "price_1UFa7rGZr9JIMVMVH3dRhJ7U"
+STRIPE_PRICE_R12_PACK_FAMILY = "price_1UFa7rGZr9JIMVMVOAPdVWRz"
+STRIPE_PRICE_R12_SUB_STARTER_MONTHLY = "price_1UFa7sGZr9JIMVMVYUDJJHt7"
+STRIPE_PRICE_R12_SUB_STANDARD_MONTHLY = "price_1UFa7sGZr9JIMVMVU6GUxiWt"
+# Emergency containment. Only exact "false" reopens; missing/invalid holds.
+# Set maintenance_started_at to actual first production activation UTC at release.
+new_checkout_paused = "false"
+new_provider_submit_paused = "false"
+maintenance_started_at = "2026-09-09T16:05:05Z"
+# Controlled owner verification; explicit conservative spend reservations.
+RESTORE_BUDGET_POLICY_VERSION = "r12-owner-verification-v1"
+RESTORE_MAX_RESERVED_USD_MICROS_TOTAL = "1000000"
+RESTORE_MAX_RESERVED_USD_MICROS_PER_UTC_DAY = "1000000"
+RESTORE_RESERVE_USD_MICROS_FREE = "50000"
+RESTORE_RESERVE_USD_MICROS_1024 = "50000"
+RESTORE_RESERVE_USD_MICROS_1536 = "75000"
+RESTORE_RESERVE_USD_MICROS_2048 = "100000"
+FREE_MAX_ATTEMPTS_PER_UTC_DAY = "20"
+FREE_MAX_ATTEMPTS_PER_PRINCIPAL_WINDOW = "3"
+GENERATION_WINDOW_SECONDS = "86400"
+GENERATION_MAX_GLOBAL_SUBMITS = "20"
+GENERATION_MAX_VISITOR_SUBMITS = "10"
+GENERATION_MAX_INPUT_PIXELS = "16777216"
+NORMALIZATION_MAX_ATTEMPTS_GLOBAL = "50"
+NORMALIZATION_MAX_ATTEMPTS_PER_PRINCIPAL_WINDOW = "10"
+NORMALIZATION_RESERVE_USD_MICROS = "5000"
 # Owner-ordered launch gates. Secrets remain external and missing secrets fail closed.
 provider_live = "true"
 real_api_spend = "true"

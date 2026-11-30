@@ -61,7 +61,7 @@ test('consumer uses repository and R2/moderation adapters instead of process map
     MODERATION: { async check() { return { flagged: false }; } },
     PROVIDER: { async submit() { return { request_id: 'p1' }; }, async status() { return { state: 'succeeded' }; }, async result() { return { state: 'succeeded', image: new Uint8Array([2]) }; } }
   }, {});
-  assert.deepEqual(calls.map(([name]) => name), ['getJob', 'transition', 'persistProviderRequest', 'updateProviderStatus', 'put', 'update', 'settle']);
+  assert.deepEqual(calls.map(([name]) => name), ['getJob', 'transition', 'persistProviderRequest', 'updateProviderStatus', 'put', 'getJob', 'update', 'settle']);
 });
 
 test('hosted adapter bridge uses signed URL, frozen five fields, fetched result and private output', async () => {
@@ -73,7 +73,7 @@ test('hosted adapter bridge uses signed URL, frozen five fields, fetched result 
     REPOSITORY: { async getJob() { return { job_id: 'job_1', visitor_id: 'v', state: 'queued', input_object_key: 'fpr_input/job_1.png', fidelity: 0.5, upscale_factor: 2, face_upscale: false, seed: 7 }; }, async transitionJob() { return true; }, async updateJob(_, patch) { updates.push(patch); }, async settleGeneration() {} },
     INPUT_BUCKET: { async get() { return { async arrayBuffer() { return new Uint8Array([1]).buffer; } }; } },
     OUTPUT_BUCKET: { async put(key, bytes) { assert.equal(key, 'fpr_output/result_job_1.png'); assert.deepEqual(bytes, new Uint8Array([9])); } },
-    INPUT_SIGNER: { async sign(args) { assert.equal(args.ttl, 900); return { url: 'https://private.invalid/input.png' }; } },
+    INPUT_SIGNER: { async sign(args) { assert.equal(args.ttl, 900); assert.equal(args.purpose, 'provider-input'); return { url: 'https://private.invalid/input.png' }; } },
     OUTPUT_FETCHER: async (url) => { assert.equal(url, 'https://provider.invalid/out.png'); return new Uint8Array([9]); },
     MODERATION: { readiness: { usable: true }, async check() { return { flagged: false }; } }, PROVIDER: provider
   }, {});

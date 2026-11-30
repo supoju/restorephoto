@@ -1,5 +1,25 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { DatabaseSync } from 'node:sqlite';
+import { readFileSync, readdirSync } from 'node:fs';
+
+// Real migrations and transactional D1-shaped binding; never fake admission.
+function sqlFixture(t) {
+  const db = new DatabaseSync(':memory:');
+  t.after(() => db.close());
+  for (const file of readdirSync(new URL('../migrations/', import.meta.url)).filter(f => f.endsWith('.sql')).sort()) db.exec(readFileSync(new URL('../migrations/' + file, import.meta.url), 'utf8'));
+  const binding = { prepare(sql) { return { bind(...args) { return {
+    sql, args, first: async () => db.prepare(sql).get(...args) ?? null,
+    all: async () => ({ results: db.prepare(sql).all(...args) }),
+    run: async () => ({ meta: { changes: Number(db.prepare(sql).run(...args).changes) } }),
+  }; } }; }, async batch(statements) {
+    db.exec('BEGIN');
+    try { const results = statements.map(s => ({ meta: { changes: Number(db.prepare(s.sql).run(...s.args).changes) } })); db.exec('COMMIT'); return results; }
+    catch (error) { db.exec('ROLLBACK'); throw error; }
+  } };
+  return { db, repo: new D1Repository(binding, { now: () => 2000 }), one: (sql, ...args) => db.prepare(sql).get(...args) };
+}
+
 import {
   createGrantService,
   createFalHttpTransport,
@@ -30,6 +50,7 @@ class Bucket {
 test('private grant binds key, audience and expiry and streams only its bound R2 object', async () => {
   const input = new Bucket(); const output = new Bucket();
   await input.put('fpr_input/job_a.png', new Uint8Array([1,2,3]), { customMetadata: { owner: 'v' }, httpMetadata: { contentType: 'image/png' } });
+  await input.put('normalized/quote_a.png', new Uint8Array([4,5,6]), { customMetadata: { owner: 'v' }, httpMetadata: { contentType: 'image/png' } });
   await output.put('fpr_output/result_job_a.png', new Uint8Array([9]), { customMetadata: { owner: 'v' }, httpMetadata: { contentType: 'image/png' } });
   let now = 1_000_000;
   const grants = createGrantService({ secret: 'grant-secret-long-enough'.padEnd(32, '-'), origin: 'https://worker.test', input, output, now: () => now });
@@ -37,6 +58,8 @@ test('private grant binds key, audience and expiry and streams only its bound R2
   assert.match(signed.url, /^https:\/\/worker\.test\/api\/private-grants\/provider-input\//);
   const ok = await grants.fetch(new Request(signed.url));
   assert.equal(ok.status, 200); assert.deepEqual(new Uint8Array(await ok.arrayBuffer()), new Uint8Array([1,2,3]));
+  const normalized = await grants.sign({ key: 'normalized/quote_a.png', owner: 'v', purpose: 'provider-input', ttl: 60 });
+  assert.equal((await grants.fetch(new Request(normalized.url))).status, 200);
   const token = signed.url.split('/').at(-1);
   assert.equal((await grants.fetch(request(`/api/private-grants/browser-output/${token}`))).status, 403);
   assert.equal((await grants.fetch(request(`/api/private-grants/provider-input/${token.slice(0,-1)}x`))).status, 403);
@@ -73,9 +96,10 @@ test('OpenAI moderation transport uses official image input shape and strict res
   await assert.rejects(() => malformed({ model: 'omni-moderation-latest', image: new Uint8Array([1]) }), ModerationError);
 });
 
-test('default export accepts function-free Cloudflare env and runtime passes real queue only through exact live gates', async () => {
+test('default export accepts function-free Cloudflare env and runtime passes real queue only through exact live gates', async (t) => {
   const input = new Bucket(); const output = new Bucket(); const sent = [];
   const functionFreeEnv = {
+    new_provider_submit_paused: 'false',
     fpr_db: { prepare() { throw new Error('health must not query D1'); } }, fpr_input: input, fpr_output: output, fpr_jobs: { send: async (body) => sent.push(body) },
     provider_live: 'true', real_api_spend: 'true', licensed_hosted_boundary_accepted: 'true', moderation_live: 'true',
     FAL_KEY: 'fal-test-key', OPENAI_MODERATION_KEY: 'openai-test-key', PRIVATE_GRANT_HMAC_SECRET: 'grant-test-secret'.padEnd(32, '-'), PUBLIC_ORIGIN: 'https://worker.test',
@@ -92,7 +116,14 @@ test('default export accepts function-free Cloudflare env and runtime passes rea
   };
   const runtime = createCloudflareRuntime(functionFreeEnv, { fetchImpl: fakeFetch, repository: store });
   const response = await runtime.fetch(request('/api/uploads', { method: 'POST', headers: { cookie: '__Host-fpr_session=v', 'Idempotency-Key': 'idempotency-key-runtime' }, body: uploadBody() }));
-  assert.equal(response.status, 202); assert.equal((await response.json()).state, 'queued'); assert.equal(sent.length, 1);
+  assert.equal(response.status, 503);
+  assert.equal((await response.json()).details.reason, 'entitlement_unavailable_or_reconciliation_required');
+  assert.equal(sent.length, 0);
+  const f = sqlFixture(t); await f.repo.ensureVisitor('v');
+  const durable = createCloudflareRuntime(functionFreeEnv, { fetchImpl: fakeFetch, repository: f.repo });
+  const admitted = await durable.fetch(request('/api/uploads', { method: 'POST', headers: { cookie: '__Host-fpr_session=v', 'Idempotency-Key': 'idempotency-key-sql-runtime' }, body: uploadBody() }));
+  assert.equal(admitted.status, 202); assert.equal((await admitted.json()).state, 'queued'); assert.equal(sent.length, 1);
+  assert.equal(f.one('SELECT status FROM generation_reservations').status, 'reserved');
   for (const patch of [{ real_api_spend: 'True' }, { provider_live: 'false' }, { licensed_hosted_boundary_accepted: 'false' }, { moderation_live: 'false' }, { FAL_KEY: '' }, { OPENAI_MODERATION_KEY: '' }, { PRIVATE_GRANT_HMAC_SECRET: '' }, { PRIVATE_GRANT_HMAC_SECRET: 'x'.repeat(31) }, { fpr_jobs: undefined }, { PUBLIC_ORIGIN: 'http://worker.test' }]) {
     assert.equal(createCloudflareRuntime({ ...functionFreeEnv, ...patch }, { fetchImpl: fakeFetch, repository: store }).providerEnabled, false);
   }
@@ -131,7 +162,7 @@ test('pending upload/contact idempotency conflicts and moderation failures relea
   assert.equal(contact.status, 409); assert.equal((await contact.json()).error_code, 'IDEMPOTENCY_CONFLICT'); assert.equal(store.contacts.size, 0);
 });
 
-test('durable upload deletes exact R2 object on save failure and caches failed state on enqueue failure', async () => {
+test('durable upload deletes exact R2 object on save failure and caches failed state on enqueue failure', async (t) => {
   const deleted = []; const idempotency = new Map();
   const base = {
     async getJob() { return null; },
@@ -145,10 +176,19 @@ test('durable upload deletes exact R2 object on save failure and caches failed s
   let response = await createApp({ store: failingSave, assets, moderation, providerEnabled: true, queue: { send: async () => {} } }).fetch(request('/api/uploads', { method: 'POST', headers: { cookie: '__Host-fpr_session=v', 'Idempotency-Key': 'idempotency-save-fail' }, body: uploadBody() }));
   assert.equal(response.status, 503); assert.match(deleted[0], /^fpr_input\/job_.*\.png$/);
 
-  const patches = []; const failingQueue = { ...base, async saveJob() {}, async updateJob(_, patch) { patches.push(patch); } };
-  response = await createApp({ store: failingQueue, assets, moderation, providerEnabled: true, queue: { send: async () => { throw new Error('queue down'); } } }).fetch(request('/api/uploads', { method: 'POST', headers: { cookie: '__Host-fpr_session=v', 'Idempotency-Key': 'idempotency-queue-fail' }, body: uploadBody() }));
-  const body = await response.json(); assert.equal(body.state, 'failed'); assert.equal(patches.at(-1).state, 'failed');
-  assert.equal(idempotency.get('POST:/uploads:v:upload:idempotency-queue-fail').body.state, 'failed');
+  let sends = 0;
+  const missingReservation = { ...base, async saveJob() {}, async updateJob() {} };
+  response = await createApp({ store: missingReservation, assets, moderation, providerEnabled: true, queue: { send: async () => { sends++; } } }).fetch(request('/api/uploads', { method: 'POST', headers: { cookie: '__Host-fpr_session=v', 'Idempotency-Key': 'idempotency-missing-reserve' }, body: uploadBody() }));
+  assert.equal(response.status, 503); assert.equal((await response.json()).details.reason, 'entitlement_unavailable_or_reconciliation_required'); assert.equal(sends, 0);
+  const f = sqlFixture(t); await f.repo.ensureVisitor('v');
+  const app = createApp({ store: f.repo, assets, moderation, providerEnabled: true, queue: { send: async () => { sends++; throw new Error('queue down'); } } });
+  const make = () => app.fetch(request('/api/uploads', { method: 'POST', headers: { cookie: '__Host-fpr_session=v', 'Idempotency-Key': 'idempotency-queue-fail' }, body: uploadBody() }));
+  const body = await (await make()).json(); assert.equal(body.state, 'failed');
+  assert.deepEqual(await (await make()).json(), body); assert.equal(sends, 1);
+  assert.equal(f.one('SELECT state,error_code FROM jobs').state, 'failed');
+  assert.equal(f.one('SELECT error_code FROM jobs').error_code, 'QUEUE_UNAVAILABLE');
+  assert.equal(f.one('SELECT status FROM generation_reservations').status, 'released');
+  assert.equal((await f.repo.getQuota('v')).trial_available, true);
 });
 
 test('fake D1 concurrent idempotency claims produce one owner and one pending conflict', async () => {
@@ -160,22 +200,35 @@ test('fake D1 concurrent idempotency claims produce one owner and one pending co
   assert.equal([left, right].filter((claim) => !claim.inserted && claim.existing.pending).length, 1);
 });
 
-test('manual retry atomically permits one enqueue and persists failure when enqueue fails', async () => {
-  let state = 'failed'; let sends = 0; const patches = [];
-  const store = {
-    async getJob() { return { job_id: 'job_retry_1234567890', visitor_id: 'v', state, retry_count: 0 }; },
-    async transitionJob(_id, from, to) { if (state !== from) return false; state = to; return true; },
-    async updateJob(_id, patch) { patches.push(patch); if (patch.state) state = patch.state; },
-  };
-  const app = createApp({ store, providerEnabled: true, queue: { async send() { sends++; await Promise.resolve(); } } });
-  const make = () => app.fetch(request('/api/jobs/job_retry_1234567890/retry', { method: 'POST', headers: { cookie: '__Host-fpr_session=v' } }));
-  const responses = await Promise.all([make(), make()]);
-  assert.deepEqual(responses.map((response) => response.status).sort(), [202, 409]); assert.equal(sends, 1);
-
-  state = 'failed'; sends = 0; patches.length = 0;
-  const failed = createApp({ store, providerEnabled: true, queue: { async send() { sends++; throw new Error('down'); } } });
-  const response = await failed.fetch(request('/api/jobs/job_retry_1234567890/retry', { method: 'POST', headers: { cookie: '__Host-fpr_session=v' } }));
-  assert.equal((await response.json()).state, 'failed'); assert.equal(patches.at(-1).error_code, 'QUEUE_UNAVAILABLE'); assert.equal(sends, 1);
+test('manual retry requires released reservation, admits once and releases on queue failure', async (t) => {
+  let sends = 0;
+  const legacy = { async getJob() { return { job_id: 'job_retry_1234567890', visitor_id: 'v', state: 'failed', retry_count: 0 }; }, async transitionJob() { throw new Error('must require claimRetry'); } };
+  const call = app => app.fetch(request('/api/jobs/job_retry_1234567890/retry', { method: 'POST', headers: { cookie: '__Host-fpr_session=v' } }));
+  const missing = createApp({ store: legacy, providerEnabled: true, queue: { async send() { sends++; } } });
+  for (const response of await Promise.all([call(missing), call(missing)])) {
+    assert.equal(response.status, 409); assert.equal((await response.json()).details.reason, 'retry_not_admitted');
+  }
+  assert.equal(sends, 0);
+  for (const queueFails of [false, true]) {
+    const f = sqlFixture(t); await f.repo.ensureVisitor('v');
+    const id = 'job_retry_1234567890';
+    await f.repo.saveJob({ job_id: id, visitor_id: 'v', state: 'queued', input_object_key: 'fixture.png', input_mime: 'image/png', input_width: 2, input_height: 2 });
+    assert.equal(await f.repo.reserveGeneration(id), true);
+    assert.equal(await f.repo.releaseGeneration(id, { confirmed: true }), true);
+    await f.repo.updateJob(id, { state: 'failed', error_code: 'GENERATION_FAILED' });
+    sends = 0;
+    const app = createApp({ store: f.repo, providerEnabled: true, queue: { async send() { sends++; if (queueFails) throw new Error('down'); } } });
+    const responses = await Promise.all([call(app), call(app)]);
+    assert.deepEqual(responses.map(r => r.status).sort(), queueFails ? [409, 503] : [202, 409]); assert.equal(sends, 1);
+    assert.equal((await f.repo.getJob(id, 'v')).retry_count, 1);
+    if (queueFails) {
+      const body = await responses.find(r => r.status === 503).json();
+      assert.equal(body.error_code, 'DURABLE_ROUTE_UNAVAILABLE'); assert.equal(body.details.reason, 'queue_unavailable');
+      assert.equal((await f.repo.getJob(id, 'v')).state, 'failed');
+      assert.equal((await f.repo.getJob(id, 'v')).error_code, 'QUEUE_UNAVAILABLE');
+      assert.equal((await f.repo.getGenerationReservation(id)).status, 'released');
+    } else assert.equal((await f.repo.getGenerationReservation(id)).status, 'reserved');
+  }
 });
 
 test('frozen fal queue path requires both grants, maps moderation rejection, and retries by message attempts', async () => {

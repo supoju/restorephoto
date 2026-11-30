@@ -1,3 +1,7 @@
+import { RESTORATION_PLAN_CATALOG, RESTORATION_OFFERS } from './restoration-offers.js';
+import { hydrateR12StripeEvent } from './stripe-event-hydration.js';
+import { R12_CATALOG_VERSION, ALL_R12_PLAN_CATALOG as R12_PLAN_CATALOG, R12_SPEC_VERSION, verifiedR12Price } from './catalog.js';
+
 const API_ORIGIN = 'https://api.stripe.com';
 const RESTRICTED_LIVE_KEY = /^rk_live_/;
 const UNRESTRICTED_LIVE_KEY = /^sk_live_/;
@@ -10,6 +14,7 @@ export const PLAN_CATALOG = Object.freeze({
   sub_starter_monthly: { priceEnv: 'STRIPE_PRICE_SUB_STARTER_MONTHLY', amountCents: 799, credits: 60, mode: 'subscription' },
   sub_standard_monthly: { priceEnv: 'STRIPE_PRICE_SUB_STANDARD_MONTHLY', amountCents: 1499, credits: 250, mode: 'subscription' },
 });
+export { R12_PLAN_CATALOG };
 
 const encoder = new TextEncoder();
 const hex = (bytes) => [...new Uint8Array(bytes)].map((v) => v.toString(16).padStart(2, '0')).join('');
@@ -70,6 +75,55 @@ export function extractStripePackIdentity(event, checkout, { liveMode = false } 
   return { sessionId, visitorId, plan, priceId, credits: catalog.credits, amountPaidMinor: catalog.amountCents, currency: 'usd', paymentIntentId, customerId };
 }
 
+// R12 grants never derive from browser-controlled amount/credits or the legacy
+// mutable catalog. This validates a persisted Price registry plus one complete
+// Stripe line item; callers can exercise it using local synthetic fixtures.
+export function verifyR12StripeSnapshot({ event, checkout, registry, env = {}, liveMode = false } = {}) {
+  const session = event?.data?.object;
+  const plan = checkout?.plan;
+  const item = verifiedR12Price({ plan, priceId: checkout?.priceId, registry, env, liveMode });
+  if (!item || event?.livemode !== liveMode || !session || session.mode !== item.mode || session.payment_status !== 'paid'
+    || checkout?.catalogVersion !== R12_CATALOG_VERSION || checkout?.specVersion !== R12_SPEC_VERSION
+    || session.metadata?.catalog_version !== R12_CATALOG_VERSION || session.metadata?.spec_version !== R12_SPEC_VERSION
+    || session.metadata?.plan !== plan || session.metadata?.price_id !== checkout.priceId || session.metadata?.visitor_id !== checkout.visitorId) throw new StripeClientError('PAYMENT_PROVIDER_ERROR');
+  const lines = Array.isArray(session.line_items?.data) ? session.line_items.data : [];
+  if (lines.length !== 1) throw new StripeClientError('PAYMENT_PROVIDER_ERROR');
+  const line = lines[0]; const price = typeof line.price === 'object' ? line.price : null;
+  const productId = typeof price?.product === 'object' ? price.product.id : price?.product;
+  if (line.quantity !== 1 || price?.id !== registry.price_id || productId !== registry.product_id || price.currency !== 'usd'
+    || price.unit_amount !== item.amountCents || price.livemode !== liveMode) throw new StripeClientError('PAYMENT_PROVIDER_ERROR');
+  if (item.mode === 'subscription' && (price.recurring?.interval !== 'month' || price.recurring?.interval_count !== 1)) throw new StripeClientError('PAYMENT_PROVIDER_ERROR');
+  return { plan, catalogVersion: R12_CATALOG_VERSION, specVersion: R12_SPEC_VERSION, credits: item.credits, amountCents: item.amountCents, mode: item.mode };
+}
+
+// Local callers provide a persisted checkout and registry row. These helpers
+// reject every mismatch before returning an identity that can grant credits.
+export function extractR12StripePackIdentity(event, checkout, registry, options = {}) {
+  const snapshot = verifyR12StripeSnapshot({ event, checkout, registry, ...options });
+  if (snapshot.mode !== 'payment' || event?.type !== 'checkout.session.completed') throw new StripeClientError('PAYMENT_PROVIDER_ERROR');
+  const session = event.data.object;
+  const sessionId = id(session.id); const paymentIntentId = objectId(session.payment_intent); const customerId = objectId(session.customer);
+  if (!sessionId || !paymentIntentId || !customerId || checkout?.sessionId !== sessionId) throw new StripeClientError('PAYMENT_PROVIDER_ERROR');
+  return { ...snapshot, sessionId, visitorId: checkout.visitorId, priceId: checkout.priceId, paymentIntentId, customerId, amountPaidMinor: snapshot.amountCents, currency: 'usd' };
+}
+
+export function extractR12StripeInvoiceIdentity(event, checkout, registry, options = {}) {
+  if (event?.type !== 'invoice.paid') throw new StripeClientError('PAYMENT_PROVIDER_ERROR');
+  const invoice = event.data?.object;
+  const details = invoice?.parent?.subscription_details || invoice?.subscription_details;
+  const syntheticSession = { mode: 'subscription', payment_status: 'paid', metadata: details?.metadata, line_items: invoice?.lines };
+  const snapshot = verifyR12StripeSnapshot({ event: { ...event, data: { object: syntheticSession } }, checkout, registry, ...options });
+  const subscriptionId = objectId(details?.subscription) || objectId(invoice?.subscription);
+  const customerId = objectId(invoice?.customer); const invoiceId = id(invoice?.id);
+  const periodStart = invoice?.period_start; const periodEnd = invoice?.period_end;
+  if (snapshot.mode !== 'subscription' || !subscriptionId || !customerId || !invoiceId || !Number.isSafeInteger(periodStart) || !Number.isSafeInteger(periodEnd) || periodEnd <= periodStart) throw new StripeClientError('PAYMENT_PROVIDER_ERROR');
+  const payments = Array.isArray(invoice.payments?.data) ? invoice.payments.data : [];
+  const paymentIntentId = objectId(payments.find((row) => row?.payment?.payment_intent)?.payment.payment_intent) || objectId(invoice.payment_intent);
+  const chargeId = objectId(payments.find((row) => row?.payment?.charge)?.payment.charge) || objectId(invoice.charge);
+  if (!paymentIntentId && !chargeId) throw new StripeClientError('PAYMENT_PROVIDER_ERROR');
+  return { ...snapshot, sessionId: checkout.sessionId, checkoutSessionId: checkout.sessionId, visitorId: checkout.visitorId, priceId: checkout.priceId, subscriptionId, customerId, invoiceId, periodStart, periodEnd, paymentIntentId, chargeId };
+}
+
 export async function verifyStripeWebhookSignature(rawBody, signature, secret, { tolerance = 300, now = () => Math.floor(Date.now() / 1000) } = {}) {
   if (typeof rawBody !== 'string' || !signature || !WEBHOOK_SECRET.test(secret || '')) throw new StripeClientError('WEBHOOK_SIGNATURE_INVALID');
   const values = new Map();
@@ -92,7 +146,7 @@ export async function verifyStripeWebhookSignature(rawBody, signature, secret, {
 
 export function createStripeClient({
   apiKey = '', webhookSecret = '', paymentEnabled = false, liveMode = false, webhookLive = false,
-  origin = '', priceIds = {}, transport = globalThis.fetch,
+  origin = '', priceIds = {}, portalConfigurationId = '', registryLookup, transport = globalThis.fetch,
 } = {}) {
   if (UNRESTRICTED_LIVE_KEY.test(apiKey)) throw new StripeClientError('STRIPE_LIVE_KEY_FORBIDDEN');
   const liveConfiguration = liveMode === true && webhookLive === true && paymentEnabled === true;
@@ -102,6 +156,13 @@ export function createStripeClient({
   const safe = Boolean(keyMatchesMode && WEBHOOK_SECRET.test(webhookSecret) && origin && /^https:/.test(origin) && typeof transport === 'function');
 
   const requireSafe = () => { if (!safe) throw new StripeClientError('PAYMENT_DISABLED'); };
+  async function readStripe(path) {
+    requireSafe();
+    const response = await transport(`${API_ORIGIN}${path}`, { method: 'GET', headers: { authorization: `Bearer ${apiKey}` } });
+    const data = await response.json().catch(() => null);
+    if (!response.ok || !data?.id) throw new StripeClientError('PAYMENT_PROVIDER_ERROR', `stripe_read_http_${response.status}`);
+    return data;
+  }
   async function request(path, params, idempotencyKey) {
     requireSafe();
     const response = await transport(`${API_ORIGIN}${path}`, { method: 'POST', headers: { authorization: `Bearer ${apiKey}`, 'content-type': 'application/x-www-form-urlencoded', ...(idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {}) }, body: new URLSearchParams(params) });
@@ -114,36 +175,66 @@ export function createStripeClient({
 
     isExpectedEventMode: (event) => Boolean(event && event.livemode === (liveMode === true)),
     webhookSecret,
-    priceIdForPlan: (plan) => allowlistedPrices[plan] || null,
-    async createCheckoutSession({ plan, visitorId, idempotencyKey }) {
+    simpleOffersConfigured: RESTORATION_OFFERS.some(p=>Boolean(priceIds[p.priceEnv])),
+    async currentCatalogReady() {
+      if (!safe || !registryLookup) return false;
+      try { for (const item of RESTORATION_OFFERS) {
+        if (!verifiedR12Price({plan:item.plan,priceId:priceIds[item.priceEnv],registry:await registryLookup(item.plan),env:priceIds,liveMode})) return false;
+      } return true; } catch { return false; }
+    },
+    priceIdForPlan: (plan, catalogVersion = 'legacy_r11') => catalogVersion === R12_CATALOG_VERSION
+      ? (priceIds[R12_PLAN_CATALOG[plan]?.priceEnv] || null)
+      : (allowlistedPrices[plan] || null),
+    async createCheckoutSession({ plan, visitorId, idempotencyKey, catalogVersion = 'legacy_r11' }) {
       requireSafe();
-      const catalog = PLAN_CATALOG[plan]; if (!catalog || !/^price_[A-Za-z0-9_]+$/.test(allowlistedPrices[plan] || '')) throw new StripeClientError('INVALID_REQUEST');
-      const priceId = allowlistedPrices[plan];
+      const isR12 = catalogVersion === R12_CATALOG_VERSION;
+      if (RESTORATION_OFFERS.some(p=>Boolean(priceIds[p.priceEnv])) && (!isR12 || !RESTORATION_PLAN_CATALOG[plan])) throw new StripeClientError('CATALOG_UNAVAILABLE');
+      const catalog = isR12 ? R12_PLAN_CATALOG[plan] : PLAN_CATALOG[plan];
+      const priceId = isR12 ? priceIds[catalog?.priceEnv] : allowlistedPrices[plan];
+      if (!catalog || !/^price_[A-Za-z0-9_]+$/.test(priceId || '')) throw new StripeClientError(isR12 ? 'CATALOG_UNAVAILABLE' : 'INVALID_REQUEST');
+      if (isR12) {
+        const registry = typeof registryLookup === 'function' ? await registryLookup(plan) : null;
+        const verificationEnv = { ...priceIds };
+        for (const entry of Object.values(R12_PLAN_CATALOG)) verificationEnv[entry.priceEnv] = priceIds[entry.priceEnv];
+        if (!verifiedR12Price({ plan, priceId, registry, env: verificationEnv, liveMode })) throw new StripeClientError('CATALOG_UNAVAILABLE');
+        const ids = Object.values(RESTORATION_PLAN_CATALOG[plan] ? RESTORATION_PLAN_CATALOG : Object.fromEntries(Object.entries(R12_PLAN_CATALOG).filter(([key])=>!RESTORATION_PLAN_CATALOG[key]))).map((entry) => priceIds[entry.priceEnv]);
+        const legacyIds = Object.values(PLAN_CATALOG).map((entry) => allowlistedPrices[entry.plan]);
+        if (ids.some((id) => !/^price_[A-Za-z0-9_]+$/.test(id)) || new Set(ids).size !== ids.length || ids.some((id) => legacyIds.includes(id))) throw new StripeClientError('CATALOG_UNAVAILABLE');
+      }
       const metadata = {
         'metadata[visitor_id]': visitorId, 'metadata[plan]': plan, 'metadata[price_id]': priceId,
+        ...(isR12 ? { 'metadata[catalog_version]': R12_CATALOG_VERSION, 'metadata[spec_version]': R12_SPEC_VERSION } : {}),
       };
       const subscriptionMetadata = catalog.mode === 'subscription' ? {
         'subscription_data[metadata][visitor_id]': visitorId,
         'subscription_data[metadata][plan]': plan,
         'subscription_data[metadata][price_id]': priceId,
+        ...(isR12 ? { 'subscription_data[metadata][catalog_version]': R12_CATALOG_VERSION, 'subscription_data[metadata][spec_version]': R12_SPEC_VERSION } : {}),
       } : {};
       const data = await request('/v1/checkout/sessions', {
-        mode: catalog.mode, 'line_items[0][price]': priceId, 'line_items[0][quantity]': '1',
-        success_url: `${origin}/pricing?checkout=success`, cancel_url: `${origin}/pricing?checkout=cancel`,
-        ...metadata,
-        ...subscriptionMetadata,
+        mode: catalog.mode, ...(catalog.mode === 'payment' ? { customer_creation: 'always' } : {}), 'line_items[0][price]': priceId, 'line_items[0][quantity]': '1',
+        success_url: `${origin}/pricing?checkout=success`, cancel_url: `${origin}/pricing?checkout=cancel`, ...metadata, ...subscriptionMetadata,
       }, idempotencyKey);
-      return { checkout_url: data.url, session_id: data.id };
+      return { checkout_url: data.url, session_id: data.id, ...(isR12 ? { catalog_version: R12_CATALOG_VERSION } : {}) };
     },
-    async createPortalSession({ customerId, returnUrl = `${origin}/account`, idempotencyKey }) {
+    async createPortalSession({ customerId, returnUrl = `${origin}/pricing/`, idempotencyKey }) {
       if (!customerId) throw new StripeClientError('PAYMENT_CUSTOMER_REQUIRED');
-      const data = await request('/v1/billing_portal/sessions', { customer: customerId, return_url: returnUrl }, idempotencyKey);
+      if (portalConfigurationId && !/^bpc_[A-Za-z0-9]+$/.test(portalConfigurationId)) throw new StripeClientError('PAYMENT_PROVIDER_ERROR');
+      const data = await request('/v1/billing_portal/sessions', { customer: customerId, return_url: returnUrl, ...(portalConfigurationId ? { configuration: portalConfigurationId } : {}) }, idempotencyKey);
       return { portal_url: data.url };
     },
     async createRefund({ paymentIntentId, amountMinor, idempotencyKey }) {
       if (!paymentIntentId || !Number.isSafeInteger(amountMinor) || amountMinor <= 0) throw new StripeClientError('INVALID_REQUEST');
       const data = await request('/v1/refunds', { payment_intent: paymentIntentId, amount: String(amountMinor) }, idempotencyKey);
-      return { refund_id: data.id, status: data.status || 'pending', amount_minor: data.amount ?? amountMinor };
+      return { refund_id: data.id, status: data.status || 'unknown', amount_minor: data.amount, payment_intent_id: typeof data.payment_intent==='string'?data.payment_intent:data.payment_intent?.id };
+    },
+    async retrieveRefund(refundId) {
+      requireSafe();
+      if(typeof refundId!=='string' || !/^re_[A-Za-z0-9_]+$/.test(refundId)) throw new StripeClientError('INVALID_REQUEST');
+      const response=await transport(`${API_ORIGIN}/v1/refunds/${encodeURIComponent(refundId)}`,{method:'GET',headers:{authorization:`Bearer ${apiKey}`}});
+      const data=await response.json().catch(()=>({}));
+      if(!response.ok || data.id!==refundId) throw new StripeClientError('PAYMENT_PROVIDER_ERROR');
+      return {refund_id:data.id,status:data.status || 'unknown',amount_minor:data.amount,payment_intent_id:typeof data.payment_intent==='string'?data.payment_intent:data.payment_intent?.id};
     },
     signWebhook: async (rawBody, timestamp = Math.floor(Date.now() / 1000)) => {
       const key = await crypto.subtle.importKey('raw', encoder.encode(webhookSecret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
@@ -152,6 +243,8 @@ export function createStripeClient({
     verifyWebhook: (rawBody, signature, options) => verifyStripeWebhookSignature(rawBody, signature, webhookSecret, options),
     invoiceIdentity: (event) => extractStripeInvoiceIdentity(event, allowlistedPrices, { liveMode: liveMode === true }),
     packIdentity: (event, checkout) => extractStripePackIdentity(event, checkout, { liveMode: liveMode === true }),
+    r12PackIdentity: async (event, checkout) => extractR12StripePackIdentity(await hydrateR12StripeEvent(event, readStripe), checkout, await registryLookup?.(checkout?.plan), { env: Object.fromEntries(Object.values(R12_PLAN_CATALOG).map((entry) => [entry.priceEnv, priceIds[entry.priceEnv]])), liveMode: liveMode === true }),
+    r12InvoiceIdentity: async (event, checkout) => extractR12StripeInvoiceIdentity(await hydrateR12StripeEvent(event, readStripe), checkout, await registryLookup?.(checkout?.plan), { env: Object.fromEntries(Object.values(R12_PLAN_CATALOG).map((entry) => [entry.priceEnv, priceIds[entry.priceEnv]])), liveMode: liveMode === true }),
   };
 }
 

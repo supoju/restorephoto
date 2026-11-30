@@ -11,8 +11,9 @@ export async function processOAuthTransactionCleanup({ repository, now = Math.fl
 }
 
 /**
- * Deletes private photo objects first and only then commits the D1 tombstone.
- * A failure leaves the job eligible for the next scheduled retry.
+ * Commits a privacy tombstone before R2 cleanup, then records a cleanup receipt.
+ * The tombstone blocks late result settlement while persisted original object
+ * keys let a fresh worker retry an interrupted deletion without reviving assets.
  */
 export async function processRetentionSweep({ repository, assets, now = Math.floor(Date.now() / 1000), limit = 100 } = {}) {
   if (!repository || typeof repository.listDueRetentionJobs !== 'function') throw new Error('retention repository unavailable');
@@ -21,10 +22,23 @@ export async function processRetentionSweep({ repository, assets, now = Math.flo
   let expired = 0;
   let failed = 0;
   for (const job of jobs) {
-    if (['deleted', 'expired'].includes(job.state)) continue;
     try {
-      await assets.deleteJob(job);
-      if (await repository.markRetentionExpired(job.job_id, now) !== true) throw new Error('retention tombstone was not committed');
+      const terminal = ['deleted', 'expired'].includes(job.state);
+      if (!terminal && await repository.markRetentionExpired(job.job_id, now) !== true) throw new Error('retention tombstone was not committed');
+      // Re-read after the CAS. A result writer can finish between the initial
+      // list and the tombstone, so the stale list row must never decide which
+      // persisted objects are safe to delete or receipt.
+      const persisted = typeof repository.getJob === 'function'
+        ? await repository.getJob(job.job_id, job.visitor_id)
+        : job;
+      if (!persisted) throw new Error('retention tombstone disappeared');
+      const cleanupJob = {
+        ...persisted,
+        input_object_key: persisted.retention_input_object_key ?? persisted.input_object_key,
+        output_object_key: persisted.retention_output_object_key ?? persisted.output_object_key,
+      };
+      await assets.deleteJob(cleanupJob);
+      if (await repository.markRetentionCleanupComplete?.(job.job_id, now) !== true) throw new Error('retention cleanup receipt was not committed');
       expired += 1;
     } catch {
       failed += 1;
