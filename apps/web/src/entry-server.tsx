@@ -58,6 +58,7 @@ const ROUTES: Record<string, RouteRender> = {
   '/restore-blurry-face-photo': { meta: growthMeta('/restore-blurry-face-photo'), body: () => <GrowthPage path="/restore-blurry-face-photo" />, robots: 'noindex,follow' },
   '/restore-old-family-photos': { meta: growthMeta('/restore-old-family-photos'), body: () => <GrowthPage path="/restore-old-family-photos" />, robots: 'noindex,follow' },
   '/guides/how-to-scan-old-photos': { meta: growthMeta('/guides/how-to-scan-old-photos'), body: () => <GrowthPage path="/guides/how-to-scan-old-photos" />, robots: 'noindex,follow' },
+  '/guides/how-to-restore-old-photos': { meta: growthMeta('/guides/how-to-restore-old-photos'), body: () => <GrowthPage path="/guides/how-to-restore-old-photos" />, robots: 'noindex,follow' },
   '/tools/crop-rotate-photo': { meta: {title:'Crop and Rotate Photos Online — Local Browser Tool | RestorePhoto',description:'Crop and rotate JPG, PNG, and WebP photos locally in your browser, then export a new copy.',canonical:absoluteUrl('/tools/crop-rotate-photo/'),h1:'Crop and Rotate Photos in Your Browser',jsonLd:JSON.stringify({'@context':'https://schema.org','@type':'WebApplication',name:'Crop and Rotate Photos',applicationCategory:'MultimediaApplication',isAccessibleForFree:true,operatingSystem:'Any',url:'https://restorephoto.org/tools/crop-rotate-photo/'})},body:()=> <PhotoPreparationPage/>,robots:'noindex,follow'},
   // Stage 11C-FE technical SEO hold (contract §6.6): every HTML route
   // emits `noindex,follow` while `public_indexing=false`. The visible
@@ -118,6 +119,10 @@ const ROUTES: Record<string, RouteRender> = {
     robots: 'noindex,follow'
   }
 };
+
+export function registeredHtmlPaths(): string[] {
+  return Object.keys(ROUTES);
+}
 
 function normalizePath(p: string): string {
   // Strip trailing slash except for root; treat "/pricing/" same as "/pricing".
