@@ -40,7 +40,11 @@ test('dynamic robots and sitemap share the environment gate, never block renderi
       assert.equal(sitemap.status, 200);
       assert.match(sitemap.headers.get('content-type'), /^application\/xml/);
       const xml = new JSDOM(await sitemap.text(), { contentType: 'application/xml' }).window.document;
-      assert.deepEqual([...xml.querySelectorAll('loc')].map(n => n.textContent), host === 'restorephoto.org' && flag === 'true' ? paths.map(p => `https://restorephoto.org${p}`) : []);
+      const urls = [...xml.querySelectorAll('url')];
+      const guideLoc = 'https://restorephoto.org/guides/how-to-restore-old-photos/';
+      assert.deepEqual(urls.map(n => n.querySelector('loc').textContent), host === 'restorephoto.org' && flag === 'true' ? paths.map(p => `https://restorephoto.org${p}`) : []);
+      assert.equal(urls.filter(n => n.querySelector('loc').textContent === guideLoc).length, host === 'restorephoto.org' && flag === 'true' ? 1 : 0);
+      if (host === 'restorephoto.org' && flag === 'true') assert.equal(urls.find(n => n.querySelector('loc').textContent === guideLoc).querySelector('lastmod').textContent, '2026-12-02');
       const robots = await worker.fetch(new Request(`https://${host}/robots.txt`), env);
       assert.match(robots.headers.get('content-type'), /^text\/plain/);
       const text = await robots.text();
@@ -83,7 +87,7 @@ test('known HTML failures stay failclosed and resource MIME/cache/security stay 
   }
 });
 
-const paths = ['/', '/pricing/', '/about/', '/contact/', '/privacy/', '/terms/', '/refund/', '/cookies/', '/faq/', '/examples/', '/guides/', '/restore-blurry-face-photo/', '/restore-old-family-photos/', '/guides/how-to-scan-old-photos/', '/tools/crop-rotate-photo/'];
+const paths = ['/', '/pricing/', '/about/', '/contact/', '/privacy/', '/terms/', '/refund/', '/cookies/', '/faq/', '/examples/', '/guides/', '/restore-blurry-face-photo/', '/restore-old-family-photos/', '/guides/how-to-scan-old-photos/', '/guides/how-to-restore-old-photos/', '/tools/crop-rotate-photo/'];
 const html = '<!doctype html><html><head><link rel="canonical" href="https://restorephoto.org/"><meta name="robots" content="noindex,follow"><meta name="ROBOTS" content="none"><meta name="googlebot" content="noindex"><script>const sample = \'<meta name="robots" content="script-data">\';</script><meta name="google-site-verification" content="keep"></head><body><h1>Page</h1></body></html>';
 function assets(body = html, status = 200) { return { fetch: async () => new Response(body, { status, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=0, must-revalidate', 'etag': '"static"' } }) }; }
 
