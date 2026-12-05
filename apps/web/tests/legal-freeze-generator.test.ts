@@ -30,7 +30,7 @@ const GENERATED_TS = join(REPO_ROOT, 'apps/web/src/lib/legal-freeze.generated.ts
 // See docs/gates/stage-1-pricing-compliance-manual-acceptance-2026-09-02.md
 // + docs/compliance/stage-1-paid-test-and-support-readiness.md §5.
 // PR #1: reviewed source repair; public sections are unchanged (legal-source-parity.test.ts).
-const PINNED_HASH = 'fee2bc75370c49fc858f57aa511390790a7d5f5932069aa55ecaad9655dd0526';
+const PINNED_HASH = '0f4dd0f3c1f3ea61fb3bfdc3189634064d0c6d97997699023b59422d2d295e82';
 
 interface RunResult extends SpawnSyncReturns<string> {}
 

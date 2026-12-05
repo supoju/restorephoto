@@ -9,7 +9,7 @@ export function ToolWorkspace({wholePhoto=false}:{wholePhoto?:boolean}){
  return <section className="tool-workspace" aria-label="Photo restoration workspace">
   <section id={wholePhoto?'restore-old-photo':'restore-photo'} className="tool-workspace-input" aria-labelledby="tool-upload-title">
    <h2 id="tool-upload-title">{wholePhoto?'Restore your old photo':'Enhance your photo'}</h2>
-   <p className="tool-workspace-intro">{wholePhoto?'Whole-photo restoration uses 4 credits per successful result.':'Face enhancement uses 1 credit per successful paid result. A free face preview is available if eligible.'}</p>
+   <p className="tool-workspace-intro">{wholePhoto?'Bring faded and damaged photographs back into view.':'Improve a recognizable face without switching tools.'}</p>
    <UploadTool restorationType={wholePhoto?'old_photo':'face'}/>
    <p className="tool-workspace-footnote">Choose a file to begin. Selecting it does not start processing. Review the dimensions and cost before confirming.</p>
   </section>

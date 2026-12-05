@@ -4,7 +4,7 @@ export function RestorationQuote({ quote, onConfirm, confirming, resizeConsent, 
  const needsConsent=quote.resized&&!quote.resize_consent;const canConfirm=!confirming&&(!needsConsent||resizeConsent===true);
  return <section className="restoration-quote" aria-labelledby="quote-heading" data-testid="r12-quote">
   <h2 id="quote-heading">Review your restoration</h2>
-  {quote.mode==='free'?<p><strong>Use your free face enhancement (0 credits).</strong></p>:<p><strong>Use {quote.cost_credits} {quote.cost_credits === 1 ? 'credit' : 'credits'}.</strong></p>}
+  {quote.mode==='free'?<p><strong>Use your free photo. No credits will be charged.</strong></p>:<p><strong>Use {quote.cost_credits} {quote.cost_credits === 1 ? 'credit' : 'credits'}.</strong></p>}
   <p>{quote.restoration_type === 'old_photo' ? 'Whole-photo restoration' : 'Face enhancement'}</p>
   <p>Your allowance is used only after a successful result. Failed restorations are not charged.</p>
   <details><summary>Photo details</summary>{quote.original&&<p>Original: {quote.original.width} × {quote.original.height} px.</p>}<p>Processing size: {quote.processing.width} × {quote.processing.height} px.</p><p>Expected output: {quote.expected_output.width} × {quote.expected_output.height} px.</p><p>Quote expires at {formatUtc(quote.expires_at)}.</p></details>

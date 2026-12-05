@@ -1,4 +1,4 @@
-import { RESTORATION_PLAN_CATALOG, PAID_PROCESSING_LONG_SIDE, RESTORATION_CREDIT_COST, WHOLE_PHOTO_CREDIT_COST } from './restoration-offers.js';
+import { ALL_CREDIT_PLAN_CATALOG, RESTORATION_PLAN_CATALOG, PAID_PROCESSING_LONG_SIDE, RESTORATION_CREDIT_COST, WHOLE_PHOTO_CREDIT_COST } from './restoration-offers.js';
 export { FalCodeFormerAdapter, FalAdapterError, createDeterministicMockTransport, mapFalError, mapFalState, FAL_CODEFORMER_INPUT_FIELDS } from './fal-codeformer.js';
 import { FalCodeFormerAdapter } from './fal-codeformer.js';
 import { D1Repository, STRIPE_PROCESSING_LEASE_SECONDS } from './store/d1.js';
@@ -75,6 +75,7 @@ export const ERROR_CODES = {
   ,FREE_QUEUE_FULL: { http: 429, retryable: false, message_key: 'error.free_queue_full', debit: 'zero' }
   ,FREE_DAILY_CAPACITY_EXHAUSTED: { http: 429, retryable: false, message_key: 'error.free_daily_capacity_exhausted', debit: 'zero' }
   ,SAFETY_BUDGET_UNAVAILABLE: { http: 503, retryable: false, message_key: 'error.safety_budget_unavailable', debit: 'not_applicable' }
+  ,SUBSCRIPTION_CHECKOUT_BLOCKED: { http: 409, retryable: false, message_key: 'error.subscription_checkout_blocked', debit: 'not_applicable' }
   ,CATALOG_UNAVAILABLE: { http: 503, retryable: false, message_key: 'error.catalog_unavailable', debit: 'not_applicable' }
   ,LEGACY_SPEC_REVIEW_REQUIRED: { http: 409, retryable: false, message_key: 'error.legacy_spec_review_required', debit: 'zero' }
 };
@@ -611,15 +612,26 @@ export function createApp({ store = new MemoryStore(), providerEnabled = false, 
       if (!validCheckoutShape || typeof body.plan !== 'string' || !(r12Checkout ? R12_PLAN_CATALOG[body.plan] : PLAN_CATALOG[body.plan]) || (stripeClient.simpleOffersConfigured && (!r12Checkout || !RESTORATION_PLAN_CATALOG[body.plan]))) return error('INVALID_REQUEST', rid);
       const prior = await store.claimIdempotency?.(`${owner}:checkout:${key}`, 'POST', '/billing/checkout', null);
       if (prior && !prior.inserted) return prior.existing?.pending ? error('IDEMPOTENCY_CONFLICT', rid) : json(prior.existing, prior.status || 200);
+      const newSubscription = r12Checkout && RESTORATION_PLAN_CATALOG[body.plan]?.mode === 'subscription';
+      if (newSubscription && !(await store.claimSubscriptionCheckout?.(owner, key, body.plan))) {
+        const reconciled = await store.reconcileSubscriptionCheckout?.(owner, stripeClient);
+        if (!reconciled || !(await store.claimSubscriptionCheckout?.(owner, key, body.plan))) {
+          await store.releaseIdempotency?.(`${owner}:checkout:${key}`, 'POST', '/billing/checkout');
+          return error('SUBSCRIPTION_CHECKOUT_BLOCKED', rid, { management_path: '/api/billing/portal' });
+        }
+      }
       try {
         const catalogVersion = body.catalog_version || 'legacy_r11';
         const result = await stripeClient.createCheckoutSession({ plan: body.plan, visitorId: owner, idempotencyKey: key, catalogVersion });
+        if (newSubscription && await store.bindSubscriptionCheckoutSession?.(owner, key, result.session_id) !== true) throw new Error('subscription_session_binding_failed');
         const catalog = catalogVersion === 'r12_20260911' ? R12_PLAN_CATALOG[body.plan] : PLAN_CATALOG[body.plan];
         if ((catalogVersion === 'r12_20260911' || catalog.mode === 'payment') && await store.recordStripeCheckoutSession?.(result, { visitorId: owner, plan: body.plan, priceId: stripeClient.priceIdForPlan?.(body.plan, catalogVersion), mode: catalog.mode, catalogVersion, ...(catalogVersion === 'r12_20260911' ? { specVersion: catalog.specVersion, amountCents: catalog.amountCents, credits: catalog.credits, currency: 'usd' } : {}) }) !== true) throw new Error('checkout_persistence_failed');
         await store.setIdempotency?.(`${owner}:checkout:${key}`, 'POST', '/billing/checkout', result, 200);
         return json(result);
       } catch (failure) {
-        await store.releaseIdempotency?.(`${owner}:checkout:${key}`, 'POST', '/billing/checkout');
+        // A subscription provider outcome may be unknown. Preserve both the
+        // pending idempotency receipt and owner guard until reconciliation.
+        if (!newSubscription) await store.releaseIdempotency?.(`${owner}:checkout:${key}`, 'POST', '/billing/checkout');
         return error(failure instanceof StripeClientError ? failure.code : 'PAYMENT_PROVIDER_ERROR', rid);
       }
     }
@@ -734,7 +746,7 @@ export function createApp({ store = new MemoryStore(), providerEnabled = false, 
       const parsed = await uploadFile(request); if (parsed.error) return error(parsed.error, rid);
       const mode = parsed.form.get('mode'); const version = parsed.form.get('entitlement_version'); const rawTarget = parsed.form.get('target_long_side'); const rawResizeConsent = parsed.form.get('resize_consent'); const resizeConsent = rawResizeConsent === 'true';
       const restorationType = parsed.form.get('restoration_type') ?? 'face';
-      if (!['face','old_photo'].includes(restorationType) || parsed.form.getAll('restoration_type').length > 1 || (restorationType === 'old_photo' && (mode !== 'paid' || rawTarget !== '1024'))) return error('INVALID_REQUEST', rid);
+      if (!['face','old_photo'].includes(restorationType) || parsed.form.getAll('restoration_type').length > 1 || (restorationType === 'old_photo' && !((mode === 'paid' && rawTarget === '1024') || (mode === 'free' && rawTarget === '512')))) return error('INVALID_REQUEST', rid);
       const allowedPrepareFields = new Set(['file', 'consent', 'mode', 'entitlement_version', 'target_long_side', 'resize_consent', 'restoration_type']);
       const historicalSizeAllowed = mode === 'paid' && ['1536','2048'].includes(rawTarget) && Boolean(await store.hasHistoricalProcessingBalance?.(owner));
       const exactPrepareCombination = (mode === 'free' && version === 'r12_20260911' && rawTarget === '512')
@@ -1009,7 +1021,7 @@ function runtimeComponents(env, { fetchImpl = globalThis.fetch, repository } = {
       apiKey: env?.STRIPE_API_KEY || '', webhookSecret: env?.STRIPE_WEBHOOK_SECRET || '',
       paymentEnabled: env?.payment_enabled === 'true', liveMode: env?.stripe_live_mode === 'true', webhookLive: env?.stripe_webhook_live === 'true',
       origin, portalConfigurationId: env?.STRIPE_PORTAL_CONFIGURATION_ID || '', priceIds: {
-   ...Object.fromEntries(Object.values(RESTORATION_PLAN_CATALOG).map(item => [item.priceEnv, env?.[item.priceEnv]])),
+   ...Object.fromEntries(Object.values(ALL_CREDIT_PLAN_CATALOG).map(item => [item.priceEnv, env?.[item.priceEnv]])),
    pack_small: env?.STRIPE_PRICE_PACK_SMALL, pack_family: env?.STRIPE_PRICE_PACK_FAMILY,
    sub_starter_monthly: env?.STRIPE_PRICE_SUB_STARTER_MONTHLY, sub_standard_monthly: env?.STRIPE_PRICE_SUB_STANDARD_MONTHLY,
    STRIPE_PRICE_R12_PACK_SMALL: env?.STRIPE_PRICE_R12_PACK_SMALL, STRIPE_PRICE_R12_PACK_FAMILY: env?.STRIPE_PRICE_R12_PACK_FAMILY,

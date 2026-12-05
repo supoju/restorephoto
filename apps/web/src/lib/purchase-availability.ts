@@ -4,7 +4,7 @@ import { RESTORATION_PLANS, OFFER_VERSION } from './restoration-plans.generated'
 export function matchesCurrentOffers(value: any): boolean {
  return value?.offer_version===OFFER_VERSION && value.currency==='usd' && value.catalog_version==='r12_20260911' && Array.isArray(value.plans) && value.plans.length===RESTORATION_PLANS.length && RESTORATION_PLANS.every(p=>{
   const rows=value.plans.filter((x:any)=>x.plan===p.slug);const row=rows[0];
-  return rows.length===1&&row.amount_cents===p.amountCents&&row.credits===p.credits&&row.mode==='payment';
+  return rows.length===1&&row.amount_cents===p.amountCents&&row.credits===p.credits&&row.mode===(p.group==='monthly'?'subscription':'payment');
  });
 }
 export function usePurchaseAvailability(fetcher?:FetchLike){

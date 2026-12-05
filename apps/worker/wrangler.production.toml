@@ -40,6 +40,11 @@ max_retries = 1
 max_concurrency = 1
 
 [vars]
+# Owner-approved shared-free/monthly catalog. Historical Prices stay immutable.
+STRIPE_PRICE_MONTHLY_FAMILY_20261205 = "price_1UjKqrGZr9JIMVMVtM1wM8Up"
+STRIPE_PRICE_MONTHLY_ARCHIVE_20261205 = "price_1UjKqrGZr9JIMVMVbiljnLXk"
+STRIPE_PRICE_ONEOFF_SMALL_20261205 = "price_1UjKqsGZr9JIMVMVLOXAx9kR"
+STRIPE_PRICE_ONEOFF_ALBUM_20261205 = "price_1UjKqsGZr9JIMVMVxz3LJdiR"
 # Owner-approved one-time credit packs; historical bindings below remain unchanged.
 STRIPE_PRICE_CREDITS_STARTER = "price_1UhVH2GZr9JIMVMVN1XXq2S0"
 STRIPE_PRICE_CREDITS_FAMILY = "price_1UhVH2GZr9JIMVMV7C0JmsST"
@@ -58,7 +63,8 @@ STRIPE_PRICE_R12_SUB_STARTER_MONTHLY = "price_1UFa7sGZr9JIMVMVYUDJJHt7"
 STRIPE_PRICE_R12_SUB_STANDARD_MONTHLY = "price_1UFa7sGZr9JIMVMVU6GUxiWt"
 # Emergency containment. Only exact "false" reopens; missing/invalid holds.
 # Set maintenance_started_at to actual first production activation UTC at release.
-new_checkout_paused = "false"
+# Initial paid activation stays paused until Owner sets a production model budget.
+new_checkout_paused = "true"
 new_provider_submit_paused = "false"
 maintenance_started_at = "2026-09-09T16:05:05Z"
 # Controlled owner verification; explicit conservative spend reservations.

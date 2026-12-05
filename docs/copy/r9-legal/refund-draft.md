@@ -2,8 +2,8 @@
 
 ## 0. Document control
 
-- Effective date: `2026-08-25`
-- Release repair: Owner-authorized credit-pack and independent restoration-job release. Historical purchases retain their original terms; unrelated privacy, safety, and legal provisions are preserved.
+- Effective date: `2026-12-05`
+- Candidate revision: home-refresh-contract.md; production release remains gated. Privacy, safety, and legal protections are preserved.
 
 ## 1. Summary
 
@@ -11,7 +11,7 @@ Credits are consumed only when a successful output has passed required safety ch
 
 ## 2. Purchases and credit use
 
-The current offers are Starter ($2.99 one-time, 25 credits), Family ($5.99 one-time, 60 credits), and Archive ($9.99 one-time, 120 credits). New one-time packs are valid for 12 calendar months from purchase and do not renew. No new monthly subscriptions are offered. Existing purchases retain their original allowance, expiry date, and processing terms. Credits are not a count of photos: a paid Face Enhancer job costs 1 credit and an Old Photo Restoration job costs 4 credits. Four successful Old Photo Restoration jobs use 16 credits. Google sign-in is required for the recurring free Face Enhancer preview. One successful free restoration is available at a time, and becomes available again 30 days after the successful result is made available. Unused free restorations do not accumulate.
+Prices are in USD. Monthly Family costs $5.99 for 120 credits per successfully paid monthly billing period; Monthly Archive costs $9.99 for 240 credits per successfully paid monthly billing period. These are recurring monthly subscriptions that renew until cancelled. Monthly credits expire at the end of their billing period and do not roll over. You may cancel renewal at any time and keep access to the paid period until it ends. One-time Small costs $2.99 for 24 credits; one-time Album costs $6.99 for 64 credits. One-time credits are valid for 12 calendar months from purchase and do not renew. Credits are not a count of photos: a paid Face Enhancer job costs 1 credit and an Old Photo Restoration job costs 4 credits. Four successful Old Photo Restoration jobs use 16 credits. A verified Google account is required for Free ($0). One successful Face Enhancer OR Old Photo Restoration result shares a single free allowance, available again 30 days after a successful result is made available. Unused free allowance does not accumulate. Free jobs use processing input up to 512 pixels on the long side; paid jobs use up to 1024 pixels. Expected output is 2x the processing dimensions, not a quality guarantee.
 
 ## 3. Failures and safety rejections
 
@@ -23,11 +23,11 @@ A service-side fault that prevents downloading a successful result is eligible f
 
 ## 5. Unused credits and expiry
 
-Eligible unused one-time credits may be reviewed for a proportional refund based on the amount actually paid for that purchase, not a newer catalog price. New one-time packs expire after 12 calendar months. Existing purchases keep their original expiry date. Historical entitlements remain subject to their original terms.
+Eligible unused one-time credits may be reviewed for a proportional refund based on the amount actually paid for that purchase, not a newer catalog price. One-time credits expire 12 calendar months after purchase. Monthly subscription credits expire at the end of their billing period without rollover. Cancelling renewal does not by itself create a refund or extend a credit expiry date. Contact support to request review of a billing error or service fault; refunds are not guaranteed by this policy, and mandatory consumer rights still apply.
 
 ## 6. Deletion and cancellation
 
-Use Delete to request removal of stored photo objects. Deletion does not automatically erase payment, usage, eligibility, security, or reconciliation records, cancel a subscription, or recall a request already sent to a provider. Use `/contact` for account deletion, subscription cancellation, or refund requests; requests require review.
+Use Delete to request removal of stored photo objects. Deletion does not automatically erase payment, usage, eligibility, security, or reconciliation records, cancel a subscription, or recall a request already sent to a provider. You may cancel subscription renewal at any time; the paid period remains available until its end. Use `/contact` for cancellation assistance, account deletion, or refund requests. Refund requests require review.
 
 ## 7. Disputes and chargebacks
 
@@ -35,7 +35,7 @@ Contact support first if you have a billing question. For a chargeback, we may p
 
 ## 8. Refund method and currency
 
-Refunds go to the original payment method in the original currency unless you choose credits. We do not refund in cash, gift cards, or a different currency. Bank transfer fees or currency-conversion costs imposed by your bank are not refunded. Processing time depends on the payment provider and bank.
+If a refund is approved, it goes to the original payment method in the original currency. We do not refund in cash, gift cards, or a different currency. Bank transfer fees or currency-conversion costs imposed by your bank are not refunded. Processing time depends on the payment provider and bank.
 
 ## 9. Tax
 

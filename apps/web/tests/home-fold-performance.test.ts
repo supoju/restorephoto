@@ -8,7 +8,7 @@ const css = () => readFileSync(join(WEB, 'src/styles/archival.css'), 'utf8');
 describe('Home fold and image-performance contract', () => {
   test('places a visible primary jump CTA before the comparison/upload area', () => {
     const source = home();
-    const heroIndex = source.indexOf('className="archival-hero growth-home-hero"');
+    const heroIndex = source.indexOf('className="restoration-hero"');
     const ctaIndex = source.indexOf('data-primary-action="upload"');
     const uploadIndex = source.indexOf('id="restore-photo"');
     expect(heroIndex).toBeGreaterThanOrEqual(0);

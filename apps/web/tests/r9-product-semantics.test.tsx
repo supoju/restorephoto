@@ -17,12 +17,12 @@ test('hero and gallery expose three truthful paired comparisons with in-image co
   const { container } = render(<HomePage />);
   const input = container.querySelector('input[type=file]')!;
   const image = screen.getAllByRole('img', { name: /Before:/ })[0];
-  expect(image.compareDocumentPosition(input) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  expect(image).toHaveAttribute('src', '/assets/hero-restore-v2/r9-before-960.webp');
-  expect(container.querySelector('figcaption')).toHaveTextContent('Actual restoration output.');
-  expect(container.querySelector('figcaption')).not.toHaveTextContent('customer photo');
+  expect(input.compareDocumentPosition(image) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(image).toHaveAttribute('src', '/assets/old-photo-western/garden-family/before-960.webp');
+  expect(container.querySelector('figcaption')).toHaveTextContent('actual AI restoration of this input');
+  expect(container.querySelector('figcaption')).toHaveTextContent('Not a customer photo');
   expect(container.querySelectorAll('img')).toHaveLength(6);
-  expect(screen.getAllByRole('img', { name: /After:/ })[0]).toHaveAttribute('src', '/assets/hero-restore-v2/r9-after-960.webp');
+  expect(screen.getAllByRole('img', { name: /After:/ })[0]).toHaveAttribute('src', '/assets/old-photo-western/garden-family/after-960.webp');
   for(let i=0;i<5;i++) fireEvent.keyDown(screen.getAllByRole('slider')[0], {key:'ArrowRight'});
   expect(container.querySelector('.r9-comparison-after')).toHaveStyle({clipPath:'inset(0 0 0 75%)'});
   expect(container.innerHTML).not.toMatch(/cottage|before-simulated-degraded|identity-tiers|capability-preview/);
@@ -76,7 +76,7 @@ test('About and crawler text use current five-offer facts; footer does not dupli
   expect(container.querySelector('[aria-labelledby="about-plans-h2"] a')).toHaveAttribute('href','/pricing/');
   expect(container.querySelector('.site-footer-safehat')).toBeNull();
   const llms = readFileSync(resolve(__dirname, '../public/llms.txt'), 'utf8');
-  expect(llms).toContain('Family ($5.99 one-time, 60 credits)'); expect(llms).not.toContain('Pro Monthly');
-  expect(llms).toContain('Starter ($2.99 one-time');
+  expect(llms).toContain('Monthly Family'); expect(llms).not.toContain('Pro Monthly');
+  expect(llms).toContain('Small');
   expect(llms).not.toMatch(/Monthly plans start at \$4\.99|or any\s+third-party AI model/);
 });

@@ -29,8 +29,8 @@ describe('Stage 09E: SEO R3 repairs', () => {
   describe('FAQ Q2 (SEO-RISK-09B-R1-02)', () => {
     test('FAQ_HOME Q2 acceptedAnswer.text ends with "not a forensic image."', () => {
       const q2 = FAQ_HOME[0];
-      expect(q2.name).toBe('Can I restore a photo for free?');
-      expect(q2.acceptedAnswer.text).toContain('30 days after your successful result becomes available');
+      expect(q2.name).toBe('Can I restore an old photo for free?');
+      expect(q2.acceptedAnswer.text).toContain('30 days after your successful result');
     });
 
     test('FAQ Q2 visible body on Home ends with "not a forensic image."', () => {
@@ -55,8 +55,8 @@ describe('Stage 09E: SEO R3 repairs', () => {
 
   describe('Pricing current simple offer scope',()=>{
     test('states the ordinary charging rule without legal or resolution calculators',()=>{
-      const {container}=render(<PricingPage/>);const text=container.textContent||'';expect(text).toContain('Face enhancement: 1 credit. Whole-photo restoration: 4 credits.');expect(text).not.toMatch(/forensic-grade|ID-grade|No unconstrained plan|pixels/);
-      expect(container.querySelector('[data-slug="credits_archive"]')).toHaveTextContent('120 credits'); expect(container.querySelector('[data-slug="restore_pro_monthly"]')).toBeNull();
+      const {container}=render(<PricingPage/>);const text=container.textContent||'';expect(text).toContain('Face enhancement uses 1 credit; old-photo restoration uses 4.');expect(text).not.toMatch(/forensic-grade|ID-grade|No unconstrained plan/);
+      expect(container.querySelector('[data-slug="monthly_archive_20261205"]')).toHaveTextContent('240 credits'); expect(container.querySelector('[data-slug="restore_pro_monthly"]')).toBeNull();
     });
   });
 });

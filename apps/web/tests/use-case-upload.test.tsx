@@ -12,11 +12,11 @@ test('explicit local-copy handoff selects only, stops recording and never auto-s
  expect(await screen.findByTestId('upload-filename')).toHaveTextContent('photo-prepared.png');expect(events.length).toBeGreaterThan(0);expect(screen.getByTestId('upload-consent')).not.toBeChecked();expect(calls.every(c=>c.startsWith('GET'))).toBe(true);
  view.unmount();window.removeEventListener('restorephoto:private-preview',stop);
 });
-test('whole-photo production page has only its paid uploader and same-page actions',()=>{
+test('whole-photo production page has one automatically selected allowance uploader and same-page actions',()=>{
  const html=renderToString(<GrowthPage path="/restore-old-family-photos"/>);const d=new DOMParser().parseFromString(html,'text/html');
  expect(d.querySelectorAll('input[type=file]')).toHaveLength(1);
  expect(d.querySelector('.growth-hero .growth-cta')).toBeNull();expect(d.querySelector('.tool-workspace-demo [role=slider]')).not.toBeNull();
- expect(d.body.textContent).toContain('Whole-photo restoration uses 4 credits');
+ expect(d.body.textContent).toContain('review the processing details');expect(d.body.textContent).toContain('Try one photo free if eligible');
  expect(d.body.textContent).not.toContain('Prepare free restoration');
  expect(d.querySelector('.growth-start')).toBeNull();
 });

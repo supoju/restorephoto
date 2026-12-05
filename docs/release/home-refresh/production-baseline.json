@@ -1,0 +1,118 @@
+{
+  "restorephoto-api": {
+    "vars": {
+      "licensed_hosted_boundary_accepted": "true",
+      "moderation_live": "true",
+      "new_checkout_paused": "false",
+      "new_provider_submit_paused": "false",
+      "payment_enabled": "true",
+      "provider_live": "true",
+      "public_indexing": "false",
+      "PUBLIC_ORIGIN": "https://restorephoto.org",
+      "real_api_spend": "true",
+      "stripe_live_mode": "true",
+      "STRIPE_PORTAL_CONFIGURATION_ID": "bpc_1UFsOCGZr9JIMVMV75ErBDW2",
+      "STRIPE_PRICE_CREDITS_ARCHIVE": "price_1UhVH3GZr9JIMVMVHR0vZ8QR",
+      "STRIPE_PRICE_CREDITS_FAMILY": "price_1UhVH2GZr9JIMVMV7C0JmsST",
+      "STRIPE_PRICE_CREDITS_STARTER": "price_1UhVH2GZr9JIMVMVN1XXq2S0",
+      "STRIPE_PRICE_R12_PACK_FAMILY": "price_1UFa7rGZr9JIMVMVOAPdVWRz",
+      "STRIPE_PRICE_R12_PACK_SMALL": "price_1UFa7rGZr9JIMVMVH3dRhJ7U",
+      "STRIPE_PRICE_R12_SUB_STANDARD_MONTHLY": "price_1UFa7sGZr9JIMVMVU6GUxiWt",
+      "STRIPE_PRICE_R12_SUB_STARTER_MONTHLY": "price_1UFa7sGZr9JIMVMVYUDJJHt7",
+      "STRIPE_PRICE_RESTORE_ARCHIVE": "price_1UFsO8GZr9JIMVMV36XxMtEC",
+      "STRIPE_PRICE_RESTORE_FAMILY": "price_1UFsO7GZr9JIMVMVqpH9ETJ4",
+      "STRIPE_PRICE_RESTORE_MONTHLY": "price_1UFsO9GZr9JIMVMVuahq56ak",
+      "STRIPE_PRICE_RESTORE_PRO_MONTHLY": "price_1UFsOAGZr9JIMVMVoFXFKCmW",
+      "STRIPE_PRICE_RESTORE_STARTER": "price_1UFsO6GZr9JIMVMVJgwxP9wz",
+      "stripe_webhook_live": "true"
+    },
+    "latest_deployment": {
+      "id": "47b91f1a-7195-4ecf-b9be-c15fe4e110b0",
+      "source": "wrangler",
+      "strategy": "percentage",
+      "author_email": "syaoyong@gmail.com",
+      "annotations": {
+        "workers/triggered_by": "deployment"
+      },
+      "versions": [
+        {
+          "version_id": "1fe0d4ed-d5b9-4fc2-afe5-c7ab441216a9",
+          "percentage": 100
+        }
+      ],
+      "created_on": "2026-11-30T14:28:22.970846Z"
+    }
+  },
+  "restorephoto-site": {
+    "vars": {
+      "public_indexing": "true"
+    },
+    "latest_deployment": {
+      "id": "f1b1f7cb-6341-48f4-9dd1-930dd440b976",
+      "source": "wrangler",
+      "strategy": "percentage",
+      "author_email": "syaoyong@gmail.com",
+      "annotations": {
+        "workers/triggered_by": "deployment"
+      },
+      "versions": [
+        {
+          "version_id": "fab27f51-7041-4a41-914d-ea5d08d14b5f",
+          "percentage": 100
+        }
+      ],
+      "created_on": "2026-11-30T14:50:32.678921Z"
+    }
+  },
+  "counts": [
+    {
+      "table_name": "jobs",
+      "n": 4
+    },
+    {
+      "table_name": "quotes",
+      "n": 4
+    },
+    {
+      "table_name": "registry",
+      "n": 12
+    }
+  ],
+  "public_catalog": {
+    "catalog_version": "r12_20260911",
+    "spec_version": "r12_pixels_v1",
+    "offer_version": "credits_20261130",
+    "currency": "usd",
+    "plans": [
+      {
+        "plan": "credits_starter",
+        "name": "Starter",
+        "amount_cents": 299,
+        "credits": 25,
+        "standard_count": 25,
+        "restorations": 25,
+        "mode": "payment"
+      },
+      {
+        "plan": "credits_family",
+        "name": "Family",
+        "amount_cents": 599,
+        "credits": 60,
+        "standard_count": 60,
+        "restorations": 60,
+        "mode": "payment"
+      },
+      {
+        "plan": "credits_archive",
+        "name": "Archive",
+        "amount_cents": 999,
+        "credits": 120,
+        "standard_count": 120,
+        "restorations": 120,
+        "mode": "payment"
+      }
+    ],
+    "checkout_available": true,
+    "provider_available": true
+  }
+}

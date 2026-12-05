@@ -58,7 +58,7 @@ export class D1Repository extends EntitlementLedger {
     const historicCost = Math.max(quote.input_width,quote.input_height) <= 1024 ? 5 : Math.max(quote.input_width,quote.input_height) <= 1536 ? 10 : 20;
     const historicalSize = restorationType === 'face' && quote.mode === 'paid' && [1536,2048].includes(quote.target_long_side) && quote.cost_credits === historicCost && await this.hasHistoricalProcessingBalance(quote.visitor_id);
     if (!(restorationType === 'face' && ((quote.mode === 'free' && quote.cost_credits === 0) || (quote.mode === 'paid' && quote.cost_credits === 1)))
-      && !(restorationType === 'old_photo' && quote.mode === 'paid' && quote.cost_credits === 4) && !historicalSize) return false;
+      && !(restorationType === 'old_photo' && ((quote.mode === 'paid' && quote.cost_credits === 4) || (quote.mode === 'free' && quote.cost_credits === 0 && quote.target_long_side === 512))) && !historicalSize) return false;
     const result = await this.run(`INSERT INTO restoration_quotes(quote_id,visitor_id,quote_version,request_hash,catalog_version,spec_version,mode,target_long_side,original_sha256,normalized_sha256,normalized_object_key,source_width,source_height,input_width,input_height,input_bytes,cost_credits,resize_consent,normalizer_version,created_at,expires_at,retention_deadline_at,state,restoration_type) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`, quote.quote_id,quote.visitor_id,1,quote.request_hash,quote.catalog_version,quote.spec_version,quote.mode,quote.target_long_side,quote.original_sha256,quote.normalized_sha256,quote.normalized_object_key,quote.source_width,quote.source_height,quote.input_width,quote.input_height,quote.input_bytes,quote.cost_credits,quote.resize_consent ? 1 : 0,'cf_images_png_v1',quote.created_at,quote.expires_at,quote.retention_deadline_at,'ready',restorationType);
     return result?.meta?.changes === 1;
   }
@@ -167,6 +167,12 @@ export class D1Repository extends EntitlementLedger {
     let principal = identity?.identityId
       ? await this.first("SELECT p.*, (SELECT job_id FROM jobs WHERE free_principal_id=p.principal_id AND state IN ('queued','processing') LIMIT 1) AS held_job_id FROM free_principals p WHERE p.google_identity_id=?", identity.identityId)
       : await this.first("SELECT p.*, (SELECT job_id FROM jobs WHERE free_principal_id=p.principal_id AND state IN ('queued','processing') LIMIT 1) AS held_job_id FROM free_identity_aliases a JOIN free_principals p ON p.principal_id=a.principal_id WHERE a.visitor_id=?", visitorId);
+    // A verified first-time account must discover its opportunity before prepare;
+    // never mint a renewable principal for an anonymous quota read.
+    if (!principal && identity?.identityId) {
+      const principalId = await this.resolveR12FreePrincipal(visitorId, now);
+      if (principalId) principal = await this.first('SELECT * FROM free_principals WHERE principal_id=?', principalId);
+    }
     // Legacy aliases are materialized by the forward migration. Never derive a
     // new free principal from a post-R12 anonymous visitor/session/IP read.
     // A historical consumed preview with no trustworthy timestamp receives its
@@ -186,7 +192,7 @@ export class D1Repository extends EntitlementLedger {
       : successes + Number(unresolved?.count || 0) >= 200 ? 'capacity_reserved' : 'available';
     return {
       state: policy.state,
-      available: policy.available,
+      available: policy.available && dailyState === 'available',
       identity_kind: principal?.kind || 'anonymous',
       last_success_at: principal?.last_success_at ?? null,
       next_eligible_at: policy.next_eligible_at ?? null,
@@ -507,7 +513,60 @@ export class D1Repository extends EntitlementLedger {
     } catch(error) { if(/constraint/i.test(error.message)) return false; throw error; }
   }
 
-  async getBillingCustomer(visitorId) { return await this.first('SELECT customer_id FROM r12_subscriptions WHERE visitor_id=? AND customer_id IS NOT NULL', visitorId) || this.first('SELECT customer_id FROM subscriptions WHERE visitor_id=? AND customer_id IS NOT NULL', visitorId); }
+  async claimSubscriptionCheckout(visitorId, key, plan) {
+    if (!visitorId || !key || !plan) return false;
+    // One INSERT arbitrates concurrent requests across Workers. Existing paid,
+    // pending and unknown subscription checkouts all fail closed. A canceled or
+    // expired account needs explicit provider reconciliation before a new sale;
+    // a local timer is not proof that a renewable checkout cannot still pay.
+    const inserted = await this.run(`INSERT INTO subscription_checkout_guards(visitor_id,idempotency_key,plan,created_at)
+      SELECT ?,?,?,? WHERE NOT EXISTS(SELECT 1 FROM r12_subscriptions t WHERE visitor_id=? AND NOT EXISTS(SELECT 1 FROM subscription_terminal_evidence e WHERE e.kind='r12_subscription' AND e.resource_id=t.subscription_id AND e.visitor_id=t.visitor_id))
+      AND NOT EXISTS(SELECT 1 FROM subscriptions t WHERE visitor_id=? AND NOT EXISTS(SELECT 1 FROM subscription_terminal_evidence e WHERE e.kind='legacy_subscription' AND e.resource_id=t.id AND e.visitor_id=t.visitor_id))
+      AND NOT EXISTS(SELECT 1 FROM r12_checkout_sessions t WHERE visitor_id=? AND mode='subscription' AND NOT EXISTS(SELECT 1 FROM subscription_terminal_evidence e WHERE e.kind='r12_checkout' AND e.resource_id=t.session_id AND e.visitor_id=t.visitor_id))
+      AND NOT EXISTS(SELECT 1 FROM stripe_checkout_sessions t WHERE visitor_id=? AND mode='subscription' AND NOT EXISTS(SELECT 1 FROM subscription_terminal_evidence e WHERE e.kind='legacy_checkout' AND e.resource_id=t.session_id AND e.visitor_id=t.visitor_id))
+      ON CONFLICT(visitor_id) DO NOTHING`, visitorId,key,plan,this.now(),visitorId,visitorId,visitorId,visitorId);
+    const guard = await this.first('SELECT idempotency_key,plan FROM subscription_checkout_guards WHERE visitor_id=?', visitorId);
+    return Boolean(inserted?.meta?.changes === 1 && guard && guard.idempotency_key === key && guard.plan === plan);
+  }
+  async bindSubscriptionCheckoutSession(visitorId, key, sessionId) {
+    if (!/^cs_[A-Za-z0-9_]+$/.test(sessionId || '')) return false;
+    const result = await this.run(`UPDATE subscription_checkout_guards SET session_id=? WHERE visitor_id=? AND idempotency_key=? AND (session_id IS NULL OR session_id=?)`,sessionId,visitorId,key,sessionId);
+    return result?.meta?.changes === 1;
+  }
+  async reconcileSubscriptionCheckout(visitorId, stripe) {
+    if (typeof stripe?.confirmSubscriptionTerminal !== 'function') return false;
+    const guard = await this.first('SELECT * FROM subscription_checkout_guards WHERE visitor_id=?',visitorId);
+    const resources = await this.rows(`SELECT 'r12_checkout' AS kind,session_id AS id,visitor_id AS visitorId,plan,price_id AS priceId,NULL AS customerId FROM r12_checkout_sessions WHERE visitor_id=? AND mode='subscription'
+      UNION ALL SELECT 'legacy_checkout',session_id,visitor_id,plan_key,price_id,NULL FROM stripe_checkout_sessions WHERE visitor_id=? AND mode='subscription'
+      UNION ALL SELECT 'r12_subscription',subscription_id,visitor_id,plan,price_id,customer_id FROM r12_subscriptions WHERE visitor_id=?
+      UNION ALL SELECT 'legacy_subscription',id,visitor_id,plan_key,price_id,customer_id FROM subscriptions WHERE visitor_id=?`,visitorId,visitorId,visitorId,visitorId);
+    // Bounded read-only reconciliation. Never infer a missing provider session
+    // from elapsed time or the absence of an invoice/webhook.
+    let providerReads = 0;
+    let sessionId = guard?.session_id;
+    if (guard && !sessionId) {
+      const receipt = await this.first("SELECT response_body FROM idempotency_keys WHERE key=? AND method='POST' AND path='/billing/checkout'",`${visitorId}:checkout:${guard.idempotency_key}`);
+      try { sessionId = JSON.parse(receipt?.response_body || 'null')?.session_id; } catch { return false; }
+    }
+    if (guard && (!sessionId || !resources.some(r=>r.id===sessionId && r.plan===guard.plan && r.kind.endsWith('_checkout')))) return false;
+    const proofs = [];
+    try {
+      for (const r of resources) {
+        const prior = await this.first('SELECT resource_id FROM subscription_terminal_evidence WHERE kind=? AND resource_id=? AND visitor_id=?',r.kind,r.id,visitorId);
+        if (!prior && (++providerReads > 100 || !(await stripe.confirmSubscriptionTerminal(r)))) return false;
+        if (!prior) proofs.push(r);
+      }
+    } catch { return false; }
+    const statements = [];
+    if (guard) statements.push(this.statement('UPDATE subscription_checkout_guards SET created_at=created_at WHERE visitor_id=? AND idempotency_key=? AND plan=? AND session_id IS ?',visitorId,guard.idempotency_key,guard.plan,guard.session_id));
+    for (const r of proofs) {
+      statements.push(this.statement(`INSERT INTO subscription_terminal_evidence(kind,resource_id,visitor_id,verified_at) VALUES(?,?,?,?) ON CONFLICT(kind,resource_id) DO UPDATE SET verified_at=excluded.verified_at WHERE subscription_terminal_evidence.visitor_id=excluded.visitor_id`,r.kind,r.id,visitorId,this.now()));
+      if (r.kind==='r12_subscription') statements.push(this.statement("UPDATE r12_subscriptions SET status='canceled',updated_at=? WHERE subscription_id=? AND visitor_id=? AND price_id=? AND plan=?",this.now(),r.id,visitorId,r.priceId,r.plan));
+    }
+    if (guard) statements.push(this.statement('DELETE FROM subscription_checkout_guards WHERE visitor_id=? AND idempotency_key=? AND plan=? AND session_id IS ?',visitorId,guard.idempotency_key,guard.plan,guard.session_id));
+    try { if (statements.length) await this.atomic(statements); return true; } catch { return false; }
+  }
+  async getBillingCustomer(visitorId) { return await this.first("SELECT customer_id FROM r12_subscriptions WHERE visitor_id=? AND customer_id IS NOT NULL ORDER BY (status='active') DESC,updated_at DESC,created_at DESC,subscription_id DESC LIMIT 1", visitorId) || this.first('SELECT customer_id FROM subscriptions WHERE visitor_id=? AND customer_id IS NOT NULL', visitorId); }
   async getR12PriceRegistry(plan) {
     return this.first("SELECT * FROM catalog_price_registry WHERE catalog_version='r12_20260911' AND plan=? AND spec_version='r12_pixels_v1'", plan);
   }
@@ -627,12 +686,23 @@ export class D1Repository extends EntitlementLedger {
     // out-of-order Stripe delivery from minting a second historical grant.
     const duplicate = await this.first('SELECT invoice_id FROM r12_subscription_credit_periods WHERE invoice_id=? OR (subscription_id=? AND period_end>=?)', identity.invoiceId, identity.subscriptionId, identity.periodEnd);
     if (duplicate) return false;
-    const existing = await this.first('SELECT * FROM r12_subscriptions WHERE subscription_id=? OR visitor_id=? OR customer_id=? LIMIT 1', identity.subscriptionId, identity.visitorId, identity.customerId);
-    if (existing && (existing.subscription_id !== identity.subscriptionId || existing.visitor_id !== identity.visitorId || existing.customer_id !== identity.customerId || existing.catalog_version !== identity.catalogVersion || existing.spec_version !== identity.specVersion || existing.price_id !== identity.priceId || existing.plan !== identity.plan)) return false;
+    const retired = await this.first("SELECT resource_id FROM subscription_terminal_evidence WHERE kind='r12_subscription' AND resource_id=?",identity.subscriptionId);
+    if (retired) return false; // Late invoices cannot reactivate a provider-confirmed ended subscription.
+    const existing = await this.first('SELECT * FROM r12_subscriptions WHERE subscription_id=?',identity.subscriptionId);
+    if (existing && (existing.visitor_id !== identity.visitorId || existing.customer_id !== identity.customerId || existing.catalog_version !== identity.catalogVersion || existing.spec_version !== identity.specVersion || existing.price_id !== identity.priceId || existing.plan !== identity.plan)) return false;
+    const other = await this.first(`SELECT subscription_id FROM r12_subscriptions s WHERE subscription_id<>? AND (visitor_id=? OR customer_id=?) AND NOT EXISTS(SELECT 1 FROM subscription_terminal_evidence e WHERE e.kind='r12_subscription' AND e.resource_id=s.subscription_id AND e.visitor_id=s.visitor_id) LIMIT 1`,identity.subscriptionId,identity.visitorId,identity.customerId);
+    if (other) return false;
     const now = this.now(); const periodId = `r12_period_${identity.invoiceId}`;
     try {
       await this.atomic([
         this.bookGuardStatement(identity.visitorId),
+        // Fence every pre-read invariant inside the same financial transaction.
+        // atomic() asserts changes()=1 immediately; a retired/newer/other grant
+        // wins by making this UPDATE a no-op and rolls back the entire batch.
+        this.statement(`UPDATE visitors SET updated_at=updated_at WHERE visitor_id=?
+          AND NOT EXISTS(SELECT 1 FROM subscription_terminal_evidence WHERE kind='r12_subscription' AND resource_id=?)
+          AND NOT EXISTS(SELECT 1 FROM r12_subscription_credit_periods WHERE invoice_id=? OR (subscription_id=? AND period_end>?))
+          AND NOT EXISTS(SELECT 1 FROM r12_subscriptions s WHERE s.subscription_id<>? AND (s.visitor_id=? OR s.customer_id=?) AND NOT EXISTS(SELECT 1 FROM subscription_terminal_evidence e WHERE e.kind='r12_subscription' AND e.resource_id=s.subscription_id AND e.visitor_id=s.visitor_id))`, identity.visitorId,identity.subscriptionId,identity.invoiceId,identity.subscriptionId,identity.periodStart,identity.subscriptionId,identity.visitorId,identity.customerId),
         this.statement("INSERT INTO r12_subscriptions(subscription_id,visitor_id,customer_id,price_id,plan,catalog_version,spec_version,status,current_period_start,current_period_end,created_at,updated_at) SELECT ?,?,?,?,?,?,?,'active',?,?,?,? WHERE EXISTS(SELECT 1 FROM stripe_events WHERE event_id=? AND state='processing' AND claim_token=?) ON CONFLICT(subscription_id) DO UPDATE SET status='active',current_period_start=excluded.current_period_start,current_period_end=excluded.current_period_end,updated_at=excluded.updated_at WHERE r12_subscriptions.visitor_id=excluded.visitor_id AND r12_subscriptions.customer_id=excluded.customer_id AND r12_subscriptions.price_id=excluded.price_id AND r12_subscriptions.plan=excluded.plan AND r12_subscriptions.catalog_version=excluded.catalog_version AND r12_subscriptions.spec_version=excluded.spec_version", identity.subscriptionId,identity.visitorId,identity.customerId,identity.priceId,identity.plan,identity.catalogVersion,identity.specVersion,identity.periodStart,identity.periodEnd,now,now,event.id,claimToken),
         this.statement("INSERT INTO r12_subscription_credit_periods(period_id,invoice_id,subscription_id,visitor_id,period_start,period_end,credits_granted,credits_remaining,catalog_version,spec_version,payment_intent_id,charge_id,created_at) SELECT ?,?,?,?,?,?,?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM stripe_events WHERE event_id=? AND state='processing' AND claim_token=?)", periodId,identity.invoiceId,identity.subscriptionId,identity.visitorId,identity.periodStart,identity.periodEnd,identity.credits,identity.credits,identity.catalogVersion,identity.specVersion,identity.paymentIntentId || null,identity.chargeId || null,now,event.id,claimToken),
         this.statement("INSERT INTO r12_stripe_payment_links(invoice_id,visitor_id,customer_id,subscription_id,payment_intent_id,charge_id,created_at,updated_at) SELECT ?,?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM stripe_events WHERE event_id=? AND state='processing' AND claim_token=?)", identity.invoiceId,identity.visitorId,identity.customerId,identity.subscriptionId,identity.paymentIntentId || null,identity.chargeId || null,now,now,event.id,claimToken),

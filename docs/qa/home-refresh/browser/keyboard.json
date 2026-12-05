@@ -1,0 +1,17 @@
+{
+  "viewport": {
+    "width": 320,
+    "height": 740
+  },
+  "tab_cycles_stay_in_dialog": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+  ],
+  "overflow": false,
+  "escape_closed": true,
+  "selected_file_preserved": true
+}

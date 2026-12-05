@@ -3,14 +3,16 @@ import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { readFileSync, readdirSync } from 'node:fs';
 import { D1Repository } from '../src/store/d1.js';
+import { R12Scheduler } from '../src/queue/scheduler.js';
+import { FREE_CYCLE_SECONDS } from '../src/store/free-policy.js';
 
 const directory = new URL('../migrations/', import.meta.url);
 const files = () => readdirSync(directory).filter(f => f.endsWith('.sql')).sort();
 const migration = f => readFileSync(new URL(f, directory), 'utf8');
-function database({ beforeRelease = false } = {}) {
+function database({ beforeRelease = false, beforeShared = false } = {}) {
   const db = new DatabaseSync(':memory:');
   db.exec('PRAGMA foreign_keys=ON');
-  for (const f of files().filter(f => !beforeRelease || f < '0012')) {
+  for (const f of files().filter(f => (!beforeRelease || f < '0012') && (!beforeShared || f < '0013'))) {
     db.exec('BEGIN');
     try { db.exec(migration(f)); db.exec('COMMIT'); }
     catch (error) { db.exec('ROLLBACK'); throw error; }
@@ -47,10 +49,12 @@ test('store freezes restoration type and rejects invalid new quote cost/type/mod
   assert.equal(await repo.saveR12Quote(quote()),true);
   assert.equal((await repo.getR12Quote('q','v')).restoration_type,'face');
   db.exec('DELETE FROM restoration_quotes');
-  for (const [cost, type, mode] of [[0,'old_photo','free'],[1,'old_photo','paid'],[4,'face','paid'],[1,'face','free'],[0,'face','paid'],[5,'face','paid'],[4,'invalid','paid']]) {
+  for (const [cost, type, mode] of [[1,'old_photo','paid'],[4,'face','paid'],[1,'face','free'],[0,'face','paid'],[5,'face','paid'],[4,'invalid','paid']]) {
     assert.equal(await repo.saveR12Quote(quote({cost_credits:cost,restoration_type:type,mode})),false);
   }
   assert.equal(await repo.saveR12Quote(quote({cost_credits:0,mode:'free'})),true);
+  db.exec('DELETE FROM restoration_quotes');
+  assert.equal(await repo.saveR12Quote(quote({mode:'free',target_long_side:512,cost_credits:0,restoration_type:'old_photo'})),true);
   checks(db); db.close();
 });
 
@@ -150,7 +154,7 @@ test('populated forward upgrade preserves every row, dependency, index and AUTOI
     });
     assert.deepEqual(actual,rows,table);
   }
-  assert.deepEqual(db.prepare("SELECT name,sql FROM sqlite_master WHERE type='index' AND sql IS NOT NULL ORDER BY name").all(),indexes);
+  assert.deepEqual(db.prepare("SELECT name,sql FROM sqlite_master WHERE type='index' AND sql IS NOT NULL AND name NOT IN ('one_active_r12_subscription_per_owner','one_active_r12_subscription_per_customer') ORDER BY name").all(),indexes);
   assert.equal(db.prepare("SELECT seq FROM sqlite_sequence WHERE name='audit_events'").get().seq,500);
   assert.equal(db.prepare("SELECT count(*) AS n FROM sqlite_master WHERE name LIKE 'release_%'").get().n,0);
   assert.throws(() => db.exec("UPDATE jobs SET restoration_type='invalid' WHERE job_id='legacy5'"),/constraint/i);
@@ -170,6 +174,74 @@ test('populated forward upgrade preserves every row, dependency, index and AUTOI
   checks(db); db.close();
 });
 
+
+for (const firstType of ['face','old_photo']) test(`shared Google free hold and rolling cooldown across tools: ${firstType} first`, async () => {
+  const db=database();visitor(db);const repo=repository(db);let now=2000;repo.now=()=>now;
+  db.exec("INSERT INTO account_identities(identity_id,visitor_id,provider,subject,email_verified,created_at,updated_at) VALUES('identity','v','google','subject',1,1,1)");
+  const scheduler=new R12Scheduler(repo,{now:()=>now,budget:{policyVersion:'local',freeReserveUsdMicros:50000,maxFreeAttemptsPerUtcDay:20,maxFreeAttemptsPerPrincipalWindow:20,principalWindowSeconds:86400,maxReservedUsdMicrosTotal:10000000,maxReservedUsdMicrosPerUtcDay:10000000}});
+  const secondType=firstType==='face'?'old_photo':'face';
+  const save=async(id,type)=>{assert.equal(await repo.saveR12Quote(quote({quote_id:id,normalized_object_key:`normalized/${id}`,restoration_type:type,mode:'free',cost_credits:0,target_long_side:512,created_at:now,expires_at:now+900,retention_deadline_at:now+86400})),true);};
+  const admit=(id)=>repo.consumeR12Quote(id,'v',{job_id:id,retention_deadline_at:now+86400});
+  await save('first',firstType);assert.equal((await admit('first')).restoration_type,firstType);
+  await save('second',secondType);assert.equal(await admit('second'),null,'one shared active job across tools');
+  assert.ok(await scheduler.claimFree('first'));assert.equal(await scheduler.releaseFree('first'),true);
+  assert.ok(await admit('second'),'failure consumes no free success');
+  now+=90;assert.ok(await scheduler.claimFree('second'));assert.equal(await scheduler.settleFree('second',{resultKey:'out/success'}),true);
+  assert.equal(await scheduler.settleFree('second',{resultKey:'out/success'}),false,'settlement replay cannot move cooldown');
+  const principal=db.prepare('SELECT * FROM free_principals').get();assert.equal(principal.next_eligible_at,now+FREE_CYCLE_SECONDS);
+  await save('third',firstType);assert.equal(await admit('third'),null,'success in either tool blocks both');
+  now+=FREE_CYCLE_SECONDS*3;db.exec("UPDATE restoration_quotes SET state='expired' WHERE quote_id='third'");
+  await save('fourth',firstType);assert.ok(await admit('fourth'),'one opportunity after multiple idle cycles');
+  await save('fifth',secondType);assert.equal(await admit('fifth'),null,'missed cycles never accumulate');
+  assert.equal(db.prepare('SELECT credits_balance FROM visitors').get().credits_balance,0);
+  assert.equal(db.prepare('SELECT count(*) AS n FROM generation_allocations').get().n,0);
+  checks(db);db.close();
+});
+
+
+test('shared-free forward migration preserves populated old-photo jobs, ledgers and rollback atomically',async()=>{
+ const db=database({beforeShared:true});visitor(db);funded(db);const repo=repository(db);
+ await repo.saveR12Quote(quote({restoration_type:'old_photo',cost_credits:4}));
+ assert.ok(await repo.consumeR12Quote('q','v',{job_id:'whole',retention_deadline_at:9000}));
+ await repo.completeGeneration('whole',{output_object_key:'whole/output.png'});
+ const tables=db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name").all().map(r=>r.name);
+ const before=new Map(tables.map(t=>[t,db.prepare(`SELECT * FROM ${t} ORDER BY rowid`).all()]));
+ const schema=db.prepare('SELECT type,name,sql FROM sqlite_master ORDER BY type,name').all();
+ const sql=migration(files().find(f=>f.startsWith('0013')));
+ db.exec('BEGIN');assert.throws(()=>db.exec(sql.replace('DROP TABLE restoration_quotes;','DROP TABLE restoration_quotes; SELECT * FROM interrupted_shared_upgrade;')),/interrupted_shared_upgrade/);db.exec('ROLLBACK');
+ assert.deepEqual(db.prepare('SELECT type,name,sql FROM sqlite_master ORDER BY type,name').all(),schema);
+ db.exec('BEGIN');try{db.exec(sql);db.exec('COMMIT');}catch(e){db.exec('ROLLBACK');throw e;}
+ for(const[t,rows]of before)assert.deepEqual(db.prepare(`SELECT * FROM ${t} ORDER BY rowid`).all(),rows,t);
+ assert.equal((await repo.getJob('whole','v')).restoration_type,'old_photo');checks(db);db.close();
+});
+
+
+test('quota auto-selection advertises first verified Google opportunity but includes shared daily capacity',async()=>{
+ const db=database();visitor(db);const repo=repository(db);
+ db.exec("INSERT INTO account_identities(identity_id,visitor_id,provider,subject,email_verified,created_at,updated_at) VALUES('identity','v','google','subject',1,1,1)");
+ assert.equal((await repo.r12FreeQuota('v')).available,true,'first verified user can auto-select free before prepare');
+ db.prepare('INSERT INTO free_daily_capacity(utc_day_start,successes) VALUES(0,200)').run();
+ const exhausted=await repo.r12FreeQuota('v');assert.equal(exhausted.daily_state,'daily_capacity_exhausted');assert.equal(exhausted.available,false);
+ db.exec('UPDATE free_daily_capacity SET successes=199');assert.equal((await repo.r12FreeQuota('v')).available,true);
+ checks(db);db.close();
+});
+
+
+test('subscription checkout is one atomic shared owner gate; pending or unknown cannot open a second subscription',async()=>{
+ const db=database();visitor(db);const repo=repository(db);
+ const [a,b]=await Promise.all([repo.claimSubscriptionCheckout('v','checkout-a','family'),repo.claimSubscriptionCheckout('v','checkout-b','archive')]);
+ assert.equal([a,b].filter(Boolean).length,1);
+ assert.equal(await repo.claimSubscriptionCheckout('v','checkout-a','family'),false,'existing receipt replays at HTTP boundary; an existing guard never authorizes another submission');
+ assert.equal(await repo.claimSubscriptionCheckout('v','checkout-a','archive'),false,'same key cannot change plan');
+ assert.equal(await repo.claimSubscriptionCheckout('v','checkout-c','family'),false,'pending/unknown is not permission for another sale');
+ checks(db);db.close();
+});
+test('existing subscription checkout rows block a second sale even before a paid invoice arrives',async()=>{
+ const db=database();visitor(db);const repo=repository(db);
+ db.exec("INSERT INTO r12_checkout_sessions(session_id,visitor_id,plan,price_id,mode,catalog_version,spec_version,amount_cents,credits,currency,created_at) VALUES('cs_pending','v','monthly_family_20261205','price_pending','subscription','r12_20260911','r12_pixels_v1',599,120,'usd',1)");
+ assert.equal(await repo.claimSubscriptionCheckout('v','new-key','archive'),false);checks(db);db.close();
+});
+
 function checks(db) {
   assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(), []);
   assert.equal(db.prepare('PRAGMA integrity_check').get().integrity_check, 'ok');
@@ -178,7 +250,7 @@ function checks(db) {
 test('fresh schema accepts 0/1/4, defaults type to face and constrains restoration types', () => {
   const db = database(); visitor(db);
   assert.ok(db.prepare('PRAGMA table_info(restoration_quotes)').all().some(c => c.name === 'restoration_type'));
-  for (const [cost, type, mode] of [[0,'face','free'],[1,'face','paid'],[4,'old_photo','paid']]) {
+  for (const [cost, type, mode] of [[0,'face','free'],[0,'old_photo','free'],[1,'face','paid'],[4,'old_photo','paid']]) {
     rawQuote(db, quote({cost_credits:cost,restoration_type:type,mode}));
     assert.equal(db.prepare('SELECT restoration_type FROM restoration_quotes').get().restoration_type,type);
     db.exec('DELETE FROM restoration_quotes');
@@ -186,7 +258,7 @@ test('fresh schema accepts 0/1/4, defaults type to face and constrains restorati
   rawQuote(db,quote());
   assert.equal(db.prepare('SELECT restoration_type FROM restoration_quotes').get().restoration_type,'face');
   db.exec('DELETE FROM restoration_quotes');
-  for (const [cost, type, mode] of [[0,'old_photo','free'],[1,'old_photo','paid'],[4,'face','paid'],[1,'face','free'],[0,'face','paid'],[4,'invalid','paid']]) {
+  for (const [cost, type, mode] of [[1,'old_photo','paid'],[4,'face','paid'],[1,'face','free'],[0,'face','paid'],[4,'invalid','paid']]) {
     assert.throws(() => rawQuote(db,quote({cost_credits:cost,restoration_type:type,mode})), /constraint/i);
   }
   checks(db); db.close();

@@ -1,0 +1,32 @@
+{
+  "id": "wedding-couple",
+  "source_model": "fal-ai/gpt-image-2",
+  "model": "fal-ai/image-apps-v2/photo-restoration",
+  "state": "COMPLETED",
+  "input_sha256": "8d9871cf1904c123aa4755ccc7cdcc44b46eb23b4783876ae47bac129b171a5c",
+  "input_dimensions": [
+    1024,
+    768
+  ],
+  "parameters": {
+    "enhance_resolution": true,
+    "fix_colors": false,
+    "remove_scratches": true,
+    "aspect_ratio": {
+      "ratio": "4:3"
+    }
+  },
+  "request_sha256": "a92594f5828518a46da7b84d0d0116a7c9c7782c5f611646ef215aa16d2bfef8",
+  "list_price_usd": 0.04,
+  "provider_billed_usd": null,
+  "request_id": "01a246ac-68c7-7be0-8454-57ae88e9d9c9",
+  "output_sha256": "4dff5b4f109dd8d2275462a1dbb605b0c673a62e51f304ef4a1a9423e4af6589",
+  "output_dimensions": [
+    4096,
+    3072
+  ],
+  "public_base": "/assets/old-photo-western/wedding-couple/",
+  "synthetic_input": true,
+  "customer_photo": false,
+  "source_request_id": null
+}

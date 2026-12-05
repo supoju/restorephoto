@@ -159,15 +159,15 @@ describe('Stage 12C — Clean-checkout test slice', () => {
       text = gatherText(container);
     });
 
-    test('single visible H1 "Restore Old Photos with AI" is rendered', () => {
+    test('single visible H1 "Restore old photos." is rendered', () => {
       const h1s = container.querySelectorAll('h1');
-      expect(h1s.length).toBeGreaterThanOrEqual(1);
-      expect(h1s[0].textContent).toMatch(/Restore Old Photos with AI/);
+      expect(h1s.length).toBe(1);
+      expect(h1s[0].textContent).toMatch(/Restore old photos./);
     });
 
     test('Block 1 — Hero H1 + subhead renders', () => {
-      expect(text).toContain('Restore Old Photos with AI');
-      expect(text).toMatch(/Bring faded portraits/);
+      expect(text).toContain('Restore old photos.');
+      expect(text).toMatch(/Give faded family photographs/);
     });
 
     test('Block 3 — Restore a photo card with full safe-hat confirm notice', () => {
@@ -180,37 +180,37 @@ describe('Stage 12C — Clean-checkout test slice', () => {
     });
 
     test('Block 3 — free preview CTA copy', () => {
-      expect(text).toMatch(/Prepare free restoration/);
+      expect(text).toMatch(/Check my photo/);
     });
 
     test('Block 3 — preview helper uses the R12 account and 30-day eligibility policy', () => {
-      expect(text).toContain('Sign in with Google to try a free face enhancement.');
+      expect(text).toContain('One photo free every 30 days');
       expect(text).toContain('JPG, PNG or WebP · Max 20 MB');
-      expect(text).toContain('30 days after your successful result becomes available');
+      expect(text).toContain('30 days after your successful result');
       expect(text).not.toContain('512 pixels');
     });
 
     test('model result is identified as a fictional example, not a customer photo', () => {
-      expect(text).toMatch(/Actual restoration output./);
+      expect(text).toMatch(/actual AI restoration of this input/);
     });
 
     test('FAQ defines the tool', () => {
-      expect(text).toMatch(/Can I restore a photo for free\?/);
+      expect(text).toMatch(/Can I restore an old photo for free\?/);
     });
 
     test('Block 6 — How it works (3 steps) is rendered', () => {
-      expect(text).toMatch(/From your album to a fresh look/);
-      expect(text).toMatch(/Upload a photo|1\. Upload/);
+      expect(text).toMatch(/From an old print to a photo you can share/);
+      expect(text).toMatch(/1\. Choose a copy/);
       expect(text).toMatch(/2\. Restore/);
-      expect(text).toMatch(/3\. Keep & share/);
+      expect(text).toMatch(/3\. Save what you love/);
     });
 
     test('absent mode controls are not marketed', () => {
       expect(text).not.toMatch(/Balanced|Creative|PLANNED/);
     });
 
-    test('Block 8 — Common uses is rendered', () => {
-      expect(text).toMatch(/For the photos you want to keep/);
+    test('three old-photo comparisons remain discoverable', () => {
+      expect(text).toMatch(/A new look at an old memory/);
     });
 
     test('no roadmap placeholder is marketed', () => {
@@ -218,7 +218,7 @@ describe('Stage 12C — Clean-checkout test slice', () => {
     });
 
     test('Block 10 — Your photo stays yours is rendered', () => {
-      expect(text).toMatch(/All questions, photo privacy & restoration limits/);
+      expect(text).toMatch(/All questions & restoration limits/);
     });
 
     test('Block 11 — Honest limits section is rendered', () => {
@@ -226,21 +226,21 @@ describe('Stage 12C — Clean-checkout test slice', () => {
     });
 
     test('Block 12 — Frequently asked questions section is rendered', () => {
-      expect(text).toMatch(/A few things to know/);
+      expect(text).toMatch(/Before you restore/);
     });
 
-    test('Block 13 — Pricing teaser "One portrait or the whole album?" is rendered', () => {
-      expect(text).toMatch(/One portrait or the whole album/);
-      expect(text).toMatch(/Failed restorations are not charged/);
+    test('Album-project pricing teaser "Working through a family album?" is rendered', () => {
+      expect(text).toMatch(/Working through a family album/);
+      expect(text).toMatch(/Confirmed failed restorations do not use your free allowance or paid credits/);
     });
 
-    test('current R12 offers remain visible', () => {
-      expect(text).toMatch(/Archive\s*\$9\.99 one-time\s*120 credits/); expect(text).not.toContain('Pro Monthly');
+    test('pricing remains discoverable outside the single hero CTA', () => {
+      expect(container.querySelector('.restoration-next a[href="/pricing/"]')).toHaveTextContent('Explore plans'); expect(text).not.toContain('Pro Monthly');
     });
 
-    test('Hero <figure> Before/After slider uses local hero-restore-v2 assets', () => {
-      const beforeImg = container.querySelector('img[src*="r9-before-960.webp"]');
-      const afterImg = container.querySelector('img[src*="r9-after-960.webp"]');
+    test('featured comparison uses local matching old-photo assets', () => {
+      const beforeImg = container.querySelector('img[src*="old-photo-western/garden-family/before-960.webp"]');
+      const afterImg = container.querySelector('img[src*="old-photo-western/garden-family/after-960.webp"]');
       expect(beforeImg).not.toBeNull();
       expect(afterImg).not.toBeNull(); // R9: verified actual model output.
     });
@@ -409,7 +409,7 @@ describe('Stage 12C — Clean-checkout test slice', () => {
 
       test('prerendered index carries the single visible H1 + body bg pinned to #131313', () => {
         const body = readFileSync(PRERENDER_INDEX, 'utf8');
-        expect(body).toMatch(/Restore Old Photos with AI/);
+        expect(body).toMatch(/Restore old photos./);
       });
 
       test('prerendered index does NOT hot-link lh3.googleusercontent.com', () => {

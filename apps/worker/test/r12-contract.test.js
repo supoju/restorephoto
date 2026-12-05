@@ -47,7 +47,7 @@ function pillowFixture(format, width = 640, height = 320, { progressive = false 
 
 test('R12 catalog is exact, public, versioned and old Stripe mappings fail closed', () => {
   assert.deepEqual(Object.values(R12_PLAN_CATALOG).map((p) => [p.amountCents,p.credits,p.standardCount]), [[299,150,30],[899,500,100],[599,375,75],[1499,1000,200]]);
-  assert.equal(publicCatalog().plans.length, 3);
+  assert.equal(publicCatalog().plans.length, 4);
   const env = Object.fromEntries(Object.values(R12_PLAN_CATALOG).map((p, i) => [p.priceEnv, `price_${i}`]));
   const item = R12_PLAN_CATALOG.pack_small;
   const registry = { catalog_version:item.catalogVersion, plan:item.plan, spec_version:item.specVersion, price_id:'price_0', product_id:'prod_0', amount_cents:299,credits:150,currency:'usd',mode:'payment',recurring_interval:null,recurring_interval_count:null,livemode:0,active:1,verified_at:1,verification_source:'synthetic fixture' };

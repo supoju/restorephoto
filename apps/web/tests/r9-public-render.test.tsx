@@ -21,9 +21,9 @@ test.each([PrivacyPage, TermsPage, RefundPage, PricingPage, ContactPage, Cookies
   expect(container.querySelectorAll('h1')).toHaveLength(1);
 });
 
-test('current offers and charging semantics stay intact without tabs or retired subscriptions',()=>{
- const {container}=render(<PricingPage/>);const text=container.textContent||'';for(const label of ['Starter','Family','Archive','$2.99','$5.99','$9.99','25 credits','60 credits','120 credits','Valid for 12 months','12 calendar months','Failed restorations are not charged'])expect(text).toContain(label);
- expect(container.querySelectorAll('.pricing-simple-card')).toHaveLength(3);expect(text).not.toMatch(/Pro Monthly|Download HD|\$8\.99/);expect(JSON.parse(pricingMeta().jsonLd)['@graph'].find((n:any)=>n['@type']==='FAQPage').mainEntity).toEqual(FAQ_PRICING);
+test('current offers and charging semantics stay intact without tabs or retired offers',()=>{
+ const {container}=render(<PricingPage/>);const text=container.textContent||'';for(const label of ['Small','Album','Subscribe to Family','Subscribe to Archive','$2.99','$6.99','$5.99','$9.99','24 credits','64 credits','120 credits','240 credits','12 calendar months','Confirmed failed restorations do not use your allowance'])expect(text).toContain(label);
+ expect(container.querySelectorAll('.pricing-simple-card')).toHaveLength(5);expect(text).not.toMatch(/Pro Monthly|Download HD|\$8\.99/);expect(JSON.parse(pricingMeta().jsonLd)['@graph'].find((n:any)=>n['@type']==='FAQPage').mainEntity).toEqual(FAQ_PRICING);
 });
 
 test('all prerendered public pages and schema are free of internal language', () => {

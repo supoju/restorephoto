@@ -1,4 +1,4 @@
-import { RESTORATION_OFFERS, RESTORATION_PLAN_CATALOG, OFFER_VERSION, packExpirySeconds } from '../src/restoration-offers.js';
+import { RESTORATION_OFFERS, RESTORATION_PLAN_CATALOG, HISTORICAL_CREDIT_OFFERS, OFFER_VERSION, packExpirySeconds } from '../src/restoration-offers.js';
 import { createStripeClient } from '../src/stripe-client.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -51,8 +51,8 @@ const offerEnv=Object.fromEntries(RESTORATION_OFFERS.map(p=>[p.priceEnv,`price_$
 function registry(p){return {catalog_version:p.catalogVersion,spec_version:p.specVersion,plan:p.plan,price_id:offerEnv[p.priceEnv],product_id:`prod_${p.plan}`,currency:'usd',amount_cents:p.amountCents,credits:p.credits,mode:p.mode,recurring_interval:p.recurringInterval,recurring_interval_count:p.recurringIntervalCount,livemode:0,active:1,verified_at:1,verification_source:'local synthetic test'};}
 function stripe(calls=[]){return createStripeClient({apiKey:'sk_test_local_fixture',webhookSecret:'whsec_local_fixture',origin:'https://local.test',priceIds:offerEnv,registryLookup:async plan=>registry(RESTORATION_PLAN_CATALOG[plan]),transport:async(url,init)=>{calls.push({url,params:new URLSearchParams(init.body)});return new Response(JSON.stringify({id:'cs_local_'+calls.length,url:'https://checkout.stripe.com/local-synthetic'}));}});}
 test('new offers are exactly owner-approved and old catalog entries stay immutable',()=>{
- assert.deepEqual(RESTORATION_OFFERS.map(p=>[p.amountCents,p.restorations,p.credits]),[[299,25,25],[599,60,60],[999,120,120]]);
- assert.equal(publicCatalog().offer_version,OFFER_VERSION);assert.equal(publicCatalog().plans.length,3);
+ assert.deepEqual(RESTORATION_OFFERS.map(p=>[p.amountCents,p.restorations,p.credits]),[[599,120,120],[999,240,240],[299,24,24],[699,64,64]]);
+ assert.equal(publicCatalog().offer_version,OFFER_VERSION);assert.equal(publicCatalog().plans.length,4);
  assert.deepEqual(Object.values(R12_PLAN_CATALOG).map(p=>p.amountCents),[299,899,599,1499]);
 });
 test('12 calendar month expiry clamps leap day, while historical purchase keeps 365-day rule',()=>{
@@ -62,7 +62,7 @@ test('12 calendar month expiry clamps leap day, while historical purchase keeps 
 test('public offer discovery is anonymous, exact and fail-closed until all registry prices verify',async()=>{
  const held=createApp();const r=await held.fetch(new Request('https://local.test/api/public-catalog'));assert.equal(r.status,200);assert.equal((await r.json()).checkout_available,false);
  const active=createApp({providerEnabled:true,paymentEnabled:true,protectiveGuard:{checkout_paused:false,provider_submit_paused:false},stripeClient:stripe()});
- const b=await(await active.fetch(new Request('https://local.test/api/public-catalog'))).json();assert.equal(b.checkout_available,true);assert.equal(b.plans.length,3);
+ const b=await(await active.fetch(new Request('https://local.test/api/public-catalog'))).json();assert.equal(b.checkout_available,true);assert.equal(b.plans.length,4);
 });
 test('new checkout identity never falls back to an old price, and old offers stop accepting new orders after rollout',async()=>{
  const calls=[],c=stripe(calls);assert.equal(await c.currentCatalogReady(),true);
@@ -95,10 +95,73 @@ for(const p of RESTORATION_OFFERS)test(`real SQLite grant and ordinary photo con
  f.db.close();
 });
 
-test('HTTP purchase API binds all three new offers, rejects retired orders and client amount injection before transport',async()=>{
+
+for(const p of RESTORATION_OFFERS.filter(p=>p.mode==='subscription')) test(`confirmed invoice only, idempotent renewal, no rollover and cancellation expiry: ${p.plan}`,async()=>{
+ const f=fixture(),v='subscriber';await f.repo.ensureVisitor(v);const reg=registry(p);
+ const checkout={sessionId:'cs_cycle',visitorId:v,plan:p.plan,priceId:reg.price_id,mode:p.mode,catalogVersion:p.catalogVersion,specVersion:p.specVersion,amountCents:p.amountCents,credits:p.credits,currency:'usd'};
+ await f.repo.recordStripeCheckoutSession({session_id:checkout.sessionId},checkout);
+ assert.equal((await f.repo.getQuota(v)).credits_balance,0,'checkout never grants subscription credits');
+ const meta={visitor_id:v,plan:p.plan,price_id:reg.price_id,catalog_version:p.catalogVersion,spec_version:p.specVersion};
+ const price={id:reg.price_id,product:reg.product_id,currency:'usd',unit_amount:p.amountCents,livemode:false,recurring:{interval:'month',interval_count:1}};
+ const event=(id,invoice,start,end)=>({id,type:'invoice.paid',livemode:false,data:{object:{id:invoice,customer:'cus_cycle',payment_intent:'pi_'+invoice,subscription:'sub_cycle',period_start:start,period_end:end,parent:{subscription_details:{subscription:'sub_cycle',metadata:meta}},lines:{data:[{quantity:1,price}]}}}});
+ const grant=async e=>{const c=await f.repo.claimStripeEvent(e);if(!c.claimToken)return false;const identity=extractR12StripeInvoiceIdentity(e,checkout,reg,{env:offerEnv});return f.repo.applyR12StripeInvoice(e,identity,c.claimToken);};
+ const first=event('evt_cycle1','in_cycle1',800000,3500000);
+ assert.throws(()=>extractR12StripeInvoiceIdentity({...first,type:'invoice.payment_failed'},checkout,reg,{env:offerEnv}));
+ assert.equal(await grant(first),true);assert.equal(await grant(first),false);
+ assert.equal(await grant({...first,id:'evt_duplicate_invoice'}),false);
+ assert.equal((await f.repo.getQuota(v)).credits_balance,p.credits);
+ f.db.exec("UPDATE r12_subscriptions SET status='canceled' WHERE subscription_id='sub_cycle'");
+ assert.equal((await f.repo.getQuota(v)).credits_balance,p.credits,'canceling renewal preserves paid current period');
+ f.now(3500000);assert.equal((await f.repo.getQuota(v)).credits_balance,0,'expires at exact current-period boundary');
+ const renewal=event('evt_cycle2','in_cycle2',3500000,6100000);assert.equal(await grant(renewal),true);
+ assert.equal((await f.repo.getQuota(v)).credits_balance,p.credits,'unused prior-period balance is not rolled over');
+ assert.equal(f.db.prepare('SELECT count(*) AS n FROM r12_subscription_credit_periods').get().n,2);
+ assert.equal(f.db.prepare("SELECT credits_remaining FROM r12_subscription_credit_periods WHERE invoice_id='in_cycle1'").get().credits_remaining,p.credits,'immutable historical period retained');
+ assert.equal(await grant({...first,id:'evt_stale_period'}),false);
+ assert.equal(f.db.prepare('PRAGMA integrity_check').get().integrity_check,'ok');f.db.close();
+});
+test('historical credit offers remain immutable and distinct from new public slugs',()=>{
+ assert.equal(OFFER_VERSION,'shared_monthly_20261205');
+ assert.deepEqual(HISTORICAL_CREDIT_OFFERS.map(p=>[p.plan,p.amountCents,p.credits,p.offerVersion]),[['credits_starter',299,25,'credits_20261130'],['credits_family',599,60,'credits_20261130'],['credits_archive',999,120,'credits_20261130']]);
+ const historicalEnv={...offerEnv,...Object.fromEntries(HISTORICAL_CREDIT_OFFERS.map(p=>[p.priceEnv,`price_${p.plan}`]))};
+ for(const p of HISTORICAL_CREDIT_OFFERS){assert.equal(verifiedR12Price({plan:p.plan,priceId:historicalEnv[p.priceEnv],registry:{...registry(p),price_id:historicalEnv[p.priceEnv]},env:historicalEnv})?.credits,p.credits);}
+
+ for(const p of RESTORATION_OFFERS){assert.ok(p.plan.endsWith('_20261205'));assert.ok(p.priceEnv.endsWith('_20261205'));}
+ const monthly=RESTORATION_OFFERS.filter(p=>p.mode==='subscription'),packs=RESTORATION_OFFERS.filter(p=>p.mode==='payment');
+ assert.ok(monthly[1].credits/monthly[1].amountCents>monthly[0].credits/monthly[0].amountCents);
+ for(const pack of packs)for(const sub of monthly)assert.ok(pack.amountCents/pack.credits>sub.amountCents/sub.credits);
+ const start=Date.UTC(2023,2,1)/1000;for(const p of packs)assert.equal(packExpirySeconds(start,p.plan),Date.UTC(2024,2,1)/1000);
+});
+
+
+test('ambiguous subscription transport keeps pending idempotency and blocks another key before Stripe',async()=>{
+ const f=fixture();let submits=0;const client={paymentEnabled:true,simpleOffersConfigured:true,createCheckoutSession:async()=>{submits++;throw Error('synthetic transport outcome unknown');}};
+ const app=createApp({store:f.repo,paymentEnabled:true,stripeClient:client,protectiveGuard:{checkout_paused:false,provider_submit_paused:false},sessionSecret:'synthetic-session-only-'.repeat(3),ipHashSecret:'synthetic-ip-only-'.repeat(3),allowAnonymousNoTurnstile:true});
+ const session=await app.fetch(new Request('https://local.test/api/session/start',{method:'POST'}));assert.equal(session.status,200,await session.clone().text());
+ const cookie=session.headers.get('set-cookie').split(';')[0];
+ const post=key=>app.fetch(new Request('https://local.test/api/billing/checkout',{method:'POST',headers:{cookie,'content-type':'application/json','Idempotency-Key':key},body:JSON.stringify({plan:RESTORATION_OFFERS[0].plan,catalog_version:'r12_20260911'})}));
+ assert.equal((await post('unknown-subscription-key-0001')).status,502);
+ const replay=await post('unknown-subscription-key-0001');assert.equal(replay.status,409);assert.equal((await replay.json()).error_code,'IDEMPOTENCY_CONFLICT');
+ const other=await post('unknown-subscription-key-0002');assert.equal(other.status,409);assert.equal((await other.json()).error_code,'SUBSCRIPTION_CHECKOUT_BLOCKED');assert.equal(submits,1);
+ assert.equal(f.db.prepare('SELECT count(*) AS n FROM subscription_checkout_guards').get().n,1);f.db.close();
+});
+
+
+test('new registry cohorts enforce recurring mode on actual provider Price snapshots',()=>{
+ for(const p of RESTORATION_OFFERS){const reg=registry(p),checkout={sessionId:'cs_modes',visitorId:'buyer',plan:p.plan,priceId:reg.price_id,catalogVersion:p.catalogVersion,specVersion:p.specVersion};
+ const metadata={visitor_id:'buyer',plan:p.plan,price_id:reg.price_id,catalog_version:p.catalogVersion,spec_version:p.specVersion};
+ const price={id:reg.price_id,product:reg.product_id,currency:'usd',unit_amount:p.amountCents,livemode:false,...(p.mode==='subscription'?{recurring:{interval:'month',interval_count:1}}:{})};
+ const event={livemode:false,data:{object:{mode:p.mode,payment_status:'paid',metadata,line_items:{data:[{quantity:1,price}]}}}};
+ assert.equal(verifyR12StripeSnapshot({event,checkout,registry:reg,env:offerEnv}).credits,p.credits);
+ for(const recurring of [{interval:'year',interval_count:1},{interval:'month',interval_count:2}]){const bad=structuredClone(event);bad.data.object.line_items.data[0].price.recurring=recurring;assert.throws(()=>verifyR12StripeSnapshot({event:bad,checkout,registry:reg,env:offerEnv}));}
+ const badRegistry={...reg,recurring_interval:p.mode==='subscription'?null:'month'};assert.equal(verifiedR12Price({plan:p.plan,priceId:reg.price_id,registry:badRegistry,env:offerEnv}),null);
+ }
+});
+
+test('HTTP purchase API binds all four new offers, rejects retired orders and client amount injection before transport',async()=>{
  const f=fixture();await f.repo.ensureVisitor('buyer');const calls=[];const app=createApp({store:f.repo,paymentEnabled:true,stripeClient:stripe(calls),protectiveGuard:{checkout_paused:false,provider_submit_paused:false}});
  const post=body=>app.fetch(new Request('https://local.test/api/billing/checkout',{method:'POST',headers:{cookie:'__Host-fpr_session=buyer','content-type':'application/json','Idempotency-Key':'offer-api-idempotency-'+body.plan},body:JSON.stringify(body)}));
- for(const p of RESTORATION_OFFERS){const r=await post({plan:p.plan,catalog_version:'r12_20260911'});assert.equal(r.status,200,await r.clone().text());const receipt=await r.json();const row=await f.repo.getStripeCheckoutSession(receipt.session_id);assert.equal(row.credits,p.credits);assert.equal(row.amountCents,p.amountCents);assert.equal(row.mode,p.mode);}
+ for(const p of RESTORATION_OFFERS){f.db.exec('DELETE FROM subscription_checkout_guards; DELETE FROM r12_checkout_sessions;');const r=await post({plan:p.plan,catalog_version:'r12_20260911'});assert.equal(r.status,200,await r.clone().text());const receipt=await r.json();const row=await f.repo.getStripeCheckoutSession(receipt.session_id);assert.equal(row.credits,p.credits);assert.equal(row.amountCents,p.amountCents);assert.equal(row.mode,p.mode);if(p.mode==='subscription'){const before=calls.length;const duplicate=await post({plan:p.plan,catalog_version:'r12_20260911'});assert.equal(duplicate.status,200,'same idempotency key replays the original session');assert.equal((await duplicate.json()).session_id,receipt.session_id);assert.equal(calls.length,before,'no second renewable checkout reaches Stripe');}}
  const n=calls.length;assert.equal((await post({plan:'pack_small',catalog_version:'r12_20260911'})).status,400);assert.equal((await post({plan:'restore_family',catalog_version:'r12_20260911',amount_cents:1})).status,400);assert.equal(calls.length,n);
  f.db.close();
 });

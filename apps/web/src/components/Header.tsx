@@ -60,14 +60,11 @@ export function Header({ currentPath }: HeaderProps) {
       <div className="site-header-inner">
         <a href="/" className="site-brand" aria-label="Home">
           <span className="site-brand-mark" aria-hidden="true">RestorePhoto</span>
-          <span className="site-brand-wordmark">Face Photo Restorer</span>
+          <span className="site-brand-wordmark">Photo Restoration</span>
         </a>
         <nav className="site-nav" aria-label="Primary">
           <ul className="site-nav-list">
-            <li><a href="/restore-blurry-face-photo/" aria-label="Face Enhancer" className={`site-nav-link${isActive(currentPath, '/restore-blurry-face-photo') ? ' is-active' : ''}`} aria-current={isActive(currentPath, '/restore-blurry-face-photo') ? 'page' : undefined}>Face Enhancer</a></li>
-            <li><a href="/restore-old-family-photos/" aria-label="Old Photo Restoration" className={`site-nav-link${isActive(currentPath, '/restore-old-family-photos') ? ' is-active' : ''}`} aria-current={isActive(currentPath, '/restore-old-family-photos') ? 'page' : undefined}><span className="nav-wide-label">Old Photo Restoration</span><span className="nav-compact-label" aria-hidden="true">Old Photos</span></a></li>
-            {([['/examples','Examples'],['/guides','Guides'],['/pricing','Pricing']] as const).map(([path,label])=><li className="nav-secondary" key={path}><a href={path+'/'} className={`site-nav-link${isActive(currentPath,path)?' is-active':''}`} aria-current={isActive(currentPath,path)?'page':undefined}>{label}</a></li>)}
-            <li className="nav-mobile-more"><details><summary>Menu</summary><div className="nav-mobile-panel"><a href="/examples/">Examples</a><a href="/guides/">Guides</a><a href="/pricing/">Pricing</a><a href="/tools/crop-rotate-photo/">Crop &amp; rotate</a></div></details></li>
+            <li className="nav-tools"><details onKeyDown={event=>{if(event.key==='Escape')event.currentTarget.open=false;}}><summary>Tools</summary><div className="nav-tools-panel"><a href="/" aria-label="Old Photo Restoration" aria-current={currentPath==='/'?'page':undefined}><strong>Old Photo Restoration</strong><span>Repair fading and damage across the photo</span></a><a href="/restore-blurry-face-photo/" aria-label="Face Enhancer" aria-current={isActive(currentPath,'/restore-blurry-face-photo')?'page':undefined}><strong>Face Enhancer</strong><span>Bring a recognizable face into focus</span></a></div></details></li>
           </ul>
         </nav>
         <div className="site-account">

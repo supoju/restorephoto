@@ -32,6 +32,7 @@ import { COMMERCIAL_RELEASE_APPROVED, useServiceGuard } from '@/lib/service-guar
 import { PRICING_COPY } from '@/lib/pricing-copy';
 import { R12Quote, R12Job, R12Quota, R12_CATALOG_VERSION, R12_SPEC_VERSION, formatUtc } from '@/lib/r12-contract';
 import { RestorationQuote } from '@/components/RestorationQuote';
+import { UpgradePrompt } from '@/components/UpgradePrompt';
 import {
   FrontendState,
   initialViewForState,
@@ -233,8 +234,13 @@ export function UploadTool({
   const [selectedFile, setSelectedFile] = React.useState<File | null>(null);
   const [issue, setIssue] = React.useState(null as FileIssue | null);
   const [consent, setConsent] = React.useState(false);
-  const [mode, setMode] = React.useState<'free' | 'paid'>(restorationType === 'old_photo' ? 'paid' : 'free');
-  const targetLongSide = mode === 'free' ? '512' : '1024';
+  const [mode, setMode] = React.useState<'free' | 'paid'>('free');
+  const [upgradeOpen, setUpgradeOpen] = React.useState(false);
+  const [needsLogin, setNeedsLogin] = React.useState(false);
+  const prepareLock=React.useRef(false);
+  const preparationVersion=React.useRef(0);
+  const confirmLock=React.useRef(false);
+  const [preparing,setPreparing]=React.useState(false);
   const [resizeConsent, setResizeConsent] = React.useState(false);
   const [quota, setQuota] = React.useState<R12Quota | null>(null);
   const [resumeJobs, setResumeJobs] = React.useState<R12Job[]>([]);
@@ -302,6 +308,7 @@ export function UploadTool({
   };
 
   const selectFile = (file: File | null | undefined) => {
+    preparationVersion.current++;
     // Stop synchronously before private state/preview, including programmatic handoff.
     window.dispatchEvent(new Event('restorephoto:private-preview'));
     if (!file) {
@@ -316,7 +323,10 @@ export function UploadTool({
     setFileName(file.name);
     setDeletedNotice(false);
     setSelectedFile(file);
+    setResizeConsent(false);
+    setNeedsLogin(false);
     setIssue(detectFileIssue(file, maxBytes, allowedMime));
+    inputRef.current?.scrollIntoView?.({block:'center',behavior:'instant' as ScrollBehavior});
   };
   const onChange = (e: React.ChangeEvent<HTMLInputElement>) => selectFile(e.target.files?.[0]);
   React.useEffect(() => {
@@ -521,14 +531,15 @@ export function UploadTool({
       : REJECTED_CTA
     : fileName
     ? 'Restore this photo'
-    : mode === 'paid' ? 'Prepare paid restoration' : 'Prepare free restoration';
+    : 'Check my photo';
 
   // Submit is gated on: a valid file, no validation issue, explicit
   // consent, and the live view is still `upload` (not currently busy).
-  const submitDisabled = !submitAllowed || !!issue || !fileName || !consent || live.view !== 'upload';
+  const submitDisabled = preparing || !submitAllowed || !!issue || !fileName || !consent || live.view !== 'upload';
 
   // Reset file input when the user clicks "Try another photo".
   const reset = () => {
+    preparationVersion.current++;
     if (abortRef.current) {
       try {
         abortRef.current.abort();
@@ -547,20 +558,48 @@ export function UploadTool({
 
   const onSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (submitDisabled) return;
+    if (submitDisabled || prepareLock.current) return;
+    prepareLock.current=true;setPreparing(true);
+    try {
     const file = selectedFile;
+    const snapshotVersion=preparationVersion.current;
     if (!file || issue || !consent) return;
 
     // Multipart POST /api/uploads. The api-client attaches an
     // Idempotency-Key when one is not already on the request, per
     // https://.../openapi.yaml /api/uploads contract.
+    // Re-read entitlement before preparing. Never guess a paid/free mode from a radio
+    // or stale browser balance; the final server quote remains authoritative.
+    const quotaResult = await withSession(resolveFetcher(apiFetcher), '/api/quota', { method:'GET',credentials:'include' });
+    if (!mounted.current || preparationVersion.current!==snapshotVersion) return;
+    if (quotaResult.kind !== 'ok') {
+      setNeedsLogin(quotaResult.status === 401);
+      setLive({...initialLiveState, errorMessage:quotaResult.status===401?'Sign in with Google to check your free photo and saved balance.':'We could not check your allowance. Please try again; no restoration has started.'});
+      return;
+    }
+    const currentQuota=quotaResult.body as R12Quota;
+    if(!currentQuota?.free || !Array.isArray(currentQuota.balances_by_version)){
+      setLive({...initialLiveState,errorMessage:'We could not check your allowance. Please try again; no restoration has started.'});return;
+    }
+    setQuota(currentQuota);
+    if(currentQuota.free.state==='account_required'){
+      setNeedsLogin(true);setLive({...initialLiveState,errorMessage:'Sign in with Google to check your free photo and saved balance.'});return;
+    }
+    if(currentQuota.reconciliation_required || ['held','reconciliation_required','risk_blocked'].includes(currentQuota.free.state)){
+      setLive({...initialLiveState,errorMessage:'A restoration or allowance check is still in progress. Check your saved status before starting another photo.'});return;
+    }
+    const selectedMode:'free'|'paid'=currentQuota.free.available?'free':'paid';
+    const cost=restorationType==='old_photo'?4:1;
+    const spendable=currentQuota.balances_by_version.find(b=>b.catalog_version===R12_CATALOG_VERSION)?.spendable??0;
+    if(selectedMode==='paid'&&spendable<cost){setUpgradeOpen(true);return;}
+    setMode(selectedMode);
     const fd = new FormData();
     fd.append('file', file);
     fd.append('consent', 'true');
-    fd.append('mode', mode);
+    fd.append('mode', selectedMode);
     fd.append('restoration_type', restorationType);
     fd.append('entitlement_version', R12_CATALOG_VERSION);
-    fd.append('target_long_side', mode === 'free' ? '512' : targetLongSide);
+    fd.append('target_long_side', selectedMode === 'free' ? '512' : '1024');
     fd.append('resize_consent', String(resizeConsent));
     const fetcher = resolveFetcher(apiFetcher);
     setLive({ ...initialLiveState, view: 'submitting' });
@@ -569,6 +608,10 @@ export function UploadTool({
       body: fd,
       credentials: 'include'
     });
+    if (!mounted.current || preparationVersion.current!==snapshotVersion) {
+      if(mounted.current)setLive(initialLiveState);
+      return;
+    }
     if (submitResult.kind === 'network_error') {
       failed('upload','NETWORK_ERROR',flowId.current);
       setLive({
@@ -587,6 +630,12 @@ export function UploadTool({
           : null;
         setLive({ ...initialLiveState, view: 'upload', errorCode: 'NORMALIZATION_CONSENT_REQUIRED', errorMessage: 'This image needs proportional resizing. Review the proposed size and approve resizing to continue.', resizeProposal });
         return;
+      }
+      if (['INSUFFICIENT_CREDITS','TRIAL_EXHAUSTED'].includes(submitResult.envelope?.error_code||'')) {
+        setLive(initialLiveState);setUpgradeOpen(true);return;
+      }
+      if (submitResult.status===401 || submitResult.envelope?.error_code==='ACCOUNT_REQUIRED') {
+        setNeedsLogin(true);setLive({...initialLiveState,errorMessage:'Sign in with Google to continue. Your photo is still selected.'});return;
       }
       failed('upload',submitResult.envelope?.error_code||(submitResult.status===429?'RATE_LIMITED':'UNKNOWN_ERROR'),flowId.current);
       if (['NORMALIZER_INPUT_LIMIT', 'UPLOAD_REJECTED'].includes(submitResult.envelope?.error_code || '')) {
@@ -612,11 +661,12 @@ export function UploadTool({
     }
     trackEvent('photo_upload_success',{},`upload:${quote.quote_id}`);
     setLive({ ...initialLiveState, view: 'quote', quote });
+    } finally { prepareLock.current=false;if(mounted.current)setPreparing(false); }
   };
 
   const confirmQuote = async () => {
     const quote = live.quote;
-    if (!quote) return;
+    if (!quote || confirmLock.current) return;
     if (quote.resized && !quote.resize_consent) {
       if (!resizeConsent) return;
       // A resize approval changes the prepare request. Never submit the
@@ -625,6 +675,8 @@ export function UploadTool({
       setLive({ ...initialLiveState, view: 'upload', errorCode: 'NORMALIZATION_CONSENT_REQUIRED', errorMessage: 'Resize approval recorded. Submit again to prepare a new quote with the approved processing dimensions.' });
       return;
     }
+    confirmLock.current=true;
+    try {
     telemetry.current.startedAt=Date.now();
     trackEvent('tool_submit',{input_size:selectedFile?.size,mode},`submit:${quote.quote_id}`);
     setQuoteConfirming(true);
@@ -637,6 +689,7 @@ export function UploadTool({
     const next = { ...initialLiveState, view: 'progress' as LiveView, jobId: job.job_id, job, pollAfterMs: job.poll_after_ms, pollCount: 0 };
     setLive(next);
     void pollJob(resolveFetcher(apiFetcher), job.job_id, job.poll_after_ms, 0);
+    } finally { confirmLock.current=false; }
   };
 
   // ─── Polling loop ───────────────────────────────────────────────────────
@@ -1024,7 +1077,7 @@ export function UploadTool({
 
   // Default: interactive form (live.view === 'upload')
   return (
-    <section className="upload-tool" data-testid="upload-tool" data-view="upload">
+    <section className="upload-tool" data-testid="upload-tool" data-view="upload" data-restoration-type={restorationType} data-selected={String(!!selectedFile)}>
       {deletedNotice && <p role="status">Photo deletion requested. This result is no longer available here. Your payment and usage records are retained separately.</p>}
       <form className="upload-tool-form" onSubmit={onSubmit} noValidate>
         <label htmlFor={inputId} className="upload-tool-label">
@@ -1035,21 +1088,18 @@ export function UploadTool({
           id={inputId}
           className="upload-tool-input"
           data-testid="upload-input"
+          disabled={preparing}
           type="file"
           accept={allowedMime.join(',')}
           onChange={onChange}
         />
         <p className="upload-tool-helper">{PRODUCT_FACTS.upload}</p>
-        <p className="photo-free-note">{restorationType === 'old_photo' ? 'Whole-photo restoration costs 4 credits. Free eligibility applies only to Face Enhancer.' : PRODUCT_FACTS.freeLogin}</p>
-        <fieldset className="upload-tool-processing" aria-label="Restoration type">
-          <legend>Choose restoration type</legend>
-          {restorationType === 'face' && <label><input type="radio" name="r12-mode" checked={mode === 'free'} onChange={() => { setMode('free'); setResizeConsent(false); }} /> Free restoration</label>}
-          <label><input type="radio" name="r12-mode" checked={mode === 'paid'} onChange={() => { setMode('paid'); }} /> Paid restoration</label>
-        </fieldset>
+        <p className="photo-free-note">Your available free photo is applied automatically. You will review the processing details before starting.</p>
         {live.errorCode === 'NORMALIZATION_CONSENT_REQUIRED' && <div className="upload-tool-consent" role="status"><p>{live.errorMessage}</p>{live.resizeProposal && <p>Proposed processing size: {live.resizeProposal.width} × {live.resizeProposal.height} px.</p>}<label><input type="checkbox" checked={resizeConsent} onChange={(event) => setResizeConsent(event.target.checked)} /> I agree to proportional resizing to the processing dimensions shown above.</label><p>Continue to prepare your photo. No restoration has started yet.</p></div>}
         {live.errorMessage && live.errorCode !== 'NORMALIZATION_CONSENT_REQUIRED' && <p role="alert">{live.errorMessage}</p>}
         {quota && <aside className="upload-tool-quota" aria-live="polite">
-          <p>Available credits: {quota.balances_by_version?.find(balance => balance.catalog_version === R12_CATALOG_VERSION)?.spendable ?? 0}.</p>
+          {quota.free?.available ? <p>Your free restoration is ready to use.</p> : <p>Your next free restoration{quota.free?.next_eligible_at ? ` is available ${formatUtc(quota.free.next_eligible_at)}` : ' is not available yet'}. <a href="/pricing/">Explore plans</a> to keep going.</p>}
+          {(quota.balances_by_version?.find(balance=>balance.catalog_version===R12_CATALOG_VERSION)?.spendable??0)>0&&<p>Available credits: {quota.balances_by_version.find(balance=>balance.catalog_version===R12_CATALOG_VERSION)?.spendable}.</p>}
           {quota.balances_by_version?.some(balance => balance.catalog_version !== R12_CATALOG_VERSION && balance.spendable > 0) && <p>Your earlier purchase balance is preserved. <a href="/contact/">Contact support to use it</a>.</p>}
           {quota.reconciliation_required && <p role="status">Your balance is being checked. Do not submit a duplicate restoration.</p>}
           {quota.free?.state === 'account_required' ? <p>Sign in with Google to use the recurring free preview.</p> : quota.free?.next_eligible_at ? <p>Next eligible: {formatUtc(quota.free.next_eligible_at)}.</p> : quota.free?.state === 'legacy_time_unknown' ? <p>Your previous preview needs support review before a next eligible date can be shown.</p> : null}
@@ -1081,8 +1131,9 @@ export function UploadTool({
             name="consent"
             type="checkbox"
             data-testid="upload-consent"
+            disabled={preparing}
             checked={consent}
-            onChange={(e) => setConsent(e.target.checked)}
+            onChange={(e) => {preparationVersion.current++;setConsent(e.target.checked);}}
           />
           <label htmlFor={consentId} className="upload-tool-consent-label">
             {SafeHatUpload}
@@ -1090,17 +1141,19 @@ export function UploadTool({
         </div>
         <div className="upload-tool-actions">
           <button
-            type="submit"
+            type={needsLogin?'button':'submit'}
+            onClick={needsLogin?()=>location.assign(`/api/auth/google/begin?return_to=${encodeURIComponent(location.pathname+location.hash)}`):undefined}
             className="upload-tool-cta"
             data-testid="upload-cta"
             disabled={submitDisabled}
             aria-disabled={submitDisabled}
           >
-            {ctaLabel}
+            {needsLogin?'Sign in with Google to continue':preparing?'Checking your photo…':ctaLabel}
           </button>
           <a href="/pricing/" className="upload-tool-link">View plans</a>
         </div>
       </form>
+      {upgradeOpen&&<UpgradePrompt onClose={()=>setUpgradeOpen(false)} nextFreeAt={quota?.free?.next_eligible_at}/>}
           {(resumeLoading || resumeError || resumeNeedsRefresh || resumeJobs.length > 0) && <section className="upload-tool-resume" aria-labelledby="resume-jobs-heading"><div className="upload-tool-resume-heading"><h3 id="resume-jobs-heading">Your restorations</h3><button type="button" className="upload-tool-link" onClick={() => void refreshJobs()} disabled={actionBusy || resumeLoading}>{resumeLoading ? 'Loading status…' : 'Refresh status'}</button></div>{resumeLoading && <p role="status">Loading your saved restoration status…</p>}{resumeError && <p role="alert">{resumeError}</p>}{resumeJobs.map((job) => <article key={job.job_id}><p>{job.state === 'expired' ? 'Result expired' : job.state === 'canceled' ? 'Canceled' : job.phase === 'waiting' ? 'Waiting to process' : job.phase === 'dispatching' ? 'Preparing your restoration' : job.phase === 'restoring' ? 'Restoring' : job.phase === 'reconciling' ? 'Result not confirmed — please do not submit it again.' : job.phase === 'complete' || job.state === 'succeeded' ? 'Complete' : 'Restoration status available.'}</p><div className="upload-tool-actions"><button type="button" className="upload-tool-link" onClick={() => resumeJob(job)}>Check restoration status</button>{job.cancelable && <button type="button" className="upload-tool-link" disabled={actionBusy} onClick={() => void mutateJob(job, 'cancel')}>Cancel waiting job</button>}{job.retryable && <button type="button" className="upload-tool-link" disabled={actionBusy} onClick={() => void mutateJob(job, 'retry')}>Try again</button>}<button type="button" className="upload-tool-link" disabled={actionBusy} onClick={() => void mutateJob(job, 'delete')}>Delete</button></div></article>)}</section>}
     </section>
   );

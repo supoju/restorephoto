@@ -15,7 +15,7 @@ function makeFile(name: string, type: string, sizeBytes: number) {
 describe('UploadTool', () => {
   test('idle renders the R12 free-preview preparation CTA', () => {
     render(<UploadTool />);
-    expect(screen.getByRole('button', { name: /prepare free restoration/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /check my photo/i })).toBeInTheDocument();
   });
 
   test('upload helper states formats and size without internal billing details', () => {
@@ -27,7 +27,7 @@ describe('UploadTool', () => {
     const { container } = render(<UploadTool />);
     expect(container.textContent?.match(/I confirm I have the right to upload and process this image\./g)).toHaveLength(1);
     expect(screen.getByRole('checkbox')).not.toBeChecked();
-    expect(screen.getByRole('button', { name: /prepare free restoration/i })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /check my photo/i })).toBeDisabled();
   });
 
   test('does NOT mention weekly / monthly refresh', () => {

@@ -27,7 +27,7 @@ import {
 // See docs/gates/stage-1-pricing-compliance-manual-acceptance-2026-09-02.md
 // + docs/compliance/stage-1-paid-test-and-support-readiness.md §5.
 // PR #1: reviewed source repair; public sections are unchanged (legal-source-parity.test.ts).
-const PINNED = 'fee2bc75370c49fc858f57aa511390790a7d5f5932069aa55ecaad9655dd0526';
+const PINNED = '0f4dd0f3c1f3ea61fb3bfdc3189634064d0c6d97997699023b59422d2d295e82';
 
 describe('assertLegalFreezeTrusted', () => {
   test('passes when actual equals expected', () => {

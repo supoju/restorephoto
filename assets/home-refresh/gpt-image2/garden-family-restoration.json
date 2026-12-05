@@ -1,0 +1,32 @@
+{
+  "id": "garden-family",
+  "source_model": "fal-ai/gpt-image-2",
+  "model": "fal-ai/image-apps-v2/photo-restoration",
+  "state": "COMPLETED",
+  "input_sha256": "1179d1f0af60df52990f577dd888daa558b4a8a82cb32a884d36d99e9ccee679",
+  "input_dimensions": [
+    1024,
+    768
+  ],
+  "parameters": {
+    "enhance_resolution": true,
+    "fix_colors": false,
+    "remove_scratches": true,
+    "aspect_ratio": {
+      "ratio": "4:3"
+    }
+  },
+  "request_sha256": "2342a9662d7527dbec1fd626966c61be6e8ddef914ba558385ab3092f2309934",
+  "list_price_usd": 0.04,
+  "provider_billed_usd": null,
+  "request_id": "01a246ab-c9a2-7540-bab9-0ec26f73f1fc",
+  "output_sha256": "f4aa8d74e3dc87cafd256a8309eb21aedb8fccd29d72156df9ad1aaf9d7ba9d7",
+  "output_dimensions": [
+    4096,
+    3072
+  ],
+  "public_base": "/assets/old-photo-western/garden-family/",
+  "synthetic_input": true,
+  "customer_photo": false,
+  "source_request_id": null
+}

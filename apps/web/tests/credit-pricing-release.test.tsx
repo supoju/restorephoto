@@ -4,15 +4,15 @@ import {PricingPage} from '@/pages/Pricing';
 import {matchesCurrentOffers} from '@/lib/purchase-availability';
 import {AccountRestorations} from '@/components/AccountRestorations';
 afterEach(cleanup);
-test('pricing offers only three one-time credit packs with explicit operation costs',()=>{
+test('pricing exposes four paid offers and Free with explicit operation costs',()=>{
  const {container}=render(<PricingPage apiFetcher={async()=>new Promise(()=>{})}/>);
- expect(container.querySelectorAll('[data-slug]')).toHaveLength(3);
- expect(screen.queryByText('Monthly Plans')).toBeNull();
- expect(screen.getByText(/Face enhancement: 1 credit/)).toBeInTheDocument();
- for(const n of [25,60,120])expect(screen.getByText(String(n))).toBeInTheDocument();
+ expect(container.querySelectorAll('[data-slug]')).toHaveLength(4);
+ expect(screen.getByText('Monthly plans')).toBeInTheDocument();
+ expect(screen.getByText(/Face enhancement uses 1 credit/)).toBeInTheDocument();
+ for(const n of [24,64,120,240])expect(screen.getByText(String(n))).toBeInTheDocument();
 });
 test('current catalog is checked against actual credits rather than old five-credit denomination',()=>{
- const catalog={offer_version:'credits_20261130',catalog_version:'r12_20260911',currency:'usd',plans:[['credits_starter',299,25],['credits_family',599,60],['credits_archive',999,120]].map(([plan,amount_cents,credits])=>({plan,amount_cents,credits,restorations:credits,mode:'payment'}))};
+ const catalog={offer_version:'shared_monthly_20261205',catalog_version:'r12_20260911',currency:'usd',plans:[['monthly_family_20261205',599,120],['monthly_archive_20261205',999,240],['oneoff_small_20261205',299,24],['oneoff_album_20261205',699,64]].map(([plan,amount_cents,credits])=>({plan,amount_cents,credits,restorations:credits,mode:String(plan).startsWith('monthly_')?'subscription':'payment'}))};
  expect(matchesCurrentOffers(catalog)).toBe(true);
  expect(matchesCurrentOffers({...catalog,plans:catalog.plans.map(p=>({...p,credits:Number(p.credits)*5}))})).toBe(false);
 });

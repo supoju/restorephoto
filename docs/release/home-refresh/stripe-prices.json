@@ -1,0 +1,73 @@
+{
+  "rows": [
+    {
+      "plan": "monthly_family_20261205",
+      "name": "Family",
+      "price_env": "STRIPE_PRICE_MONTHLY_FAMILY_20261205",
+      "price_id": "price_1UjKqrGZr9JIMVMVtM1wM8Up",
+      "product_id": "prod_VkqX6PiX0gQodS",
+      "currency": "usd",
+      "amount_cents": 599,
+      "credits": 120,
+      "mode": "subscription",
+      "recurring_interval": "month",
+      "recurring_interval_count": 1,
+      "livemode": 1,
+      "active": 1,
+      "verified_at": 1796484377,
+      "verification_source": "stripe_exact_product_price_get_home_refresh_20261205"
+    },
+    {
+      "plan": "monthly_archive_20261205",
+      "name": "Archive",
+      "price_env": "STRIPE_PRICE_MONTHLY_ARCHIVE_20261205",
+      "price_id": "price_1UjKqrGZr9JIMVMVbiljnLXk",
+      "product_id": "prod_VkqX7w75U3Tkbw",
+      "currency": "usd",
+      "amount_cents": 999,
+      "credits": 240,
+      "mode": "subscription",
+      "recurring_interval": "month",
+      "recurring_interval_count": 1,
+      "livemode": 1,
+      "active": 1,
+      "verified_at": 1796484377,
+      "verification_source": "stripe_exact_product_price_get_home_refresh_20261205"
+    },
+    {
+      "plan": "oneoff_small_20261205",
+      "name": "Small",
+      "price_env": "STRIPE_PRICE_ONEOFF_SMALL_20261205",
+      "price_id": "price_1UjKqsGZr9JIMVMVLOXAx9kR",
+      "product_id": "prod_VkqXD7JbUqaUXx",
+      "currency": "usd",
+      "amount_cents": 299,
+      "credits": 24,
+      "mode": "payment",
+      "recurring_interval": null,
+      "recurring_interval_count": null,
+      "livemode": 1,
+      "active": 1,
+      "verified_at": 1796484378,
+      "verification_source": "stripe_exact_product_price_get_home_refresh_20261205"
+    },
+    {
+      "plan": "oneoff_album_20261205",
+      "name": "Album",
+      "price_env": "STRIPE_PRICE_ONEOFF_ALBUM_20261205",
+      "price_id": "price_1UjKqsGZr9JIMVMVxz3LJdiR",
+      "product_id": "prod_VkqXP1aXedGLld",
+      "currency": "usd",
+      "amount_cents": 699,
+      "credits": 64,
+      "mode": "payment",
+      "recurring_interval": null,
+      "recurring_interval_count": null,
+      "livemode": 1,
+      "active": 1,
+      "verified_at": 1796484378,
+      "verification_source": "stripe_exact_product_price_get_home_refresh_20261205"
+    }
+  ],
+  "count": 4
+}

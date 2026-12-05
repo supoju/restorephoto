@@ -287,13 +287,13 @@ describe('Stage 12F-P1 — face-centre ROI sharpness gap is human-visible (< 2 s
 // ────────────────────────────────────────────────────────────────────────
 describe('Stage 12F-P1 — visible Home labels the sample as simulated illustrative degradation', () => {
   test('Home source contains an explicit "simulated" / "illustrative" labelling phrase near the slider', () => {
-    const src = readFileSync(HOME_TSX, 'utf8') + readFileSync(resolve(REPO_ROOT, 'apps/web/src/lib/restoration-examples.ts'), 'utf8');
+    const src = readFileSync(HOME_TSX, 'utf8') + readFileSync(resolve(REPO_ROOT, 'apps/web/src/lib/old-photo-demos.ts'), 'utf8');
     // Accept either "simulated" or "illustrative" (case-insensitive) in
     // any context that touches the slider or figcaption. The phrase must
     // NOT be buried in a comment; we only scan the visible JSX bodies.
     const body = src.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
-    expect(body).toContain('Actual restoration output');
-    expect(body).toContain('Actual restoration output.');
+    expect(body).toContain('actual AI restoration of this input');
+    expect(body).toContain('actual AI restoration of this input.');
     expect(body).not.toContain('before-simulated-degraded.png');
   });
 
@@ -301,8 +301,8 @@ describe('Stage 12F-P1 — visible Home labels the sample as simulated illustrat
     if (!existsSync(HOME_PRERENDER)) return; // prerender not built yet
     const html = readFileSync(HOME_PRERENDER, 'utf8');
     const visible = html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '');
-    expect(visible).toContain('Actual restoration output');
-    expect(visible).toContain('Actual restoration output.');
+    expect(visible).toContain('actual AI restoration of this input');
+    expect(visible).toContain('actual AI restoration of this input.');
     expect(visible).not.toContain('before-simulated-degraded.png');
   });
 });

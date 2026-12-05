@@ -37,7 +37,7 @@ const DOMAIN = 'restorephoto.org';
 const MAX_MB = 20;
 const MAX_PIXELS = 16777216;
 const MAX_DIMENSION_PX = 8192;
-const EFFECTIVE_DATE = '2026-08-25';
+const EFFECTIVE_DATE = '2026-12-05';
 
 export function placeholderBrand(): string {
   return BRAND;
@@ -134,11 +134,11 @@ function breadcrumb(items: Array<{ name: string; item: string }>): SchemaNode {
 
 export function homeMeta(): PageMeta {
   return {
-    title: `AI Face Photo Restorer – Restore Old & Blurry Faces | ${BRAND}`,
+    title: `AI Old Photo Restoration – Repair Faded & Damaged Photos | ${BRAND}`,
     description:
       'Restore old portraits and faded family photos with AI. Try a free preview, compare before and after, and save a photo worth sharing.',
     canonical: absoluteUrl('/'),
-    h1: 'Restore Old Photos with AI',
+    h1: 'Restore old photos. Keep the memories.',
     jsonLd: jsonGraph([
       {
         '@type': 'Organization',
@@ -156,13 +156,13 @@ export function homeMeta(): PageMeta {
         '@type': 'WebPage',
         '@id': `${absoluteUrl('/')}#webpage`,
         url: absoluteUrl('/'),
-        name: `AI Face Photo Restorer – Restore Old & Blurry Faces | ${BRAND}`,
+        name: `AI Old Photo Restoration – Repair Faded & Damaged Photos | ${BRAND}`,
         isPartOf: { '@id': `${absoluteUrl('/')}#website` }
       },
       {
         '@type': 'SoftwareApplication',
         url: absoluteUrl('/'),
-        name: `${BRAND} Face Photo Restorer`,
+        name: `${BRAND} Old Photo Restoration`,
         applicationCategory: 'MultimediaApplication',
         operatingSystem: 'Web',
         description:
@@ -178,9 +178,9 @@ export function pricingMeta(): PageMeta {
   return {
     title: `Photo Restoration Pricing | ${BRAND}`,
     description:
-      "Try one free face enhancement every 30 days. One-time packs from $2.99 for 25 credits. Face enhancement costs 1 credit; whole-photo restoration costs 4. No subscription.",
+      "Restore one photo free every 30 days. Monthly plans from $5.99 for 120 credits, or one-time packs from $2.99. Compare both options and processing sizes.",
     canonical: absoluteUrl('/pricing'),
-    h1: 'Simple photo restoration pricing',
+    h1: 'Give your memories another look',
     jsonLd: jsonGraph([
       {
         '@type': 'WebPage',

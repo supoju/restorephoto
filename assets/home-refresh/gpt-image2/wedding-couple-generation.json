@@ -1,0 +1,10 @@
+{
+  "model": "fal-ai/gpt-image-2",
+  "prompt": "Generate ONE photorealistic scanned OLD DAMAGED Western family photograph. A fictional white French wedding couple, woman age 27 and man age 30, standing outside a small stone church in rural France in 1947. Modest classic wedding dress and dark suit, visible complete faces and upper bodies, a few flowers at the steps. Black and white silver gelatin. Horizontal landscape composition, full frame photograph, no wide borders. Moderate authentic age fading, several thin white surface scratches and a faint crease mostly across clothing and background, subtle grain and soft detail. Faces remain recognizable and distinctly detailed, not heavily damaged. Must look like a plausible old printed photograph, not modern digital art. No real or famous people, only fictional adults. No text, labels, watermark, split-screen, comparison or AFTER image. This is the SYNTHETIC BEFORE input of a real restoration demonstration. Do not restore it.",
+  "tool_response": {
+    "success": true,
+    "image": "https://v3b.fal.media/files/b/0ab536b9/zvklbcOrjEkxTGxZpoPQm_ZW8qbGoQ.png",
+    "modality": "text",
+    "upscaled": false
+  }
+}

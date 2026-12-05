@@ -316,10 +316,8 @@ describe('Stage 12C-R2 — P0-2 single banner / contentinfo landmark per route',
       'hero',
       'upload-card',
       'how-it-works',
-      'common-uses',
       'before-after',
-      'faq',
-      'pricing-teaser'
+      'faq'
     ]) {
       expect(blocks).toContain(block);
     }

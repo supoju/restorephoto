@@ -1010,3 +1010,63 @@ body {
  .local-actions { gap:8px; }
  .local-editor .growth-cta { max-width:100%; box-sizing:border-box; margin-right:0; }
 }
+/* Home refresh: one primary action, one tool per page, compact mobile-first flow. */
+.home-restoration .restoration-hero{max-width:780px;margin:0 auto;text-align:center;padding:48px 0 24px}
+.home-restoration .restoration-hero .archival-hero-h1{font-size:clamp(38px,5vw,64px);line-height:1.08;margin:14px 0 18px}
+.home-restoration .restoration-hero .archival-hero-subhead{max-width:630px;margin:0 auto 18px;font-size:18px;line-height:1.55}
+.home-restoration .restoration-hero .archival-hero-cta{font-size:18px;min-height:52px;padding:14px 30px;margin:0 auto;display:inline-flex;align-items:center;justify-content:center;border:0;cursor:pointer}
+.home-restoration .photo-free-note{font-size:13px;line-height:1.5}
+.restoration-workspace{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:32px;align-items:start;padding:12px 0 30px}
+.restoration-workspace .archival-upload-card{margin:0;padding:24px;background:#211c18;border:1px solid #625044;border-radius:12px;min-width:0;scroll-margin-top:100px}
+.restoration-workspace .upload-tool{width:100%;max-width:none;margin:0}
+.restoration-workspace .archival-upload-h2{font-size:24px;margin:0 0 18px}
+.restoration-featured-example{min-width:0}
+.restoration-featured-example .archival-portrait-guide{margin:0}
+.restoration-featured-example .archival-portrait-guide h3{font-size:18px;margin:0 0 12px}
+.restoration-gallery-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px}
+.restoration-gallery-grid .archival-portrait-guide{margin:8px 0}
+.restoration-gallery .archival-section-body{max-width:780px}
+.home-restoration .archival-section{padding:30px 0}
+.restoration-next{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:36px;border-top:1px solid #584c42}
+.restoration-next .archival-section-h2{font-size:25px}
+.home-restoration .archival-how h3{font-size:20px;margin:8px 0}
+.home-restoration .archival-how p{line-height:1.6;color:#d0c5bc}
+.nav-tools{position:relative;display:block!important}
+.nav-tools summary{display:flex;align-items:center;gap:10px;list-style:none;min-height:44px;padding:8px 16px;cursor:pointer;font-weight:600;color:#f5ece5}
+.nav-tools summary::-webkit-details-marker{display:none}
+.nav-tools summary:after{content:'⌄';font-size:15px}
+.nav-tools-panel{position:absolute;top:100%;left:0;width:310px;max-width:calc(100vw - 32px);padding:8px;background:#211c18;border:1px solid #7a6252;box-shadow:0 10px 25px #0007;border-radius:8px;z-index:40}
+.nav-tools-panel a{display:flex;flex-direction:column;gap:4px;min-height:60px;padding:12px;color:#f8eee6;text-decoration:none;border-radius:5px;box-sizing:border-box}
+.nav-tools-panel a:hover,.nav-tools-panel a:focus-visible{background:#443329}
+.nav-tools-panel span{font-size:12px;color:#cbbbaf;line-height:1.4}
+.upgrade-dialog{max-width:440px;width:calc(100% - 40px);padding:28px;box-sizing:border-box;background:#261f19;color:#f7ede3;border:1px solid #b28b6e;border-radius:12px;box-shadow:0 20px 80px #000a;position:fixed;inset:0;margin:auto;z-index:100}
+.upgrade-dialog::backdrop{background:#000b}
+.upgrade-dialog button.upload-tool-link{background:transparent;color:#e4c6b3;border:1px solid #8b725f;border-radius:6px;font:inherit;text-decoration:none;cursor:pointer}
+.upgrade-dialog h2{font-size:27px;line-height:1.2;margin:8px 0 14px}
+.upgrade-dialog p{line-height:1.6}
+.upgrade-dialog a,.upgrade-dialog button{display:flex;width:100%;min-height:44px;align-items:center;justify-content:center;box-sizing:border-box;margin:10px 0;text-align:center;white-space:normal}
+.upload-tool-input{max-width:100%;box-sizing:border-box}
+.home-restoration .upload-tool-input::file-selector-button,.tool-workspace .upload-tool-input::file-selector-button{background:#3e332a!important;color:#f7eee7!important;border:1px solid #a1836d;min-height:44px;cursor:pointer}
+@media(max-width:800px){
+ .archival-shell .site-header-inner{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center}
+ .archival-shell .site-brand{flex:1;min-width:0}
+ .archival-shell .site-account{margin-left:auto}
+ .archival-shell .site-nav{order:3;flex-basis:100%;margin:0;border:0}
+ .archival-shell .site-nav-list{justify-content:flex-start}
+ .home-restoration .restoration-hero{padding:26px 0 16px}
+ .home-restoration .restoration-hero .archival-hero-h1{font-size:38px;margin:12px 0}
+ .home-restoration .restoration-hero .archival-hero-subhead{font-size:16px;line-height:1.5;margin-bottom:18px}
+ .restoration-workspace{grid-template-columns:1fr;gap:26px;padding-top:0}
+ .restoration-workspace .archival-upload-card{padding:18px}
+ .restoration-workspace .archival-upload-h2{font-size:21px;margin-bottom:12px}
+ .restoration-gallery-grid,.restoration-next{grid-template-columns:1fr;gap:26px}
+ .home-restoration .archival-section{padding:24px 0}
+ .home-restoration .archival-section-h2{font-size:27px}
+}
+@media(max-width:360px){
+ .archival-shell .site-header-inner{gap:4px 6px}
+ .archival-shell .site-brand-mark{font-size:19px}
+ .archival-shell .site-brand-wordmark{display:none}
+ .archival-shell .site-account-cta{font-size:11px;padding:8px 6px}
+ .home-restoration .restoration-hero .archival-hero-h1{font-size:33px}
+}

@@ -1,0 +1,10 @@
+{
+  "model": "fal-ai/gpt-image-2",
+  "prompt": "Generate ONE photorealistic scanned OLD DAMAGED Western family photograph. A fictional white American woman age 55 sitting by a window in a modest farmhouse in 1938, wearing a simple patterned dress, relaxed familiar expression, period hair, face large enough to inspect, background wooden furniture. Warm faded sepia print. Horizontal landscape composition, full frame photograph, no wide borders. Moderate authentic age fading, several thin white surface scratches and a faint crease mostly across clothing and background, subtle grain and soft detail. Faces remain recognizable and distinctly detailed, not heavily damaged. Must look like a plausible old printed photograph, not modern digital art. No real or famous people, only fictional adults. No text, labels, watermark, split-screen, comparison or AFTER image. This is the SYNTHETIC BEFORE input of a real restoration demonstration. Do not restore it.",
+  "tool_response": {
+    "success": true,
+    "image": "https://v3b.fal.media/files/b/0ab536bc/rRMkApS3Tgv08YdUfwOex_dY89MPWm.png",
+    "modality": "text",
+    "upscaled": false
+  }
+}

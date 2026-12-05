@@ -1,0 +1,32 @@
+{
+  "id": "american-portrait",
+  "source_model": "fal-ai/gpt-image-2",
+  "model": "fal-ai/image-apps-v2/photo-restoration",
+  "state": "COMPLETED",
+  "input_sha256": "595ac741862c19f3e438a226c3d309b71de091d9e72995c75b5e9bbe6aea5a19",
+  "input_dimensions": [
+    1024,
+    768
+  ],
+  "parameters": {
+    "enhance_resolution": true,
+    "fix_colors": true,
+    "remove_scratches": true,
+    "aspect_ratio": {
+      "ratio": "4:3"
+    }
+  },
+  "request_sha256": "e3490eabecc3e9c2b3de771a49bf279df8c8e91f5aa5088681bc86d9f075730c",
+  "list_price_usd": 0.04,
+  "provider_billed_usd": null,
+  "request_id": "01a246ac-c86d-7b10-8044-f5239cca6646",
+  "output_sha256": "fc38b204788801889a2ac23670dbf7e2b0204ed33ff0d1e5bd8fa88824567e8c",
+  "output_dimensions": [
+    4096,
+    3072
+  ],
+  "public_base": "/assets/old-photo-western/american-portrait/",
+  "synthetic_input": true,
+  "customer_photo": false,
+  "source_request_id": null
+}

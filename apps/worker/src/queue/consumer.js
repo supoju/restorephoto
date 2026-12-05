@@ -62,7 +62,7 @@ async function persistProviderStatus(repository, job, requestId, rawStatus) {
 async function runJob(job, env) {
   const restorationType = job.restoration_type || 'face';
   const wholePhoto = restorationType === 'old_photo';
-  if (!['face','old_photo'].includes(restorationType) || (wholePhoto && (Number(job.cost_credits) !== 4 || job.spec_version !== 'r12_pixels_v1'))) return { state: 'blocked_at_output', error_code: 'INVALID_REQUEST' };
+  if (!['face','old_photo'].includes(restorationType) || (wholePhoto && (![0,4].includes(Number(job.cost_credits)) || (Number(job.cost_credits) === 0 && Math.max(Number(job.input_width),Number(job.input_height)) > 512) || job.spec_version !== 'r12_pixels_v1'))) return { state: 'blocked_at_output', error_code: 'INVALID_REQUEST' };
   if (wholePhoto) env = { ...env, PROVIDER: env.OLD_PHOTO_PROVIDER || (env.PROVIDER instanceof FalCodeFormerAdapter ? new FalPhotoRestorationAdapter({ transport: env.PROVIDER.transport, key: env.PROVIDER.key, baseUrl: env.PROVIDER.baseUrl }) : null) };
   if (env.PROTECTIVE_GUARD?.provider_submit_paused) {
     // No input/moderation/result/settlement while held. A provider observation

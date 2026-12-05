@@ -1,0 +1,10 @@
+{
+  "model": "fal-ai/gpt-image-2",
+  "prompt": "Generate ONE photorealistic scanned OLD DAMAGED Western family photograph. Three fictional white British adults, mother age 45, father age 48, grown daughter age 24, seated closely in a modest English cottage garden in 1954. Modest period clothes, genuine natural expressions. Monochrome silver gelatin. Horizontal landscape composition, full frame photograph, no wide borders. Moderate authentic age fading, several thin white surface scratches and a faint crease mostly across clothing and background, subtle grain and soft detail. Faces remain recognizable and distinctly detailed, not heavily damaged. Must look like a plausible old printed photograph, not modern digital art. No real or famous people, only fictional adults. No text, labels, watermark, split-screen, comparison or AFTER image. This is the SYNTHETIC BEFORE input of a real restoration demonstration. Do not restore it.",
+  "tool_response": {
+    "success": true,
+    "image": "https://v3b.fal.media/files/b/0ab536b6/44B6XV_zSJktZ8PEu4i4a_seQa3dIA.png",
+    "modality": "text",
+    "upscaled": false
+  }
+}

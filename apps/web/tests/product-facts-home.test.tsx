@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server.node';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { resolve } from 'node:path';
+import { OLD_PHOTO_EXAMPLES } from '@/lib/old-photo-demos';
 import { HomePage, RESTORATION_EXAMPLES } from '@/pages/Home';
 import { AboutPage } from '@/pages/About';
 import { FaqPage } from '@/pages/Faq';
@@ -31,21 +32,19 @@ test('new synthetic demos bind each real model input/output and public derivativ
  }
 });
 test('home has one AI caution, product-first hero, and real expandable comparisons', () => {
- const s=html(HomePage);expect(s).toContain('Restore Old Photos with AI');expect(s.split(PRODUCT_FACTS.caution)).toHaveLength(2);
+ const s=html(HomePage);expect(s).toContain('Restore old photos.');expect(s.split(PRODUCT_FACTS.caution)).toHaveLength(2);
  expect(s).not.toMatch(/forensic|immigration|identity preservation|best-effort|Honest limits|noindex stub/i);
- expect(s).toContain('Upload a photo to enhance');expect(s).toContain('photo-example-gallery');
+ expect(s).toContain('Upload an old photo');expect(s).toContain('restoration-gallery');
  expect(RESTORATION_EXAMPLES.length).toBeGreaterThan(0);
- for(const e of RESTORATION_EXAMPLES){expect(s).toContain(e.caption);for(const side of ['before','after'])expect(readFileSync(resolve(__dirname,'../public'+e.base+side+'-960.webp')).length).toBeGreaterThan(1000);}
+ for(const e of OLD_PHOTO_EXAMPLES){expect(s).toContain(e.caption);for(const side of ['before','after'])expect(readFileSync(resolve(__dirname,'../public'+e.base+side+'-960.webp')).length).toBeGreaterThan(1000);}
 });
-test('homepage keeps the face-restorer SEO contract narrow and factual', () => {
+test('homepage keeps the old-photo SEO contract narrow and factual', () => {
  const s=html(HomePage);
- expect(homeMeta().title).toBe('AI Face Photo Restorer – Restore Old & Blurry Faces | RestorePhoto');
- expect(homeMeta().h1).toBe('Restore Old Photos with AI');
- expect(s).toContain('AI Face Restoration for Old Photos');
- for (const phrase of ['face photo restorer','AI face restoration','restore blurry faces','old portraits','family photos','facial clarity']) expect(s).toContain(phrase);
- expect(s).toContain('Choose Face Enhancer for facial clarity or Old Photo Restoration');
- const block = s.match(/data-block="face-restoration-seo"[\s\S]*?<p class="archival-section-body">([^<]+)<\/p>/)?.[1] || '';
- expect(block).toContain('Neither guarantees removal of every scratch');
+ expect(homeMeta().title).toBe('AI Old Photo Restoration – Repair Faded & Damaged Photos | RestorePhoto');
+ expect(homeMeta().h1).toBe('Restore old photos. Keep the memories.');
+ expect(s).toContain('Repair visible damage');expect(s).toContain('family photographs');
+ expect(s).not.toContain('face-restoration-seo');expect(s).not.toContain('Face Enhancer');
+ expect(s).toContain('Severe tears or missing areas may need a specialist.');
 });
 test.each([HomePage, AboutPage, FaqPage, PricingPage])('public product pages do not publish the removed annual-plan sentence', Page=>{
  const s=html(Page);expect(s).not.toContain('There is no annual plan.');
@@ -53,7 +52,7 @@ test.each([HomePage, AboutPage, FaqPage, PricingPage])('public product pages do 
 test('FAQ carries detailed free policy while About points to pricing',()=>{
  const s=html(FaqPage);for(const fact of [PRODUCT_FACTS.freeLogin,PRODUCT_FACTS.freeCycle,PRODUCT_FACTS.freeSize])expect(s).toContain(fact);
  const about=html(AboutPage);expect(about).toContain(PRODUCT_FACTS.freeLogin);expect(about).toContain('href="/pricing/"');
- expect(about).not.toMatch(/512|30 days|Valid for|retention period/i);
+ expect(about).not.toMatch(/512|Valid for|retention period/i);
  expect(s).not.toMatch(/no sign.?up|no login|one-time free|\$4\.99|\$7\.99|Save 17%/i);
 });
 test('homepage and FAQ schema reflect their own rendered question sets',()=>{
@@ -73,15 +72,15 @@ test('examples lead with before/after while keeping a short, honest caution',()=
  expect(s).toContain('Keep the original close');
  expect(s).not.toMatch(/What these examples do not prove|guaranteed scratch removal|guaranteed tear reconstruction|not a colorization example/i);
 });
-test('frontend three-credit-pack facts match immutable backend entries',()=>{
+test('frontend four current paid offers match immutable backend entries',()=>{
  const source=readFileSync(resolve(__dirname,'../../worker/src/restoration-offers.js'),'utf8');
  const rows=[...source.matchAll(/plan: '([^']+)', name: '([^']+)', amountCents: (\d+), restorations: (\d+), mode: '(payment|subscription)'/g)];
- expect(rows).toHaveLength(3);rows.forEach(([,slug,name,cents,count,mode])=>{const p=R12_PLANS.find(p=>p.slug===slug)!;expect(p.name).toBe(name);expect(p.amountCents).toBe(Number(cents));expect(p.restorations).toBe(Number(count));expect(p.creditsLabel).toContain(Number(count).toLocaleString('en-US'));expect(p.cadence).toBe(mode==='payment'?'one_time':'monthly');expect(html(HomePage)).toContain(p.priceLabel);});
+ expect(rows).toHaveLength(7);expect(R12_PLANS).toHaveLength(4);expect(rows.filter(([,slug])=>R12_PLANS.some(p=>p.slug===slug))).toHaveLength(4);rows.filter(([,slug])=>R12_PLANS.some(p=>p.slug===slug)).forEach(([,slug,name,cents,count,mode])=>{const p=R12_PLANS.find(p=>p.slug===slug)!;expect(p.name).toBe(name);expect(p.amountCents).toBe(Number(cents));expect(p.restorations).toBe(Number(count));expect(p.creditsLabel).toContain(Number(count).toLocaleString('en-US'));expect(p.cadence).toBe(mode==='payment'?'one_time':'monthly');expect(html(PricingPage)).toContain('$'+(p.amountCents/100).toFixed(2));});
 });
 
 test('homepage uses five short answers and no internal upload or billing detail',()=>{
  const s=html(HomePage);expect(HOME_FAQ).toHaveLength(5);for(const q of HOME_FAQ)expect(s).toContain(q.acceptedAnswer.text);expect(s).toContain(PRODUCT_FACTS.upload);
  expect(s).not.toMatch(/bytes|MiB|pixel total|pixels total|8,?192|16,?777,?216|processing adapter|512/i);
- expect(s).toContain('30 days after your successful result becomes available');expect(s).toContain('24 hours after upload');
+ expect(s).toContain('30 days after your successful result');expect(s).toContain('24 hours after upload');
  expect(s).not.toContain(PRODUCT_FACTS.freeSize);expect(html(FaqPage)).toContain(PRODUCT_FACTS.freeSize);
 });

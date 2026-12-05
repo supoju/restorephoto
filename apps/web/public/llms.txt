@@ -1,39 +1,36 @@
-# Face Photo Restorer
+# RestorePhoto — Old Photo Restoration and Face Enhancer
 
-> RestorePhoto is an AI face photo restorer that helps people improve clarity in
-> blurry, faded, and damaged faces in old family photos. Compare the restored
-> result with the original before downloading.
+> RestorePhoto helps restore fading and visible damage in old photos and improve
+> recognizable blurry faces. AI may add or alter details. Compare each result
+> with the original before downloading; quality and identity preservation are not guaranteed.
 
 ## Pages
 
-- [Home](https://restorephoto.org/): Upload a portrait and compare the result.
-- [Pricing](https://restorephoto.org/pricing/): Free face enhancement and one-time credit packs.
-- [Privacy](https://restorephoto.org/privacy/): Data handling and processing providers.
-- [Terms](https://restorephoto.org/terms/): Acceptable use and restoration limits.
-- [Refund](https://restorephoto.org/refund/): Credits, cancellation, and refund requests.
-- [Contact](https://restorephoto.org/contact/): Support and deletion or cancellation requests.
-- [About](https://restorephoto.org/about/): What the tool does and its limits.
+- [Home](https://restorephoto.org/): Old Photo Restoration upload and comparison tool.
+- [Face Enhancer](https://restorephoto.org/restore-blurry-face-photo/): Independent face-enhancement tool.
+- [Pricing](https://restorephoto.org/pricing/): Shared free allowance, recurring monthly plans, and one-time credit packs.
+- [Privacy](https://restorephoto.org/privacy/): Data handling, processing providers, retention, and analytics.
+- [Terms](https://restorephoto.org/terms/): Acceptable use, billing, credits, and restoration limits.
+- [Refund](https://restorephoto.org/refund/): Failures, cancellation, expiry, and refund-request review.
+- [Contact](https://restorephoto.org/contact/): Support, cancellation assistance, and privacy requests.
+- [About](https://restorephoto.org/about/): What the tools do and their limits.
 - [Cookies](https://restorephoto.org/cookies/): Essential cookies and service measurement.
-
-- [Examples](https://restorephoto.org/examples/): Synthetic face and whole-photo inputs paired with actual model outputs; not customer photos.
+- [Examples](https://restorephoto.org/examples/): Synthetic inputs paired with actual model outputs; not customer photos.
 - [Guides](https://restorephoto.org/guides/): Preparation, scanning, and result-review guides.
-- [Blurry faces](https://restorephoto.org/restore-blurry-face-photo/): When restoration helps and how to compare facial details.
-- [Family photos](https://restorephoto.org/restore-old-family-photos/): Family-album workflow and multi-face limitations.
+- [Family photos](https://restorephoto.org/restore-old-family-photos/): An alternate entry to the same Old Photo Restoration tool, not another restoration mode.
 - [Scanning guide](https://restorephoto.org/guides/how-to-scan-old-photos/): Safe handling, resolution, formats, and archival masters.
 - [Crop and rotate](https://restorephoto.org/tools/crop-rotate-photo/): Free local browser crop and 90-degree rotation; no upload while editing.
-- [FAQ](https://restorephoto.org/faq/): Current eligibility, formats, and processing limits.
-
-- [Old photo restoration guide](https://restorephoto.org/guides/how-to-restore-old-photos/): A complete preservation, repair-selection, comparison and archiving workflow.
+- [FAQ](https://restorephoto.org/faq/): Eligibility, formats, and processing limits.
+- [Old photo restoration guide](https://restorephoto.org/guides/how-to-restore-old-photos/): Preservation, repair selection, comparison, and archiving.
 
 ## Key facts
 
-- RestorePhoto offers Face Enhancer for recognizable blurry faces and Old Photo Restoration for whole-photo fading and visible damage. Paid inputs process at up to 1024 pixels on the longest side; expected output is 2× the processing dimensions. Results do not guarantee identity preservation or recovery of missing details.
-- AI restoration may reconstruct missing details and may not perfectly reproduce the original photo.
-- Users can compare the original and restored versions before downloading.
-- An eligible verified Google account has one successful free face enhancement available
-  at a time. It becomes available again 30 days after a successful result is
-  made available. Free face enhancements use a processing input up to 512 pixels on its
-  longest side; unused free enhancements do not accumulate.
-- The current offers are Starter ($2.99 one-time, 25 credits), Family ($5.99 one-time, 60 credits), and Archive ($9.99 one-time, 120 credits). Face enhancement uses 1 credit; whole-photo restoration uses 4 credits. Free eligibility applies only to face enhancement. New one-time packs are valid for 12 calendar months from purchase and do not renew. Subscriptions are not offered for new purchases. Existing purchases retain their original allowance, expiry date, and processing terms.
-- Failed restorations are not charged.
-- Photos are sent to third-party services for processing. Provider data-use and retention terms apply; see Privacy.
+- Old Photo Restoration and Face Enhancer are independent jobs, not an automatic chained process.
+- Free ($0) requires a verified Google account. One successful Face Enhancer OR Old Photo Restoration result uses the same shared free allowance, available again 30 days after a successful result is made available. Unused free allowance does not accumulate.
+- Free processing input is up to 512 pixels on the longest side; paid processing input is up to 1024 pixels on the longest side. Expected output is 2x the processing dimensions, not a guarantee of quality or recovered details.
+- Prices are USD. Monthly Family is $5.99 for 120 credits per successfully paid monthly billing period; Monthly Archive is $9.99 for 240 credits per successfully paid monthly billing period. Both are recurring monthly subscriptions that renew until cancelled. Monthly credits expire at the end of the billing period with no rollover. Cancel renewal at any time; the paid period remains available until its end.
+- One-time Small is $2.99 for 24 credits; one-time Album is $6.99 for 64 credits. One-time credits are valid for 12 calendar months from purchase and do not renew.
+- A paid Face Enhancer job uses 1 credit; a paid Old Photo Restoration job uses 4 credits. The tool, free allowance or paid credit cost, and processing dimensions are shown for confirmation before processing.
+- Credits or free allowance are consumed only after a successful output passes required safety checks and is stored for delivery. Confirmed failures do not charge. Unconfirmed outcomes remain held while reconciling and do not trigger automatic retries. Billing or service-fault refund requests require review; refunds are not guaranteed by this policy, and mandatory consumer rights apply.
+- Photos are sent to third-party services for restoration and safety checks. Provider data-use and retention terms apply; no blanket exclusion from training is promised. Original uploads, prepared images, and results share an access deadline 24 hours after the original upload is first accepted; results may be available for less time. Physical cleanup may occur later, and provider retention is separate. See Privacy.
+- Cookie-free Plausible analytics measures public page visits and engagement. Photo contents, private download links, account identifiers, payment details, and OAuth parameters are not sent to analytics. See Privacy and Cookies.

@@ -9,11 +9,11 @@ test('blurry-face visitors see the existing comparison before the detailed selec
  expect(html.indexOf('data-example="portrait"')).toBeLessThan(html.indexOf('Can a blurry face photo be restored?'));
  expect(html).toContain('Face Enhancer focuses on faces.');
 });
-test('family visitors see a paid whole-photo workflow, never the old face-only uploader',()=>{
+test('family visitors see whole-photo workflow with shared eligibility, never a face-only uploader',()=>{
  const html=render('/restore-old-family-photos');
  expect(html).toContain('Whole-photo restoration: actual examples');
- expect(html).toContain('Whole-photo restoration uses 4 credits');
- expect(html.match(/data-old-photo-case=/g)).toHaveLength(2);
+ expect(html).toContain('review the processing details');expect(html).toContain('Try one photo free if eligible');
+ expect(html.match(/data-old-photo-case=/g)).toHaveLength(3);
  expect(html).toContain('data-testid="upload-tool"');
  expect(html).toContain('Review every face, clothing, background and frame edges.');
  expect(html).toContain('Keep an untouched scan');
@@ -25,7 +25,7 @@ test('gallery exposes six labelled static face crops without adding controls or 
   expect(html).toContain(`alt="${side==='before'?'Before':'After'}: ${id} face detail`);
  }
  expect(html.match(/class="face-detail-pair"/g)).toHaveLength(3);
- expect(html.match(/role="slider"/g)).toHaveLength(5);
+ expect(html.match(/role="slider"/g)).toHaveLength(6);
  expect(html).toContain('Same area, same crop. No extra sharpening.');
  for(const path of ['/','/restore-blurry-face-photo','/restore-old-family-photos'])expect(render(path)).not.toContain('/assets/examples/face-details/');
 });
@@ -36,6 +36,6 @@ test.each(paths)('growth page %s is SSR crawlable with unique canonical and body
 });
 test('homepage exposes three genuine examples and crawlable growth links',()=>{
  expect(RESTORATION_EXAMPLES).toHaveLength(3);const s=renderToStaticMarkup(<HomePage/>);
- for(const e of RESTORATION_EXAMPLES)expect(s).toContain(e.after);
- for(const path of paths)expect(s).toContain(`href="${path}/"`);
+ for(const id of ['garden-family','wedding-couple','american-portrait'])expect(s).toContain(`/assets/old-photo-western/${id}/after-960.webp`);
+ for(const path of ['/pricing/','/guides/how-to-restore-old-photos/'])expect(s).toContain(`href="${path}"`);
 });

@@ -2,16 +2,16 @@
 
 ## 0. Document control
 
-- Effective date: `2026-08-25`
-- Release repair: Owner-authorized credit-pack and independent restoration-job release. Historical purchases retain their original terms; unrelated privacy, safety, and legal provisions are preserved.
+- Effective date: `2026-12-05`
+- Candidate revision: home-refresh-contract.md; production release remains gated. Privacy, safety, and legal protections are preserved.
 
 ## 1. Who we are
 
-RestorePhoto is a face photo restoration service at restorephoto.org. Contact support@restorephoto.org or use /contact for support, privacy, billing, deletion, or abuse reports. The contact form accepts text only, not image attachments.
+RestorePhoto offers old-photo restoration and face enhancement at restorephoto.org. Contact support@restorephoto.org or use /contact for support, privacy, billing, deletion, or abuse reports. The contact form accepts text only, not image attachments.
 
 ## 2. Information used to provide the service
 
-We process your uploaded photo and generated result so you can restore, compare, and download it. Cloudflare processes uploads to check and prepare image dimensions before restoration. Use a static JPEG, PNG, or WebP file no larger than 20,000,000 bytes, with no side over 8,192 pixels and no more than 16,777,216 pixels in total. If a file exceeds the processing limit, re-export a smaller file and select it again.
+We process your uploaded photo and generated result so you can restore, compare, and download it. Free processing input is up to 512 pixels on the long side; paid processing input is up to 1024 pixels on the long side. Expected output is 2x the processing dimensions, not a quality guarantee. Cloudflare processes uploads to check and prepare image dimensions before restoration. Use a static JPEG, PNG, or WebP file no larger than 20,000,000 bytes, with no side over 8,192 pixels and no more than 16,777,216 pixels in total. If a file exceeds the processing limit, re-export a smaller file and select it again.
 
 We retain limited image fingerprints, processing settings, quote and confirmation records, and job-attempt records to protect requests from changes and prevent duplicate charging. These records can be linked to a job and are not anonymous. We do not retain Google access, refresh, or ID tokens.
 
@@ -47,7 +47,7 @@ We use private photo storage, short-lived access links, upload validation, and a
 
 ## 9. Payments
 
-The current offers are Starter ($2.99 one-time, 25 credits), Family ($5.99 one-time, 60 credits), and Archive ($9.99 one-time, 120 credits). New one-time packs are valid for 12 calendar months from purchase and do not renew. No new monthly subscriptions are offered. Existing purchases retain their original allowance, expiry date, and processing terms. Credits are not a count of photos: a paid Face Enhancer job costs 1 credit and an Old Photo Restoration job costs 4 credits. Four successful Old Photo Restoration jobs use 16 credits. A checkout request is not a completed payment.
+Prices are in USD. Monthly Family costs $5.99 for 120 credits per successfully paid monthly billing period; Monthly Archive costs $9.99 for 240 credits per successfully paid monthly billing period. These are recurring monthly subscriptions that renew until cancelled. Monthly credits expire at the end of their billing period and do not roll over. You may cancel renewal at any time and keep access to the paid period until it ends. One-time Small costs $2.99 for 24 credits; one-time Album costs $6.99 for 64 credits. One-time credits are valid for 12 calendar months from purchase and do not renew. Credits are not a count of photos: a paid Face Enhancer job costs 1 credit and an Old Photo Restoration job costs 4 credits. Four successful Old Photo Restoration jobs use 16 credits. Free ($0) requires a verified Google account. Face Enhancer and Old Photo Restoration share one successful free result every 30 days, counted from when a successful result is made available; unused allowance does not accumulate. Credits or free allowance are consumed only after an output passes required safety checks and is stored for delivery. Confirmed failures do not charge; unconfirmed outcomes remain held during reconciliation without automatic retry. A checkout request is not a completed payment.
 
 ## 10. Changes and contact
 

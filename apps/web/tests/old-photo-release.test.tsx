@@ -15,8 +15,7 @@ test.each(['face','old_photo'] as const)('%s operation survives normalization re
   return json(String(url)==='/api/jobs'?{jobs:[]}:{balances_by_version:[{catalog_version:'r12_20260911',spendable:25}],free:{}});
  };
  render(<UploadTool restorationType={restorationType} apiFetcher={fetcher}/>);
- if(restorationType==='face')fireEvent.click(screen.getByLabelText('Paid restoration'));
- else {expect(screen.getByTestId('upload-cta')).toHaveTextContent('Prepare paid restoration');expect(screen.getByLabelText('Paid restoration')).toBeChecked();expect(screen.queryByLabelText('Free restoration')).toBeNull();}
+ expect(screen.getByTestId('upload-cta')).toHaveTextContent('Check my photo');expect(screen.queryByRole('radio')).toBeNull();
  fireEvent.change(screen.getByTestId('upload-input'),{target:{files:[new File(['test'],'old.png',{type:'image/png'})]}});
  fireEvent.click(screen.getByTestId('upload-consent'));
  fireEvent.submit(screen.getByTestId('upload-input').closest('form')!);
@@ -31,5 +30,5 @@ test.each(['face','old_photo'] as const)('%s operation survives normalization re
 });
 test('free face quote shows zero credit cost without photo-count deduction',()=>{
  render(<RestorationQuote quote={{mode:'free',cost_credits:0,processing:{width:512,height:384},expected_output:{width:1024,height:768}} as any} onConfirm={()=>{}} confirming={false}/>);
- expect(screen.getByText(/free face enhancement/i)).toBeInTheDocument();
+ expect(screen.getByText(/Use your free photo. No credits will be charged./i)).toBeInTheDocument();
 });

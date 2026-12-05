@@ -1,0 +1,30 @@
+.pricing-simple{max-width:1100px;padding:32px 24px 60px}
+.pricing-simple .pricing-intro{max-width:720px;margin:0 auto 32px}
+.pricing-simple .pricing-intro h1{font-size:clamp(30px,4vw,46px);line-height:1.15;margin:12px 0}
+.pricing-simple .pricing-intro>p{font-size:16px;line-height:1.6}
+.pricing-simple .pricing-offer-section{margin:28px 0 32px;scroll-margin-top:100px}
+.pricing-simple .pricing-group-heading{margin:0 0 20px}
+.pricing-simple .pricing-monthly .pricing-visible-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.pricing-simple .pricing-one_time .pricing-visible-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.pricing-simple .pricing-simple-card{padding:25px 22px 20px}
+.pricing-simple .pricing-simple-card.is-popular{padding:24px 21px 19px}
+.pricing-simple .simple-price{font-size:36px;margin:12px 0}
+.pricing-simple .simple-count{font-size:16px;margin-bottom:8px}
+.pricing-photo-value{font-size:14px;line-height:1.5;font-weight:600;color:#ffd4bd;margin:0 0 12px}
+.pricing-audience{font-size:14px;line-height:1.55;color:#d0c5bb;margin:0 0 18px}
+.pricing-simple .simple-terms{font-size:13px;line-height:1.7;margin-bottom:22px!important}
+.pricing-simple .pricing-plan-cta,.pricing-free-cta{display:flex;align-items:center;justify-content:center;min-height:48px;width:100%;margin-top:auto;box-sizing:border-box;padding:12px 10px;white-space:normal;text-align:center;font-size:14px;line-height:1.4;border-radius:7px}
+.pricing-free-cta{border:1px solid #b4937d;color:#ffcab0!important;text-decoration:none;background:#29211c}
+.pricing-simple .pricing-footnote{font-size:13px;line-height:1.6;margin:14px 0;color:#c4b8b0}
+.pricing-simple .pricing-quick-faq{margin-top:32px}
+.pricing-simple .pricing-quick-faq summary{min-height:44px;line-height:1.5;padding:12px 0;box-sizing:border-box}
+@media(max-width:700px){
+ .pricing-simple{padding:24px 20px 40px}
+ .pricing-simple .pricing-group-heading{display:block}
+ .pricing-simple .pricing-group-heading p{margin-top:8px;font-size:13px;max-width:none;width:auto;text-align:left}
+ .pricing-simple .pricing-monthly .pricing-visible-grid,.pricing-simple .pricing-one_time .pricing-visible-grid{grid-template-columns:1fr;gap:24px}
+ .pricing-simple .pricing-simple-card{padding:24px}
+ .pricing-simple .pricing-simple-card.is-popular{padding:23px}
+ .pricing-simple .simple-price{font-size:34px}
+ .pricing-simple .pricing-plan-cta,.pricing-simple .pricing-free-cta{font-size:15px;min-height:48px}
+}

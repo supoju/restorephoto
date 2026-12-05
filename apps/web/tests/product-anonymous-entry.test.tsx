@@ -9,6 +9,6 @@ test('anonymous 401 is a sign-in entry state, never a failed restoration queue',
  const fetcher:FetchLike=async(url)=>{calls.push(String(url));return new Response(JSON.stringify({error_code:'AUTH_REQUIRED',user_message_key:'error.auth_required'}),{status:401,headers:{'content-type':'application/json'}});};
  await act(async()=>{render(<UploadTool apiFetcher={fetcher}/>);});
  expect(calls).toContain('/api/jobs');expect(screen.queryByText('Your restorations')).toBeNull();
- expect(screen.queryByRole('alert')).toBeNull();expect(screen.getByText(PRODUCT_FACTS.freeLogin)).toBeInTheDocument();
- expect(screen.getByRole('button',{name:'Prepare free restoration'})).toBeDisabled();
+ expect(screen.queryByRole('alert')).toBeNull();expect(screen.getByText(/Your available free photo is applied automatically/)).toBeInTheDocument();
+ expect(screen.getByRole('button',{name:'Check my photo'})).toBeDisabled();
 });

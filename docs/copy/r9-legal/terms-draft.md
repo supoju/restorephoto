@@ -2,8 +2,8 @@
 
 ## 0. Document control
 
-- Effective date: `2026-08-25`
-- Release repair: Owner-authorized credit-pack and independent restoration-job release. Historical purchases retain their original terms; unrelated privacy, safety, and legal provisions are preserved.
+- Effective date: `2026-12-05`
+- Candidate revision: home-refresh-contract.md; production release remains gated. Privacy, safety, and legal protections are preserved.
 
 ## 1. Acceptance
 
@@ -15,7 +15,7 @@ The Service is provided by the operator of RestorePhoto ("we", "us", "our"). Con
 
 The Service accepts a static JPEG, PNG, or WebP photo for safety checks, image preparation, and AI restoration. It is intended for personal and family-photo restoration, not forensic, ID-verification, immigration, or legal use. We may decline or stop processing for safety, legal, or technical reasons.
 
-Face Enhancer and Old Photo Restoration are independent jobs, not a chained process. The free Face Enhancer preview uses processing up to 512 pixels on the long side. Old Photo Restoration is paid only. Paid jobs use processing up to 1024 pixels on the long side, with expected 2x output up to 2048 pixels on the long side while retaining the original frame; output size is not a quality or identity guarantee. If an image needs to be scaled down for processing, your consent is required before continuing.
+Face Enhancer and Old Photo Restoration are independent jobs, not a chained process. Either tool can use the shared free allowance. Free jobs use processing input up to 512 pixels on the long side; paid jobs use processing input up to 1024 pixels on the long side. Expected output is 2x the processing dimensions, up to 2048 pixels on the longest side for paid jobs, while retaining the original frame. Output dimensions are not a quality or identity guarantee. The selected tool, free allowance or paid credit cost, and processing dimensions are shown for confirmation before processing. If an image needs to be scaled down for processing, your consent is required before continuing.
 
 ## 3. Your responsibilities
 
@@ -27,11 +27,11 @@ AI may add plausible details not present in the original or change facial featur
 
 ## 5. Fees and credits
 
-The current offers are Starter ($2.99 one-time, 25 credits), Family ($5.99 one-time, 60 credits), and Archive ($9.99 one-time, 120 credits). New one-time packs are valid for 12 calendar months from purchase and do not renew. No new monthly subscriptions are offered. Existing purchases retain their original allowance, expiry date, and processing terms. Credits are not a count of photos: a paid Face Enhancer job costs 1 credit and an Old Photo Restoration job costs 4 credits. Four successful Old Photo Restoration jobs use 16 credits. Credits are held when you confirm and consumed only after a successful output has passed required safety checks and been stored for delivery. Holds remain while processing or reconciling an unconfirmed outcome. Only a definitive failure releases a hold; an unknown outcome is not proof of failure and does not authorize an automatic retry. Google sign-in is required for the recurring free Face Enhancer preview. One successful free restoration is available at a time, and becomes available again 30 days after the successful result is made available. Unused free restorations do not accumulate.
+Prices are in USD. Monthly Family costs $5.99 for 120 credits per successfully paid monthly billing period; Monthly Archive costs $9.99 for 240 credits per successfully paid monthly billing period. These are recurring monthly subscriptions that renew until cancelled. Monthly credits expire at the end of their billing period and do not roll over. You may cancel renewal at any time and keep access to the paid period until it ends. One-time Small costs $2.99 for 24 credits; one-time Album costs $6.99 for 64 credits. One-time credits are valid for 12 calendar months from purchase and do not renew. Credits are not a count of photos: a paid Face Enhancer job costs 1 credit and an Old Photo Restoration job costs 4 credits. Four successful Old Photo Restoration jobs use 16 credits. Credits are held when you confirm and consumed only after a successful output has passed required safety checks and been stored for delivery. Holds remain while processing or reconciling an unconfirmed outcome. Only a definitive failure releases a hold; an unknown outcome is not proof of failure and does not authorize an automatic retry. A verified Google account is required for Free ($0). One successful Face Enhancer OR Old Photo Restoration result shares a single free allowance, available again 30 days after a successful result is made available. Unused free allowance does not accumulate.
 
 ## 6. Refunds and failures
 
-See /refund. Definitively failed, timed-out, and safety-rejected jobs do not consume credits or the free successful-preview allowance. An unconfirmed outcome remains on hold while reconciling. Contact support if credits were deducted incorrectly or a service fault prevents downloading a successful result. Eligible refunds go to the original payment method by default; you may request credits instead.
+See /refund. Definitively failed, timed-out, and safety-rejected jobs do not consume credits or the free successful-preview allowance. An unconfirmed outcome remains on hold while reconciling. Contact support if credits were deducted incorrectly or a service fault prevents downloading a successful result. Refund requests require review and are not automatically approved. Approved refunds go to the original payment method; mandatory consumer rights still apply.
 
 ## 7. Safety checks and removals
 
@@ -47,7 +47,7 @@ We claim no ownership of the generated restoration result. We grant you a licens
 
 ## 9. Accounts and termination
 
-Google sign-in is required for the recurring free Face Enhancer preview. A separate secure identity cookie may help restore an existing session but does not grant a new free preview. Removing cookies does not delete server-side records, reset eligibility, or cancel a subscription. Existing purchases retain their original allowance, expiry date, and processing terms.
+A verified Google account is required for the shared free allowance. A separate secure identity cookie may help restore an existing session but does not grant a new free result. Removing cookies does not delete server-side records, reset eligibility, or cancel a subscription.
 
 We may suspend or terminate access for violations, abuse, or legal requirements, with or without notice depending on severity. Terms that by their nature should survive termination remain applicable.
 

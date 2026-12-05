@@ -1,4 +1,4 @@
-import { RESTORATION_PLAN_CATALOG, RESTORATION_OFFERS } from './restoration-offers.js';
+import { RESTORATION_PLAN_CATALOG, RESTORATION_OFFERS, HISTORICAL_CREDIT_PLAN_CATALOG, ALL_CREDIT_PLAN_CATALOG } from './restoration-offers.js';
 import { hydrateR12StripeEvent } from './stripe-event-hydration.js';
 import { R12_CATALOG_VERSION, ALL_R12_PLAN_CATALOG as R12_PLAN_CATALOG, R12_SPEC_VERSION, verifiedR12Price } from './catalog.js';
 
@@ -92,7 +92,7 @@ export function verifyR12StripeSnapshot({ event, checkout, registry, env = {}, l
   const productId = typeof price?.product === 'object' ? price.product.id : price?.product;
   if (line.quantity !== 1 || price?.id !== registry.price_id || productId !== registry.product_id || price.currency !== 'usd'
     || price.unit_amount !== item.amountCents || price.livemode !== liveMode) throw new StripeClientError('PAYMENT_PROVIDER_ERROR');
-  if (item.mode === 'subscription' && (price.recurring?.interval !== 'month' || price.recurring?.interval_count !== 1)) throw new StripeClientError('PAYMENT_PROVIDER_ERROR');
+  if ((item.mode === 'subscription' && (price.recurring?.interval !== 'month' || price.recurring?.interval_count !== 1)) || (item.mode === 'payment' && price.recurring != null)) throw new StripeClientError('PAYMENT_PROVIDER_ERROR');
   return { plan, catalogVersion: R12_CATALOG_VERSION, specVersion: R12_SPEC_VERSION, credits: item.credits, amountCents: item.amountCents, mode: item.mode };
 }
 
@@ -197,7 +197,7 @@ export function createStripeClient({
         const verificationEnv = { ...priceIds };
         for (const entry of Object.values(R12_PLAN_CATALOG)) verificationEnv[entry.priceEnv] = priceIds[entry.priceEnv];
         if (!verifiedR12Price({ plan, priceId, registry, env: verificationEnv, liveMode })) throw new StripeClientError('CATALOG_UNAVAILABLE');
-        const ids = Object.values(RESTORATION_PLAN_CATALOG[plan] ? RESTORATION_PLAN_CATALOG : Object.fromEntries(Object.entries(R12_PLAN_CATALOG).filter(([key])=>!RESTORATION_PLAN_CATALOG[key]))).map((entry) => priceIds[entry.priceEnv]);
+        const ids = Object.values(R12_PLAN_CATALOG).filter(entry => RESTORATION_PLAN_CATALOG[plan] ? RESTORATION_PLAN_CATALOG[entry.plan] : HISTORICAL_CREDIT_PLAN_CATALOG[plan] ? HISTORICAL_CREDIT_PLAN_CATALOG[entry.plan] : !ALL_CREDIT_PLAN_CATALOG[entry.plan]).map((entry) => priceIds[entry.priceEnv]);
         const legacyIds = Object.values(PLAN_CATALOG).map((entry) => allowlistedPrices[entry.plan]);
         if (ids.some((id) => !/^price_[A-Za-z0-9_]+$/.test(id)) || new Set(ids).size !== ids.length || ids.some((id) => legacyIds.includes(id))) throw new StripeClientError('CATALOG_UNAVAILABLE');
       }
@@ -216,6 +216,34 @@ export function createStripeClient({
         success_url: `${origin}/pricing?checkout=success`, cancel_url: `${origin}/pricing?checkout=cancel`, ...metadata, ...subscriptionMetadata,
       }, idempotencyKey);
       return { checkout_url: data.url, session_id: data.id, ...(isR12 ? { catalog_version: R12_CATALOG_VERSION } : {}) };
+    },
+    async confirmSubscriptionTerminal(resource) {
+      // Stripe terminal statuses are irreversible. A passed expires_at,
+      // cancel_at_period_end, missing object, or failed read is NOT evidence.
+      const bound = (object) => object?.livemode === (liveMode === true)
+        && object.metadata?.visitor_id === resource.visitorId
+        && object.metadata?.plan === resource.plan
+        && object.metadata?.price_id === resource.priceId;
+      const terminalSubscription = async (subscriptionId, customerId) => {
+        if (!/^sub_[A-Za-z0-9_]+$/.test(subscriptionId || '') || !customerId) return false;
+        const subscription = await readStripe(`/v1/subscriptions/${encodeURIComponent(subscriptionId)}`);
+        const items = subscription.items?.data;
+        return Boolean(subscription.id === subscriptionId && bound(subscription)
+          && objectId(subscription.customer) === customerId
+          && ['canceled','incomplete_expired'].includes(subscription.status)
+          && Number.isSafeInteger(subscription.ended_at) && subscription.ended_at > 0
+          && Array.isArray(items) && items.length === 1 && !subscription.items.has_more
+          && items[0].quantity === 1 && objectId(items[0].price) === resource.priceId);
+      };
+      if (['r12_subscription','legacy_subscription'].includes(resource.kind)) {
+        return terminalSubscription(resource.id, resource.customerId);
+      }
+      if (!['r12_checkout','legacy_checkout'].includes(resource.kind) || !/^cs_[A-Za-z0-9_]+$/.test(resource.id || '')) return false;
+      const session = await readStripe(`/v1/checkout/sessions/${encodeURIComponent(resource.id)}`);
+      if (session.id !== resource.id || session.mode !== 'subscription' || !bound(session)) return false;
+      if (session.status === 'expired' && session.subscription === null) return true;
+      if (session.status !== 'complete' || !objectId(session.subscription)) return false;
+      return terminalSubscription(objectId(session.subscription), objectId(session.customer));
     },
     async createPortalSession({ customerId, returnUrl = `${origin}/pricing/`, idempotencyKey }) {
       if (!customerId) throw new StripeClientError('PAYMENT_CUSTOMER_REQUIRED');

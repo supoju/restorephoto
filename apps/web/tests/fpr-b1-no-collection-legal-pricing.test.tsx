@@ -18,9 +18,9 @@ const LEGAL_DRAFTS = [
 ] as const;
 
 const FOUR_OFFER_FACTS = [
-  ['Starter', '$2.99', '25 credits'],
-  ['Family', '$5.99', '60 credits'],
-  ['Archive', '$9.99', '120 credits']
+  ['Small', '$2.99', '24 credits'],
+  ['Family', '$5.99', '120 credits'],
+  ['Archive', '$9.99', '240 credits'], ['Album', '$6.99', '64 credits']
 ] as const;
 
 function visibleText(element: React.ReactElement): string {
@@ -33,7 +33,7 @@ function visibleText(element: React.ReactElement): string {
 describe('FPR G3 operational legal and pricing contract', () => {
   test('public pricing has only the frozen paid offers and presents bounded checkout requests', () => {
     const text = visibleText(React.createElement(PricingPage));
-    for (const facts of [['Starter', '$2.99', '25 credits'], ['Family', '$5.99', '60 credits'], ['Archive', '$9.99', '120 credits']]) {
+    for (const facts of [['Small', '$2.99', '24 credits'], ['Family', '$5.99', '120 credits'], ['Archive', '$9.99', '240 credits'], ['Album', '$6.99', '64 credits']]) {
       for (const fact of facts) expect(CATALOG_TIERS.some((tier) => `${tier.name} ${tier.priceLabel} ${tier.photoCountLabel}`.includes(fact))).toBe(true);
     }
     for (const retired of ['Family Monthly', '$19.99 / mo', '$49.99', '$99.99', '$199.99', 'Save 17% with annual']) {
@@ -62,7 +62,7 @@ describe('FPR G3 operational legal and pricing contract', () => {
   test('legal drafts carry the frozen catalog and bounded Pack-expiry disclosure', () => {
     for (const relativePath of LEGAL_DRAFTS) {
       const text = readFileSync(resolve(REPO_ROOT, relativePath), 'utf8');
-      expect(text).toMatch(/current offers/i);
+      expect(text).toContain('Prices are in USD.');
       for (const facts of FOUR_OFFER_FACTS) {
         for (const fact of facts) expect(text).toContain(fact);
       }
@@ -72,7 +72,7 @@ describe('FPR G3 operational legal and pricing contract', () => {
 
     const terms = readFileSync(resolve(REPO_ROOT, 'docs/copy/r9-legal/terms-draft.md'), 'utf8');
     expect(terms).toContain('12 calendar months from purchase');
-    expect(terms).toContain('No new monthly subscriptions are offered');
+    expect(terms).toContain('Monthly credits expire at the end of their billing period and do not roll over');expect(terms).toContain('cancel renewal at any time and keep access to the paid period until it ends');
     expect(terms).not.toContain('one per network address');
   });
 });

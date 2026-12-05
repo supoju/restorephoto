@@ -27,6 +27,7 @@ test('a network failure while confirming never creates a second job or presents 
   const calls: string[] = [];
   await startAndConfirm(async (url: RequestInfo | URL) => {
     const path = String(url); calls.push(path);
+    if (path === '/api/quota') return json({free:{state:'available',available:true},balances_by_version:[]});
     if (path === '/api/uploads/prepare') return json(quote, 201);
     if (path === '/api/uploads') throw Error('offline');
     return json({ jobs: [] });
@@ -42,6 +43,7 @@ test('an unknown job can be rechecked and later downloaded without a new confirm
   let polls = 0;
   await startAndConfirm(async (url: RequestInfo | URL) => {
     const path = String(url); calls.push(path);
+    if (path === '/api/quota') return json({free:{state:'available',available:true},balances_by_version:[]});
     if (path === '/api/uploads/prepare') return json(quote, 201);
     if (path === '/api/uploads') return json(queuedJob, 202);
     if (path.endsWith('/download')) return json({ url: '/synthetic-result.png', debit_outcome: 'zero' });
@@ -62,6 +64,7 @@ test.each(['network', 'expired', 'bad-url', 'missing-url'])('download %s preserv
   window.open = jest.fn() as unknown as typeof window.open;
   await startAndConfirm(async (url: RequestInfo | URL) => {
     const path = String(url); calls.push(path);
+    if (path === '/api/quota') return json({free:{state:'available',available:true},balances_by_version:[]});
     if (path === '/api/uploads/prepare') return json(quote, 201);
     if (path === '/api/uploads') return json(queuedJob, 202);
     if (path === '/api/jobs/synthetic-job') return json(succeededJob);

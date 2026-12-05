@@ -328,8 +328,8 @@ describe('Stage 09E: verbatim legal render from typed freeze', () => {
     // Sample from §1 "Summary in one paragraph"
     expect(text).toContain('Credits are consumed only when a successful output has passed required safety checks and been stored for delivery');
     // Sample from §2 (rolling free-preview policy).
-    expect(text).toContain('One successful free restoration is available at a time');
-    expect(text).toContain('becomes available again 30 days after the successful result is made available');
+    expect(text).toContain('One successful Face Enhancer OR Old Photo Restoration result shares a single free allowance');
+    expect(text).toContain('available again 30 days after a successful result is made available');
     // Sample from §11 (changes to this policy)
     expect(text).toContain('We publish policy changes on this page');
     view.unmount();

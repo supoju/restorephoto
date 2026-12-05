@@ -1,0 +1,24 @@
+{
+  "id": "bpc_1UFsOCGZr9JIMVMV75ErBDW2",
+  "active": true,
+  "livemode": true,
+  "subscription_cancel": {
+    "cancellation_reason": {
+      "enabled": false,
+      "feedback_options": [],
+      "options": [
+        "too_expensive",
+        "missing_features",
+        "switched_service",
+        "unused",
+        "other"
+      ]
+    },
+    "enabled": true,
+    "mode": "at_period_end",
+    "proration_behavior": "none"
+  },
+  "subscription_update": {
+    "enabled": false
+  }
+}

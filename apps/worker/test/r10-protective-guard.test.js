@@ -133,9 +133,10 @@ test('queue repository outage while held never marks a potentially submitted req
 
 test.after(() => assert.equal(networkCalls, 0));
 
-test('owner-authorized production verification opens explicit gates without changing legacy flags', () => {
+test('production release preserves model gates and the original budget while new checkout awaits budget approval', () => {
   const config = readFileSync(new URL('../wrangler.production.toml', import.meta.url), 'utf8');
-  for (const key of ['new_checkout_paused', 'new_provider_submit_paused']) assert.match(config, new RegExp(`^${key} = "false"$`, 'm'));
+  assert.match(config, /^new_checkout_paused = "true"$/m);
+  assert.match(config, /^new_provider_submit_paused = "false"$/m);
   for (const key of ['payment_enabled', 'provider_live']) assert.match(config, new RegExp(`^${key} = "true"$`, 'm'));
   assert.match(config, /^RESTORE_MAX_RESERVED_USD_MICROS_TOTAL = "1000000"$/m);
 });

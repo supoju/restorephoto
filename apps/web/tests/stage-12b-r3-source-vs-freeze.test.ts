@@ -86,9 +86,9 @@ describe('Stage 12B-R3 — fail-closed source-vs-freeze regression', () => {
     expect(tsSrc).toMatch(/owner_placeholders_in_public_body":\[\]/);
   });
 
-  test('every draft effective_date_placeholder is the Owner-bound 2026-08-25', () => {
+  test('every draft effective_date_placeholder is the Owner-bound 2026-12-05', () => {
     const tsSrc = readFileSync(GENERATED_TS, 'utf8');
-    const matches = tsSrc.match(/"effective_date_placeholder":"2026-08-25"/g) || [];
+    const matches = tsSrc.match(/"effective_date_placeholder":"2026-12-05"/g) || [];
     expect(matches.length).toBe(3); // privacy + terms + refund
   });
 
@@ -103,7 +103,7 @@ describe('Stage 12B-R3 — fail-closed source-vs-freeze regression', () => {
       copyFileSync(SOURCE_JSON, tamperedSource);
       const original = readFileSync(tamperedSource, 'utf8');
       // Append the banned token to the Privacy §1 paragraph text.
-      const anchor = 'is a face photo restoration service';
+      const anchor = 'offers old-photo restoration and face enhancement';
       if (!original.includes(anchor)) {
         throw new Error('Anchor not found — source freeze drift');
       }
