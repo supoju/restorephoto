@@ -1,0 +1,34 @@
+{
+  "viewport": {
+    "width": 390,
+    "height": 844
+  },
+  "h1": "Restore old photos.\nKeep the memories.",
+  "tool": "old_photo",
+  "primaryCTAs": 1,
+  "radios": 0,
+  "examples": 3,
+  "images": [
+    {
+      "loaded": true
+    },
+    {
+      "loaded": true
+    },
+    {
+      "loaded": true
+    },
+    {
+      "loaded": true
+    },
+    {
+      "loaded": true
+    },
+    {
+      "loaded": true
+    }
+  ],
+  "overflow": false,
+  "errorCaptureInstalled": true,
+  "errors": []
+}

@@ -1,0 +1,103 @@
+{
+  "source_commit": "e69b4e99014cf9a0e2066545aca7f5a07c1b6156",
+  "workers": {
+    "restorephoto-api": {
+      "version_id": "ce81a5ea-35cb-4382-8c5e-a9f7987d0032",
+      "percentage": 100,
+      "created_on": "2026-12-05T16:12:48.352029Z",
+      "variable_count": 63,
+      "checked_vars": {
+        "new_checkout_paused": "true",
+        "new_provider_submit_paused": "false",
+        "RESTORE_MAX_RESERVED_USD_MICROS_PER_UTC_DAY": "1000000",
+        "RESTORE_MAX_RESERVED_USD_MICROS_TOTAL": "1000000",
+        "STRIPE_PRICE_MONTHLY_ARCHIVE_20261205": "price_1UjKqrGZr9JIMVMVbiljnLXk",
+        "STRIPE_PRICE_MONTHLY_FAMILY_20261205": "price_1UjKqrGZr9JIMVMVtM1wM8Up",
+        "STRIPE_PRICE_ONEOFF_ALBUM_20261205": "price_1UjKqsGZr9JIMVMVxz3LJdiR",
+        "STRIPE_PRICE_ONEOFF_SMALL_20261205": "price_1UjKqsGZr9JIMVMVLOXAx9kR"
+      }
+    },
+    "restorephoto-site": {
+      "version_id": "1993872c-ad71-42f5-be93-93933a7c4099",
+      "percentage": 100,
+      "created_on": "2026-12-05T16:12:55.379666Z",
+      "variable_count": 1
+    }
+  },
+  "matched_live_image_assets": [
+    {
+      "url": "https://restorephoto.org/assets/old-photo-western/garden-family/before-480.webp",
+      "status": 200,
+      "sha256": "c437e3678229909f6b2785621f6578b27347a56d554366f0bfa5bda8f69738c4"
+    },
+    {
+      "url": "https://restorephoto.org/assets/old-photo-western/garden-family/before-960.webp",
+      "status": 200,
+      "sha256": "c336c13fa74ec3c22b257d02bbc53ee4299d834946390a0e02ed3f3532955dcb"
+    },
+    {
+      "url": "https://restorephoto.org/assets/old-photo-western/garden-family/after-480.webp",
+      "status": 200,
+      "sha256": "8dca6c39dd77cdd5c323b5bbaf5823c1e4a474a149fc98102f9aeaee4de32a69"
+    },
+    {
+      "url": "https://restorephoto.org/assets/old-photo-western/garden-family/after-960.webp",
+      "status": 200,
+      "sha256": "768c2a64b7933759430d22c1a3c016194832fd48897d2bf7acda38973d3c6d1f"
+    },
+    {
+      "url": "https://restorephoto.org/assets/old-photo-western/wedding-couple/before-480.webp",
+      "status": 200,
+      "sha256": "7ff0abfb41b9524ef2bf8633db40c4a4bd7af8c092fd58533bec3e2547306f4f"
+    },
+    {
+      "url": "https://restorephoto.org/assets/old-photo-western/wedding-couple/before-960.webp",
+      "status": 200,
+      "sha256": "bf555637b16e3332b47f1232411c0c20723f3204c8506de5b53216557556b58c"
+    },
+    {
+      "url": "https://restorephoto.org/assets/old-photo-western/wedding-couple/after-480.webp",
+      "status": 200,
+      "sha256": "abb8851be5e7e31816056927f4c16e71afad61b64398ea724355e40d790aa96e"
+    },
+    {
+      "url": "https://restorephoto.org/assets/old-photo-western/wedding-couple/after-960.webp",
+      "status": 200,
+      "sha256": "22cda075bbb459368e0b3cf68a00aba2c4d93019699dbb8501a12b1f06418605"
+    },
+    {
+      "url": "https://restorephoto.org/assets/old-photo-western/american-portrait/before-480.webp",
+      "status": 200,
+      "sha256": "b97d84196b19da214e662cb0634e4a80647bdf8e8d991d609aa2dc99a1949261"
+    },
+    {
+      "url": "https://restorephoto.org/assets/old-photo-western/american-portrait/before-960.webp",
+      "status": 200,
+      "sha256": "18c82b9cf00264b8dd3bf7e61657b8c25d341b6bf412a44b376a484fb0782826"
+    },
+    {
+      "url": "https://restorephoto.org/assets/old-photo-western/american-portrait/after-480.webp",
+      "status": 200,
+      "sha256": "489871766d8e503ce21387acd31fb2de89ef2b53235a31b74c3b81585e39d719"
+    },
+    {
+      "url": "https://restorephoto.org/assets/old-photo-western/american-portrait/after-960.webp",
+      "status": 200,
+      "sha256": "0e97a2e00c36fe9df3d73ac1df8762afb98d5bed504f65f11eca62159466d53e"
+    }
+  ],
+  "payment_acceptance": "NOT_RUN",
+  "new_checkout": "PAUSED_PENDING_OWNER_BUDGET",
+  "database_migrations": [
+    "0013_shared_free_old_photo.sql",
+    "0014_subscription_checkout_guard.sql",
+    "0015_subscription_provider_reconciliation.sql"
+  ],
+  "db_readback": {
+    "jobs": 4,
+    "quotes": 4,
+    "registry_rows": 16,
+    "new_registry_rows": 4,
+    "foreign_key_violations": 0
+  }
+}

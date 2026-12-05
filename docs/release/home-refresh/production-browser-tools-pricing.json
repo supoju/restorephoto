@@ -1,0 +1,33 @@
+{
+  "face_tool_navigation": {
+    "url": "https://restorephoto.org/restore-blurry-face-photo/",
+    "tool": "face",
+    "inputs": 1,
+    "radios": 0,
+    "errors": []
+  },
+  "pricing": {
+    "cards": [
+      {
+        "plan": "monthly_family_20261205",
+        "price": "$5.99 / month"
+      },
+      {
+        "plan": "monthly_archive_20261205",
+        "price": "$9.99 / month"
+      },
+      {
+        "plan": "oneoff_small_20261205",
+        "price": "$2.99 once"
+      },
+      {
+        "plan": "oneoff_album_20261205",
+        "price": "$6.99 once"
+      }
+    ],
+    "free": true,
+    "allPurchaseButtonsDisabled": true,
+    "overflow": false,
+    "errors": []
+  }
+}

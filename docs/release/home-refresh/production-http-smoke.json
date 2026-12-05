@@ -1,0 +1,316 @@
+{
+  "routes": [
+    {
+      "url": "https://restorephoto.org/",
+      "status": 200,
+      "final": "https://restorephoto.org/",
+      "h1": 1,
+      "canonical": [
+        "https://restorephoto.org/"
+      ],
+      "robots": [
+        "index,follow"
+      ],
+      "header_robots": "index,follow"
+    },
+    {
+      "url": "https://restorephoto.org/pricing/",
+      "status": 200,
+      "final": "https://restorephoto.org/pricing/",
+      "h1": 1,
+      "canonical": [
+        "https://restorephoto.org/pricing/"
+      ],
+      "robots": [
+        "index,follow"
+      ],
+      "header_robots": "index,follow"
+    },
+    {
+      "url": "https://restorephoto.org/about/",
+      "status": 200,
+      "final": "https://restorephoto.org/about/",
+      "h1": 1,
+      "canonical": [
+        "https://restorephoto.org/about/"
+      ],
+      "robots": [
+        "index,follow"
+      ],
+      "header_robots": "index,follow"
+    },
+    {
+      "url": "https://restorephoto.org/contact/",
+      "status": 200,
+      "final": "https://restorephoto.org/contact/",
+      "h1": 1,
+      "canonical": [
+        "https://restorephoto.org/contact/"
+      ],
+      "robots": [
+        "index,follow"
+      ],
+      "header_robots": "index,follow"
+    },
+    {
+      "url": "https://restorephoto.org/privacy/",
+      "status": 200,
+      "final": "https://restorephoto.org/privacy/",
+      "h1": 1,
+      "canonical": [
+        "https://restorephoto.org/privacy/"
+      ],
+      "robots": [
+        "index,follow"
+      ],
+      "header_robots": "index,follow"
+    },
+    {
+      "url": "https://restorephoto.org/terms/",
+      "status": 200,
+      "final": "https://restorephoto.org/terms/",
+      "h1": 1,
+      "canonical": [
+        "https://restorephoto.org/terms/"
+      ],
+      "robots": [
+        "index,follow"
+      ],
+      "header_robots": "index,follow"
+    },
+    {
+      "url": "https://restorephoto.org/refund/",
+      "status": 200,
+      "final": "https://restorephoto.org/refund/",
+      "h1": 1,
+      "canonical": [
+        "https://restorephoto.org/refund/"
+      ],
+      "robots": [
+        "index,follow"
+      ],
+      "header_robots": "index,follow"
+    },
+    {
+      "url": "https://restorephoto.org/cookies/",
+      "status": 200,
+      "final": "https://restorephoto.org/cookies/",
+      "h1": 1,
+      "canonical": [
+        "https://restorephoto.org/cookies/"
+      ],
+      "robots": [
+        "index,follow"
+      ],
+      "header_robots": "index,follow"
+    },
+    {
+      "url": "https://restorephoto.org/faq/",
+      "status": 200,
+      "final": "https://restorephoto.org/faq/",
+      "h1": 1,
+      "canonical": [
+        "https://restorephoto.org/faq/"
+      ],
+      "robots": [
+        "index,follow"
+      ],
+      "header_robots": "index,follow"
+    },
+    {
+      "url": "https://restorephoto.org/examples/",
+      "status": 200,
+      "final": "https://restorephoto.org/examples/",
+      "h1": 1,
+      "canonical": [
+        "https://restorephoto.org/examples/"
+      ],
+      "robots": [
+        "index,follow"
+      ],
+      "header_robots": "index,follow"
+    },
+    {
+      "url": "https://restorephoto.org/guides/",
+      "status": 200,
+      "final": "https://restorephoto.org/guides/",
+      "h1": 1,
+      "canonical": [
+        "https://restorephoto.org/guides/"
+      ],
+      "robots": [
+        "index,follow"
+      ],
+      "header_robots": "index,follow"
+    },
+    {
+      "url": "https://restorephoto.org/restore-blurry-face-photo/",
+      "status": 200,
+      "final": "https://restorephoto.org/restore-blurry-face-photo/",
+      "h1": 1,
+      "canonical": [
+        "https://restorephoto.org/restore-blurry-face-photo/"
+      ],
+      "robots": [
+        "index,follow"
+      ],
+      "header_robots": "index,follow"
+    },
+    {
+      "url": "https://restorephoto.org/restore-old-family-photos/",
+      "status": 200,
+      "final": "https://restorephoto.org/restore-old-family-photos/",
+      "h1": 1,
+      "canonical": [
+        "https://restorephoto.org/restore-old-family-photos/"
+      ],
+      "robots": [
+        "index,follow"
+      ],
+      "header_robots": "index,follow"
+    },
+    {
+      "url": "https://restorephoto.org/guides/how-to-scan-old-photos/",
+      "status": 200,
+      "final": "https://restorephoto.org/guides/how-to-scan-old-photos/",
+      "h1": 1,
+      "canonical": [
+        "https://restorephoto.org/guides/how-to-scan-old-photos/"
+      ],
+      "robots": [
+        "index,follow"
+      ],
+      "header_robots": "index,follow"
+    },
+    {
+      "url": "https://restorephoto.org/guides/how-to-restore-old-photos/",
+      "status": 200,
+      "final": "https://restorephoto.org/guides/how-to-restore-old-photos/",
+      "h1": 1,
+      "canonical": [
+        "https://restorephoto.org/guides/how-to-restore-old-photos/"
+      ],
+      "robots": [
+        "index,follow"
+      ],
+      "header_robots": "index,follow"
+    },
+    {
+      "url": "https://restorephoto.org/tools/crop-rotate-photo/",
+      "status": 200,
+      "final": "https://restorephoto.org/tools/crop-rotate-photo/",
+      "h1": 1,
+      "canonical": [
+        "https://restorephoto.org/tools/crop-rotate-photo/"
+      ],
+      "robots": [
+        "index,follow"
+      ],
+      "header_robots": "index,follow"
+    }
+  ],
+  "count": 16,
+  "catalog": {
+    "catalog_version": "r12_20260911",
+    "spec_version": "r12_pixels_v1",
+    "offer_version": "shared_monthly_20261205",
+    "currency": "usd",
+    "plans": [
+      {
+        "plan": "monthly_family_20261205",
+        "name": "Family",
+        "amount_cents": 599,
+        "credits": 120,
+        "standard_count": 120,
+        "restorations": 120,
+        "mode": "subscription"
+      },
+      {
+        "plan": "monthly_archive_20261205",
+        "name": "Archive",
+        "amount_cents": 999,
+        "credits": 240,
+        "standard_count": 240,
+        "restorations": 240,
+        "mode": "subscription"
+      },
+      {
+        "plan": "oneoff_small_20261205",
+        "name": "Small",
+        "amount_cents": 299,
+        "credits": 24,
+        "standard_count": 24,
+        "restorations": 24,
+        "mode": "payment"
+      },
+      {
+        "plan": "oneoff_album_20261205",
+        "name": "Album",
+        "amount_cents": 699,
+        "credits": 64,
+        "standard_count": 64,
+        "restorations": 64,
+        "mode": "payment"
+      }
+    ],
+    "checkout_available": false,
+    "provider_available": true
+  },
+  "safety": {
+    "guard_version": "r10-protective-v1",
+    "checkout_paused": true,
+    "provider_submit_paused": false,
+    "existing_requests": "read_only_reconcile",
+    "maintenance_started_at": "2026-09-09T16:05:05Z",
+    "automatic_renewals_changed": false
+  },
+  "paused_checkout_negative": {
+    "status": 503,
+    "body": {
+      "error_code": "NEW_CHECKOUT_PAUSED",
+      "http_status": 503,
+      "retryable": false,
+      "user_message_key": "error.new_checkout_paused",
+      "debit_outcome": "not_applicable",
+      "request_id": "e0787266-6617-4b43-8c4f-bb09b9046e63",
+      "details": {}
+    }
+  },
+  "404_status": 404,
+  "assets": [
+    {
+      "path": "/build/client.js",
+      "status": 200,
+      "mime": "text/javascript; charset=utf-8",
+      "cache": "public, max-age=0, must-revalidate"
+    },
+    {
+      "path": "/build/styles.css",
+      "status": 200,
+      "mime": "text/css; charset=utf-8",
+      "cache": "public, max-age=0, must-revalidate"
+    },
+    {
+      "path": "/assets/pricing-refresh.css",
+      "status": 200,
+      "mime": "text/css; charset=utf-8",
+      "cache": "public, max-age=0, must-revalidate"
+    },
+    {
+      "path": "/robots.txt",
+      "status": 200,
+      "mime": "text/plain; charset=utf-8",
+      "cache": "no-store"
+    },
+    {
+      "path": "/llms.txt",
+      "status": 200,
+      "mime": "text/plain; charset=utf-8",
+      "cache": "public, max-age=0, must-revalidate"
+    }
+  ],
+  "www_redirect": {
+    "status": 308,
+    "location": "https://restorephoto.org/pricing/?qa=release"
+  }
+}
