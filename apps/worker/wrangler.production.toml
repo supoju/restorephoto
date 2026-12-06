@@ -59,8 +59,8 @@ STRIPE_PRICE_R12_SUB_STARTER_MONTHLY = "price_1UFa7sGZr9JIMVMVYUDJJHt7"
 STRIPE_PRICE_R12_SUB_STANDARD_MONTHLY = "price_1UFa7sGZr9JIMVMVU6GUxiWt"
 # Emergency containment. Only exact "false" reopens; missing/invalid holds.
 # Set maintenance_started_at to actual first production activation UTC at release.
-# Initial paid activation stays paused until Owner sets a production model budget.
-new_checkout_paused = "true"
+# Owner explicitly authorized payment opening after the 4K production release.
+new_checkout_paused = "false"
 new_provider_submit_paused = "false"
 maintenance_started_at = "2026-09-09T16:05:05Z"
 # Owner-approved shared estimated operating budget; historical holds are retained.

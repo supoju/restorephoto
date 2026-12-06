@@ -1,0 +1,22 @@
+{
+  "deployment": {
+    "id": "d604d26f-fa6b-42d9-b250-c00d42c19f38",
+    "source": "wrangler",
+    "strategy": "percentage",
+    "author_email": "syaoyong@gmail.com",
+    "annotations": {
+      "workers/triggered_by": "deployment"
+    },
+    "versions": [
+      {
+        "version_id": "e321b8b7-2997-481c-b45e-b35dc5133323",
+        "percentage": 100
+      }
+    ],
+    "created_on": "2026-12-06T01:44:18.454803Z"
+  },
+  "checkout_paused": "true",
+  "daily_limit": "5000000",
+  "total_limit": "30000000",
+  "variable_names_match": true
+}
