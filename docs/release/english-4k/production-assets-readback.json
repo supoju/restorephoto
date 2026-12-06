@@ -1,0 +1,14 @@
+{
+  "/build/client.js": {
+    "status": 200,
+    "sha256": "06c3d65059e7c64bc7073037ed493bbf55ee15200817629a267a4a6ac37ba24d",
+    "cache_control": "public, max-age=0, must-revalidate",
+    "content_type": "text/javascript; charset=utf-8"
+  },
+  "/build/styles.css": {
+    "status": 200,
+    "sha256": "9b64311d9426ec113af3e5405926519f81b95badf578e49b2e768f09e55653c8",
+    "cache_control": "public, max-age=0, must-revalidate",
+    "content_type": "text/css; charset=utf-8"
+  }
+}

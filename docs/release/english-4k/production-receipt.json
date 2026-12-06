@@ -1,0 +1,120 @@
+{
+  "code_commit": "85f392664547cd5fade29ab1ac5b9c5fe778cc92",
+  "migrations": [
+    [
+      {
+        "name": "0016_operating_budget.sql"
+      },
+      {
+        "name": "0017_original_4096_policy.sql"
+      }
+    ],
+    [
+      {
+        "jobs": 4
+      }
+    ],
+    [
+      {
+        "quotes": 4
+      }
+    ],
+    [
+      {
+        "processing_policy": "legacy_pixels_v1",
+        "n": 4
+      }
+    ],
+    [
+      {
+        "total_reserved": 310000,
+        "day_reserved": 310000,
+        "utc_day": 1796515200
+      }
+    ],
+    [],
+    [
+      {
+        "quick_check": "ok"
+      }
+    ]
+  ],
+  "workers": {
+    "restorephoto-api": {
+      "version": "e321b8b7-2997-481c-b45e-b35dc5133323",
+      "percentage": 100,
+      "vars": {
+        "new_checkout_paused": "true",
+        "new_provider_submit_paused": "false",
+        "RESTORE_BUDGET_POLICY_VERSION": "operating-usd-5d-30total-output4096-v2",
+        "RESTORE_MAX_RESERVED_USD_MICROS_PER_UTC_DAY": "5000000",
+        "RESTORE_MAX_RESERVED_USD_MICROS_TOTAL": "30000000",
+        "RESTORE_RESERVE_USD_MICROS_1024": "5000"
+      },
+      "env_variable_count": 63
+    },
+    "restorephoto-site": {
+      "version": "c1fa6719-696d-4ee9-ba34-434f3fa9a82f",
+      "percentage": 100,
+      "vars": {},
+      "env_variable_count": 1
+    }
+  },
+  "http": {
+    "/": {
+      "status": 200
+    },
+    "/pricing/": {
+      "status": 200
+    },
+    "/api/public-catalog": {
+      "status": 200,
+      "catalog": {
+        "catalog_version": "r12_20260911",
+        "spec_version": "r12_pixels_v1",
+        "offer_version": "shared_monthly_20261205",
+        "currency": "usd",
+        "plans": [
+          {
+            "plan": "monthly_family_20261205",
+            "name": "Family",
+            "amount_cents": 599,
+            "credits": 120,
+            "standard_count": 120,
+            "restorations": 120,
+            "mode": "subscription"
+          },
+          {
+            "plan": "monthly_archive_20261205",
+            "name": "Archive",
+            "amount_cents": 999,
+            "credits": 240,
+            "standard_count": 240,
+            "restorations": 240,
+            "mode": "subscription"
+          },
+          {
+            "plan": "oneoff_small_20261205",
+            "name": "Small",
+            "amount_cents": 299,
+            "credits": 24,
+            "standard_count": 24,
+            "restorations": 24,
+            "mode": "payment"
+          },
+          {
+            "plan": "oneoff_album_20261205",
+            "name": "Album",
+            "amount_cents": 699,
+            "credits": 64,
+            "standard_count": 64,
+            "restorations": 64,
+            "mode": "payment"
+          }
+        ],
+        "checkout_available": false,
+        "provider_available": true
+      }
+    }
+  }
+}
