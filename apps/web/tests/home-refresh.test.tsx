@@ -17,10 +17,11 @@ test('home has one hero CTA with no credit count, one old-photo tool and three m
  expect(container.querySelectorAll('[data-example^="old-photo-"]')).toHaveLength(3);
  expect(screen.queryByRole('radio')).toBeNull();
 });
-test('header exposes only Tools product menu and the two separate tools',()=>{
+test('header exposes the five primary items and two native menus with separate tools',()=>{
  render(<Header currentPath="/"/>);
  const nav=screen.getByRole('navigation',{name:'Primary'});
- expect(nav.querySelectorAll('summary')).toHaveLength(1);
+ expect(nav.querySelectorAll('summary')).toHaveLength(2);
+ for(const label of ['Tools','Pricing','Examples','Guides','More'])expect(nav.textContent).toContain(label);
  expect(nav.textContent).toContain('Tools');
  expect(screen.getByRole('link',{name:'Face Enhancer',hidden:true})).toHaveAttribute('href','/restore-blurry-face-photo/');
  expect(screen.getByRole('link',{name:'Old Photo Restoration',hidden:true})).toHaveAttribute('href','/');
@@ -37,10 +38,11 @@ test.each(['face','old_photo'] as const)('%s automatically uses eligible free al
  await screen.findByText(/Your free restoration is ready to use/);
  expect(screen.queryByRole('radio')).toBeNull();
  fireEvent.change(screen.getByTestId('upload-input'),{target:{files:[new File(['test'],'old.png',{type:'image/png'})]}});
- fireEvent.click(screen.getByTestId('upload-consent'));
+ expect(body).toBeUndefined();expect(screen.queryByRole('checkbox')).toBeNull();
+ expect(screen.getByText('I confirm I have the right to upload and process this image.')).toBeInTheDocument();
  fireEvent.submit(screen.getByTestId('upload-input').closest('form')!);
  await screen.findByTestId('r12-quote');
- expect(body!.get('mode')).toBe('free');expect(body!.get('restoration_type')).toBe(restorationType);expect(body!.get('target_long_side')).toBe('512');
+ expect(body!.get('mode')).toBe('free');expect(body!.get('restoration_type')).toBe(restorationType);expect(body!.get('target_long_side')).toBe('4096');expect(body!.get('consent')).toBe('true');expect(body!.get('resize_consent')).toBe('true');
 });
 test('no allowance opens dismissible upgrade without uploading or losing the selected photo',async()=>{
  let uploads=0;
@@ -48,7 +50,7 @@ test('no allowance opens dismissible upgrade without uploading or losing the sel
  render(<UploadTool restorationType="old_photo" apiFetcher={fetcher}/>);
  await screen.findByText(/Your next free restoration/);
  fireEvent.change(screen.getByTestId('upload-input'),{target:{files:[new File(['test'],'kept.png',{type:'image/png'})]}});
- fireEvent.click(screen.getByTestId('upload-consent'));
+
  fireEvent.submit(screen.getByTestId('upload-input').closest('form')!);
  expect(await screen.findByRole('dialog')).toBeInTheDocument();expect(uploads).toBe(0);
  fireEvent.click(screen.getByRole('button',{name:'Keep my photo and close'}));

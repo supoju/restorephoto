@@ -1,8 +1,16 @@
 import * as React from 'react';
 import { R12Quote, formatUtc } from '@/lib/r12-contract';
 export function RestorationQuote({ quote, onConfirm, confirming, resizeConsent, onResizeConsentChange }: { quote:R12Quote;onConfirm:()=>void;confirming:boolean;resizeConsent?:boolean;onResizeConsentChange?:(value:boolean)=>void }){
+ const panel=React.useRef<HTMLElement>(null);
+ React.useEffect(()=>{
+  const node=panel.current;if(!node)return;
+  const header=document.querySelector('header')?.getBoundingClientRect().height||0;
+  node.style.scrollMarginTop=`${header+16}px`;
+  node.focus({preventScroll:true});
+  node.scrollIntoView?.({block:'start',behavior:'instant' as ScrollBehavior});
+ },[quote.quote_id]);
  const needsConsent=quote.resized&&!quote.resize_consent;const canConfirm=!confirming&&(!needsConsent||resizeConsent===true);
- return <section className="restoration-quote" aria-labelledby="quote-heading" data-testid="r12-quote">
+ return <section ref={panel} tabIndex={-1} className="restoration-quote" aria-labelledby="quote-heading" data-testid="r12-quote">
   <h2 id="quote-heading">Review your restoration</h2>
   {quote.mode==='free'?<p><strong>Use your free photo. No credits will be charged.</strong></p>:<p><strong>Use {quote.cost_credits} {quote.cost_credits === 1 ? 'credit' : 'credits'}.</strong></p>}
   <p>{quote.restoration_type === 'old_photo' ? 'Whole-photo restoration' : 'Face enhancement'}</p>

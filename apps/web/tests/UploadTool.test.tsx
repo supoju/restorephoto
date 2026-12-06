@@ -26,7 +26,8 @@ describe('UploadTool', () => {
   test('upload rights confirmation appears once; risk detail belongs to the page', () => {
     const { container } = render(<UploadTool />);
     expect(container.textContent?.match(/I confirm I have the right to upload and process this image\./g)).toHaveLength(1);
-    expect(screen.getByRole('checkbox')).not.toBeChecked();
+    expect(screen.queryByRole('checkbox')).toBeNull();
+    expect(screen.getByTestId('upload-input')).toHaveAttribute('hidden');
     expect(screen.getByRole('button', { name: /check my photo/i })).toBeDisabled();
   });
 
@@ -41,7 +42,7 @@ describe('UploadTool', () => {
   test('selecting a too-large file shows a corrective CTA and accurate configured limit', () => {
     const file = makeFile('big.png', 'image/png', 1024 * 1024 + 1);
     render(<UploadTool maxBytes={1024 * 1024} />);
-    const input = screen.getByLabelText(/upload a photo/i, { selector: 'input' }) || screen.getByTestId('upload-input') || document.querySelector('input[type="file"]');
+    const input = screen.getByLabelText('Photo file', { selector: 'input' });
     fireEvent.change(input, { target: { files: [file] } });
     expect(screen.getByRole('button', { name: 'Choose another image' })).toBeDisabled();
     expect(screen.getByText(/UPLOAD_TOO_LARGE/)).toBeInTheDocument();

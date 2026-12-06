@@ -36,7 +36,7 @@ class HomeRefreshLegal(unittest.TestCase):
         surfaces['llms'] = (ROOT / 'apps/web/public/llms.txt').read_text()
         for name, text in surfaces.items():
             with self.subTest(surface=name):
-                for token in ['$0', '$5.99', '120 credits', '$9.99', '240 credits', '$2.99', '24 credits', '$6.99', '64 credits', '12 calendar months', '30 days', '512 pixels', '1024 pixels', '2x', 'Google', 'Face Enhancer', 'Old Photo Restoration']:
+                for token in ['$0', '$5.99', '120 credits', '$9.99', '240 credits', '$2.99', '24 credits', '$6.99', '64 credits', '12 calendar months', '30 days', '4,096 pixels', 'same input policy', 'not enlarged before AI processing', 'Google', 'Face Enhancer', 'Old Photo Restoration']:
                     self.assertIn(token, text)
                 self.assertRegex(text.lower(), r'recurr?ing monthly subscriptions|recurring monthly subscriptions')
                 self.assertRegex(text.lower(), r'no rollover|do not roll over|without rollover')

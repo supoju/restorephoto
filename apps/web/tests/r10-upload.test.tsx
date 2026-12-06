@@ -32,7 +32,7 @@ test.each([true, false, null, 'false'])('owner-authorized runtime guard governs 
   render(<UploadTool apiFetcher={fetcher} />);
   await waitFor(() => expect(calls).toContain('/api/safety-status'));
   fireEvent.change(screen.getByTestId('upload-input'), { target: { files: [new File(['synthetic'], 'test.png', { type: 'image/png' })] } });
-  fireEvent.click(screen.getByTestId('upload-consent'));
+
   if (paused === false) {
     expect(screen.getByTestId('upload-cta')).not.toBeDisabled();
     expect(calls).not.toContain('/api/uploads/prepare');

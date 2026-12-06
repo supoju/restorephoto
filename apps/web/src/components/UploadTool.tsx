@@ -50,6 +50,7 @@ import {
 
 export interface UploadToolProps {
   restorationType?: 'face' | 'old_photo';
+  pickerPlacement?: 'inline' | 'hero';
   /** Explicit user-initiated handoff; never auto-submits. */
   initialFile?: File | null;
   /** Override the default max upload size (bytes). Default = 20 MB. */
@@ -224,7 +225,8 @@ export function UploadTool({
   showDevBlock = false,
   apiFetcher,
   initialFile,
-  restorationType = 'face'
+  restorationType = 'face',
+  pickerPlacement = 'inline'
 }: UploadToolProps = {}) {
   const { guard } = useServiceGuard(apiFetcher, !simulatedState);
   const submitAllowed = COMMERCIAL_RELEASE_APPROVED && guard?.provider_submit_paused === false;
@@ -233,7 +235,6 @@ export function UploadTool({
   // native file input again can lose its selection in a restored tab.
   const [selectedFile, setSelectedFile] = React.useState<File | null>(null);
   const [issue, setIssue] = React.useState(null as FileIssue | null);
-  const [consent, setConsent] = React.useState(false);
   const [mode, setMode] = React.useState<'free' | 'paid'>('free');
   const [upgradeOpen, setUpgradeOpen] = React.useState(false);
   const [needsLogin, setNeedsLogin] = React.useState(false);
@@ -276,7 +277,6 @@ export function UploadTool({
 
   const inputId = React.useId();
   const inputRef = React.useRef<HTMLInputElement | null>(null);
-  const consentId = React.useId();
   const liveRegionRef = React.useRef<HTMLDivElement | null>(null);
   React.useEffect(() => {
     if (!selectedFile || typeof URL.createObjectURL !== 'function') { setOriginalPreview(null); return; }
@@ -326,11 +326,11 @@ export function UploadTool({
     setResizeConsent(false);
     setNeedsLogin(false);
     setIssue(detectFileIssue(file, maxBytes, allowedMime));
-    inputRef.current?.scrollIntoView?.({block:'center',behavior:'instant' as ScrollBehavior});
+    inputRef.current?.closest('.upload-tool')?.scrollIntoView?.({block:'center',behavior:'instant' as ScrollBehavior});
   };
   const onChange = (e: React.ChangeEvent<HTMLInputElement>) => selectFile(e.target.files?.[0]);
   React.useEffect(() => {
-    if (initialFile) { selectFile(initialFile); setConsent(false); setResizeConsent(false); }
+    if (initialFile) { selectFile(initialFile); setResizeConsent(false); }
   }, [initialFile]);
 
   // Cancel any pending poll on unmount.
@@ -535,7 +535,7 @@ export function UploadTool({
 
   // Submit is gated on: a valid file, no validation issue, explicit
   // consent, and the live view is still `upload` (not currently busy).
-  const submitDisabled = preparing || !submitAllowed || !!issue || !fileName || !consent || live.view !== 'upload';
+  const submitDisabled = preparing || !submitAllowed || !!issue || !fileName || live.view !== 'upload';
 
   // Reset file input when the user clicks "Try another photo".
   const reset = () => {
@@ -551,7 +551,6 @@ export function UploadTool({
     setFileName(null);
     setSelectedFile(null);
     setIssue(null);
-    setConsent(false);
     setResizeConsent(false);
     setLive(initialLiveState);
   };
@@ -563,7 +562,7 @@ export function UploadTool({
     try {
     const file = selectedFile;
     const snapshotVersion=preparationVersion.current;
-    if (!file || issue || !consent) return;
+    if (!file || issue) return;
 
     // Multipart POST /api/uploads. The api-client attaches an
     // Idempotency-Key when one is not already on the request, per
@@ -599,8 +598,9 @@ export function UploadTool({
     fd.append('mode', selectedMode);
     fd.append('restoration_type', restorationType);
     fd.append('entitlement_version', R12_CATALOG_VERSION);
-    fd.append('target_long_side', selectedMode === 'free' ? '512' : '1024');
-    fd.append('resize_consent', String(resizeConsent));
+    fd.append('target_long_side', '4096');
+    // Explicit submit follows the visible 4K resize/rights notice; selection alone never uploads.
+    fd.append('resize_consent', 'true');
     const fetcher = resolveFetcher(apiFetcher);
     setLive({ ...initialLiveState, view: 'submitting' });
     const submitResult = await withSession(fetcher, '/api/uploads/prepare', {
@@ -1080,9 +1080,7 @@ export function UploadTool({
     <section className="upload-tool" data-testid="upload-tool" data-view="upload" data-restoration-type={restorationType} data-selected={String(!!selectedFile)}>
       {deletedNotice && <p role="status">Photo deletion requested. This result is no longer available here. Your payment and usage records are retained separately.</p>}
       <form className="upload-tool-form" onSubmit={onSubmit} noValidate>
-        <label htmlFor={inputId} className="upload-tool-label">
-          {restorationType === 'old_photo' ? 'Upload an old photo' : 'Upload a photo of a face'}
-        </label>
+        {(pickerPlacement==='inline'||selectedFile)&&<button type="button" className="upload-tool-picker" data-testid="upload-picker" disabled={preparing} onClick={()=>inputRef.current?.click()}>{selectedFile?'Change photo':restorationType==='old_photo'?'Upload an old photo':'Upload a photo'}</button>}
         <input
           ref={inputRef}
           id={inputId}
@@ -1090,11 +1088,14 @@ export function UploadTool({
           data-testid="upload-input"
           disabled={preparing}
           type="file"
+          hidden
+          aria-label="Photo file"
           accept={allowedMime.join(',')}
           onChange={onChange}
         />
         <p className="upload-tool-helper">{PRODUCT_FACTS.upload}</p>
-        <p className="photo-free-note">Your available free photo is applied automatically. You will review the processing details before starting.</p>
+        <p className="upload-tool-cost-note">{restorationType==='old_photo'?'Old Photo Restoration: 4 credits per successful paid photo.':'Face Enhancer: 1 credit per successful paid photo.'} Your available free photo is applied automatically.</p>
+        <p className="photo-free-note">Photos above 4,096 pixels on the longest side are resized proportionally. Smaller photos keep their actual input dimensions. Review the details before you confirm.</p>
         {live.errorCode === 'NORMALIZATION_CONSENT_REQUIRED' && <div className="upload-tool-consent" role="status"><p>{live.errorMessage}</p>{live.resizeProposal && <p>Proposed processing size: {live.resizeProposal.width} × {live.resizeProposal.height} px.</p>}<label><input type="checkbox" checked={resizeConsent} onChange={(event) => setResizeConsent(event.target.checked)} /> I agree to proportional resizing to the processing dimensions shown above.</label><p>Continue to prepare your photo. No restoration has started yet.</p></div>}
         {live.errorMessage && live.errorCode !== 'NORMALIZATION_CONSENT_REQUIRED' && <p role="alert">{live.errorMessage}</p>}
         {quota && <aside className="upload-tool-quota" aria-live="polite">
@@ -1125,20 +1126,7 @@ export function UploadTool({
             {issueMessage}
           </p>
         )}
-        <div className="upload-tool-consent">
-          <input
-            id={consentId}
-            name="consent"
-            type="checkbox"
-            data-testid="upload-consent"
-            disabled={preparing}
-            checked={consent}
-            onChange={(e) => {preparationVersion.current++;setConsent(e.target.checked);}}
-          />
-          <label htmlFor={consentId} className="upload-tool-consent-label">
-            {SafeHatUpload}
-          </label>
-        </div>
+        <div className="upload-tool-rights" id={`${inputId}-rights`}><span>By continuing:</span><p>{SafeHatUpload}</p></div>
         <div className="upload-tool-actions">
           <button
             type={needsLogin?'button':'submit'}
@@ -1147,6 +1135,7 @@ export function UploadTool({
             data-testid="upload-cta"
             disabled={submitDisabled}
             aria-disabled={submitDisabled}
+            aria-describedby={`${inputId}-rights`}
           >
             {needsLogin?'Sign in with Google to continue':preparing?'Checking your photo…':ctaLabel}
           </button>

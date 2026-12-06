@@ -149,7 +149,7 @@ test('populated forward upgrade preserves every row, dependency, index and AUTOI
   for (const [table, rows] of before) {
     const actual = db.prepare(`SELECT * FROM ${table} ORDER BY rowid`).all().map(row => {
       const r = {...row};
-      if (table === 'jobs' || table === 'restoration_quotes') { assert.equal(r.restoration_type,'face'); delete r.restoration_type; }
+      if (table === 'jobs' || table === 'restoration_quotes') { assert.equal(r.restoration_type,'face'); delete r.restoration_type;assert.equal(r.processing_policy,'legacy_pixels_v1');delete r.processing_policy;if(table==='restoration_quotes'){assert.equal(r.upscale_factor,2);delete r.upscale_factor;} }
       return r;
     });
     assert.deepEqual(actual,rows,table);
@@ -201,9 +201,11 @@ for (const firstType of ['face','old_photo']) test(`shared Google free hold and 
 
 test('shared-free forward migration preserves populated old-photo jobs, ledgers and rollback atomically',async()=>{
  const db=database({beforeShared:true});visitor(db);funded(db);const repo=repository(db);
- await repo.saveR12Quote(quote({restoration_type:'old_photo',cost_credits:4}));
- assert.ok(await repo.consumeR12Quote('q','v',{job_id:'whole',retention_deadline_at:9000}));
- await repo.completeGeneration('whole',{output_object_key:'whole/output.png'});
+ // Seed the actual historical schema directly: today's writer requires the
+ // append-only processing_policy column, which deliberately does not exist yet.
+ rawQuote(db,quote({restoration_type:'old_photo',cost_credits:4}));
+ await repo.saveJob({job_id:'whole',visitor_id:'v',state:'succeeded',input_object_key:'in',output_object_key:'whole/output.png',input_mime:'image/png',input_width:10,input_height:10});
+ db.exec("UPDATE jobs SET quote_id='q',catalog_version='r12_20260911',spec_version='r12_pixels_v1',cost_credits=4,restoration_type='old_photo' WHERE job_id='whole'; UPDATE restoration_quotes SET state='consumed',job_id='whole' WHERE quote_id='q'; INSERT INTO generation_reservations(job_id,visitor_id,source,cost,status,created_at) VALUES('whole','v','credits',4,'settled',1); INSERT INTO generation_allocations(job_id,source,lot_id,credits) VALUES('whole','r12_pack','lot',4)");
  const tables=db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name").all().map(r=>r.name);
  const before=new Map(tables.map(t=>[t,db.prepare(`SELECT * FROM ${t} ORDER BY rowid`).all()]));
  const schema=db.prepare('SELECT type,name,sql FROM sqlite_master ORDER BY type,name').all();

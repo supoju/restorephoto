@@ -10,7 +10,7 @@ export const FAQ_PRICING=[
  q('Can I cancel my subscription?','Yes. Use Manage subscription below to cancel renewal. Your paid allowance remains usable until the current billing period ends. Monthly credits expire then and do not roll over. See Refund for refund requests.'),
  q('Do one-time credits expire?','Yes. Small is $2.99 for 24 credits; Album is $6.99 for 64. Each pack is valid for 12 calendar months from purchase and does not renew. You can buy a pack without subscribing.'),
  q('What happens if a restoration fails?','Confirmed failures, timeouts and safety rejections do not use your allowance. An unconfirmed result remains on hold while checked; check its saved status before submitting again.'),
- q('What does each tool use?','A successful paid Face Enhancer job uses 1 credit; Old Photo Restoration uses 4. The free photo can be used with either tool. Free processing is up to 512 pixels on the longest side; paid processing is up to 1,024 pixels with expected 2× output. Results vary.')
+ q('What does each tool use?','A successful paid Face Enhancer job uses 1 credit; Old Photo Restoration uses 4. The free photo can be used with either tool. Both plans use the same 4K input limit. Photos larger than 4,096 pixels on the longest side are resized proportionally; smaller photos are not enlarged before processing. Results vary.')
 ];
 export const PRICING_COPY={
  heroSubhead:'One photo or a whole album. Choose what works for you.',safety:PRODUCT_FACTS.caution,

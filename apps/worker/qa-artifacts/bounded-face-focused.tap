@@ -1,0 +1,318 @@
+TAP version 13
+# (node:3181815) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: new Face 1024 uses bounded factor 2, legacy stays2
+ok 1 - new Face 1024 uses bounded factor 2, legacy stays2
+  ---
+  duration_ms: 380.113555
+  type: 'test'
+  ...
+# Subtest: new Face 2048 uses bounded factor 2, legacy stays2
+ok 2 - new Face 2048 uses bounded factor 2, legacy stays2
+  ---
+  duration_ms: 826.32732
+  type: 'test'
+  ...
+# Subtest: new Face 2049 uses bounded factor 1, legacy stays2
+ok 3 - new Face 2049 uses bounded factor 1, legacy stays2
+  ---
+  duration_ms: 920.553334
+  type: 'test'
+  ...
+# Subtest: new Face 3072 uses bounded factor 1, legacy stays2
+ok 4 - new Face 3072 uses bounded factor 1, legacy stays2
+  ---
+  duration_ms: 613.903894
+  type: 'test'
+  ...
+# Subtest: new Face 4096 uses bounded factor 1, legacy stays2
+ok 5 - new Face 4096 uses bounded factor 1, legacy stays2
+  ---
+  duration_ms: 571.207988
+  type: 'test'
+  ...
+# Subtest: adapter only allows integer1/2 without weakening any other request fields
+ok 6 - adapter only allows integer1/2 without weakening any other request fields
+  ---
+  duration_ms: 9.880658
+  type: 'test'
+  ...
+# Subtest: Face 1024 reserves its bounded output MiPixels
+ok 7 - Face 1024 reserves its bounded output MiPixels
+  ---
+  duration_ms: 0.580568
+  type: 'test'
+  ...
+# Subtest: Face 2048 reserves its bounded output MiPixels
+ok 8 - Face 2048 reserves its bounded output MiPixels
+  ---
+  duration_ms: 4.23925
+  type: 'test'
+  ...
+# Subtest: Face 2049 reserves its bounded output MiPixels
+ok 9 - Face 2049 reserves its bounded output MiPixels
+  ---
+  duration_ms: 1.224844
+  type: 'test'
+  ...
+# Subtest: Face 3072 reserves its bounded output MiPixels
+ok 10 - Face 3072 reserves its bounded output MiPixels
+  ---
+  duration_ms: 8.962923
+  type: 'test'
+  ...
+# Subtest: Face 4096 reserves its bounded output MiPixels
+ok 11 - Face 4096 reserves its bounded output MiPixels
+  ---
+  duration_ms: 0.345209
+  type: 'test'
+  ...
+# Subtest: new output boundary rejects8192 rather than accepting a wasteful8K result; legacy validation still accepts its historical larger canvas
+ok 12 - new output boundary rejects8192 rather than accepting a wasteful8K result; legacy validation still accepts its historical larger canvas
+  ---
+  duration_ms: 70912.200941
+  type: 'test'
+  ...
+# (node:3181816) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: normalization atomically consumes the same UTC daily and lifetime operating budget
+ok 13 - normalization atomically consumes the same UTC daily and lifetime operating budget
+  ---
+  duration_ms: 473.511462
+  type: 'test'
+  ...
+# Subtest: public runtime budget gate fails closed without changing customer status routes
+ok 14 - public runtime budget gate fails closed without changing customer status routes
+  ---
+  duration_ms: 1475.925819
+  type: 'test'
+  ...
+# Subtest: default runtime SQLite paid face cost1 32 unknown dispatch reserves once and resumes unknown request
+ok 15 - default runtime SQLite paid face cost1 32 unknown dispatch reserves once and resumes unknown request
+  ---
+  duration_ms: 1342.757705
+  type: 'test'
+  ...
+# Subtest: default runtime SQLite paid old_photo cost4 32 unknown dispatch reserves once and resumes unknown request
+ok 16 - default runtime SQLite paid old_photo cost4 32 unknown dispatch reserves once and resumes unknown request
+  ---
+  duration_ms: 653.862078
+  type: 'test'
+  ...
+# Subtest: default runtime SQLite paid face cost1 4096 unknown dispatch reserves once and resumes unknown request
+ok 17 - default runtime SQLite paid face cost1 4096 unknown dispatch reserves once and resumes unknown request
+  ---
+  duration_ms: 5437.331334
+  type: 'test'
+  ...
+# Subtest: default runtime SQLite paid old_photo cost4 4096 unknown dispatch reserves once and resumes unknown request
+ok 18 - default runtime SQLite paid old_photo cost4 4096 unknown dispatch reserves once and resumes unknown request
+  ---
+  duration_ms: 26822.33226
+  type: 'test'
+  ...
+# Subtest: default runtime SQLite paid face cost1 4096 success dispatch reserves once and resumes unknown request
+ok 19 - default runtime SQLite paid face cost1 4096 success dispatch reserves once and resumes unknown request
+  ---
+  duration_ms: 14140.689617
+  type: 'test'
+  ...
+# Subtest: default runtime SQLite paid face cost1 3072 success dispatch reserves once and resumes unknown request
+ok 20 - default runtime SQLite paid face cost1 3072 success dispatch reserves once and resumes unknown request
+  ---
+  duration_ms: 12409.911938
+  type: 'test'
+  ...
+# Subtest: default runtime SQLite paid old_photo cost4 4096 success dispatch reserves once and resumes unknown request
+ok 21 - default runtime SQLite paid old_photo cost4 4096 success dispatch reserves once and resumes unknown request
+  ---
+  duration_ms: 46789.978462
+  type: 'test'
+  ...
+# Subtest: default runtime SQLite paid old_photo cost4 777 success dispatch reserves once and resumes unknown request
+ok 22 - default runtime SQLite paid old_photo cost4 777 success dispatch reserves once and resumes unknown request
+  ---
+  duration_ms: 27466.363087
+  type: 'test'
+  ...
+# Subtest: default runtime SQLite paid face cost0 4096 success dispatch reserves once and resumes unknown request
+ok 23 - default runtime SQLite paid face cost0 4096 success dispatch reserves once and resumes unknown request
+  ---
+  duration_ms: 6728.212582
+  type: 'test'
+  ...
+# Subtest: default runtime SQLite paid old_photo cost0 4096 success dispatch reserves once and resumes unknown request
+ok 24 - default runtime SQLite paid old_photo cost0 4096 success dispatch reserves once and resumes unknown request
+  ---
+  duration_ms: 14660.922207
+  type: 'test'
+  ...
+# Subtest: checkout funding claim is atomic, idempotent and bounded by outstanding current allowances
+ok 25 - checkout funding claim is atomic, idempotent and bounded by outstanding current allowances
+  ---
+  duration_ms: 94.487019
+  type: 'test'
+  ...
+# Subtest: checkout reservation only releases after provider-confirmed irreversible expiry; unknown and browser cancellation retain hold
+ok 26 - checkout reservation only releases after provider-confirmed irreversible expiry; unknown and browser cancellation retain hold
+  ---
+  duration_ms: 60.999468
+  type: 'test'
+  ...
+# Subtest: forward SQLite budget migration backfills historical normalization/provider reservations and rollback preserves them
+ok 27 - forward SQLite budget migration backfills historical normalization/provider reservations and rollback preserves them
+  ---
+  duration_ms: 65.584184
+  type: 'test'
+  ...
+# Subtest: competing normalization admissions conserve aggregate counters when the final daily slot loses
+ok 28 - competing normalization admissions conserve aggregate counters when the final daily slot loses
+  ---
+  duration_ms: 57.32326
+  type: 'test'
+  ...
+# Subtest: legacy submissions share the operating ceiling without charging an existing R12 scheduler attempt twice
+ok 29 - legacy submissions share the operating ceiling without charging an existing R12 scheduler attempt twice
+  ---
+  duration_ms: 62.585307
+  type: 'test'
+  ...
+# Subtest: real current-period invoice grant is counted before new SKU funding; renewals remain independent of budget exhaustion
+ok 30 - real current-period invoice grant is counted before new SKU funding; renewals remain independent of budget exhaustion
+  ---
+  duration_ms: 90.674342
+  type: 'test'
+  ...
+# Subtest: real Stripe client expiry evidence binds exact owner, price, mode and unpaid terminal state
+ok 31 - real Stripe client expiry evidence binds exact owner, price, mode and unpaid terminal state
+  ---
+  duration_ms: 2.795795
+  type: 'test'
+  ...
+# (node:3181822) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: 4096 processing preserves actual smaller input and downscales ordinary 48MP scans
+ok 32 - 4096 processing preserves actual smaller input and downscales ordinary 48MP scans
+  ---
+  duration_ms: 8.544548
+  type: 'test'
+  ...
+# Subtest: whole-photo native 4K geometry maps padding to the full retained frame
+ok 33 - whole-photo native 4K geometry maps padding to the full retained frame
+  ---
+  duration_ms: 1.15932
+  type: 'test'
+  ...
+# Subtest: SQLite persists explicit 4096 policy without rewriting historical quotes
+ok 34 - SQLite persists explicit 4096 policy without rewriting historical quotes
+  ---
+  duration_ms: 423.860232
+  type: 'test'
+  ...
+# Subtest: real codec large original is downscaled before Worker canvas decode; below4096 stays actual size
+ok 35 - real codec large original is downscaled before Worker canvas decode; below4096 stays actual size
+  ---
+  duration_ms: 52537.97875
+  type: 'test'
+  ...
+# Subtest: real codec border padding and native4K crop retain original aspect without forced2x downscale
+ok 36 - real codec border padding and native4K crop retain original aspect without forced2x downscale
+  ---
+  duration_ms: 14588.610118
+  type: 'test'
+  ...
+# Subtest: new 4096 face 777x531 quote and confirmation expose explicit policy, mode, type and truthful expected pixels
+ok 37 - new 4096 face 777x531 quote and confirmation expose explicit policy, mode, type and truthful expected pixels
+  ---
+  duration_ms: 4171.657808
+  type: 'test'
+  ...
+# Subtest: new 4096 face 3072x2048 quote and confirmation expose explicit policy, mode, type and truthful expected pixels
+ok 38 - new 4096 face 3072x2048 quote and confirmation expose explicit policy, mode, type and truthful expected pixels
+  ---
+  duration_ms: 9045.257139
+  type: 'test'
+  ...
+# Subtest: new 4096 old_photo 777x531 quote and confirmation expose explicit policy, mode, type and truthful expected pixels
+ok 39 - new 4096 old_photo 777x531 quote and confirmation expose explicit policy, mode, type and truthful expected pixels
+  ---
+  duration_ms: 4829.678551
+  type: 'test'
+  ...
+# (node:3182515) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: Cloudflare wrapper passes active protective guard into public catalog discovery using SQLite budget
+ok 40 - Cloudflare wrapper passes active protective guard into public catalog discovery using SQLite budget
+  ---
+  duration_ms: 742.724404
+  type: 'test'
+  ...
+# Subtest: runtime catalog fails closed under {"new_checkout_paused":"true"}
+ok 41 - runtime catalog fails closed under {"new_checkout_paused":"true"}
+  ---
+  duration_ms: 402.355481
+  type: 'test'
+  ...
+# Subtest: runtime catalog fails closed under {"new_provider_submit_paused":"true"}
+ok 42 - runtime catalog fails closed under {"new_provider_submit_paused":"true"}
+  ---
+  duration_ms: 347.671606
+  type: 'test'
+  ...
+# Subtest: runtime catalog fails closed under {}
+ok 43 - runtime catalog fails closed under {}
+  ---
+  duration_ms: 397.148915
+  type: 'test'
+  ...
+# Subtest: runtime catalog fails closed under {"new_provider_submit_paused":"invalid"}
+ok 44 - runtime catalog fails closed under {"new_provider_submit_paused":"invalid"}
+  ---
+  duration_ms: 501.848057
+  type: 'test'
+  ...
+# Subtest: runtime catalog fails closed under {"payment_enabled":"false"}
+ok 45 - runtime catalog fails closed under {"payment_enabled":"false"}
+  ---
+  duration_ms: 469.506272
+  type: 'test'
+  ...
+# Subtest: runtime catalog fails closed under {}
+ok 46 - runtime catalog fails closed under {}
+  ---
+  duration_ms: 403.617677
+  type: 'test'
+  ...
+# Subtest: runtime public catalog rejects a corrupted allowance registry
+ok 47 - runtime public catalog rejects a corrupted allowance registry
+  ---
+  duration_ms: 384.891156
+  type: 'test'
+  ...
+# Subtest: runtime public catalog closes exhausted aggregate total_reserved=300000000
+ok 48 - runtime public catalog closes exhausted aggregate total_reserved=300000000
+  ---
+  duration_ms: 376.356837
+  type: 'test'
+  ...
+# Subtest: runtime public catalog closes exhausted aggregate day_reserved=5000000
+ok 49 - runtime public catalog closes exhausted aggregate day_reserved=5000000
+  ---
+  duration_ms: 468.41319
+  type: 'test'
+  ...
+# Subtest: actual runtime funds Archive240 under approved$30 output-based policy, then blocks an additional unfunded buyer
+ok 50 - actual runtime funds Archive240 under approved$30 output-based policy, then blocks an additional unfunded buyer
+  ---
+  duration_ms: 754.729616
+  type: 'test'
+  ...
+1..50
+# tests 50
+# suites 0
+# pass 50
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 159911.964405

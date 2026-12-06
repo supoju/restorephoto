@@ -2,7 +2,7 @@
 
 ## 0. Document control
 
-- Effective date: `2026-12-05`
+- Effective date: `2026-12-06`
 - Candidate revision: home-refresh-contract.md; production release remains gated. Privacy, safety, and legal protections are preserved.
 
 ## 1. Acceptance
@@ -15,7 +15,7 @@ The Service is provided by the operator of RestorePhoto ("we", "us", "our"). Con
 
 The Service accepts a static JPEG, PNG, or WebP photo for safety checks, image preparation, and AI restoration. It is intended for personal and family-photo restoration, not forensic, ID-verification, immigration, or legal use. We may decline or stop processing for safety, legal, or technical reasons.
 
-Face Enhancer and Old Photo Restoration are independent jobs, not a chained process. Either tool can use the shared free allowance. Free jobs use processing input up to 512 pixels on the long side; paid jobs use processing input up to 1024 pixels on the long side. Expected output is 2x the processing dimensions, up to 2048 pixels on the longest side for paid jobs, while retaining the original frame. Output dimensions are not a quality or identity guarantee. The selected tool, free allowance or paid credit cost, and processing dimensions are shown for confirmation before processing. If an image needs to be scaled down for processing, your consent is required before continuing.
+Face Enhancer and Old Photo Restoration are independent jobs, not a chained process. Either tool can use the shared free allowance. Free and paid jobs use the same input policy: photos above 4,096 pixels on the longest side are resized proportionally; smaller photos keep their actual input dimensions and are not enlarged before AI processing. Results are checked against the selected tool’s output dimensions, with a maximum long edge of 4,096 pixels. Output size is not a guarantee of recovered detail or identity. The preparation step preserves the original frame without stretching or automatically cropping the photo. The selected tool, free allowance or paid credit cost, and processing dimensions are shown for confirmation before processing. The upload form explains the 4K resize policy and image-rights declaration. By continuing, you confirm your rights and authorize proportional scale-down where needed; selecting a file alone does not upload or start AI processing.
 
 ## 3. Your responsibilities
 

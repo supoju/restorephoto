@@ -1,0 +1,2928 @@
+TAP version 13
+# Subtest: account identity is session-bound, minimal and private even for anonymous reads
+ok 1 - account identity is session-bound, minimal and private even for anonymous reads
+  ---
+  duration_ms: 284.414895
+  type: 'test'
+  ...
+# Subtest: D1 repository requires a D1 binding and exposes durable settlement boundary
+ok 2 - D1 repository requires a D1 binding and exposes durable settlement boundary
+  ---
+  duration_ms: 13.251174
+  type: 'test'
+  ...
+# Subtest: D1 repository never binds undefined and upload reservations default to HTTP 202
+ok 3 - D1 repository never binds undefined and upload reservations default to HTTP 202
+  ---
+  duration_ms: 1.422319
+  type: 'test'
+  ...
+# Subtest: R2 private store writes owner metadata and creates a 15 minute grant
+ok 4 - R2 private store writes owner metadata and creates a 15 minute grant
+  ---
+  duration_ms: 6.09929
+  type: 'test'
+  ...
+# Subtest: R2 download grant tolerates signer clock drift without extending the advertised TTL
+ok 5 - R2 download grant tolerates signer clock drift without extending the advertised TTL
+  ---
+  duration_ms: 4.652765
+  type: 'test'
+  ...
+# Subtest: session issuer signs and verifies __Host cookie without logging token
+ok 6 - session issuer signs and verifies __Host cookie without logging token
+  ---
+  duration_ms: 91.389643
+  type: 'test'
+  ...
+# Subtest: session-start enforces exact no-Turnstile opt-in and durable visitor ensure
+ok 7 - session-start enforces exact no-Turnstile opt-in and durable visitor ensure
+  ---
+  duration_ms: 253.693591
+  type: 'test'
+  ...
+# Subtest: session-start fails closed with stable 503 when IP hash secret is missing
+ok 8 - session-start fails closed with stable 503 when IP hash secret is missing
+  ---
+  duration_ms: 5.123937
+  type: 'test'
+  ...
+# Subtest: D1-bound deferred quota returns stable offline envelope, not TypeError/500
+ok 9 - D1-bound deferred quota returns stable offline envelope, not TypeError/500
+  ---
+  duration_ms: 14.901324
+  type: 'test'
+  ...
+# Subtest: Turnstile fails closed on missing secret or rejected verification
+ok 10 - Turnstile fails closed on missing secret or rejected verification
+  ---
+  duration_ms: 4.081001
+  type: 'test'
+  ...
+# Subtest: moderation adapter is fail closed and injectable without a default network transport
+ok 11 - moderation adapter is fail closed and injectable without a default network transport
+  ---
+  duration_ms: 13.03957
+  type: 'test'
+  ...
+# Subtest: queue producer sends a minimal job message and consumer settles only success once
+ok 12 - queue producer sends a minimal job message and consumer settles only success once
+  ---
+  duration_ms: 1.391769
+  type: 'test'
+  ...
+# Subtest: contact accepts JSON text only, is idempotent, and health/readiness expose no diagnostics
+ok 13 - contact accepts JSON text only, is idempotent, and health/readiness expose no diagnostics
+  ---
+  duration_ms: 121.010268
+  type: 'test'
+  ...
+# Subtest: consumer uses repository and R2/moderation adapters instead of process maps
+ok 14 - consumer uses repository and R2/moderation adapters instead of process maps
+  ---
+  duration_ms: 7.79342
+  type: 'test'
+  ...
+# Subtest: hosted adapter bridge uses signed URL, frozen five fields, fetched result and private output
+ok 15 - hosted adapter bridge uses signed URL, frozen five fields, fetched result and private output
+  ---
+  duration_ms: 3.095855
+  type: 'test'
+  ...
+# (node:3169922) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# {"event":"job_processing_error","job_id":"job_1","code":"R2_UNAVAILABLE","name":"Error","message":"private provider bridge unavailable"}
+# {"event":"job_processing_error","job_id":"job_1","code":"R2_UNAVAILABLE","name":"Error","message":"private provider bridge unavailable"}
+# Subtest: private grant binds key, audience and expiry and streams only its bound R2 object
+ok 16 - private grant binds key, audience and expiry and streams only its bound R2 object
+  ---
+  duration_ms: 212.168952
+  type: 'test'
+  ...
+# Subtest: fal HTTP and result transports use fetch safely and reject redirect, SSRF, MIME and size violations
+ok 17 - fal HTTP and result transports use fetch safely and reject redirect, SSRF, MIME and size violations
+  ---
+  duration_ms: 11.229835
+  type: 'test'
+  ...
+# Subtest: OpenAI moderation transport uses official image input shape and strict response parsing without logs
+ok 18 - OpenAI moderation transport uses official image input shape and strict response parsing without logs
+  ---
+  duration_ms: 3.349403
+  type: 'test'
+  ...
+# Subtest: default export accepts function-free Cloudflare env and runtime passes real queue only through exact live gates
+ok 19 - default export accepts function-free Cloudflare env and runtime passes real queue only through exact live gates
+  ---
+  duration_ms: 348.542431
+  type: 'test'
+  ...
+# Subtest: production readiness accepts the explicit non-live provider and moderation hold when durable bindings exist
+ok 20 - production readiness accepts the explicit non-live provider and moderation hold when durable bindings exist
+  ---
+  duration_ms: 3.615073
+  type: 'test'
+  ...
+# Subtest: pending upload/contact idempotency conflicts and moderation failures release reservations
+ok 21 - pending upload/contact idempotency conflicts and moderation failures release reservations
+  ---
+  duration_ms: 40.202727
+  type: 'test'
+  ...
+# Subtest: durable upload deletes exact R2 object on save failure and caches failed state on enqueue failure
+ok 22 - durable upload deletes exact R2 object on save failure and caches failed state on enqueue failure
+  ---
+  duration_ms: 369.835061
+  type: 'test'
+  ...
+# Subtest: fake D1 concurrent idempotency claims produce one owner and one pending conflict
+ok 23 - fake D1 concurrent idempotency claims produce one owner and one pending conflict
+  ---
+  duration_ms: 1.76458
+  type: 'test'
+  ...
+# Subtest: manual retry requires released reservation, admits once and releases on queue failure
+ok 24 - manual retry requires released reservation, admits once and releases on queue failure
+  ---
+  duration_ms: 574.453142
+  type: 'test'
+  ...
+# Subtest: frozen fal queue path requires both grants, maps moderation rejection, and retries by message attempts
+ok 25 - frozen fal queue path requires both grants, maps moderation rejection, and retries by message attempts
+  ---
+  duration_ms: 27.713934
+  type: 'test'
+  ...
+# {"event":"job_processing_error","job_id":"job_r4","code":"PROVIDER_TIMEOUT","name":"Error","message":"temporary status outage"}
+# {"event":"job_processing_error","job_id":"job_r4","code":"PROVIDER_TIMEOUT","name":"Error","message":"temporary result outage"}
+# {"event":"job_processing_error","job_id":"job_r4","code":"PROVIDER_SUBMISSION_AMBIGUOUS","name":"Error","message":"provider submit outcome is ambiguous"}
+# {"event":"job_processing_error","job_id":"job_r4","code":"PROVIDER_REQUEST_PERSISTENCE_FAILED","name":"Error","message":"provider request persistence failed"}
+# (node:3169952) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: durable input moderation evidence skips duplicate input review but still reviews output
+ok 26 - durable input moderation evidence skips duplicate input review but still reviews output
+  ---
+  duration_ms: 34.648809
+  type: 'test'
+  ...
+# Subtest: queued fal request persists id and polls IN_QUEUE to IN_PROGRESS to COMPLETED
+ok 27 - queued fal request persists id and polls IN_QUEUE to IN_PROGRESS to COMPLETED
+  ---
+  duration_ms: 2.696239
+  type: 'test'
+  ...
+# Subtest: processing redelivery resumes an existing provider request without submit
+ok 28 - processing redelivery resumes an existing provider request without submit
+  ---
+  duration_ms: 0.911872
+  type: 'test'
+  ...
+# Subtest: unknown status is ACKed and authorized recovery reuses the durable request id
+ok 29 - unknown status is ACKed and authorized recovery reuses the durable request id
+  ---
+  duration_ms: 312.979024
+  type: 'test'
+  ...
+# Subtest: unknown result is held until authorized recovery; durable success redelivery is a no-op
+ok 30 - unknown result is held until authorized recovery; durable success redelivery is a no-op
+  ---
+  duration_ms: 279.9581
+  type: 'test'
+  ...
+# Subtest: local poll deadline holds unknown with zero debit and preserves the request
+ok 31 - local poll deadline holds unknown with zero debit and preserves the request
+  ---
+  duration_ms: 321.748147
+  type: 'test'
+  ...
+# Subtest: ambiguous submit remains unknown with reserved entitlement and never resubmits
+ok 32 - ambiguous submit remains unknown with reserved entitlement and never resubmits
+  ---
+  duration_ms: 378.868157
+  type: 'test'
+  ...
+# Subtest: successful submit with rejected request persistence never retries or resubmits
+ok 33 - successful submit with rejected request persistence never retries or resubmits
+  ---
+  duration_ms: 400.361382
+  type: 'test'
+  ...
+# Subtest: duplicate processing delivery without request id is a no-op that cannot disrupt the active claim
+ok 34 - duplicate processing delivery without request id is a no-op that cannot disrupt the active claim
+  ---
+  duration_ms: 2.403383
+  type: 'test'
+  ...
+# Subtest: D1 request persistence atomically requires reservation and claim and binds raw status to ID
+ok 35 - D1 request persistence atomically requires reservation and claim and binds raw status to ID
+  ---
+  duration_ms: 298.515773
+  type: 'test'
+  ...
+# Subtest: private grants require the exact R2 owner for both input and output
+ok 36 - private grants require the exact R2 owner for both input and output
+  ---
+  duration_ms: 111.592002
+  type: 'test'
+  ...
+# Subtest: grant constructor and runtime readiness require at least 32 UTF-8 secret bytes
+ok 37 - grant constructor and runtime readiness require at least 32 UTF-8 secret bytes
+  ---
+  duration_ms: 19.93845
+  type: 'test'
+  ...
+# Subtest: Stripe client is fail-closed by default and rejects live keys
+ok 38 - Stripe client is fail-closed by default and rejects live keys
+  ---
+  duration_ms: 11.578852
+  type: 'test'
+  ...
+# Subtest: checkout is session-bound and derives the allowlisted subscription price from the plan slug
+ok 39 - checkout is session-bound and derives the allowlisted subscription price from the plan slug
+  ---
+  duration_ms: 177.273227
+  type: 'test'
+  ...
+# Subtest: disabled payment returns honest PAYMENT_DISABLED for checkout and portal
+ok 40 - disabled payment returns honest PAYMENT_DISABLED for checkout and portal
+  ---
+  duration_ms: 12.734153
+  type: 'test'
+  ...
+# Subtest: webhook signature verification rejects missing or bad signature before JSON parsing
+ok 41 - webhook signature verification rejects missing or bad signature before JSON parsing
+  ---
+  duration_ms: 5.548571
+  type: 'test'
+  ...
+# Subtest: signed paid webhook is idempotent and never writes a generation debit
+ok 42 - signed paid webhook is idempotent and never writes a generation debit
+  ---
+  duration_ms: 54.144136
+  type: 'test'
+  ...
+# Subtest: settlement debits 5/10/20 once, failed jobs and downloads are zero debit
+ok 43 - settlement debits 5/10/20 once, failed jobs and downloads are zero debit
+  ---
+  duration_ms: 0.969758
+  type: 'test'
+  ...
+# Subtest: all three live switches plus restricted live key permit live checkout and matching webhook mode
+ok 44 - all three live switches plus restricted live key permit live checkout and matching webhook mode
+  ---
+  duration_ms: 211.176965
+  type: 'test'
+  ...
+# Subtest: live configuration rejects unrestricted live keys and every missing live switch
+ok 45 - live configuration rejects unrestricted live keys and every missing live switch
+  ---
+  duration_ms: 7.421572
+  type: 'test'
+  ...
+# Subtest: test configuration retains test-key behavior and rejects live key or live flags
+ok 46 - test configuration retains test-key behavior and rejects live key or live flags
+  ---
+  duration_ms: 9.032769
+  type: 'test'
+  ...
+# Subtest: cross-mode webhooks are rejected before event claim and state mutation
+ok 47 - cross-mode webhooks are rejected before event claim and state mutation
+  ---
+  duration_ms: 46.416379
+  type: 'test'
+  ...
+# Subtest: checkout duplicates server allowlisted identity into Session and Subscription metadata
+ok 48 - checkout duplicates server allowlisted identity into Session and Subscription metadata
+  ---
+  duration_ms: 177.985733
+  type: 'test'
+  ...
+# Subtest: signature verifier accepts any valid v1 and rejects malformed timestamp/body drift
+ok 49 - signature verifier accepts any valid v1 and rejects malformed timestamp/body drift
+  ---
+  duration_ms: 69.036624
+  type: 'test'
+  ...
+# Subtest: paid invoice uses official subscription details metadata and applied duplicates are harmless
+ok 50 - paid invoice uses official subscription details metadata and applied duplicates are harmless
+  ---
+  duration_ms: 60.709324
+  type: 'test'
+  ...
+# billing_webhook_failed { type: 'invoice.paid', reason: 'invoice_not_applied' }
+# Subtest: failed invoice remains reclaimable and retry succeeds after the durable precondition is repaired
+ok 51 - failed invoice remains reclaimable and retry succeeds after the durable precondition is repaired
+  ---
+  duration_ms: 43.956985
+  type: 'test'
+  ...
+# billing_webhook_failed { type: 'invoice.paid', reason: 'PAYMENT_PROVIDER_ERROR' }
+# billing_webhook_failed { type: 'invoice.paid', reason: 'PAYMENT_PROVIDER_ERROR' }
+# billing_webhook_failed { type: 'invoice.paid', reason: 'invoice_not_applied' }
+# billing_webhook_failed { type: 'invoice.paid', reason: 'invoice_not_applied' }
+# Subtest: processing duplicate does not apply and invalid identity never becomes applied
+ok 52 - processing duplicate does not apply and invalid identity never becomes applied
+  ---
+  duration_ms: 36.112656
+  type: 'test'
+  ...
+# billing_webhook_failed { type: 'charge.refunded', reason: 'settlement_failed' }
+# Subtest: refund and dispute resolve exact persisted payment owner and audit once
+ok 53 - refund and dispute resolve exact persisted payment owner and audit once
+  ---
+  duration_ms: 23.271546
+  type: 'test'
+  ...
+# Subtest: an abandoned processing claim is reclaimable only after the server-owned lease expires
+ok 54 - an abandoned processing claim is reclaimable only after the server-owned lease expires
+  ---
+  duration_ms: 18.662908
+  type: 'test'
+  ...
+# Subtest: a stale claimant cannot finalize or mutate after reclaim while the active claim applies once
+ok 55 - a stale claimant cannot finalize or mutate after reclaim while the active claim applies once
+  ---
+  duration_ms: 2.032071
+  type: 'test'
+  ...
+# Subtest: failed claims remain immediately reclaimable with a new token
+ok 56 - failed claims remain immediately reclaimable with a new token
+  ---
+  duration_ms: 7.663918
+  type: 'test'
+  ...
+# Subtest: the webhook returns retryable non-2xx inside the lease and applies after crash recovery
+ok 57 - the webhook returns retryable non-2xx inside the lease and applies after crash recovery
+  ---
+  duration_ms: 332.583061
+  type: 'test'
+  ...
+# Subtest: verified paid Pack session derives the entitlement from its server-created mapping and replay grants once
+ok 58 - verified paid Pack session derives the entitlement from its server-created mapping and replay grants once
+  ---
+  duration_ms: 289.40201
+  type: 'test'
+  ...
+# billing_webhook_failed {
+#   type: 'checkout.session.completed',
+#   reason: 'PAYMENT_PROVIDER_ERROR'
+# }
+# billing_webhook_failed {
+#   type: 'checkout.session.completed',
+#   reason: 'PAYMENT_PROVIDER_ERROR'
+# }
+# billing_webhook_failed {
+#   type: 'checkout.session.completed',
+#   reason: 'PAYMENT_PROVIDER_ERROR'
+# }
+# billing_webhook_failed {
+#   type: 'checkout.session.completed',
+#   reason: 'PAYMENT_PROVIDER_ERROR'
+# }
+# billing_webhook_failed {
+#   type: 'checkout.session.completed',
+#   reason: 'PAYMENT_PROVIDER_ERROR'
+# }
+# billing_webhook_failed { type: 'invoice.paid', reason: 'PAYMENT_PROVIDER_ERROR' }
+# Subtest: Pack webhook rejects mutation, pending, unknown, and live payloads before any entitlement
+ok 59 - Pack webhook rejects mutation, pending, unknown, and live payloads before any entitlement
+  ---
+  duration_ms: 123.032907
+  type: 'test'
+  ...
+# Subtest: Pack refund is paid-credit pro-rata with floor rounding
+ok 60 - Pack refund is paid-credit pro-rata with floor rounding
+  ---
+  duration_ms: 6.811355
+  type: 'test'
+  ...
+# Subtest: Memory Pack lots debit FIFO, skip expiry, then fall back to subscription
+ok 61 - Memory Pack lots debit FIFO, skip expiry, then fall back to subscription
+  ---
+  duration_ms: 4.46061
+  type: 'test'
+  ...
+# Subtest: Memory refund reserves before provider call and restores on definitive failure
+ok 62 - Memory refund reserves before provider call and restores on definitive failure
+  ---
+  duration_ms: 0.646186
+  type: 'test'
+  ...
+# Subtest: large actual-provider PNG validation streams scanlines without allocating a second full decoded canvas
+ok 63 - large actual-provider PNG validation streams scanlines without allocating a second full decoded canvas
+  ---
+  duration_ms: 12071.709128
+  type: 'test'
+  ...
+# (node:3170053) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: checkout blocks new and cached payable sessions: provider hold
+ok 64 - checkout blocks new and cached payable sessions: provider hold
+  ---
+  duration_ms: 1649.816524
+  type: 'test'
+  ...
+# Subtest: checkout blocks new and cached payable sessions: provider key missing
+ok 65 - checkout blocks new and cached payable sessions: provider key missing
+  ---
+  duration_ms: 1171.466754
+  type: 'test'
+  ...
+# Subtest: checkout blocks new and cached payable sessions: moderation hold
+ok 66 - checkout blocks new and cached payable sessions: moderation hold
+  ---
+  duration_ms: 1115.37217
+  type: 'test'
+  ...
+# Subtest: checkout blocks new and cached payable sessions: moderation key missing
+ok 67 - checkout blocks new and cached payable sessions: moderation key missing
+  ---
+  duration_ms: 1193.477948
+  type: 'test'
+  ...
+# Subtest: checkout blocks new and cached payable sessions: queue missing
+ok 68 - checkout blocks new and cached payable sessions: queue missing
+  ---
+  duration_ms: 1146.448516
+  type: 'test'
+  ...
+# Subtest: checkout blocks new and cached payable sessions: spend hold
+ok 69 - checkout blocks new and cached payable sessions: spend hold
+  ---
+  duration_ms: 1123.510377
+  type: 'test'
+  ...
+# Subtest: checkout blocks new and cached payable sessions: license hold
+ok 70 - checkout blocks new and cached payable sessions: license hold
+  ---
+  duration_ms: 929.140813
+  type: 'test'
+  ...
+# Subtest: checkout blocks new and cached payable sessions: input missing
+ok 71 - checkout blocks new and cached payable sessions: input missing
+  ---
+  duration_ms: 1026.882768
+  type: 'test'
+  ...
+# Subtest: checkout blocks new and cached payable sessions: output missing
+ok 72 - checkout blocks new and cached payable sessions: output missing
+  ---
+  duration_ms: 1062.632413
+  type: 'test'
+  ...
+# Subtest: checkout blocks new and cached payable sessions: grant secret missing
+ok 73 - checkout blocks new and cached payable sessions: grant secret missing
+  ---
+  duration_ms: 1151.577456
+  type: 'test'
+  ...
+# Subtest: checkout blocks new and cached payable sessions: payment hold live
+ok 74 - checkout blocks new and cached payable sessions: payment hold live
+  ---
+  duration_ms: 1178.200375
+  type: 'test'
+  ...
+# Subtest: checkout blocks new and cached payable sessions: payment hold test
+ok 75 - checkout blocks new and cached payable sessions: payment hold test
+  ---
+  duration_ms: 1423.808152
+  type: 'test'
+  ...
+# Subtest: checkout blocks new and cached payable sessions: payment flag missing test
+ok 76 - checkout blocks new and cached payable sessions: payment flag missing test
+  ---
+  duration_ms: 956.847302
+  type: 'test'
+  ...
+# Subtest: all four frozen offers remain available with live and test readiness
+ok 77 - all four frozen offers remain available with live and test readiness
+  ---
+  duration_ms: 2002.618341
+  type: 'test'
+  ...
+# Subtest: R10 pause blocks all four fresh/cached checkout URLs in a fully ready signed-session runtime
+ok 78 - R10 pause blocks all four fresh/cached checkout URLs in a fully ready signed-session runtime
+  ---
+  duration_ms: 1121.47522
+  type: 'test'
+  ...
+# Subtest: budget exhaustion and service holds leave signed customer routes and webhook authentication available
+ok 79 - budget exhaustion and service holds leave signed customer routes and webhook authentication available
+  ---
+  duration_ms: 270.004352
+  type: 'test'
+  ...
+# Subtest: service holds preserve paid pack, renewal, refund events and duplicate handling
+ok 80 - service holds preserve paid pack, renewal, refund events and duplicate handling
+  ---
+  duration_ms: 77.875326
+  type: 'test'
+  ...
+# Subtest: prepare freezes old_photo and four credits with aspect-safe private pixels
+ok 81 - prepare freezes old_photo and four credits with aspect-safe private pixels
+  ---
+  duration_ms: 625.955312
+  type: 'test'
+  ...
+# Subtest: default face is one credit, both free tools are zero, and unknown types never normalize/store
+ok 82 - default face is one credit, both free tools are zero, and unknown types never normalize/store
+  ---
+  duration_ms: 256.601929
+  type: 'test'
+  ...
+# Subtest: idempotency binds restoration type so a face quote cannot be replayed as old-photo
+ok 83 - idempotency binds restoration type so a face quote cannot be replayed as old-photo
+  ---
+  duration_ms: 100.121936
+  type: 'test'
+  ...
+# Subtest: durable old-photo job calls one whole-photo endpoint and returns original frame at 2x after output moderation
+ok 84 - durable old-photo job calls one whole-photo endpoint and returns original frame at 2x after output moderation
+  ---
+  duration_ms: 708.971575
+  type: 'test'
+  ...
+# Subtest: free whole-photo uses the same single-model geometry and moderation pipeline
+ok 85 - free whole-photo uses the same single-model geometry and moderation pipeline
+  ---
+  duration_ms: 164.316118
+  type: 'test'
+  ...
+# Subtest: 512 free old-photo padding/output geometry 512x341
+ok 86 - 512 free old-photo padding/output geometry 512x341
+  ---
+  duration_ms: 2366.542253
+  type: 'test'
+  ...
+# Subtest: 512 free old-photo padding/output geometry 341x512
+ok 87 - 512 free old-photo padding/output geometry 341x512
+  ---
+  duration_ms: 2177.227401
+  type: 'test'
+  ...
+# Subtest: free whole-photo cannot bypass 512 input bound
+ok 88 - free whole-photo cannot bypass 512 input bound
+  ---
+  duration_ms: 859.72223
+  type: 'test'
+  ...
+# Subtest: invalid whole-photo jobs fail closed before any private input, moderation or model spend
+ok 89 - invalid whole-photo jobs fail closed before any private input, moderation or model spend
+  ---
+  duration_ms: 109.965787
+  type: 'test'
+  ...
+# Subtest: approved credit catalog has two monthly subscriptions and two one-time packs, explicit credits and calendar expiry
+ok 90 - approved credit catalog has two monthly subscriptions and two one-time packs, explicit credits and calendar expiry
+  ---
+  duration_ms: 7.47667
+  type: 'test'
+  ...
+# (node:3170101) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: store freezes restoration type and rejects invalid new quote cost/type/mode combinations
+ok 91 - store freezes restoration type and rejects invalid new quote cost/type/mode combinations
+  ---
+  duration_ms: 365.152465
+  type: 'test'
+  ...
+# Subtest: consumption atomically copies server quote type, reserves and settles exact 1/4 credits
+ok 92 - consumption atomically copies server quote type, reserves and settles exact 1/4 credits
+  ---
+  duration_ms: 532.392386
+  type: 'test'
+  ...
+# Subtest: free face confirmation ignores forged client type and persists zero credits
+ok 93 - free face confirmation ignores forged client type and persists zero credits
+  ---
+  duration_ms: 227.748753
+  type: 'test'
+  ...
+# Subtest: failed paid confirmation rolls back job, quote, reservation, allocation and outbox together
+ok 94 - failed paid confirmation rolls back job, quote, reservation, allocation and outbox together
+  ---
+  duration_ms: 338.152593
+  type: 'test'
+  ...
+# Subtest: populated forward upgrade preserves every row, dependency, index and AUTOINCREMENT high-water mark
+ok 95 - populated forward upgrade preserves every row, dependency, index and AUTOINCREMENT high-water mark
+  ---
+  duration_ms: 446.893572
+  type: 'test'
+  ...
+# Subtest: shared Google free hold and rolling cooldown across tools: face first
+ok 96 - shared Google free hold and rolling cooldown across tools: face first
+  ---
+  duration_ms: 348.188433
+  type: 'test'
+  ...
+# Subtest: shared Google free hold and rolling cooldown across tools: old_photo first
+ok 97 - shared Google free hold and rolling cooldown across tools: old_photo first
+  ---
+  duration_ms: 479.429652
+  type: 'test'
+  ...
+# Subtest: shared-free forward migration preserves populated old-photo jobs, ledgers and rollback atomically
+ok 98 - shared-free forward migration preserves populated old-photo jobs, ledgers and rollback atomically
+  ---
+  duration_ms: 239.05547
+  type: 'test'
+  ...
+# Subtest: quota auto-selection advertises first verified Google opportunity but includes shared daily capacity
+ok 99 - quota auto-selection advertises first verified Google opportunity but includes shared daily capacity
+  ---
+  duration_ms: 206.964933
+  type: 'test'
+  ...
+# Subtest: subscription checkout is one atomic shared owner gate; pending or unknown cannot open a second subscription
+ok 100 - subscription checkout is one atomic shared owner gate; pending or unknown cannot open a second subscription
+  ---
+  duration_ms: 196.10513
+  type: 'test'
+  ...
+# Subtest: existing subscription checkout rows block a second sale even before a paid invoice arrives
+ok 101 - existing subscription checkout rows block a second sale even before a paid invoice arrives
+  ---
+  duration_ms: 274.869845
+  type: 'test'
+  ...
+# Subtest: fresh schema accepts 0/1/4, defaults type to face and constrains restoration types
+ok 102 - fresh schema accepts 0/1/4, defaults type to face and constrains restoration types
+  ---
+  duration_ms: 303.47073
+  type: 'test'
+  ...
+# Subtest: fal adapter submits only the five approved fields and uses server auth boundary
+ok 103 - fal adapter submits only the five approved fields and uses server auth boundary
+  ---
+  duration_ms: 8.687631
+  type: 'test'
+  ...
+# Subtest: fal adapter exposes deterministic queue status and result boundaries
+ok 104 - fal adapter exposes deterministic queue status and result boundaries
+  ---
+  duration_ms: 7.59447
+  type: 'test'
+  ...
+# Subtest: fal adapter rejects unknown fields and malformed request ids before transport
+ok 105 - fal adapter rejects unknown fields and malformed request ids before transport
+  ---
+  duration_ms: 2.637125
+  type: 'test'
+  ...
+# Subtest: fal state and error mapping is fail-closed and retry-aware
+ok 106 - fal state and error mapping is fail-closed and retry-aware
+  ---
+  duration_ms: 0.547889
+  type: 'test'
+  ...
+# Subtest: adapter transport failures never expose provider secret or claim success
+ok 107 - adapter transport failures never expose provider secret or claim success
+  ---
+  duration_ms: 1.771408
+  type: 'test'
+  ...
+# Subtest: fal adapter enforces numeric provider fidelity and the frozen product upscale preset
+ok 108 - fal adapter enforces numeric provider fidelity and the frozen product upscale preset
+  ---
+  duration_ms: 3.610208
+  type: 'test'
+  ...
+# Subtest: unknown and empty provider states fail closed
+ok 109 - unknown and empty provider states fail closed
+  ---
+  duration_ms: 0.735966
+  type: 'test'
+  ...
+# Subtest: completed results require a valid image and reject provider errors
+ok 110 - completed results require a valid image and reject provider errors
+  ---
+  duration_ms: 3.027531
+  type: 'test'
+  ...
+# Subtest: provider HTTP failures map 401/403, 429, 5xx and timeout without secret disclosure
+ok 111 - provider HTTP failures map 401/403, 429, 5xx and timeout without secret disclosure
+  ---
+  duration_ms: 3.724634
+  type: 'test'
+  ...
+# Subtest: whole-photo adapter makes exactly one model submission with explicit supported fields and resumes endpoint-family queue paths
+ok 112 - whole-photo adapter makes exactly one model submission with explicit supported fields and resumes endpoint-family queue paths
+  ---
+  duration_ms: 9.520822
+  type: 'test'
+  ...
+# Subtest: Google OAuth is default-off and advertises no credentials
+ok 113 - Google OAuth is default-off and advertises no credentials
+  ---
+  duration_ms: 243.920352
+  type: 'test'
+  ...
+# Subtest: Google bootstrap config exposes only the public Turnstile site key
+ok 114 - Google bootstrap config exposes only the public Turnstile site key
+  ---
+  duration_ms: 13.735732
+  type: 'test'
+  ...
+# Subtest: app session bootstrap remains protected by Turnstile, while an existing app session may start Google OAuth
+ok 115 - app session bootstrap remains protected by Turnstile, while an existing app session may start Google OAuth
+  ---
+  duration_ms: 96.939547
+  type: 'test'
+  ...
+# Subtest: direct Google OAuth bootstrap issues only bounded secure transient cookies before callback
+ok 116 - direct Google OAuth bootstrap issues only bounded secure transient cookies before callback
+  ---
+  duration_ms: 17.375795
+  type: 'test'
+  ...
+# Subtest: overlapping Google sign-in attempts keep independent callback bindings
+ok 117 - overlapping Google sign-in attempts keep independent callback bindings
+  ---
+  duration_ms: 31.007797
+  type: 'test'
+  ...
+# Subtest: authorization code transaction uses exact callback, PKCE and one-time expiry
+ok 118 - authorization code transaction uses exact callback, PKCE and one-time expiry
+  ---
+  duration_ms: 15.276041
+  type: 'test'
+  ...
+# Subtest: OAuth verifier is encrypted at rest and decrypts only with bound transaction context
+ok 119 - OAuth verifier is encrypted at rest and decrypts only with bound transaction context
+  ---
+  duration_ms: 15.589094
+  type: 'test'
+  ...
+# Subtest: MemoryStore stores ciphertext and cleans consumed transactions in bounded batches
+ok 120 - MemoryStore stores ciphertext and cleans consumed transactions in bounded batches
+  ---
+  duration_ms: 12.387094
+  type: 'test'
+  ...
+# Subtest: OAuth cleanup preserves active transactions and retries after a cleanup failure
+ok 121 - OAuth cleanup preserves active transactions and retries after a cleanup failure
+  ---
+  duration_ms: 6.777227
+  type: 'test'
+  ...
+# Subtest: callback cannot authorize without an ID-token verifier
+ok 122 - callback cannot authorize without an ID-token verifier
+  ---
+  duration_ms: 16.685191
+  type: 'test'
+  ...
+# Subtest: successful OAuth callback returns the user to the original same-origin page without identity in URL
+ok 123 - successful OAuth callback returns the user to the original same-origin page without identity in URL
+  ---
+  duration_ms: 20.379944
+  type: 'test'
+  ...
+# Subtest: OAuth return target rejects an external URL and falls back to the same-origin home page
+ok 124 - OAuth return target rejects an external URL and falls back to the same-origin home page
+  ---
+  duration_ms: 13.196463
+  type: 'test'
+  ...
+# Subtest: OAuth callback success never returns the raw account JSON payload
+ok 125 - OAuth callback success never returns the raw account JSON payload
+  ---
+  duration_ms: 21.496686
+  type: 'test'
+  ...
+# Subtest: a verified returning Google subject resumes its existing account instead of failing for a new browser visitor
+ok 126 - a verified returning Google subject resumes its existing account instead of failing for a new browser visitor
+  ---
+  duration_ms: 13.966901
+  type: 'test'
+  ...
+# Subtest: Google ID-token claims reject issuer, audience and unverified email
+ok 127 - Google ID-token claims reject issuer, audience and unverified email
+  ---
+  duration_ms: 2.567115
+  type: 'test'
+  ...
+# Subtest: production verifier validates RS256 signature, claims and fails closed on mutations
+ok 128 - production verifier validates RS256 signature, claims and fails closed on mutations
+  ---
+  duration_ms: 453.137883
+  type: 'test'
+  ...
+# Subtest: JWKS cache expiry, kid miss, transport failure and unsupported algorithms fail closed
+ok 129 - JWKS cache expiry, kid miss, transport failure and unsupported algorithms fail closed
+  ---
+  duration_ms: 132.576465
+  type: 'test'
+  ...
+# Subtest: R9 fresh sign-in establishes a readable server session, not merely a redirect
+ok 130 - R9 fresh sign-in establishes a readable server session, not merely a redirect
+  ---
+  duration_ms: 1114.152115
+  type: 'test'
+  ...
+# Subtest: R9 www navigation canonicalizes before host-only cookie and completes on apex
+ok 131 - R9 www navigation canonicalizes before host-only cookie and completes on apex
+  ---
+  duration_ms: 57.011956
+  type: 'test'
+  ...
+# Subtest: R9 simultaneous begins complete in start order after session installation
+ok 132 - R9 simultaneous begins complete in start order after session installation
+  ---
+  duration_ms: 93.161059
+  type: 'test'
+  ...
+# Subtest: R9 simultaneous begins complete in reverse order after session installation
+ok 133 - R9 simultaneous begins complete in reverse order after session installation
+  ---
+  duration_ms: 102.218304
+  type: 'test'
+  ...
+# Subtest: R9 real protected-route session renewal during consent preserves callback binding
+ok 134 - R9 real protected-route session renewal during consent preserves callback binding
+  ---
+  duration_ms: 47.795966
+  type: 'test'
+  ...
+# Subtest: R9 transport failure remains closed and a fresh attempt recovers
+ok 135 - R9 transport failure remains closed and a fresh attempt recovers
+  ---
+  duration_ms: 86.400354
+  type: 'test'
+  ...
+# Subtest: R9 nonce failure remains closed and a fresh attempt recovers
+ok 136 - R9 nonce failure remains closed and a fresh attempt recovers
+  ---
+  duration_ms: 110.119343
+  type: 'test'
+  ...
+# Subtest: R9 audience failure remains closed and a fresh attempt recovers
+ok 137 - R9 audience failure remains closed and a fresh attempt recovers
+  ---
+  duration_ms: 62.488486
+  type: 'test'
+  ...
+# Subtest: R9 signature failure remains closed and a fresh attempt recovers
+ok 138 - R9 signature failure remains closed and a fresh attempt recovers
+  ---
+  duration_ms: 64.937267
+  type: 'test'
+  ...
+# Subtest: R9 cancellation consumes state and HTML retry preserves original page
+ok 139 - R9 cancellation consumes state and HTML retry preserves original page
+  ---
+  duration_ms: 51.163782
+  type: 'test'
+  ...
+# Subtest: R9 missing-state rejects before token exchange
+ok 140 - R9 missing-state rejects before token exchange
+  ---
+  duration_ms: 40.14094
+  type: 'test'
+  ...
+# Subtest: R9 unknown-state rejects before token exchange
+ok 141 - R9 unknown-state rejects before token exchange
+  ---
+  duration_ms: 18.862489
+  type: 'test'
+  ...
+# Subtest: R9 missing-binding rejects before token exchange
+ok 142 - R9 missing-binding rejects before token exchange
+  ---
+  duration_ms: 22.702344
+  type: 'test'
+  ...
+# Subtest: R9 wrong-binding rejects before token exchange
+ok 143 - R9 wrong-binding rejects before token exchange
+  ---
+  duration_ms: 18.715465
+  type: 'test'
+  ...
+# Subtest: R9 external return target cannot escape or re-enter authentication
+ok 144 - R9 external return target cannot escape or re-enter authentication
+  ---
+  duration_ms: 51.423762
+  type: 'test'
+  ...
+# Subtest: R9 protocol-relative return target cannot escape or re-enter authentication
+ok 145 - R9 protocol-relative return target cannot escape or re-enter authentication
+  ---
+  duration_ms: 33.202778
+  type: 'test'
+  ...
+# Subtest: R9 backslash return target cannot escape or re-enter authentication
+ok 146 - R9 backslash return target cannot escape or re-enter authentication
+  ---
+  duration_ms: 32.286859
+  type: 'test'
+  ...
+# Subtest: R9 callback return target cannot escape or re-enter authentication
+ok 147 - R9 callback return target cannot escape or re-enter authentication
+  ---
+  duration_ms: 51.586097
+  type: 'test'
+  ...
+# Subtest: R9 completion return target cannot escape or re-enter authentication
+ok 148 - R9 completion return target cannot escape or re-enter authentication
+  ---
+  duration_ms: 35.239901
+  type: 'test'
+  ...
+# Subtest: R9 auth-route-alias return target cannot re-enter authentication
+ok 149 - R9 auth-route-alias return target cannot re-enter authentication
+  ---
+  duration_ms: 27.529588
+  type: 'test'
+  ...
+# Subtest: R3 reserved return namespace /auth
+ok 150 - R3 reserved return namespace /auth
+  ---
+  duration_ms: 51.18272
+  type: 'test'
+  ...
+# Subtest: R3 reserved return namespace /auth/
+ok 151 - R3 reserved return namespace /auth/
+  ---
+  duration_ms: 45.789161
+  type: 'test'
+  ...
+# Subtest: R3 reserved return namespace /auth/google/begin
+ok 152 - R3 reserved return namespace /auth/google/begin
+  ---
+  duration_ms: 42.840639
+  type: 'test'
+  ...
+# Subtest: R3 reserved return namespace /auth/google/begin/?from=header\#retry
+ok 153 - R3 reserved return namespace /auth/google/begin/?from=header\#retry
+  ---
+  duration_ms: 36.265867
+  type: 'test'
+  ...
+# Subtest: R3 reserved return namespace /auth/google/callback?code=synthetic
+ok 154 - R3 reserved return namespace /auth/google/callback?code=synthetic
+  ---
+  duration_ms: 38.896128
+  type: 'test'
+  ...
+# Subtest: R3 reserved return namespace /auth/complete/
+ok 155 - R3 reserved return namespace /auth/complete/
+  ---
+  duration_ms: 46.715708
+  type: 'test'
+  ...
+# Subtest: R3 reserved return namespace /auth/account
+ok 156 - R3 reserved return namespace /auth/account
+  ---
+  duration_ms: 26.888913
+  type: 'test'
+  ...
+# Subtest: R3 reserved return namespace /auth/logout
+ok 157 - R3 reserved return namespace /auth/logout
+  ---
+  duration_ms: 38.249227
+  type: 'test'
+  ...
+# Subtest: R3 reserved return namespace /auth/google/bootstrap-config
+ok 158 - R3 reserved return namespace /auth/google/bootstrap-config
+  ---
+  duration_ms: 31.490811
+  type: 'test'
+  ...
+# Subtest: R3 reserved return namespace /api/auth
+ok 159 - R3 reserved return namespace /api/auth
+  ---
+  duration_ms: 33.762128
+  type: 'test'
+  ...
+# Subtest: R3 reserved return namespace /api/auth/
+ok 160 - R3 reserved return namespace /api/auth/
+  ---
+  duration_ms: 34.648742
+  type: 'test'
+  ...
+# Subtest: R3 reserved return namespace /api/auth/google/begin
+ok 161 - R3 reserved return namespace /api/auth/google/begin
+  ---
+  duration_ms: 58.103567
+  type: 'test'
+  ...
+# Subtest: R3 reserved return namespace /api/auth/google/begin/?from=header\#retry
+ok 162 - R3 reserved return namespace /api/auth/google/begin/?from=header\#retry
+  ---
+  duration_ms: 36.676542
+  type: 'test'
+  ...
+# Subtest: R3 reserved return namespace /api/auth/google/callback?code=synthetic
+ok 163 - R3 reserved return namespace /api/auth/google/callback?code=synthetic
+  ---
+  duration_ms: 32.950314
+  type: 'test'
+  ...
+# Subtest: R3 reserved return namespace /api/auth/complete/
+ok 164 - R3 reserved return namespace /api/auth/complete/
+  ---
+  duration_ms: 68.327647
+  type: 'test'
+  ...
+# Subtest: R3 reserved return namespace /api/auth/account
+ok 165 - R3 reserved return namespace /api/auth/account
+  ---
+  duration_ms: 21.320221
+  type: 'test'
+  ...
+# Subtest: R3 reserved return namespace /api/auth/logout
+ok 166 - R3 reserved return namespace /api/auth/logout
+  ---
+  duration_ms: 22.115873
+  type: 'test'
+  ...
+# Subtest: R3 reserved return namespace /api/auth/google/bootstrap-config
+ok 167 - R3 reserved return namespace /api/auth/google/bootstrap-config
+  ---
+  duration_ms: 12.298282
+  type: 'test'
+  ...
+# Subtest: R3 encoded or normalized unsafe return /auth/%67oogle/begin
+ok 168 - R3 encoded or normalized unsafe return /auth/%67oogle/begin
+  ---
+  duration_ms: 23.447938
+  type: 'test'
+  ...
+# Subtest: R3 encoded or normalized unsafe return /%61uth/google/begin
+ok 169 - R3 encoded or normalized unsafe return /%61uth/google/begin
+  ---
+  duration_ms: 58.755632
+  type: 'test'
+  ...
+# Subtest: R3 encoded or normalized unsafe return /api/%61uth/google/begin
+ok 170 - R3 encoded or normalized unsafe return /api/%61uth/google/begin
+  ---
+  duration_ms: 34.088212
+  type: 'test'
+  ...
+# Subtest: R3 encoded or normalized unsafe return /auth%2fgoogle%2fbegin
+ok 171 - R3 encoded or normalized unsafe return /auth%2fgoogle%2fbegin
+  ---
+  duration_ms: 35.878734
+  type: 'test'
+  ...
+# Subtest: R3 encoded or normalized unsafe return /api%2fauth%2fgoogle%2fbegin
+ok 172 - R3 encoded or normalized unsafe return /api%2fauth%2fgoogle%2fbegin
+  ---
+  duration_ms: 49.790408
+  type: 'test'
+  ...
+# Subtest: R3 encoded or normalized unsafe return /%2561uth/google/begin
+ok 173 - R3 encoded or normalized unsafe return /%2561uth/google/begin
+  ---
+  duration_ms: 29.181971
+  type: 'test'
+  ...
+# Subtest: R3 encoded or normalized unsafe return /pricing/../auth/google/begin
+ok 174 - R3 encoded or normalized unsafe return /pricing/../auth/google/begin
+  ---
+  duration_ms: 35.79988
+  type: 'test'
+  ...
+# Subtest: R3 encoded or normalized unsafe return /pricing/%2e%2e/api/auth/google/begin
+ok 175 - R3 encoded or normalized unsafe return /pricing/%2e%2e/api/auth/google/begin
+  ---
+  duration_ms: 25.080452
+  type: 'test'
+  ...
+# Subtest: R3 encoded or normalized unsafe return /auth%5cgoogle%5cbegin
+ok 176 - R3 encoded or normalized unsafe return /auth%5cgoogle%5cbegin
+  ---
+  duration_ms: 31.720694
+  type: 'test'
+  ...
+# Subtest: R3 encoded or normalized unsafe return /%2fattacker.example/
+ok 177 - R3 encoded or normalized unsafe return /%2fattacker.example/
+  ---
+  duration_ms: 30.877201
+  type: 'test'
+  ...
+# Subtest: R3 encoded or normalized unsafe return /bad%ZZ
+ok 178 - R3 encoded or normalized unsafe return /bad%ZZ
+  ---
+  duration_ms: 39.360601
+  type: 'test'
+  ...
+# Subtest: R3 legitimate original page is preserved /pricing?from=header\#packs
+ok 179 - R3 legitimate original page is preserved /pricing?from=header\#packs
+  ---
+  duration_ms: 35.753286
+  type: 'test'
+  ...
+# Subtest: R3 legitimate original page is preserved /about/
+ok 180 - R3 legitimate original page is preserved /about/
+  ---
+  duration_ms: 26.297682
+  type: 'test'
+  ...
+# Subtest: R3 legitimate original page is preserved /?from=google\#restore-photo
+ok 181 - R3 legitimate original page is preserved /?from=google\#restore-photo
+  ---
+  duration_ms: 27.698651
+  type: 'test'
+  ...
+# Subtest: R3 legitimate original page is preserved /author?next=%2Fauth%2Fgoogle%2Fbegin
+ok 182 - R3 legitimate original page is preserved /author?next=%2Fauth%2Fgoogle%2Fbegin
+  ---
+  duration_ms: 41.638025
+  type: 'test'
+  ...
+# Subtest: R3 legitimate original page is preserved /api/authors
+ok 183 - R3 legitimate original page is preserved /api/authors
+  ---
+  duration_ms: 30.362966
+  type: 'test'
+  ...
+# Subtest: R3 legitimate original page is preserved /photos/caf%C3%A9?label=a%20b\#photo
+ok 184 - R3 legitimate original page is preserved /photos/caf%C3%A9?label=a%20b\#photo
+  ---
+  duration_ms: 67.062511
+  type: 'test'
+  ...
+# Subtest: R9 forged and expired session cookies cannot authenticate later account reads
+ok 185 - R9 forged and expired session cookies cannot authenticate later account reads
+  ---
+  duration_ms: 57.454455
+  type: 'test'
+  ...
+# Subtest: saved OAuth transaction callback at 599s enforces expiry before token exchange and rejects replay
+ok 186 - saved OAuth transaction callback at 599s enforces expiry before token exchange and rejects replay
+  ---
+  duration_ms: 370.332378
+  type: 'test'
+  ...
+# Subtest: saved OAuth transaction callback at 600s enforces expiry before token exchange and rejects replay
+ok 187 - saved OAuth transaction callback at 600s enforces expiry before token exchange and rejects replay
+  ---
+  duration_ms: 49.544458
+  type: 'test'
+  ...
+# Subtest: saved OAuth transaction callback at 601s enforces expiry before token exchange and rejects replay
+ok 188 - saved OAuth transaction callback at 601s enforces expiry before token exchange and rejects replay
+  ---
+  duration_ms: 31.27127
+  type: 'test'
+  ...
+# Subtest: both overlapping anonymous flows complete after the first callback installs a session
+ok 189 - both overlapping anonymous flows complete after the first callback installs a session
+  ---
+  duration_ms: 31.717255
+  type: 'test'
+  ...
+# Subtest: session renewal during Google consent does not invalidate the original-page callback
+ok 190 - session renewal during Google consent does not invalidate the original-page callback
+  ---
+  duration_ms: 27.269953
+  type: 'test'
+  ...
+# Subtest: www begin moves to the configured callback origin before creating any host-only binding
+ok 191 - www begin moves to the configured callback origin before creating any host-only binding
+  ---
+  duration_ms: 3.023051
+  type: 'test'
+  ...
+# Subtest: browser cancellation offers a clean retry without leaking callback parameters or creating an account
+ok 192 - browser cancellation offers a clean retry without leaking callback parameters or creating an account
+  ---
+  duration_ms: 43.473262
+  type: 'test'
+  ...
+# Subtest: OAuth redirects are never cacheable and do not forward callback URL as referrer
+ok 193 - OAuth redirects are never cacheable and do not forward callback URL as referrer
+  ---
+  duration_ms: 12.914541
+  type: 'test'
+  ...
+# Subtest: callback still fails closed for missing-binding
+ok 194 - callback still fails closed for missing-binding
+  ---
+  duration_ms: 19.774591
+  type: 'test'
+  ...
+# Subtest: callback still fails closed for wrong-binding
+ok 195 - callback still fails closed for wrong-binding
+  ---
+  duration_ms: 36.723272
+  type: 'test'
+  ...
+# Subtest: callback still fails closed for wrong-state
+ok 196 - callback still fails closed for wrong-state
+  ---
+  duration_ms: 17.000436
+  type: 'test'
+  ...
+# Subtest: callback still fails closed for wrong-nonce
+ok 197 - callback still fails closed for wrong-nonce
+  ---
+  duration_ms: 9.634078
+  type: 'test'
+  ...
+# Subtest: arbitrary photo ratios use deterministic padding, never resize/stretch/crop original pixels
+ok 198 - arbitrary photo ratios use deterministic padding, never resize/stretch/crop original pixels
+  ---
+  duration_ms: 5872.594295
+  type: 'test'
+  ...
+# (node:3170220) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: normalization atomically consumes the same UTC daily and lifetime operating budget
+ok 199 - normalization atomically consumes the same UTC daily and lifetime operating budget
+  ---
+  duration_ms: 151.413444
+  type: 'test'
+  ...
+# Subtest: public runtime budget gate fails closed without changing customer status routes
+ok 200 - public runtime budget gate fails closed without changing customer status routes
+  ---
+  duration_ms: 311.582246
+  type: 'test'
+  ...
+# Subtest: default runtime SQLite paid face cost1 32 unknown dispatch reserves once and resumes unknown request
+ok 201 - default runtime SQLite paid face cost1 32 unknown dispatch reserves once and resumes unknown request
+  ---
+  duration_ms: 468.083153
+  type: 'test'
+  ...
+# Subtest: default runtime SQLite paid old_photo cost4 32 unknown dispatch reserves once and resumes unknown request
+ok 202 - default runtime SQLite paid old_photo cost4 32 unknown dispatch reserves once and resumes unknown request
+  ---
+  duration_ms: 364.577902
+  type: 'test'
+  ...
+# Subtest: default runtime SQLite paid face cost1 4096 unknown dispatch reserves once and resumes unknown request
+ok 203 - default runtime SQLite paid face cost1 4096 unknown dispatch reserves once and resumes unknown request
+  ---
+  duration_ms: 3971.167621
+  type: 'test'
+  ...
+# Subtest: default runtime SQLite paid old_photo cost4 4096 unknown dispatch reserves once and resumes unknown request
+ok 204 - default runtime SQLite paid old_photo cost4 4096 unknown dispatch reserves once and resumes unknown request
+  ---
+  duration_ms: 6391.185199
+  type: 'test'
+  ...
+# Subtest: default runtime SQLite paid face cost1 4096 success dispatch reserves once and resumes unknown request
+ok 205 - default runtime SQLite paid face cost1 4096 success dispatch reserves once and resumes unknown request
+  ---
+  duration_ms: 30844.408723
+  type: 'test'
+  ...
+# Subtest: default runtime SQLite paid old_photo cost4 4096 success dispatch reserves once and resumes unknown request
+ok 206 - default runtime SQLite paid old_photo cost4 4096 success dispatch reserves once and resumes unknown request
+  ---
+  duration_ms: 15874.175496
+  type: 'test'
+  ...
+# Subtest: default runtime SQLite paid face cost0 4096 success dispatch reserves once and resumes unknown request
+ok 207 - default runtime SQLite paid face cost0 4096 success dispatch reserves once and resumes unknown request
+  ---
+  duration_ms: 23959.933766
+  type: 'test'
+  ...
+# Subtest: default runtime SQLite paid old_photo cost0 4096 success dispatch reserves once and resumes unknown request
+ok 208 - default runtime SQLite paid old_photo cost0 4096 success dispatch reserves once and resumes unknown request
+  ---
+  duration_ms: 18401.41691
+  type: 'test'
+  ...
+# Subtest: checkout funding claim is atomic, idempotent and bounded by outstanding current allowances
+ok 209 - checkout funding claim is atomic, idempotent and bounded by outstanding current allowances
+  ---
+  duration_ms: 102.711586
+  type: 'test'
+  ...
+# Subtest: checkout reservation only releases after provider-confirmed irreversible expiry; unknown and browser cancellation retain hold
+ok 210 - checkout reservation only releases after provider-confirmed irreversible expiry; unknown and browser cancellation retain hold
+  ---
+  duration_ms: 118.003318
+  type: 'test'
+  ...
+# Subtest: forward SQLite budget migration backfills historical normalization/provider reservations and rollback preserves them
+ok 211 - forward SQLite budget migration backfills historical normalization/provider reservations and rollback preserves them
+  ---
+  duration_ms: 94.429778
+  type: 'test'
+  ...
+# Subtest: competing normalization admissions conserve aggregate counters when the final daily slot loses
+ok 212 - competing normalization admissions conserve aggregate counters when the final daily slot loses
+  ---
+  duration_ms: 105.01826
+  type: 'test'
+  ...
+# Subtest: legacy submissions share the operating ceiling without charging an existing R12 scheduler attempt twice
+ok 213 - legacy submissions share the operating ceiling without charging an existing R12 scheduler attempt twice
+  ---
+  duration_ms: 155.355763
+  type: 'test'
+  ...
+# Subtest: real current-period invoice grant is counted before new SKU funding; renewals remain independent of budget exhaustion
+ok 214 - real current-period invoice grant is counted before new SKU funding; renewals remain independent of budget exhaustion
+  ---
+  duration_ms: 259.15846
+  type: 'test'
+  ...
+# Subtest: real Stripe client expiry evidence binds exact owner, price, mode and unpaid terminal state
+ok 215 - real Stripe client expiry evidence binds exact owner, price, mode and unpaid terminal state
+  ---
+  duration_ms: 2.761434
+  type: 'test'
+  ...
+# {"event":"job_processing_error","job_id":"ledger-job","code":"unknown_state","name":"Error","message":"unknown"}
+# {"event":"job_processing_error","job_id":"ledger-job","code":"unknown_state","name":"Error","message":"unknown"}
+# {"event":"job_processing_error","job_id":"ledger-job","code":"PROVIDER_SUBMISSION_AMBIGUOUS","name":"Error","message":"provider submit outcome is ambiguous"}
+# {"event":"job_processing_error","job_id":"ledger-job","code":"PROVIDER_SUBMISSION_AMBIGUOUS","name":"Error","message":"provider submit omitted request id"}
+# {"event":"job_processing_error","job_id":"ledger-job","code":"PROVIDER_REQUEST_PERSISTENCE_FAILED","name":"Error","message":"provider request persistence failed"}
+# {"event":"job_processing_error","job_id":"ledger-job","code":"PROVIDER_REQUEST_PERSISTENCE_FAILED","name":"Error","message":"provider request persistence failed"}
+# {"event":"job_processing_error","job_id":"ledger-job","code":"GENERATION_FAILED","name":"Error","message":"D1 lost response"}
+# Subtest: ambiguous outcomes stay processing, retain reservation and never resubmit across redelivery
+ok 216 - ambiguous outcomes stay processing, retain reservation and never resubmit across redelivery
+  ---
+  duration_ms: 70.606501
+  type: 'test'
+  ...
+# Subtest: confirmed failure and moderation rejection release; reconciled success completes atomically once
+ok 217 - confirmed failure and moderation rejection release; reconciled success completes atomically once
+  ---
+  duration_ms: 29.962274
+  type: 'test'
+  ...
+# Subtest: queue persistence outages cannot overwrite unresolved or atomically completed jobs as failed
+ok 218 - queue persistence outages cannot overwrite unresolved or atomically completed jobs as failed
+  ---
+  duration_ms: 29.329891
+  type: 'test'
+  ...
+# Subtest: paused reconciliation validates reservation and remains observation-only
+ok 219 - paused reconciliation validates reservation and remains observation-only
+  ---
+  duration_ms: 0.481004
+  type: 'test'
+  ...
+# Subtest: budget-held processing job may resume only through a fresh atomic claim
+ok 220 - budget-held processing job may resume only through a fresh atomic claim
+  ---
+  duration_ms: 1.016554
+  type: 'test'
+  ...
+# Subtest: invalid reservation and budget gate prohibit provider calls without settlement
+ok 221 - invalid reservation and budget gate prohibit provider calls without settlement
+  ---
+  duration_ms: 7.228767
+  type: 'test'
+  ...
+# (node:3170249) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: R10 actual SQL cross-lot debit and next subscription period preserve independent packs
+ok 222 - R10 actual SQL cross-lot debit and next subscription period preserve independent packs
+  ---
+  duration_ms: 381.289139
+  type: 'test'
+  ...
+# Subtest: R10 actual SQL upload queue failure releases admission and replay never enqueues again
+ok 223 - R10 actual SQL upload queue failure releases admission and replay never enqueues again
+  ---
+  duration_ms: 479.654166
+  type: 'test'
+  ...
+# Subtest: R10 global submit cap is shared by distinct visitors and invalid pixel configuration fails closed
+ok 224 - R10 global submit cap is shared by distinct visitors and invalid pixel configuration fails closed
+  ---
+  duration_ms: 143.679973
+  type: 'test'
+  ...
+# Subtest: R10 cache drift after reservation is quarantined, never erased at success
+ok 225 - R10 cache drift after reservation is quarantined, never erased at success
+  ---
+  duration_ms: 153.873153
+  type: 'test'
+  ...
+# Subtest: R10 failed refund preserves the right to a new request while the old request remains idempotent
+ok 226 - R10 failed refund preserves the right to a new request while the old request remains idempotent
+  ---
+  duration_ms: 194.075251
+  type: 'test'
+  ...
+# Subtest: R10 pack admission and atomic success create exactly one transaction with pack source
+ok 227 - R10 pack admission and atomic success create exactly one transaction with pack source
+  ---
+  duration_ms: 286.780413
+  type: 'test'
+  ...
+# Subtest: R10 API rejects exhausted trial with zero balance before queue submission
+ok 228 - R10 API rejects exhausted trial with zero balance before queue submission
+  ---
+  duration_ms: 210.168381
+  type: 'test'
+  ...
+# Subtest: R10 concurrency last credit/trial, concurrent completion exactly once, failed mutation rollback
+ok 229 - R10 concurrency last credit/trial, concurrent completion exactly once, failed mutation rollback
+  ---
+  duration_ms: 374.94502
+  type: 'test'
+  ...
+# Subtest: R10 retention preserves unresolved provider ID in accounting reservation after private asset tombstone
+ok 230 - R10 retention preserves unresolved provider ID in accounting reservation after private asset tombstone
+  ---
+  duration_ms: 184.702753
+  type: 'test'
+  ...
+# Subtest: R10 Stripe refund read uses GET and returns verification fields without creating payment objects
+ok 231 - R10 Stripe refund read uses GET and returns verification fields without creating payment objects
+  ---
+  duration_ms: 9.518756
+  type: 'test'
+  ...
+# Subtest: R10 durable refund recovery retrieves the existing external ID and validates payment ownership
+ok 232 - R10 durable refund recovery retrieves the existing external ID and validates payment ownership
+  ---
+  duration_ms: 260.794414
+  type: 'test'
+  ...
+# Subtest: R10 definitive failure permits one re-reserved retry; unknown never authorizes retry
+ok 233 - R10 definitive failure permits one re-reserved retry; unknown never authorizes retry
+  ---
+  duration_ms: 208.726728
+  type: 'test'
+  ...
+# Subtest: R10 actual SQL consumer pending outcome retains reservation then trusted failure releases without resubmit
+ok 234 - R10 actual SQL consumer pending outcome retains reservation then trusted failure releases without resubmit
+  ---
+  duration_ms: 163.658497
+  type: 'test'
+  ...
+# Subtest: R10 real SQL completion CHECK and zero-row failures leave lot/job/cache/main transaction unchanged
+ok 235 - R10 real SQL completion CHECK and zero-row failures leave lot/job/cache/main transaction unchanged
+  ---
+  duration_ms: 379.754927
+  type: 'test'
+  ...
+# Subtest: R10 expiry boundary/cron delay, disputed lot, and refund release do not leak usable credits
+ok 236 - R10 expiry boundary/cron delay, disputed lot, and refund release do not leak usable credits
+  ---
+  duration_ms: 294.688522
+  type: 'test'
+  ...
+# Subtest: R10 populated historical upgrade preserves pack/child rows and quarantines unexplained aggregate
+ok 237 - R10 populated historical upgrade preserves pack/child rows and quarantines unexplained aggregate
+  ---
+  duration_ms: 315.217641
+  type: 'test'
+  ...
+# Subtest: R10 partial refund after success rounds down and duplicate concurrent reserve cannot strand credits
+ok 238 - R10 partial refund after success rounds down and duplicate concurrent reserve cannot strand credits
+  ---
+  duration_ms: 281.840602
+  type: 'test'
+  ...
+# Subtest: R10 quota API reports reserved trial unavailable and explicit reconciliation without erasing history
+ok 239 - R10 quota API reports reserved trial unavailable and explicit reconciliation without erasing history
+  ---
+  duration_ms: 251.746509
+  type: 'test'
+  ...
+# Subtest: R10 refund API never confirms pending or releases a timeout; durable replay makes no second refund
+ok 240 - R10 refund API never confirms pending or releases a timeout; durable replay makes no second refund
+  ---
+  duration_ms: 889.461216
+  type: 'test'
+  ...
+# Subtest: R10 consumer budget fail-closed, one global submission, and durable replay prevention
+ok 241 - R10 consumer budget fail-closed, one global submission, and durable replay prevention
+  ---
+  duration_ms: 191.347466
+  type: 'test'
+  ...
+# Subtest: R10 pack fulfillment zero-row failure rolls back every SQL mutation
+ok 242 - R10 pack fulfillment zero-row failure rolls back every SQL mutation
+  ---
+  duration_ms: 220.94374
+  type: 'test'
+  ...
+# Subtest: R10 refund pending/unknown retains funds and confirmed success conserves remaining+used+refunded
+ok 243 - R10 refund pending/unknown retains funds and confirmed success conserves remaining+used+refunded
+  ---
+  duration_ms: 308.197588
+  type: 'test'
+  ...
+# Subtest: R10 renewal preserves packs; duplicate invoice/period and older invoices do not refresh consumption
+ok 244 - R10 renewal preserves packs; duplicate invoice/period and older invoices do not refresh consumption
+  ---
+  duration_ms: 222.748402
+  type: 'test'
+  ...
+# (node:3170287) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: R10 ledger migration upgrades historical rows and transaction rollback restores the exact old schema/book
+ok 245 - R10 ledger migration upgrades historical rows and transaction rollback restores the exact old schema/book
+  ---
+  duration_ms: 51.835421
+  type: 'test'
+  ...
+# Subtest: R10 F1 serialized multipart 20MiB +/-1 respects file size independently of finite framing overhead
+ok 246 - R10 F1 serialized multipart 20MiB +/-1 respects file size independently of finite framing overhead
+  ---
+  duration_ms: 1665.757617
+  type: 'test'
+  ...
+# Subtest: R10 F1 missing/forged Content-Length cannot bypass streaming total cap
+ok 247 - R10 F1 missing/forged Content-Length cannot bypass streaming total cap
+  ---
+  duration_ms: 246.366623
+  type: 'test'
+  ...
+# (node:3170310) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: direct checkout guard precedes cached URLs and Stripe without disabling portal
+ok 248 - direct checkout guard precedes cached URLs and Stripe without disabling portal
+  ---
+  duration_ms: 169.945222
+  type: 'test'
+  ...
+# Subtest: runtime defaults fail closed with an anonymous allowlisted status and no cookie
+ok 249 - runtime defaults fail closed with an anonymous allowlisted status and no cookie
+  ---
+  duration_ms: 20.414691
+  type: 'test'
+  ...
+# Subtest: consumer pause preserves queued work, bypasses input calls, never submits even on redelivery
+ok 250 - consumer pause preserves queued work, bypasses input calls, never submits even on redelivery
+  ---
+  duration_ms: 10.288356
+  type: 'test'
+  ...
+# Subtest: existing requests only poll once; unknown, completed and transport failures never settle or fail
+ok 251 - existing requests only poll once; unknown, completed and transport failures never settle or fail
+  ---
+  duration_ms: 2.774769
+  type: 'test'
+  ...
+# Subtest: runtime protects checkout aliases, uploads and retries before work; queue is wired fail closed
+ok 252 - runtime protects checkout aliases, uploads and retries before work; queue is wired fail closed
+  ---
+  duration_ms: 17.394989
+  type: 'test'
+  ...
+# Subtest: queue repository outage while held never marks a potentially submitted request failed
+ok 253 - queue repository outage while held never marks a potentially submitted request failed
+  ---
+  duration_ms: 2.627415
+  type: 'test'
+  ...
+# Subtest: production release preserves model gates and the original budget while new checkout awaits budget approval
+ok 254 - production release preserves model gates and the original budget while new checkout awaits budget approval
+  ---
+  duration_ms: 1.372921
+  type: 'test'
+  ...
+# Subtest: runtime flags are independent and status strips all non-allowlisted input
+ok 255 - runtime flags are independent and status strips all non-allowlisted input
+  ---
+  duration_ms: 17.067422
+  type: 'test'
+  ...
+# Subtest: held runtime leaves actual portal/refund/support/result/download routes accessible via synthetic adapters
+ok 256 - held runtime leaves actual portal/refund/support/result/download routes accessible via synthetic adapters
+  ---
+  duration_ms: 24.679539
+  type: 'test'
+  ...
+# Subtest: held SQL runtime claims one refund POST and reconciles pending/local failure by GET only
+ok 257 - held SQL runtime claims one refund POST and reconciles pending/local failure by GET only
+  ---
+  duration_ms: 1029.585697
+  type: 'test'
+  ...
+# (node:3170318) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: R2 risk event ownership, replay and transaction rollback preserve book
+ok 258 - R2 risk event ownership, replay and transaction rollback preserve book
+  ---
+  duration_ms: 1598.97861
+  type: 'test'
+  ...
+# Subtest: R2 risk arriving at atomic boundary blocks reserve/submit/settlement without losing reservations
+ok 259 - R2 risk arriving at atomic boundary blocks reserve/submit/settlement without losing reservations
+  ---
+  duration_ms: 926.220825
+  type: 'test'
+  ...
+# Subtest: R2 invoice guard preserves concurrent unexplained aggregate, permits legitimate concurrent grant
+ok 260 - R2 invoice guard preserves concurrent unexplained aggregate, permits legitimate concurrent grant
+  ---
+  duration_ms: 665.529834
+  type: 'test'
+  ...
+# Subtest: R2 success guard permits legitimate concurrent pack grant rather than stale snapshot CAS
+ok 261 - R2 success guard permits legitimate concurrent pack grant rather than stale snapshot CAS
+  ---
+  duration_ms: 634.146783
+  type: 'test'
+  ...
+# Subtest: R2 first refund receipt strict fields and trusted GET-only recovery
+ok 262 - R2 first refund receipt strict fields and trusted GET-only recovery
+  ---
+  duration_ms: 1786.584503
+  type: 'test'
+  ...
+# {"event":"job_processing_error","job_id":"j","code":"GENERATION_FAILED","name":"Error","message":"status lost"}
+# {"event":"job_processing_error","job_id":"j","code":"GENERATION_FAILED","name":"Error","message":"result lost"}
+# {"event":"job_processing_error","job_id":"j","code":"PROVIDER_SUBMISSION_AMBIGUOUS","name":"Error","message":"provider submit outcome is ambiguous"}
+# {"event":"job_processing_error","job_id":"j","code":"PROVIDER_REQUEST_PERSISTENCE_FAILED","name":"Error","message":"provider request persistence failed"}
+# (node:3170327) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: QA held full runtime D1 refund pending/local SQL failure recover via one POST and GET only
+ok 263 - QA held full runtime D1 refund pending/local SQL failure recover via one POST and GET only
+  ---
+  duration_ms: 905.286781
+  type: 'test'
+  ...
+# Subtest: QA D1 consumer status/result/deadline unknown -> same original request success exactly once
+ok 264 - QA D1 consumer status/result/deadline unknown -> same original request success exactly once
+  ---
+  duration_ms: 1603.938638
+  type: 'test'
+  ...
+# Subtest: QA actual SQL request persistence rollback rejects absent claim or different ID; status owner match
+ok 265 - QA actual SQL request persistence rollback rejects absent claim or different ID; status owner match
+  ---
+  duration_ms: 281.492565
+  type: 'test'
+  ...
+# Subtest: QA actual D1 manual retry concurrent one enqueue and failed enqueue release
+ok 266 - QA actual D1 manual retry concurrent one enqueue and failed enqueue release
+  ---
+  duration_ms: 832.175078
+  type: 'test'
+  ...
+# Subtest: QA race safety: late unknown handler must not overwrite a concurrent succeeded job
+ok 267 - QA race safety: late unknown handler must not overwrite a concurrent succeeded job
+  ---
+  duration_ms: 119.56987
+  type: 'test'
+  ...
+# Subtest: QA race safety: pre-commit unrelated aggregate drift must not be erased by cache rebuild
+ok 268 - QA race safety: pre-commit unrelated aggregate drift must not be erased by cache rebuild
+  ---
+  duration_ms: 109.967684
+  type: 'test'
+  ...
+# Subtest: QA pack Stripe dispute event must block actual funded lot without manual status mutation
+ok 269 - QA pack Stripe dispute event must block actual funded lot without manual status mutation
+  ---
+  duration_ms: 128.037201
+  type: 'test'
+  ...
+# Subtest: QA refund initial receipt rejects wrong-intent
+ok 270 - QA refund initial receipt rejects wrong-intent
+  ---
+  duration_ms: 113.545663
+  type: 'test'
+  ...
+# Subtest: QA refund initial receipt rejects missing-amount
+ok 271 - QA refund initial receipt rejects missing-amount
+  ---
+  duration_ms: 110.566532
+  type: 'test'
+  ...
+# Subtest: QA subscription dispute uses route null-until and must freeze actual current period
+ok 272 - QA subscription dispute uses route null-until and must freeze actual current period
+  ---
+  duration_ms: 157.501635
+  type: 'test'
+  ...
+# Subtest: R10 offline recovery never authorizes resubmission of unknown or legacy acknowledged jobs
+ok 273 - R10 offline recovery never authorizes resubmission of unknown or legacy acknowledged jobs
+  ---
+  duration_ms: 9.452122
+  type: 'test'
+  ...
+# (node:3170343) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: R12 file SQLite admits exactly the 200th unresolved free success and preserves its singleton across close/reopen and the 90-second restart boundary
+ok 274 - R12 file SQLite admits exactly the 200th unresolved free success and preserves its singleton across close/reopen and the 90-second restart boundary
+  ---
+  duration_ms: 4769.450961
+  type: 'test'
+  ...
+# (node:3170379) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: R12 expiry cleans only due rows, is idempotent, and updateJob accepts legacy and Job-envelope forms without creating attempts
+ok 275 - R12 expiry cleans only due rows, is idempotent, and updateJob accepts legacy and Job-envelope forms without creating attempts
+  ---
+  duration_ms: 4215.16498
+  type: 'test'
+  ...
+# (node:3170392) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: R12 file SQLite explicit DELETE reopens its durable receipt when a real consumer late-writes after sweep, then a fresh repository removes the residual exactly once
+ok 276 - R12 file SQLite explicit DELETE reopens its durable receipt when a real consumer late-writes after sweep, then a fresh repository removes the residual exactly once
+  ---
+  duration_ms: 4958.545349
+  type: 'test'
+  ...
+# {"event":"job_processing_error","job_id":"cleanup-late-write","code":"R2_UNAVAILABLE","name":"Error","message":"output R2 readback unavailable"}
+# Subtest: R12 file SQLite explicit DELETE keeps a deleted terminal when the real consumer late-writes before a sweep receipt
+ok 277 - R12 file SQLite explicit DELETE keeps a deleted terminal when the real consumer late-writes before a sweep receipt
+  ---
+  duration_ms: 4396.336814
+  type: 'test'
+  ...
+# Subtest: R12 file SQLite retention expiry reopens its durable receipt when a real consumer late-writes after sweep, then a fresh repository removes the residual exactly once
+ok 278 - R12 file SQLite retention expiry reopens its durable receipt when a real consumer late-writes after sweep, then a fresh repository removes the residual exactly once
+  ---
+  duration_ms: 4535.548564
+  type: 'test'
+  ...
+# {"event":"job_processing_error","job_id":"cleanup-late-write","code":"R2_UNAVAILABLE","name":"Error","message":"output R2 readback unavailable"}
+# Subtest: R12 file SQLite retention expiry keeps an expired terminal when the real consumer late-writes before a sweep receipt
+ok 279 - R12 file SQLite retention expiry keeps an expired terminal when the real consumer late-writes before a sweep receipt
+  ---
+  duration_ms: 4819.396139
+  type: 'test'
+  ...
+# (node:3170419) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: R12 catalog is exact, public, versioned and old Stripe mappings fail closed
+ok 280 - R12 catalog is exact, public, versioned and old Stripe mappings fail closed
+  ---
+  duration_ms: 32.703805
+  type: 'test'
+  ...
+# Subtest: R12 free policy has exact 30-day boundary and UTC day
+ok 281 - R12 free policy has exact 30-day boundary and UTC day
+  ---
+  duration_ms: 0.714797
+  type: 'test'
+  ...
+# Subtest: R12 paid pixel debit uses inclusive longest-side boundaries and rejects oversized input
+ok 282 - R12 paid pixel debit uses inclusive longest-side boundaries and rejects oversized input
+  ---
+  duration_ms: 14.105483
+  type: 'test'
+  ...
+# Subtest: R12 normalization safety budget is durable, atomic and fail-closed
+ok 283 - R12 normalization safety budget is durable, atomic and fail-closed
+  ---
+  duration_ms: 422.942675
+  type: 'test'
+  ...
+# Subtest: R12 normalizer consumes a real local Pillow decode/resample with non-blank pixels and never silently resizes
+ok 284 - R12 normalizer consumes a real local Pillow decode/resample with non-blank pixels and never silently resizes
+  ---
+  duration_ms: 2372.254024
+  type: 'test'
+  ...
+# Subtest: R12 rejects malformed PNGs and blocks direct multipart bypasses before provider work
+ok 285 - R12 rejects malformed PNGs and blocks direct multipart bypasses before provider work
+  ---
+  duration_ms: 146.552214
+  type: 'test'
+  ...
+# Subtest: R12 local Pillow adapter fully decodes static JPEG and WebP source fixtures before PNG normalization
+ok 286 - R12 local Pillow adapter fully decodes static JPEG and WebP source fixtures before PNG normalization
+  ---
+  duration_ms: 3940.650087
+  type: 'test'
+  ...
+# Subtest: R12 normalizer accepts an ordinary static RGB PNG source before canonical RGBA normalization
+ok 287 - R12 normalizer accepts an ordinary static RGB PNG source before canonical RGBA normalization
+  ---
+  duration_ms: 2029.548122
+  type: 'test'
+  ...
+# Subtest: R12 normalizer accepts a valid RGB PNG emitted by the production image transformer
+ok 288 - R12 normalizer accepts a valid RGB PNG emitted by the production image transformer
+  ---
+  duration_ms: 2273.745034
+  type: 'test'
+  ...
+# Subtest: R12 normalizer awaits the production Images output promise before requesting its response
+ok 289 - R12 normalizer awaits the production Images output promise before requesting its response
+  ---
+  duration_ms: 2537.41619
+  type: 'test'
+  ...
+# Subtest: R12 normalizer accepts a valid multi-scan progressive static JPEG
+ok 290 - R12 normalizer accepts a valid multi-scan progressive static JPEG
+  ---
+  duration_ms: 1056.242942
+  type: 'test'
+  ...
+# Subtest: R12 WebP prepare accepts codec-specific dimensions and persists a normalized quote
+ok 291 - R12 WebP prepare accepts codec-specific dimensions and persists a normalized quote
+  ---
+  duration_ms: 2166.739836
+  type: 'test'
+  ...
+# Subtest: R12 provider output requires complete decoded bytes at exactly committed 2x dimensions
+ok 292 - R12 provider output requires complete decoded bytes at exactly committed 2x dimensions
+  ---
+  duration_ms: 4494.712281
+  type: 'test'
+  ...
+# Subtest: R12 rejects truncated or animated JPEG/WebP containers before normalization
+ok 293 - R12 rejects truncated or animated JPEG/WebP containers before normalization
+  ---
+  duration_ms: 5.774873
+  type: 'test'
+  ...
+# Subtest: R12 rejects JPEGs with truncated scan headers or empty entropy before normalization
+ok 294 - R12 rejects JPEGs with truncated scan headers or empty entropy before normalization
+  ---
+  duration_ms: 7.753454
+  type: 'test'
+  ...
+# Subtest: R12 provider output enforces the normalized byte ceiling before decode
+ok 295 - R12 provider output enforces the normalized byte ceiling before decode
+  ---
+  duration_ms: 0.382352
+  type: 'test'
+  ...
+# Subtest: R12 actual SQLite free dispatch reserves one active job and settles daily success once
+ok 296 - R12 actual SQLite free dispatch reserves one active job and settles daily success once
+  ---
+  duration_ms: 166.210486
+  type: 'test'
+  ...
+# Subtest: R12 free admission permits the 200th success hold but atomically rejects a 201st
+ok 297 - R12 free admission permits the 200th success hold but atomically rejects a 201st
+  ---
+  duration_ms: 195.521863
+  type: 'test'
+  ...
+# Subtest: R12 free settlement creates and increments the UTC settlement-day capacity row atomically
+ok 298 - R12 free settlement creates and increments the UTC settlement-day capacity row atomically
+  ---
+  duration_ms: 300.145281
+  type: 'test'
+  ...
+# Subtest: R12 free dispatch fails closed when the durable USD ceiling would be exceeded
+ok 299 - R12 free dispatch fails closed when the durable USD ceiling would be exceeded
+  ---
+  duration_ms: 327.652631
+  type: 'test'
+  ...
+# Subtest: R12 durable free queue claims before one synthetic provider submission and settles immediately
+ok 300 - R12 durable free queue claims before one synthetic provider submission and settles immediately
+  ---
+  duration_ms: 744.140358
+  type: 'test'
+  ...
+# Subtest: R12 prepare/confirm uses normalized private bytes and atomically creates an outbox job
+ok 301 - R12 prepare/confirm uses normalized private bytes and atomically creates an outbox job
+  ---
+  duration_ms: 1206.40951
+  type: 'test'
+  ...
+# Subtest: R12 same confirmation key replays its original receipt while a real paid consumer is pending or reconciling, without another submit, attempt, outbox, settlement, or hold release
+ok 302 - R12 same confirmation key replays its original receipt while a real paid consumer is pending or reconciling, without another submit, attempt, outbox, settlement, or hold release
+  ---
+  duration_ms: 275.815662
+  type: 'test'
+  ...
+# Subtest: R12 prepare rejects unknown multipart fields and replays the same quote for an idempotent key
+ok 303 - R12 prepare rejects unknown multipart fields and replays the same quote for an idempotent key
+  ---
+  duration_ms: 315.337336
+  type: 'test'
+  ...
+# Subtest: R12 prepare rejects non-enumerated multipart values before normalization, quote, or object writes
+ok 304 - R12 prepare rejects non-enumerated multipart values before normalization, quote, or object writes
+  ---
+  duration_ms: 527.358864
+  type: 'test'
+  ...
+# Subtest: R12 prepare strict-wire matrix rejects raw multipart names, nested values, duplicate members, and mode/version/target combinations before any write
+ok 305 - R12 prepare strict-wire matrix rejects raw multipart names, nested values, duplicate members, and mode/version/target combinations before any write
+  ---
+  duration_ms: 1012.983585
+  type: 'test'
+  ...
+# Subtest: R12 prepare isolates legacy paid sentinel instead of reinterpreting it as a pixel quote
+ok 306 - R12 prepare isolates legacy paid sentinel instead of reinterpreting it as a pixel quote
+  ---
+  duration_ms: 175.27268
+  type: 'test'
+  ...
+# Subtest: R12 paid prepare and confirm with zero exact-version balance reject before quote, job, reservation, outbox, or attempt creation
+ok 307 - R12 paid prepare and confirm with zero exact-version balance reject before quote, job, reservation, outbox, or attempt creation
+  ---
+  duration_ms: 156.436485
+  type: 'test'
+  ...
+# Subtest: R12 expiry deletes assets without erasing an externally submitted provider audit id
+ok 308 - R12 expiry deletes assets without erasing an externally submitted provider audit id
+  ---
+  duration_ms: 131.522689
+  type: 'test'
+  ...
+# Subtest: R12 paid durable outbox recovery works with only the explicit paid budget
+ok 309 - R12 paid durable outbox recovery works with only the explicit paid budget
+  ---
+  duration_ms: 121.689682
+  type: 'test'
+  ...
+# Subtest: R12 expired paid claim cannot strand the singleton provider slot
+ok 310 - R12 expired paid claim cannot strand the singleton provider slot
+  ---
+  duration_ms: 184.06548
+  type: 'test'
+  ...
+# Subtest: R12 scheduler gives an eligible durable free job a turn after four paid claims
+ok 311 - R12 scheduler gives an eligible durable free job a turn after four paid claims
+  ---
+  duration_ms: 154.738132
+  type: 'test'
+  ...
+# Subtest: R12 free admission takes its UTC day, TTL, and cooldown decisions from one mutation clock
+ok 312 - R12 free admission takes its UTC day, TTL, and cooldown decisions from one mutation clock
+  ---
+  duration_ms: 512.680127
+  type: 'test'
+  ...
+# Subtest: R12 paid/free fairness uses the same mutation clock for eligible and unavailable cross-window free work
+ok 313 - R12 paid/free fairness uses the same mutation clock for eligible and unavailable cross-window free work
+  ---
+  duration_ms: 481.358476
+  type: 'test'
+  ...
+# Subtest: R12 paid real consumer bypasses a free candidate that is unavailable by capacity or any free-only budget
+ok 314 - R12 paid real consumer bypasses a free candidate that is unavailable by capacity or any free-only budget
+  ---
+  duration_ms: 6857.061922
+  type: 'test'
+  ...
+# Subtest: R12 paid/free fairness re-evaluates the principal budget window at mutation time and conserves durable reservations
+ok 315 - R12 paid/free fairness re-evaluates the principal budget window at mutation time and conserves durable reservations
+  ---
+  duration_ms: 887.654032
+  type: 'test'
+  ...
+# Subtest: R12 paid claim rechecks quote retention at the mutation boundary
+ok 316 - R12 paid claim rechecks quote retention at the mutation boundary
+  ---
+  duration_ms: 663.554042
+  type: 'test'
+  ...
+# Subtest: R12 paid fairness does not yield to a legacy free principal that freeEligibility rejects
+ok 317 - R12 paid fairness does not yield to a legacy free principal that freeEligibility rejects
+  ---
+  duration_ms: 113.52841
+  type: 'test'
+  ...
+# {"event":"job_processing_error","job_id":"redeliver","code":"PROVIDER_SUBMISSION_AMBIGUOUS","name":"Error","message":"provider submit outcome is ambiguous"}
+# Subtest: R12 paid real consumer does not yield to a free row that lost its durable waiting-slot admission
+ok 318 - R12 paid real consumer does not yield to a free row that lost its durable waiting-slot admission
+  ---
+  duration_ms: 595.543694
+  type: 'test'
+  ...
+# Subtest: R12 paid dispatch is not throttled by the free-only 90-second cooldown
+ok 319 - R12 paid dispatch is not throttled by the free-only 90-second cooldown
+  ---
+  duration_ms: 485.629825
+  type: 'test'
+  ...
+# Subtest: R12 paid dispatch rejects a mixed-version allocation before claiming the provider slot
+ok 320 - R12 paid dispatch rejects a mixed-version allocation before claiming the provider slot
+  ---
+  duration_ms: 239.916762
+  type: 'test'
+  ...
+# Subtest: R12 job recovery list returns only the requesting owner and never provider audit fields
+ok 321 - R12 job recovery list returns only the requesting owner and never provider audit fields
+  ---
+  duration_ms: 537.634675
+  type: 'test'
+  ...
+# Subtest: R12 single-job recovery returns the strict R12 job envelope without provider audit fields
+ok 322 - R12 single-job recovery returns the strict R12 job envelope without provider audit fields
+  ---
+  duration_ms: 326.295189
+  type: 'test'
+  ...
+# Subtest: R12 job recovery rejects query parameters outside the frozen active filter
+ok 323 - R12 job recovery rejects query parameters outside the frozen active filter
+  ---
+  duration_ms: 189.027629
+  type: 'test'
+  ...
+# Subtest: R12 strict wire rejects uncontracted query and JSON keys at every R12 read and job-action entry
+ok 324 - R12 strict wire rejects uncontracted query and JSON keys at every R12 read and job-action entry
+  ---
+  duration_ms: 177.631791
+  type: 'test'
+  ...
+# Subtest: R12 quota persists an unknown legacy-success anchor once and never treats session refresh as a new free chance
+ok 325 - R12 quota persists an unknown legacy-success anchor once and never treats session refresh as a new free chance
+  ---
+  duration_ms: 136.449791
+  type: 'test'
+  ...
+# Subtest: R12 quota uses the strict version-isolated wire contract and private cache policy
+ok 326 - R12 quota uses the strict version-isolated wire contract and private cache policy
+  ---
+  duration_ms: 137.278008
+  type: 'test'
+  ...
+# Subtest: R12 verified Google alias converts one legacy preview without issuing a second opportunity
+ok 327 - R12 verified Google alias converts one legacy preview without issuing a second opportunity
+  ---
+  duration_ms: 116.112786
+  type: 'test'
+  ...
+# Subtest: R12 Stripe snapshot rejects legacy 1499 price reuse and validates persisted product/line-item fields
+ok 328 - R12 Stripe snapshot rejects legacy 1499 price reuse and validates persisted product/line-item fields
+  ---
+  duration_ms: 2.312942
+  type: 'test'
+  ...
+# Subtest: R12 Stripe snapshot applies live-mode registry matching instead of defaulting to test mode
+ok 329 - R12 Stripe snapshot applies live-mode registry matching instead of defaulting to test mode
+  ---
+  duration_ms: 0.544931
+  type: 'test'
+  ...
+# Subtest: R12 redelivery after a durable claim never submits a second provider request
+ok 330 - R12 redelivery after a durable claim never submits a second provider request
+  ---
+  duration_ms: 134.412602
+  type: 'test'
+  ...
+# Subtest: R12 waiting expiry marks the outbox terminal and decrements the durable free waiting count
+ok 331 - R12 waiting expiry marks the outbox terminal and decrements the durable free waiting count
+  ---
+  duration_ms: 123.130324
+  type: 'test'
+  ...
+# Subtest: R12 cancel endpoint atomically cancels an unsubmitted free wait and releases its durable queue slot
+ok 332 - R12 cancel endpoint atomically cancels an unsubmitted free wait and releases its durable queue slot
+  ---
+  duration_ms: 130.087655
+  type: 'test'
+  ...
+# Subtest: R12 cancel replays its durable terminal receipt for the same owner and idempotency key
+ok 333 - R12 cancel replays its durable terminal receipt for the same owner and idempotency key
+  ---
+  duration_ms: 133.47247
+  type: 'test'
+  ...
+# Subtest: R12 delete durably tombstones a submitted free job before object cleanup without releasing its reconciliation hold
+ok 334 - R12 delete durably tombstones a submitted free job before object cleanup without releasing its reconciliation hold
+  ---
+  duration_ms: 126.556009
+  type: 'test'
+  ...
+# Subtest: R12 delete releases an unsubmitted free wait before terminal tombstoning it
+ok 335 - R12 delete releases an unsubmitted free wait before terminal tombstoning it
+  ---
+  duration_ms: 129.746835
+  type: 'test'
+  ...
+# Subtest: R12 completion observes a concurrent privacy tombstone and removes the just-written result instead of reviving it
+ok 336 - R12 completion observes a concurrent privacy tombstone and removes the just-written result instead of reviving it
+  ---
+  duration_ms: 213.364361
+  type: 'test'
+  ...
+# Subtest: R12 cancel endpoint releases only the reserved R12 paid lot before dispatch
+ok 337 - R12 cancel endpoint releases only the reserved R12 paid lot before dispatch
+  ---
+  duration_ms: 323.593262
+  type: 'test'
+  ...
+# Subtest: R12 retry requeues a verified failed free job as a new durable outbox attempt without legacy reservation state
+ok 338 - R12 retry requeues a verified failed free job as a new durable outbox attempt without legacy reservation state
+  ---
+  duration_ms: 175.57961
+  type: 'test'
+  ...
+# Subtest: R12 retry replays its durable accepted receipt after a lost response without a second outbox attempt
+ok 339 - R12 retry replays its durable accepted receipt after a lost response without a second outbox attempt
+  ---
+  duration_ms: 184.92052
+  type: 'test'
+  ...
+# Subtest: R12 retry receipt reads the current settled envelope after the real consumer completes attempt one
+ok 340 - R12 retry receipt reads the current settled envelope after the real consumer completes attempt one
+  ---
+  duration_ms: 555.541726
+  type: 'test'
+  ...
+# Subtest: R12 retry re-reserves the original paid R12 lot and emits attempt one without mixing legacy credits
+ok 341 - R12 retry re-reserves the original paid R12 lot and emits attempt one without mixing legacy credits
+  ---
+  duration_ms: 143.899575
+  type: 'test'
+  ...
+# Subtest: R12 versioned checkout persists the subscription snapshot and reads only its verified registry row
+ok 342 - R12 versioned checkout persists the subscription snapshot and reads only its verified registry row
+  ---
+  duration_ms: 138.444599
+  type: 'test'
+  ...
+# Subtest: R12 synthetic webhook grants use registry line items and persist versioned lots and periods
+ok 343 - R12 synthetic webhook grants use registry line items and persist versioned lots and periods
+  ---
+  duration_ms: 168.33596
+  type: 'test'
+  ...
+# Subtest: R12 pack allocation is atomically reserved, submitted, settled and never debits a legacy lot
+ok 344 - R12 pack allocation is atomically reserved, submitted, settled and never debits a legacy lot
+  ---
+  duration_ms: 175.840704
+  type: 'test'
+  ...
+# Subtest: R12 reserved pack credits release on a confirmed failure and expired R12 lots cannot admit a fresh provider submit
+ok 345 - R12 reserved pack credits release on a confirmed failure and expired R12 lots cannot admit a fresh provider submit
+  ---
+  duration_ms: 151.663266
+  type: 'test'
+  ...
+# Subtest: R12 paid waiting expiry atomically expires its durable outbox and releases the exact R12 allocation once
+ok 346 - R12 paid waiting expiry atomically expires its durable outbox and releases the exact R12 allocation once
+  ---
+  duration_ms: 514.231259
+  type: 'test'
+  ...
+# Subtest: R12 paid waiting expiry releases only its R12 subscription-period reservation
+ok 347 - R12 paid waiting expiry releases only its R12 subscription-period reservation
+  ---
+  duration_ms: 443.321537
+  type: 'test'
+  ...
+# Subtest: R12 expiry loses to a paid dispatch and never releases an externally ambiguous reservation
+ok 348 - R12 expiry loses to a paid dispatch and never releases an externally ambiguous reservation
+  ---
+  duration_ms: 155.979249
+  type: 'test'
+  ...
+# Subtest: R12 file SQLite expiry returns false when the product scheduler dispatch wins after expiry preflight
+ok 349 - R12 file SQLite expiry returns false when the product scheduler dispatch wins after expiry preflight
+  ---
+  duration_ms: 5329.986612
+  type: 'test'
+  ...
+# Subtest: R12 active subscription-period allocation settles its own versioned period without touching a pack
+ok 350 - R12 active subscription-period allocation settles its own versioned period without touching a pack
+  ---
+  duration_ms: 545.084824
+  type: 'test'
+  ...
+# Subtest: R12 legacy migration anchor is enforced by durable admission, not only quota reads
+ok 351 - R12 legacy migration anchor is enforced by durable admission, not only quota reads
+  ---
+  duration_ms: 546.722025
+  type: 'test'
+  ...
+# Subtest: R12 new anonymous visitor cannot mint a legacy_once principal, while a migration-provisioned unused preview remains one-time
+ok 352 - R12 new anonymous visitor cannot mint a legacy_once principal, while a migration-provisioned unused preview remains one-time
+  ---
+  duration_ms: 535.130676
+  type: 'test'
+  ...
+# Subtest: R12 invoice webhook can recover its persisted subscription checkout without checkout-session metadata
+ok 353 - R12 invoice webhook can recover its persisted subscription checkout without checkout-session metadata
+  ---
+  duration_ms: 436.944264
+  type: 'test'
+  ...
+# Subtest: R12 pack refund and dispute stay in the R12 source ledger with trusted receipts and conservation
+ok 354 - R12 pack refund and dispute stay in the R12 source ledger with trusted receipts and conservation
+  ---
+  duration_ms: 257.400274
+  type: 'test'
+  ...
+# Subtest: R12 migration rebuilds jobs for canceled without losing populated ledger, reservation, or audit references
+ok 355 - R12 migration rebuilds jobs for canceled without losing populated ledger, reservation, or audit references
+  ---
+  duration_ms: 85.177848
+  type: 'test'
+  ...
+# Subtest: R12 migration persists only a coarse referrer host without retaining the raw referrer
+ok 356 - R12 migration persists only a coarse referrer host without retaining the raw referrer
+  ---
+  duration_ms: 354.860903
+  type: 'test'
+  ...
+# Subtest: R12 actual SQLite retention tombstone survives an R2 cleanup failure and a closed/reopened repository retries persisted object keys
+ok 357 - R12 actual SQLite retention tombstone survives an R2 cleanup failure and a closed/reopened repository retries persisted object keys
+  ---
+  duration_ms: 4400.575248
+  type: 'test'
+  ...
+# Subtest: R12 explicit DELETE tombstone persists exact output cleanup keys across an R2 failure and closed/reopened SQLite
+ok 358 - R12 explicit DELETE tombstone persists exact output cleanup keys across an R2 failure and closed/reopened SQLite
+  ---
+  duration_ms: 4060.698588
+  type: 'test'
+  ...
+# Subtest: R12 actual consumer observes a committed privacy tombstone after result write and removes the late output
+ok 359 - R12 actual consumer observes a committed privacy tombstone after result write and removes the late output
+  ---
+  duration_ms: 433.39255
+  type: 'test'
+  ...
+# Subtest: R12 output settlement refuses a write that cannot be read back from private R2
+ok 360 - R12 output settlement refuses a write that cannot be read back from private R2
+  ---
+  duration_ms: 383.980908
+  type: 'test'
+  ...
+# Subtest: R12 file SQLite free dispatch admits exactly one concurrent provider slot
+ok 361 - R12 file SQLite free dispatch admits exactly one concurrent provider slot
+  ---
+  duration_ms: 4750.412836
+  type: 'test'
+  ...
+# Subtest: R12 paid expiry worker atomically releases versioned pack and subscription reservations before provider dispatch
+ok 362 - R12 paid expiry worker atomically releases versioned pack and subscription reservations before provider dispatch
+  ---
+  duration_ms: 4432.301808
+  type: 'test'
+  ...
+# Subtest: R12 paid dispatch losing an expiry race cannot reserve a provider budget without an attempt
+ok 363 - R12 paid dispatch losing an expiry race cannot reserve a provider budget without an attempt
+  ---
+  duration_ms: 223.765767
+  type: 'test'
+  ...
+# Subtest: R12 mutation routes reject a non-printable idempotency key before quote or job mutation
+ok 364 - R12 mutation routes reject a non-printable idempotency key before quote or job mutation
+  ---
+  duration_ms: 300.493868
+  type: 'test'
+  ...
+# Subtest: R12 stateful local object store survives consumer restart and late-write cleanup
+ok 365 - R12 stateful local object store survives consumer restart and late-write cleanup
+  ---
+  duration_ms: 1043.196267
+  type: 'test'
+  ...
+# Subtest: R12 actual consumer rejects a valid zero-credit image without the durable free claim
+ok 366 - R12 actual consumer rejects a valid zero-credit image without the durable free claim
+  ---
+  duration_ms: 0.560709
+  type: 'test'
+  ...
+# Subtest: R12 consumer resumes a persisted provider request then treats the completed retry as a duplicate
+ok 367 - R12 consumer resumes a persisted provider request then treats the completed retry as a duplicate
+  ---
+  duration_ms: 616.846939
+  type: 'test'
+  ...
+# Subtest: R12 recovery wakes a provider-submitted free job and settles an unknown attempt without resubmitting
+ok 368 - R12 recovery wakes a provider-submitted free job and settles an unknown attempt without resubmitting
+  ---
+  duration_ms: 606.286537
+  type: 'test'
+  ...
+# Subtest: mixed legacy and R12 bindings select exact pack_small catalog
+ok 369 - mixed legacy and R12 bindings select exact pack_small catalog
+  ---
+  duration_ms: 304.098486
+  type: 'test'
+  ...
+# Subtest: mixed legacy and R12 bindings select exact pack_family catalog
+ok 370 - mixed legacy and R12 bindings select exact pack_family catalog
+  ---
+  duration_ms: 7.60019
+  type: 'test'
+  ...
+# Subtest: mixed legacy and R12 bindings select exact sub_starter_monthly catalog
+ok 371 - mixed legacy and R12 bindings select exact sub_starter_monthly catalog
+  ---
+  duration_ms: 5.063746
+  type: 'test'
+  ...
+# Subtest: mixed legacy and R12 bindings select exact sub_standard_monthly catalog
+ok 372 - mixed legacy and R12 bindings select exact sub_standard_monthly catalog
+  ---
+  duration_ms: 5.258699
+  type: 'test'
+  ...
+# (node:3170458) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: R12 mixed 100-row durable backlog: every recovered wakeup reaches a consumer, terminalizes, and preserves per-job accounting
+ok 373 - R12 mixed 100-row durable backlog: every recovered wakeup reaches a consumer, terminalizes, and preserves per-job accounting
+  ---
+  duration_ms: 27606.821607
+  type: 'test'
+  ...
+# Subtest: R12 competing paid consumers preserve one provider slot and release each failed reservation exactly once
+ok 374 - R12 competing paid consumers preserve one provider slot and release each failed reservation exactly once
+  ---
+  duration_ms: 5131.676469
+  type: 'test'
+  ...
+# Subtest: R12 mixed durable backlog rejects a source-only paid_burst<400 fairness mutation
+ok 375 - R12 mixed durable backlog rejects a source-only paid_burst<400 fairness mutation
+  ---
+  duration_ms: 22070.801252
+  type: 'test'
+  ...
+# (node:3170548) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: R12 file SQLite HTTP prepare/confirm conserves split paid allocations across TTL, submitted/unknown holds, duplicate expiry, and release
+ok 376 - R12 file SQLite HTTP prepare/confirm conserves split paid allocations across TTL, submitted/unknown holds, duplicate expiry, and release
+  ---
+  duration_ms: 5684.827437
+  type: 'test'
+  ...
+# (node:3170584) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: R12 file SQLite paid expiry wins after real dispatch read but before its commit, conserving pack and subscription allocations
+ok 377 - R12 file SQLite paid expiry wins after real dispatch read but before its commit, conserving pack and subscription allocations
+  ---
+  duration_ms: 5059.055427
+  type: 'test'
+  ...
+# Subtest: R12 file SQLite paid dispatch wins before a real expiry commit, preserving both allocation holds for reconciliation
+ok 378 - R12 file SQLite paid dispatch wins before a real expiry commit, preserving both allocation holds for reconciliation
+  ---
+  duration_ms: 5533.520529
+  type: 'test'
+  ...
+# Subtest: R12 file SQLite paid submitted hold is never released by the waiting-expiry worker
+ok 379 - R12 file SQLite paid submitted hold is never released by the waiting-expiry worker
+  ---
+  duration_ms: 5121.328358
+  type: 'test'
+  ...
+# Subtest: R12 file SQLite paid unknown hold is never released by the waiting-expiry worker
+ok 380 - R12 file SQLite paid unknown hold is never released by the waiting-expiry worker
+  ---
+  duration_ms: 4568.293027
+  type: 'test'
+  ...
+# Subtest: R12 file SQLite paid dispatch rejects a TTL crossed after preflight read and leaves both balances untouched
+ok 381 - R12 file SQLite paid dispatch rejects a TTL crossed after preflight read and leaves both balances untouched
+  ---
+  duration_ms: 5336.788165
+  type: 'test'
+  ...
+# (node:3170832) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: R12 populated migration preserves legacy history under one Google principal and quarantines multi-identity visitors
+ok 382 - R12 populated migration preserves legacy history under one Google principal and quarantines multi-identity visitors
+  ---
+  duration_ms: 383.689664
+  type: 'test'
+  ...
+# Subtest: R12 populated migration rolls back its identity writes on an interrupted migration and a clean retry is exact
+ok 383 - R12 populated migration rolls back its identity writes on an interrupted migration and a clean retry is exact
+  ---
+  duration_ms: 306.341538
+  type: 'test'
+  ...
+# Subtest: R12 migrated Google principal anchors an old consumed trial with no trustworthy success timestamp once
+ok 384 - R12 migrated Google principal anchors an old consumed trial with no trustworthy success timestamp once
+  ---
+  duration_ms: 242.839279
+  type: 'test'
+  ...
+# (node:3170847) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: R12 file SQLite: 200th capacity settles/releases and 201st is atomically refused without a duplicate attempt
+ok 385 - R12 file SQLite: 200th capacity settles/releases and 201st is atomically refused without a duplicate attempt
+  ---
+  duration_ms: 4600.93581
+  type: 'test'
+  ...
+# Subtest: R12 file SQLite: success persists release across reopen, rejects at 89 seconds, claims at 90 seconds, and redelivery remains one attempt
+ok 386 - R12 file SQLite: success persists release across reopen, rejects at 89 seconds, claims at 90 seconds, and redelivery remains one attempt
+  ---
+  duration_ms: 4349.014747
+  type: 'test'
+  ...
+# Subtest: R12 file SQLite: real 100-row free backlog preserves a free service opportunity, release behavior, and irreversible budget accounting
+ok 387 - R12 file SQLite: real 100-row free backlog preserves a free service opportunity, release behavior, and irreversible budget accounting
+  ---
+  duration_ms: 11023.411934
+  type: 'test'
+  ...
+# (node:3170921) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: R12 lease expiry quarantines only expired claims and never releases the active slot
+ok 388 - R12 lease expiry quarantines only expired claims and never releases the active slot
+  ---
+  duration_ms: 7.116449
+  type: 'test'
+  ...
+# Subtest: R12 scheduler fails closed for an expired paid outbox when the repository lacks the atomic R12 expiry primitive
+ok 389 - R12 scheduler fails closed for an expired paid outbox when the repository lacks the atomic R12 expiry primitive
+  ---
+  duration_ms: 1.214922
+  type: 'test'
+  ...
+# Subtest: R12 scheduler does not report a free outbox expired when a concurrent terminal writer wins its fallback atomic batch
+ok 390 - R12 scheduler does not report a free outbox expired when a concurrent terminal writer wins its fallback atomic batch
+  ---
+  duration_ms: 0.717352
+  type: 'test'
+  ...
+# Subtest: R12 scheduler fallback does not decrement real SQLite free capacity after its waiting predicates are lost
+ok 391 - R12 scheduler fallback does not decrement real SQLite free capacity after its waiting predicates are lost
+  ---
+  duration_ms: 2.988746
+  type: 'test'
+  ...
+# Subtest: R12 scheduler fallback rolls back real SQLite mutations when a later guarded write loses after its counter decrement
+ok 392 - R12 scheduler fallback rolls back real SQLite mutations when a later guarded write loses after its counter decrement
+  ---
+  duration_ms: 4399.148893
+  type: 'test'
+  ...
+# Subtest: R12 scheduled expiry still scans durable waiting outbox rows when dispatch budgets are unavailable
+ok 393 - R12 scheduled expiry still scans durable waiting outbox rows when dispatch budgets are unavailable
+  ---
+  duration_ms: 15.427286
+  type: 'test'
+  ...
+# Subtest: R12 queue keeps durable claim recovery active when budget configuration is invalid
+ok 394 - R12 queue keeps durable claim recovery active when budget configuration is invalid
+  ---
+  duration_ms: 10.493876
+  type: 'test'
+  ...
+# Subtest: same signed metadata in a different JSON key order is accepted, but changed ownership is rejected
+ok 395 - same signed metadata in a different JSON key order is accepted, but changed ownership is rejected
+  ---
+  duration_ms: 5.217128
+  type: 'test'
+  ...
+# Subtest: thin Checkout webhook retrieves verified line items before entitlement validation
+ok 396 - thin Checkout webhook retrieves verified line items before entitlement validation
+  ---
+  duration_ms: 1.572102
+  type: 'test'
+  ...
+# Subtest: retrieval cannot substitute a different checkout or Stripe mode
+ok 397 - retrieval cannot substitute a different checkout or Stripe mode
+  ---
+  duration_ms: 4.032577
+  type: 'test'
+  ...
+# Subtest: modern paid invoice resolves price object and uses billed line period
+ok 398 - modern paid invoice resolves price object and uses billed line period
+  ---
+  duration_ms: 0.943945
+  type: 'test'
+  ...
+# Subtest: subscription checkout completion is acknowledged without granting pack credits; invoice owns granting
+ok 399 - subscription checkout completion is acknowledged without granting pack credits; invoice owns granting
+  ---
+  duration_ms: 125.360425
+  type: 'test'
+  ...
+# (node:3170968) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: 4096 processing preserves actual smaller input and downscales ordinary 48MP scans
+ok 400 - 4096 processing preserves actual smaller input and downscales ordinary 48MP scans
+  ---
+  duration_ms: 6.331476
+  type: 'test'
+  ...
+# Subtest: whole-photo native 4K geometry maps padding to the full retained frame
+ok 401 - whole-photo native 4K geometry maps padding to the full retained frame
+  ---
+  duration_ms: 6.353698
+  type: 'test'
+  ...
+# Subtest: SQLite persists explicit 4096 policy without rewriting historical quotes
+ok 402 - SQLite persists explicit 4096 policy without rewriting historical quotes
+  ---
+  duration_ms: 198.164111
+  type: 'test'
+  ...
+# Subtest: real codec large original is downscaled before Worker canvas decode; below4096 stays actual size
+ok 403 - real codec large original is downscaled before Worker canvas decode; below4096 stays actual size
+  ---
+  duration_ms: 24816.740654
+  type: 'test'
+  ...
+# Subtest: real codec border padding and native4K crop retain original aspect without forced2x downscale
+ok 404 - real codec border padding and native4K crop retain original aspect without forced2x downscale
+  ---
+  duration_ms: 3154.896869
+  type: 'test'
+  ...
+# Subtest: new 4096 face quote and confirmation expose explicit policy, mode, type and truthful expected pixels
+ok 405 - new 4096 face quote and confirmation expose explicit policy, mode, type and truthful expected pixels
+  ---
+  duration_ms: 1036.415238
+  type: 'test'
+  ...
+# Subtest: new 4096 old_photo quote and confirmation expose explicit policy, mode, type and truthful expected pixels
+ok 406 - new 4096 old_photo quote and confirmation expose explicit policy, mode, type and truthful expected pixels
+  ---
+  duration_ms: 2273.114188
+  type: 'test'
+  ...
+# (node:3171036) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: new offers are exactly owner-approved and old catalog entries stay immutable
+ok 407 - new offers are exactly owner-approved and old catalog entries stay immutable
+  ---
+  duration_ms: 7.042165
+  type: 'test'
+  ...
+# Subtest: 12 calendar month expiry clamps leap day, while historical purchase keeps 365-day rule
+ok 408 - 12 calendar month expiry clamps leap day, while historical purchase keeps 365-day rule
+  ---
+  duration_ms: 0.601808
+  type: 'test'
+  ...
+# Subtest: public offer discovery is anonymous, exact and fail-closed until all registry prices verify
+ok 409 - public offer discovery is anonymous, exact and fail-closed until all registry prices verify
+  ---
+  duration_ms: 104.224037
+  type: 'test'
+  ...
+# Subtest: new checkout identity never falls back to an old price, and old offers stop accepting new orders after rollout
+ok 410 - new checkout identity never falls back to an old price, and old offers stop accepting new orders after rollout
+  ---
+  duration_ms: 10.847337
+  type: 'test'
+  ...
+# Subtest: real SQLite grant and ordinary photo consumption: Family
+ok 411 - real SQLite grant and ordinary photo consumption: Family
+  ---
+  duration_ms: 751.204077
+  type: 'test'
+  ...
+# Subtest: real SQLite grant and ordinary photo consumption: Archive
+ok 412 - real SQLite grant and ordinary photo consumption: Archive
+  ---
+  duration_ms: 433.308755
+  type: 'test'
+  ...
+# Subtest: real SQLite grant and ordinary photo consumption: Small
+ok 413 - real SQLite grant and ordinary photo consumption: Small
+  ---
+  duration_ms: 352.497647
+  type: 'test'
+  ...
+# Subtest: real SQLite grant and ordinary photo consumption: Album
+ok 414 - real SQLite grant and ordinary photo consumption: Album
+  ---
+  duration_ms: 352.39533
+  type: 'test'
+  ...
+# Subtest: confirmed invoice only, idempotent renewal, no rollover and cancellation expiry: monthly_family_20261205
+ok 415 - confirmed invoice only, idempotent renewal, no rollover and cancellation expiry: monthly_family_20261205
+  ---
+  duration_ms: 303.832757
+  type: 'test'
+  ...
+# Subtest: confirmed invoice only, idempotent renewal, no rollover and cancellation expiry: monthly_archive_20261205
+ok 416 - confirmed invoice only, idempotent renewal, no rollover and cancellation expiry: monthly_archive_20261205
+  ---
+  duration_ms: 362.064785
+  type: 'test'
+  ...
+# Subtest: historical credit offers remain immutable and distinct from new public slugs
+ok 417 - historical credit offers remain immutable and distinct from new public slugs
+  ---
+  duration_ms: 2.1696
+  type: 'test'
+  ...
+# Subtest: ambiguous subscription transport keeps pending idempotency and blocks another key before Stripe
+ok 418 - ambiguous subscription transport keeps pending idempotency and blocks another key before Stripe
+  ---
+  duration_ms: 317.456288
+  type: 'test'
+  ...
+# Subtest: new registry cohorts enforce recurring mode on actual provider Price snapshots
+ok 419 - new registry cohorts enforce recurring mode on actual provider Price snapshots
+  ---
+  duration_ms: 8.116557
+  type: 'test'
+  ...
+# Subtest: HTTP purchase API binds all four new offers, rejects retired orders and client amount injection before transport
+ok 420 - HTTP purchase API binds all four new offers, rejects retired orders and client amount injection before transport
+  ---
+  duration_ms: 255.672104
+  type: 'test'
+  ...
+# Subtest: portal uses the server-selected cancellation configuration, customer and idempotency key
+ok 421 - portal uses the server-selected cancellation configuration, customer and idempotency key
+  ---
+  duration_ms: 156.90245
+  type: 'test'
+  ...
+# Subtest: malformed portal binding fails before any external request
+ok 422 - malformed portal binding fails before any external request
+  ---
+  duration_ms: 4.072876
+  type: 'test'
+  ...
+# Subtest: legacy portal default stays compatible when binding is absent; no customer still rejects
+ok 423 - legacy portal default stays compatible when binding is absent; no customer still rejects
+  ---
+  duration_ms: 1.585395
+  type: 'test'
+  ...
+# (node:3171073) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: Cloudflare wrapper passes active protective guard into public catalog discovery using SQLite budget
+ok 424 - Cloudflare wrapper passes active protective guard into public catalog discovery using SQLite budget
+  ---
+  duration_ms: 424.346113
+  type: 'test'
+  ...
+# Subtest: runtime catalog fails closed under {"new_checkout_paused":"true"}
+ok 425 - runtime catalog fails closed under {"new_checkout_paused":"true"}
+  ---
+  duration_ms: 261.136814
+  type: 'test'
+  ...
+# Subtest: runtime catalog fails closed under {"new_provider_submit_paused":"true"}
+ok 426 - runtime catalog fails closed under {"new_provider_submit_paused":"true"}
+  ---
+  duration_ms: 306.683267
+  type: 'test'
+  ...
+# Subtest: runtime catalog fails closed under {}
+ok 427 - runtime catalog fails closed under {}
+  ---
+  duration_ms: 165.985313
+  type: 'test'
+  ...
+# Subtest: runtime catalog fails closed under {"new_provider_submit_paused":"invalid"}
+ok 428 - runtime catalog fails closed under {"new_provider_submit_paused":"invalid"}
+  ---
+  duration_ms: 278.14153
+  type: 'test'
+  ...
+# Subtest: runtime catalog fails closed under {"payment_enabled":"false"}
+ok 429 - runtime catalog fails closed under {"payment_enabled":"false"}
+  ---
+  duration_ms: 265.264229
+  type: 'test'
+  ...
+# Subtest: runtime catalog fails closed under {}
+ok 430 - runtime catalog fails closed under {}
+  ---
+  duration_ms: 329.849684
+  type: 'test'
+  ...
+# Subtest: runtime public catalog rejects a corrupted allowance registry
+ok 431 - runtime public catalog rejects a corrupted allowance registry
+  ---
+  duration_ms: 364.126355
+  type: 'test'
+  ...
+# Subtest: runtime public catalog closes exhausted aggregate total_reserved=300000000
+ok 432 - runtime public catalog closes exhausted aggregate total_reserved=300000000
+  ---
+  duration_ms: 388.809237
+  type: 'test'
+  ...
+# Subtest: runtime public catalog closes exhausted aggregate day_reserved=5000000
+ok 433 - runtime public catalog closes exhausted aggregate day_reserved=5000000
+  ---
+  duration_ms: 406.835399
+  type: 'test'
+  ...
+# Subtest: retention sweep commits an expired tombstone before deleting exact persisted uncommon keys
+ok 434 - retention sweep commits an expired tombstone before deleting exact persisted uncommon keys
+  ---
+  duration_ms: 13.515675
+  type: 'test'
+  ...
+# Subtest: retention sweep tolerates a null output key
+ok 435 - retention sweep tolerates a null output key
+  ---
+  duration_ms: 4.050275
+  type: 'test'
+  ...
+# Subtest: retention sweep is fail-closed and retries an object deletion failure
+ok 436 - retention sweep is fail-closed and retries an object deletion failure
+  ---
+  duration_ms: 0.776304
+  type: 'test'
+  ...
+# Subtest: retention sweep commits a privacy tombstone before cleanup and leaves it retryable after an R2 failure
+ok 437 - retention sweep commits a privacy tombstone before cleanup and leaves it retryable after an R2 failure
+  ---
+  duration_ms: 4.487821
+  type: 'test'
+  ...
+# Subtest: retention sweep retries persisted cleanup keys from a new repository after R2 failure without reviving the tombstone
+ok 438 - retention sweep retries persisted cleanup keys from a new repository after R2 failure without reviving the tombstone
+  ---
+  duration_ms: 1.325134
+  type: 'test'
+  ...
+# Subtest: retention sweep treats a no-op deadline CAS as a retryable failure
+ok 439 - retention sweep treats a no-op deadline CAS as a retryable failure
+  ---
+  duration_ms: 6.72947
+  type: 'test'
+  ...
+# Subtest: retention sweep retries a deleted tombstone until object cleanup is durably recorded
+ok 440 - retention sweep retries a deleted tombstone until object cleanup is durably recorded
+  ---
+  duration_ms: 0.798469
+  type: 'test'
+  ...
+# Subtest: retention sweep does not receive terminal tombstones whose object cleanup was recorded
+ok 441 - retention sweep does not receive terminal tombstones whose object cleanup was recorded
+  ---
+  duration_ms: 2.958635
+  type: 'test'
+  ...
+# Subtest: Cloudflare runtime exposes a scheduled retention entrypoint
+ok 442 - Cloudflare runtime exposes a scheduled retention entrypoint
+  ---
+  duration_ms: 16.555698
+  type: 'test'
+  ...
+# Subtest: Wrangler registers the retention cron through the first-party triggers table
+ok 443 - Wrangler registers the retention cron through the first-party triggers table
+  ---
+  duration_ms: 79.40186
+  type: 'test'
+  ...
+# Subtest: R2 retention deletion uses exact keys and skips null output
+ok 444 - R2 retention deletion uses exact keys and skips null output
+  ---
+  duration_ms: 6.819415
+  type: 'test'
+  ...
+# Subtest: R2 privacy deletion also removes deterministic result candidates when a concurrent result write was not persisted
+ok 445 - R2 privacy deletion also removes deterministic result candidates when a concurrent result write was not persisted
+  ---
+  duration_ms: 0.965939
+  type: 'test'
+  ...
+# Subtest: Stage 1 server catalog contains exactly the four frozen offers
+ok 446 - Stage 1 server catalog contains exactly the four frozen offers
+  ---
+  duration_ms: 14.178876
+  type: 'test'
+  ...
+# Subtest: checkout derives the one-time pack Stripe mode and price from the allowlisted slug
+ok 447 - checkout derives the one-time pack Stripe mode and price from the allowlisted slug
+  ---
+  duration_ms: 287.213512
+  type: 'test'
+  ...
+# Subtest: checkout derives the monthly subscription Stripe mode and metadata from the allowlisted slug
+ok 448 - checkout derives the monthly subscription Stripe mode and metadata from the allowlisted slug
+  ---
+  duration_ms: 10.068353
+  type: 'test'
+  ...
+# Subtest: checkout rejects legacy slugs and client-controlled billing fields without Stripe calls
+ok 449 - checkout rejects legacy slugs and client-controlled billing fields without Stripe calls
+  ---
+  duration_ms: 63.667363
+  type: 'test'
+  ...
+# (node:3171151) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: Stripe read evidence only accepts bound expired checkout or terminal subscription
+ok 450 - Stripe read evidence only accepts bound expired checkout or terminal subscription
+  ---
+  duration_ms: 245.51748
+  type: 'test'
+  ...
+# Subtest: mismatched owner, mode, ID, livemode, missing or ambiguous provider evidence never releases
+ok 451 - mismatched owner, mode, ID, livemode, missing or ambiguous provider evidence never releases
+  ---
+  duration_ms: 33.339362
+  type: 'test'
+  ...
+# Subtest: expired checkout auto-reconciles without deleting history; concurrent replacement has one winner
+ok 452 - expired checkout auto-reconciles without deleting history; concurrent replacement has one winner
+  ---
+  duration_ms: 373.737976
+  type: 'test'
+  ...
+# Subtest: unknown transport with no persisted session ID stays held regardless of elapsed time
+ok 453 - unknown transport with no persisted session ID stays held regardless of elapsed time
+  ---
+  duration_ms: 327.440486
+  type: 'test'
+  ...
+# Subtest: stale terminal evidence cannot delete a newly replaced owner guard
+ok 454 - stale terminal evidence cannot delete a newly replaced owner guard
+  ---
+  duration_ms: 310.291342
+  type: 'test'
+  ...
+# Subtest: a guard outlives the provider idempotency window: same key without its cached receipt cannot submit again
+ok 455 - a guard outlives the provider idempotency window: same key without its cached receipt cannot submit again
+  ---
+  duration_ms: 150.267801
+  type: 'test'
+  ...
+# Subtest: simultaneous provider-confirmed reconciliation uses compare-and-swap, not delete-by-owner
+ok 456 - simultaneous provider-confirmed reconciliation uses compare-and-swap, not delete-by-owner
+  ---
+  duration_ms: 210.970484
+  type: 'test'
+  ...
+# Subtest: provider outage, open checkout or missing object cannot unlock an expired local timer
+ok 457 - provider outage, open checkout or missing object cannot unlock an expired local timer
+  ---
+  duration_ms: 1155.475646
+  type: 'test'
+  ...
+# Subtest: pre-reconciliation guard can recover the exact persisted same-key receipt session
+ok 458 - pre-reconciliation guard can recover the exact persisted same-key receipt session
+  ---
+  duration_ms: 219.054956
+  type: 'test'
+  ...
+# Subtest: populated 0015 migration preserves subscription periods, payment links and interrupted rollback
+ok 459 - populated 0015 migration preserves subscription periods, payment links and interrupted rollback
+  ---
+  duration_ms: 273.089466
+  type: 'test'
+  ...
+# Subtest: confirmed historical checkouts do not become a permanent lifetime-count gate
+ok 460 - confirmed historical checkouts do not become a permanent lifetime-count gate
+  ---
+  duration_ms: 265.057329
+  type: 'test'
+  ...
+# Subtest: default Worker binding lifecycle: invoice-only grant, active block, terminal cancellation, re-subscribe and renewal
+ok 461 - default Worker binding lifecycle: invoice-only grant, active block, terminal cancellation, re-subscribe and renewal
+  ---
+  duration_ms: 458.692513
+  type: 'test'
+  ...
+# (node:3171157) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: provider terminal reconciliation between invoice pre-read and atomic grant cannot resurrect or partially fulfill
+ok 462 - provider terminal reconciliation between invoice pre-read and atomic grant cannot resurrect or partially fulfill
+  ---
+  duration_ms: 612.239635
+  type: 'test'
+  ...
+# Subtest: newer invoice committed after older pre-read prevents an overlapping/out-of-order period grant
+ok 463 - newer invoice committed after older pre-read prevents an overlapping/out-of-order period grant
+  ---
+  duration_ms: 358.015558
+  type: 'test'
+  ...
+# Subtest: unauthenticated API returns stable AUTH_REQUIRED envelope
+ok 464 - unauthenticated API returns stable AUTH_REQUIRED envelope
+  ---
+  duration_ms: 248.350902
+  type: 'test'
+  ...
+# Subtest: upload validates magic bytes and provider is fail-closed without external calls
+ok 465 - upload validates magic bytes and provider is fail-closed without external calls
+  ---
+  duration_ms: 69.74049
+  type: 'test'
+  ...
+# Subtest: only durable success settles once and download never debits
+ok 466 - only durable success settles once and download never debits
+  ---
+  duration_ms: 31.472491
+  type: 'test'
+  ...
+# Subtest: ownership is resistant to enumeration and deletion cascades objects
+ok 467 - ownership is resistant to enumeration and deletion cascades objects
+  ---
+  duration_ms: 28.716714
+  type: 'test'
+  ...
+# Subtest: body, MIME, dimensions and consent limits are enforced
+ok 468 - body, MIME, dimensions and consent limits are enforced
+  ---
+  duration_ms: 720.14402
+  type: 'test'
+  ...
+# Subtest: all contract error codes are represented and payment is disabled
+ok 469 - all contract error codes are represented and payment is disabled
+  ---
+  duration_ms: 6.61846
+  type: 'test'
+  ...
+1..469
+# tests 469
+# suites 0
+# pass 469
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 126027.57351
+
+> test:sqlite
+> python3 test/be3-r1-sqlite-probe.py && python3 test/be3-r2-sqlite-probe.py && python3 test/be3-r3-pack-sqlite-probe.py
+
+BE3_R1_SQLITE_PROBES_PASS first duplicate concurrent reclaim rollback populated_migration refund_owner foreign_keys
+BE3_R2_SQLITE_PROBES_PASS crash inside_lease expired_reclaim concurrent_one_winner stale_finalize stale_mutation active_applied_once applied_terminal populated_migration foreign_keys
+BE3_R3_SQLITE_PROBES_PASS server_session paid_pack atomic_replay frozen_catalog foreign_keys

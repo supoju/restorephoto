@@ -1,4 +1,6 @@
+import {faceUpscaleFactor} from '../resolution-policy.js';
 import { packExpirySeconds } from '../restoration-offers.js';
+import { operatingReserve } from './operating-budget.js';
 const nowSeconds = () => Math.floor(Date.now() / 1000);
 import { decryptOAuthVerifier, encryptOAuthVerifier } from '../google-oauth.js';
 import { EntitlementLedger } from './ledger.js';
@@ -52,15 +54,64 @@ export class D1Repository extends EntitlementLedger {
   }
   async saveR12Quote(quote) {
     const restorationType = quote.restoration_type ?? 'face';
+    const originalPolicy=quote.processing_policy==='original_4096_v1';
+    if(originalPolicy !== (quote.target_long_side===4096) || (originalPolicy && (!Number.isSafeInteger(quote.input_width)||!Number.isSafeInteger(quote.input_height)||Math.min(quote.input_width,quote.input_height)<1||Math.max(quote.input_width,quote.input_height)>4096)))return false;
     // New quotes use the approved release prices. Historical 5/10/20-credit
     // intents remain readable/consumable, but must never be minted here.
     // Existing historical paid lots may still prepare their original size tiers.
     const historicCost = Math.max(quote.input_width,quote.input_height) <= 1024 ? 5 : Math.max(quote.input_width,quote.input_height) <= 1536 ? 10 : 20;
     const historicalSize = restorationType === 'face' && quote.mode === 'paid' && [1536,2048].includes(quote.target_long_side) && quote.cost_credits === historicCost && await this.hasHistoricalProcessingBalance(quote.visitor_id);
     if (!(restorationType === 'face' && ((quote.mode === 'free' && quote.cost_credits === 0) || (quote.mode === 'paid' && quote.cost_credits === 1)))
-      && !(restorationType === 'old_photo' && ((quote.mode === 'paid' && quote.cost_credits === 4) || (quote.mode === 'free' && quote.cost_credits === 0 && quote.target_long_side === 512))) && !historicalSize) return false;
-    const result = await this.run(`INSERT INTO restoration_quotes(quote_id,visitor_id,quote_version,request_hash,catalog_version,spec_version,mode,target_long_side,original_sha256,normalized_sha256,normalized_object_key,source_width,source_height,input_width,input_height,input_bytes,cost_credits,resize_consent,normalizer_version,created_at,expires_at,retention_deadline_at,state,restoration_type) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`, quote.quote_id,quote.visitor_id,1,quote.request_hash,quote.catalog_version,quote.spec_version,quote.mode,quote.target_long_side,quote.original_sha256,quote.normalized_sha256,quote.normalized_object_key,quote.source_width,quote.source_height,quote.input_width,quote.input_height,quote.input_bytes,quote.cost_credits,quote.resize_consent ? 1 : 0,'cf_images_png_v1',quote.created_at,quote.expires_at,quote.retention_deadline_at,'ready',restorationType);
+      && !(restorationType === 'old_photo' && ((quote.mode === 'paid' && quote.cost_credits === 4) || (quote.mode === 'free' && quote.cost_credits === 0 && [512,4096].includes(quote.target_long_side)))) && !historicalSize) return false;
+    const result = await this.run(`INSERT INTO restoration_quotes(quote_id,visitor_id,quote_version,request_hash,catalog_version,spec_version,mode,target_long_side,original_sha256,normalized_sha256,normalized_object_key,source_width,source_height,input_width,input_height,input_bytes,cost_credits,resize_consent,normalizer_version,created_at,expires_at,retention_deadline_at,state,restoration_type,processing_policy,upscale_factor) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`, quote.quote_id,quote.visitor_id,1,quote.request_hash,quote.catalog_version,quote.spec_version,quote.mode,quote.target_long_side,quote.original_sha256,quote.normalized_sha256,quote.normalized_object_key,quote.source_width,quote.source_height,quote.input_width,quote.input_height,quote.input_bytes,quote.cost_credits,quote.resize_consent ? 1 : 0,'cf_images_png_v1',quote.created_at,quote.expires_at,quote.retention_deadline_at,'ready',restorationType,quote.processing_policy || 'legacy_pixels_v1',restorationType==='face'?faceUpscaleFactor(quote):2);
     return result?.meta?.changes === 1;
+  }
+  operatingObligationsSql(policy, now = this.now()) {
+    // credits_remaining INCLUDES job holds. Refund/unknown holds stay obligations.
+    const rate = policy.reservePerCredit;
+    if (!Number.isSafeInteger(rate) || rate <= 0 || !Number.isSafeInteger(now)) throw new TypeError('invalid operating funding policy');
+    return `((COALESCE((SELECT SUM(credits_remaining) FROM r12_pack_credit_lots WHERE expires_at>${now} AND status NOT IN ('refunded','expired')),0)
+      +COALESCE((SELECT SUM(credits_remaining) FROM r12_subscription_credit_periods WHERE period_end>${now}),0)
+      +COALESCE((SELECT SUM(credits_remaining) FROM pack_credit_lots WHERE expires_at>${now} AND status NOT IN ('refunded','expired')),0)
+      +COALESCE((SELECT SUM(credits_remaining) FROM subscription_credit_periods WHERE period_end>${now}),0))*${rate}
+      +COALESCE((SELECT SUM(h.credits*MAX(h.reserve_per_credit,${rate})) FROM operating_checkout_holds h LEFT JOIN r12_checkout_sessions c ON c.session_id=h.session_id WHERE c.fulfilled_at IS NULL AND h.released_at IS NULL),0))`;
+  }
+  async operatingSalesAvailable(policy, credits = 24) {
+    if (!policy || !Number.isSafeInteger(credits) || credits<=0) return false;
+    try {
+      const now=this.now(), day=Math.floor(now/86400)*86400;
+      const row=await this.first(`SELECT id FROM operating_budget WHERE id=1 AND total_reserved+${this.operatingObligationsSql(policy,now)}+?<=? AND (CASE WHEN utc_day=? THEN day_reserved ELSE 0 END)+?<=?`,credits*policy.reservePerCredit,policy.maxReservedUsdMicrosTotal,day,policy.minimumDispatchReserve,policy.maxReservedUsdMicrosPerUtcDay);
+      return Boolean(row);
+    } catch { return false; }
+  }
+  async claimOperatingCheckout(visitorId,key,plan,credits,policy) {
+    if (!policy || !Number.isSafeInteger(credits) || credits<=0) return false;
+    const holdKey=`${visitorId}:${key}`;
+    const previous=await this.first('SELECT * FROM operating_checkout_holds WHERE hold_key=?',holdKey);
+    if (previous) return previous.visitor_id===visitorId && previous.plan===plan && previous.credits===credits;
+    const now=this.now(),day=Math.floor(now/86400)*86400;
+    try {
+      await this.atomic([this.statement(`INSERT INTO operating_checkout_holds(hold_key,visitor_id,plan,credits,reserve_per_credit,created_at) SELECT ?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM operating_budget WHERE id=1 AND total_reserved+${this.operatingObligationsSql(policy,now)}+?<=? AND (CASE WHEN utc_day=? THEN day_reserved ELSE 0 END)+?<=?)`,holdKey,visitorId,plan,credits,policy.reservePerCredit,now,credits*policy.reservePerCredit,policy.maxReservedUsdMicrosTotal,day,policy.minimumDispatchReserve,policy.maxReservedUsdMicrosPerUtcDay)]);
+      return true;
+    } catch { return false; }
+  }
+  async reconcileOperatingCheckouts(stripe,limit=20) {
+    if(typeof stripe?.confirmCheckoutExpired!=='function')return {scanned:0,released:0};
+    const rows=await this.rows(`SELECT h.*,c.price_id,c.mode FROM operating_checkout_holds h JOIN r12_checkout_sessions c ON c.session_id=h.session_id WHERE h.released_at IS NULL AND c.fulfilled_at IS NULL ORDER BY h.created_at LIMIT ?`,Math.max(1,Math.min(100,limit)));
+    let released=0;
+    for(const h of rows){try{
+      if(!await stripe.confirmCheckoutExpired({id:h.session_id,visitorId:h.visitor_id,plan:h.plan,priceId:h.price_id,mode:h.mode}))continue;
+      const result=await this.run(`UPDATE operating_checkout_holds SET released_at=? WHERE hold_key=? AND session_id=? AND released_at IS NULL AND EXISTS(SELECT 1 FROM r12_checkout_sessions WHERE session_id=? AND fulfilled_at IS NULL)`,this.now(),h.hold_key,h.session_id,h.session_id);
+      released+=result?.meta?.changes || 0;
+    }catch{/* Read outages and ambiguous payment state never release funding. */}}
+    return {scanned:rows.length,released};
+  }
+  async releaseUnsubmittedSubscriptionCheckout(visitorId,key) {
+    return this.run('DELETE FROM subscription_checkout_guards WHERE visitor_id=? AND idempotency_key=? AND session_id IS NULL',visitorId,key);
+  }
+  async bindOperatingCheckout(visitorId,key,sessionId) {
+    const result=await this.run('UPDATE operating_checkout_holds SET session_id=? WHERE hold_key=? AND (session_id IS NULL OR session_id=?)',sessionId,`${visitorId}:${key}`,sessionId);
+    return result?.meta?.changes===1;
   }
   async claimNormalizationAttempt(visitorId, policy = {}) {
     const valid = typeof policy.policyVersion === 'string' && policy.policyVersion.trim()
@@ -74,6 +125,7 @@ export class D1Repository extends EntitlementLedger {
     const window = Math.floor(now / policy.windowSeconds) * policy.windowSeconds;
     try {
       await this.atomic([
+        operatingReserve(this, policy, policy.reserveUsdMicros, now),
         this.statement("INSERT INTO safety_budget_counters(scope,window_start,action,attempts,reserved_usd_micros) SELECT 'normalization_global',0,'normalize',1,? WHERE ?<=? ON CONFLICT(scope,window_start,action) DO UPDATE SET attempts=attempts+1,reserved_usd_micros=reserved_usd_micros+excluded.reserved_usd_micros WHERE attempts<? AND reserved_usd_micros+excluded.reserved_usd_micros<=?", policy.reserveUsdMicros, policy.reserveUsdMicros, policy.maxReservedUsdMicrosTotal, policy.maxAttemptsGlobal, policy.maxReservedUsdMicrosTotal),
         this.statement("INSERT INTO safety_budget_counters(scope,window_start,action,attempts,reserved_usd_micros) SELECT ?,?,'normalize',1,? WHERE 1<=? ON CONFLICT(scope,window_start,action) DO UPDATE SET attempts=attempts+1,reserved_usd_micros=reserved_usd_micros+excluded.reserved_usd_micros WHERE attempts<?", `normalization_principal:${visitorId}`, window, policy.reserveUsdMicros, policy.maxAttemptsPerPrincipalWindow, policy.maxAttemptsPerPrincipalWindow),
       ]);
@@ -120,7 +172,8 @@ export class D1Repository extends EntitlementLedger {
       if (remaining) return null;
     }
     const statements = [
-      this.statement(`INSERT INTO jobs(job_id,visitor_id,state,input_object_key,output_tier,fidelity,upscale_factor,face_upscale,seed,input_mime,input_width,input_height,input_moderation_passed_at,debit_outcome,retry_count,retention_deadline_at,created_at,updated_at,quote_id,catalog_version,spec_version,phase,normalized_sha256,normalized_object_key,cost_credits,free_principal_id,waiting_expires_at,restoration_type) SELECT ?,?,?, ?,?,?, ?,?,?, ?,?,?, ?,?,?, ?,?,?, ?,?,?, ?,?,?, ?,?,?,(SELECT restoration_type FROM restoration_quotes WHERE quote_id=?) WHERE EXISTS (SELECT 1 FROM restoration_quotes WHERE quote_id=? AND visitor_id=? AND state='ready' AND job_id IS NULL AND expires_at>?) AND (${quote.cost_credits}<>0 OR NOT EXISTS (SELECT 1 FROM jobs AS j WHERE j.free_principal_id=? AND j.cost_credits=0 AND j.state IN ('queued','processing'))) AND (${quote.cost_credits}<>0 OR EXISTS (SELECT 1 FROM free_principals WHERE principal_id=? AND reconciliation_required=0 AND (next_eligible_at IS NULL OR next_eligible_at<=?)))`, job.job_id,visitorId,'queued',quote.normalized_object_key,tier,0.5,2,0,0,'image/png',quote.input_width,quote.input_height,0,'zero',0,job.retention_deadline_at,now,now,quoteId,quote.catalog_version,quote.spec_version,'waiting',quote.normalized_sha256,quote.normalized_object_key,quote.cost_credits,principalId,job.waiting_expires_at ?? null, quoteId, quoteId, visitorId, now, principalId, principalId, now),
+      this.statement(`INSERT INTO jobs(job_id,visitor_id,state,input_object_key,output_tier,fidelity,upscale_factor,face_upscale,seed,input_mime,input_width,input_height,input_moderation_passed_at,debit_outcome,retry_count,retention_deadline_at,created_at,updated_at,quote_id,catalog_version,spec_version,phase,normalized_sha256,normalized_object_key,cost_credits,free_principal_id,waiting_expires_at,restoration_type,processing_policy) SELECT ?,?,?, ?,?,?, ?,?,?, ?,?,?, ?,?,?, ?,?,?, ?,?,?, ?,?,?, ?,?,?,(SELECT restoration_type FROM restoration_quotes WHERE quote_id=?),? WHERE EXISTS (SELECT 1 FROM restoration_quotes WHERE quote_id=? AND visitor_id=? AND state='ready' AND job_id IS NULL AND expires_at>?) AND (${quote.cost_credits}<>0 OR NOT EXISTS (SELECT 1 FROM jobs AS j WHERE j.free_principal_id=? AND j.cost_credits=0 AND j.state IN ('queued','processing'))) AND (${quote.cost_credits}<>0 OR EXISTS (SELECT 1 FROM free_principals WHERE principal_id=? AND reconciliation_required=0 AND (next_eligible_at IS NULL OR next_eligible_at<=?)))`, job.job_id,visitorId,'queued',quote.normalized_object_key,tier,0.5,quote.restoration_type==='face'?faceUpscaleFactor(quote):2,0,0,'image/png',quote.input_width,quote.input_height,0,'zero',0,job.retention_deadline_at,now,now,quoteId,quote.catalog_version,quote.spec_version,'waiting',quote.normalized_sha256,quote.normalized_object_key,quote.cost_credits,principalId,job.waiting_expires_at ?? null, quoteId, quote.processing_policy || 'legacy_pixels_v1', quoteId, visitorId, now, principalId, principalId, now),
+      this.statement("UPDATE jobs SET processing_policy=? WHERE job_id=?",quote.processing_policy || 'legacy_pixels_v1',job.job_id),
       this.statement("UPDATE restoration_quotes SET state='consumed',job_id=? WHERE quote_id=? AND visitor_id=? AND state='ready' AND expires_at>? AND job_id IS NULL", job.job_id, quoteId, visitorId, now),
     ];
     if (quote.mode === 'free') {
@@ -695,6 +748,7 @@ export class D1Repository extends EntitlementLedger {
     const now = this.now(); const periodId = `r12_period_${identity.invoiceId}`;
     try {
       await this.atomic([
+        this.statement('UPDATE r12_checkout_sessions SET fulfilled_at=COALESCE(fulfilled_at,?) WHERE session_id=?',now,identity.checkoutSessionId || identity.sessionId),
         this.bookGuardStatement(identity.visitorId),
         // Fence every pre-read invariant inside the same financial transaction.
         // atomic() asserts changes()=1 immediately; a retired/newer/other grant

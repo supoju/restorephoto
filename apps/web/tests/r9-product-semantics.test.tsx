@@ -37,20 +37,28 @@ test('visible synthetic portrait has the ledger input hash, never the fabricated
   expect(createHash('sha256').update(readFileSync(resolve(root, ledger.output.path))).digest('hex')).toBe(ledger.output.sha256);
 });
 
-test('rights consent is unique and still gates submission after selecting a file', () => {
-  const { container } = render(<HomePage />);
-  expect(container.textContent?.match(/I confirm I have the right to upload and process this image\./g)).toHaveLength(1);
-  expect(screen.getByRole('checkbox')).not.toBeChecked();
-  fireEvent.change(container.querySelector('input[type=file]')!, { target: { files: [new File(['test fixture'], 'fictional.png', {type:'image/png'})] } });
-  expect(screen.getByRole('button', { name: 'Restore this photo' })).toBeDisabled();
-  fireEvent.click(screen.getByRole('checkbox'));
-  // Consent is necessary but cannot override the runtime guard. A missing guard
-  // keeps submission disabled without presenting a failure before any request.
-  expect(screen.getByRole('button', { name: 'Restore this photo' })).toBeDisabled();
-  expect(screen.queryByText('Please try again shortly or contact support.')).toBeNull();
-  expect(container.textContent).toMatch(/AI restoration may reconstruct missing details/);
-  expect(container.textContent).not.toMatch(/Not for ID, legal, immigration, or forensic use/);
-  expect(container.querySelector('.archival-hero-cta')).toHaveAttribute('type', 'button');
+test('rights notice is unique; selecting never uploads and the runtime guard remains fail-closed', () => {
+  const originalFetch=globalThis.fetch;
+  const fetcher=jest.fn((_url: RequestInfo | URL, _init?: RequestInit) => new Promise<Response>(()=>{}));
+  globalThis.fetch=fetcher;
+  try {
+    const { container } = render(<HomePage />);
+    expect(container.textContent?.match(/I confirm I have the right to upload and process this image\./g)).toHaveLength(1);
+    expect(screen.queryByRole('checkbox')).toBeNull();
+    const input=screen.getByLabelText('Photo file');
+    expect(input).toHaveAttribute('hidden');
+    fireEvent.change(input, { target: { files: [new File(['test fixture'], 'fictional.png', {type:'image/png'})] } });
+    const submit=screen.getByRole('button', { name: 'Restore this photo' });
+    expect(submit).toBeDisabled();
+    expect(document.getElementById(submit.getAttribute('aria-describedby')!)).toHaveTextContent('I confirm I have the right to upload and process this image.');
+    // The declaration is not a bypass for a missing runtime authorization.
+    fireEvent.submit(input.closest('form')!);
+    expect(fetcher.mock.calls.every(([url])=>!String(url).startsWith('/api/uploads'))).toBe(true);
+    expect(screen.queryByText('Please try again shortly or contact support.')).toBeNull();
+    expect(container.textContent).toMatch(/AI restoration may reconstruct missing details/);
+    expect(container.textContent).not.toMatch(/Not for ID, legal, immigration, or forensic use/);
+    expect(container.querySelector('.archival-hero-cta')).toHaveAttribute('type', 'button');
+  } finally { globalThis.fetch=originalFetch; }
 });
 
 test('FAQ schema and visible answers are identical and do not advertise absent controls', () => {

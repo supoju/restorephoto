@@ -86,9 +86,9 @@ describe('Stage 12B-R3 — fail-closed source-vs-freeze regression', () => {
     expect(tsSrc).toMatch(/owner_placeholders_in_public_body":\[\]/);
   });
 
-  test('every draft effective_date_placeholder is the Owner-bound 2026-12-05', () => {
+  test('every draft effective_date_placeholder is the Owner-bound 2026-12-06', () => {
     const tsSrc = readFileSync(GENERATED_TS, 'utf8');
-    const matches = tsSrc.match(/"effective_date_placeholder":"2026-12-05"/g) || [];
+    const matches = tsSrc.match(/"effective_date_placeholder":"2026-12-06"/g) || [];
     expect(matches.length).toBe(3); // privacy + terms + refund
   });
 

@@ -1,0 +1,38 @@
+{
+  "w": 320,
+  "overflow": false,
+  "controls": [
+    {
+      "text": "Tools",
+      "x": 16,
+      "right": 74.421875,
+      "height": 44
+    },
+    {
+      "text": "Pricing",
+      "x": 74.46875,
+      "right": 126.296875,
+      "height": 44
+    },
+    {
+      "text": "Examples",
+      "x": 126.34375,
+      "right": 197.515625,
+      "height": 44
+    },
+    {
+      "text": "Guides",
+      "x": 197.546875,
+      "right": 250.5,
+      "height": 44
+    },
+    {
+      "text": "More",
+      "x": 250.546875,
+      "right": 304,
+      "height": 44
+    }
+  ],
+  "nativeHidden": "none",
+  "checkboxes": 0
+}

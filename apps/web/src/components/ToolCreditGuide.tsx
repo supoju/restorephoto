@@ -1,0 +1,2 @@
+import * as React from 'react';
+export function ToolCreditGuide(){return <section className="tool-credit-guide" aria-labelledby="tool-credit-guide-title"><h2 id="tool-credit-guide-title">How credits work</h2><dl><div><dt>Face Enhancer</dt><dd>1 credit per photo</dd></div><div><dt>Old Photo Restoration</dt><dd>4 credits per photo</dd></div></dl><p>These rates apply to successful paid restorations. Your free photo can be used with either tool and does not use paid credits.</p></section>;}

@@ -3,8 +3,8 @@ const DEFAULT_BASE_URL = 'https://queue.fal.run';
 const ALLOWED_INPUT_FIELDS = Object.freeze(['image_url', 'fidelity', 'upscale_factor', 'face_upscale', 'seed']);
 const FIDELITY_MIN = 0;
 const FIDELITY_MAX = 1;
-// Provider accepts a numeric factor; product v0 freezes the exposed preset to 2.
-const PRODUCT_UPSCALE_FACTOR = 2;
+// Only reviewed integer factors: new bounded Face uses 1 or 2; legacy uses 2.
+const PRODUCT_UPSCALE_FACTORS = [1, 2];
 
 export const FAL_PROVIDER_ERRORS = Object.freeze({
   invalid_request: 'GENERATION_FAILED',
@@ -43,7 +43,7 @@ function cleanInput(input) {
   if (typeof input.fidelity !== 'number' || !Number.isFinite(input.fidelity) || input.fidelity < FIDELITY_MIN || input.fidelity > FIDELITY_MAX) {
     throw new FalAdapterError('invalid_request', 'invalid fidelity');
   }
-  if (typeof input.upscale_factor !== 'number' || !Number.isFinite(input.upscale_factor) || input.upscale_factor !== PRODUCT_UPSCALE_FACTOR) {
+  if (!Number.isInteger(input.upscale_factor) || !PRODUCT_UPSCALE_FACTORS.includes(input.upscale_factor)) {
     throw new FalAdapterError('invalid_request', 'invalid upscale_factor');
   }
   if (typeof input.face_upscale !== 'boolean') throw new FalAdapterError('invalid_request', 'invalid face_upscale');

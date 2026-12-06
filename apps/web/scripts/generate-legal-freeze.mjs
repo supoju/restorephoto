@@ -79,7 +79,7 @@ const DEFAULT_OUTPUT = resolve(REPO_ROOT, 'apps/web/src/lib/legal-freeze.generat
 // R9 Markdown and derived metadata rebuilt without changing public policy text.
 // Home-refresh candidate: shared free allowance and recurring monthly catalog.
 // Authority: control/home-refresh-contract.md; this pin does not authorize release.
-const PINNED_HASH = '0f4dd0f3c1f3ea61fb3bfdc3189634064d0c6d97997699023b59422d2d295e82';
+const PINNED_HASH = '5d5fc248f288a97680ed130a7af0e1b0de106fcf77e16b13d24bc4f372362658';
 // Stable JSON serializer: walks the parsed value and emits canonical bytes
 // with deterministic key ordering and no whitespace. This makes the TS file
 // deterministic across runs and across machines (no PYTHONHASHSEED-style

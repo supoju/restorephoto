@@ -65,6 +65,8 @@ export function Header({ currentPath }: HeaderProps) {
         <nav className="site-nav" aria-label="Primary">
           <ul className="site-nav-list">
             <li className="nav-tools"><details onKeyDown={event=>{if(event.key==='Escape')event.currentTarget.open=false;}}><summary>Tools</summary><div className="nav-tools-panel"><a href="/" aria-label="Old Photo Restoration" aria-current={currentPath==='/'?'page':undefined}><strong>Old Photo Restoration</strong><span>Repair fading and damage across the photo</span></a><a href="/restore-blurry-face-photo/" aria-label="Face Enhancer" aria-current={isActive(currentPath,'/restore-blurry-face-photo')?'page':undefined}><strong>Face Enhancer</strong><span>Bring a recognizable face into focus</span></a></div></details></li>
+            {([['/pricing','Pricing'],['/examples','Examples'],['/guides','Guides']] as const).map(([path,label])=><li className="nav-top-item" key={path}><a className={`nav-top-link${isActive(currentPath,path)?' is-active':''}`} href={path+'/'} aria-current={isActive(currentPath,path)?'page':undefined}>{label}</a></li>)}
+            <li className="nav-more"><details onKeyDown={event=>{if(event.key==='Escape')event.currentTarget.open=false;}}><summary>More</summary><div className="nav-more-panel"><a href="/about/">About</a><a href="/faq/">FAQ</a><a href="/contact/">Contact</a></div></details></li>
           </ul>
         </nav>
         <div className="site-account">

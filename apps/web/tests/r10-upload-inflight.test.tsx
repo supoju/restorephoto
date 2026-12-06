@@ -18,7 +18,7 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 async function startAndConfirm(fetcher: FetchLike) {
   render(<UploadTool apiFetcher={fetcher} />);
   fireEvent.change(screen.getByTestId('upload-input'), { target: { files: [new File(['synthetic'], 'test.png', { type: 'image/png' })] } });
-  fireEvent.click(screen.getByTestId('upload-consent'));
+
   await act(async () => { fireEvent.submit(screen.getByTestId('upload-input').closest('form')!); });
   await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Confirm restoration' })); });
 }

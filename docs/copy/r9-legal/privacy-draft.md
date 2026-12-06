@@ -2,7 +2,7 @@
 
 ## 0. Document control
 
-- Effective date: `2026-12-05`
+- Effective date: `2026-12-06`
 - Candidate revision: home-refresh-contract.md; production release remains gated. Privacy, safety, and legal protections are preserved.
 
 ## 1. Who we are
@@ -11,7 +11,7 @@ RestorePhoto offers old-photo restoration and face enhancement at restorephoto.o
 
 ## 2. Information used to provide the service
 
-We process your uploaded photo and generated result so you can restore, compare, and download it. Free processing input is up to 512 pixels on the long side; paid processing input is up to 1024 pixels on the long side. Expected output is 2x the processing dimensions, not a quality guarantee. Cloudflare processes uploads to check and prepare image dimensions before restoration. Use a static JPEG, PNG, or WebP file no larger than 20,000,000 bytes, with no side over 8,192 pixels and no more than 16,777,216 pixels in total. If a file exceeds the processing limit, re-export a smaller file and select it again.
+We process your uploaded photo and generated result so you can restore, compare, and download it. Free and paid jobs use the same input policy: photos above 4,096 pixels on the longest side are resized proportionally; smaller photos keep their actual input dimensions and are not enlarged before AI processing. Results are checked against the selected tool’s output dimensions, with a maximum long edge of 4,096 pixels. Output size is not a guarantee of recovered detail or identity. Cloudflare processes uploads to check and prepare image dimensions before restoration. Use a static JPEG, PNG, or WebP file no larger than 20,000,000 bytes. Images that cannot be safely decoded or prepared are rejected; re-export a smaller working copy and select it again.
 
 We retain limited image fingerprints, processing settings, quote and confirmation records, and job-attempt records to protect requests from changes and prevent duplicate charging. These records can be linked to a job and are not anonymous. We do not retain Google access, refresh, or ID tokens.
 

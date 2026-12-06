@@ -34,7 +34,7 @@
 //      holds: the typed artifact carries the same SHA-256 as the source
 //      JSON bytes, and the freeze's `owner_placeholders_in_public_body` is
 //      the empty list; the freeze's effective-date placeholder is
-//      `2026-12-05` for every draft.
+//      `2026-12-06` for every draft.
 //
 // All evidence here is sourced from `docs/copy/legal-public-content-freeze.json`,
 // `apps/web/src/lib/legal-freeze.generated.ts`, the rendered page-meta
@@ -152,7 +152,7 @@ describe('Stage 12B-R3 — Owner-decision-sync zero-visible-placeholder', () => 
     expect(uploadMaxMb()).toBe(20);
     expect(uploadMaxPixels()).toBe(16777216);
     expect(uploadMaxDimension()).toBe(8192);
-    expect(legalEffectiveDate()).toBe('2026-12-05');
+    expect(legalEffectiveDate()).toBe('2026-12-06');
   });
 
   describe('A. ZERO banned tokens on every page body (rendered React tree)', () => {
@@ -306,9 +306,9 @@ describe('Stage 12B-R3 — Owner-decision-sync zero-visible-placeholder', () => 
       }
     });
 
-    test('effective date for every draft is 2026-12-05 (Owner-bound)', () => {
+    test('effective date for every draft is 2026-12-06 (Owner-bound)', () => {
       const tsSrc = readFileSync(FREEZE_TS, 'utf8');
-      const matches = tsSrc.match(/"effective_date_placeholder":"2026-12-05"/g) || [];
+      const matches = tsSrc.match(/"effective_date_placeholder":"2026-12-06"/g) || [];
       expect(matches.length).toBe(3); // privacy + terms + refund
     });
   });

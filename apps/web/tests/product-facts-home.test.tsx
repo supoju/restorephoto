@@ -43,7 +43,11 @@ test('homepage keeps the old-photo SEO contract narrow and factual', () => {
  expect(homeMeta().title).toBe('AI Old Photo Restoration – Repair Faded & Damaged Photos | RestorePhoto');
  expect(homeMeta().h1).toBe('Restore old photos. Keep the memories.');
  expect(s).toContain('Repair visible damage');expect(s).toContain('family photographs');
- expect(s).not.toContain('face-restoration-seo');expect(s).not.toContain('Face Enhancer');
+ expect(s).not.toContain('face-restoration-seo');const document=new DOMParser().parseFromString(s,'text/html');
+ expect(document.querySelector('[data-block=hero]')?.textContent).not.toContain('Face Enhancer');
+ expect(document.querySelector('[data-testid=upload-tool]')?.getAttribute('data-restoration-type')).toBe('old_photo');
+ expect(document.querySelector('[aria-label="How credits work"]') || document.querySelector('.tool-credit-guide')).not.toBeNull();
+ expect(s).toContain('Face Enhancer');
  expect(s).toContain('Severe tears or missing areas may need a specialist.');
 });
 test.each([HomePage, AboutPage, FaqPage, PricingPage])('public product pages do not publish the removed annual-plan sentence', Page=>{

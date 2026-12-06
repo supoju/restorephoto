@@ -37,7 +37,7 @@ const DOMAIN = 'restorephoto.org';
 const MAX_MB = 20;
 const MAX_PIXELS = 16777216;
 const MAX_DIMENSION_PX = 8192;
-const EFFECTIVE_DATE = '2026-12-05';
+const EFFECTIVE_DATE = '2026-12-06';
 
 export function placeholderBrand(): string {
   return BRAND;

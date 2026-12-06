@@ -19,7 +19,7 @@ export function UpgradePrompt({onClose,nextFreeAt}:{onClose:()=>void;nextFreeAt?
   <p className="photo-eyebrow">KEEP YOUR ALBUM MOVING</p>
   <h2 id={title}>Ready to restore another memory?</h2>
   <p>Your free photo is not available right now, and your balance does not cover this restoration. Your selected photo stays here while you decide.</p>
-  {nextFreeAt&&<p>Your next free photo is available {new Date(nextFreeAt*1000).toLocaleDateString()}.</p>}
+  {nextFreeAt&&<p>Your next free photo is available {new Date(nextFreeAt*1000).toLocaleDateString('en-US')}.</p>}
   <a className="upload-tool-cta" href="/pricing/#monthly-plans">Explore monthly plans</a>
   <a className="upload-tool-link" href="/pricing/#one-time-packs">Just a few photos? See one-time packs</a>
   <button type="button" className="upload-tool-link" onClick={onClose} autoFocus>Keep my photo and close</button>

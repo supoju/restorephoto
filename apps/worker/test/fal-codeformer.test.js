@@ -54,7 +54,7 @@ test('fal adapter enforces numeric provider fidelity and the frozen product upsc
   assert.throws(() => adapter.requestInput({ ...input, fidelity: -0.01 }), FalAdapterError);
   assert.throws(() => adapter.requestInput({ ...input, fidelity: 1.01 }), FalAdapterError);
   assert.throws(() => adapter.requestInput({ ...input, fidelity: 'balanced' }), FalAdapterError);
-  assert.throws(() => adapter.requestInput({ ...input, upscale_factor: 1 }), FalAdapterError);
+  assert.equal(adapter.requestInput({ ...input, upscale_factor: 1 }).upscale_factor,1);
   assert.throws(() => adapter.requestInput({ ...input, upscale_factor: 4 }), FalAdapterError);
 });
 

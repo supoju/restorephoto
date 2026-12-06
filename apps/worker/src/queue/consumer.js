@@ -3,6 +3,8 @@ import { FalCodeFormerAdapter } from '../fal-codeformer.js';
 import { FalPhotoRestorationAdapter } from '../fal-photo-restoration.js';
 import { paddingGeometry, photoInputOptions, unpadPhotoOutput } from '../old-photo-geometry.js';
 import { ModerationError } from '../openai-moderation.js';
+import { expectedJobOutput, ORIGINAL_4096_POLICY, faceUpscaleFactor } from '../resolution-policy.js';
+import {photoInputOptions4096,photoNativeGeometry,unpadPhotoOutput4096,boundedResponse} from '../old-photo-geometry.js';
 import { ImageNormalizationError, validateProviderOutput } from '../image-normalizer.js';
 
 const terminal = new Set(['succeeded', 'failed', 'timed_out', 'moderation_rejected', 'blocked_at_output', 'canceled', 'deleted', 'expired']);
@@ -62,7 +64,10 @@ async function persistProviderStatus(repository, job, requestId, rawStatus) {
 async function runJob(job, env) {
   const restorationType = job.restoration_type || 'face';
   const wholePhoto = restorationType === 'old_photo';
-  if (!['face','old_photo'].includes(restorationType) || (wholePhoto && (![0,4].includes(Number(job.cost_credits)) || (Number(job.cost_credits) === 0 && Math.max(Number(job.input_width),Number(job.input_height)) > 512) || job.spec_version !== 'r12_pixels_v1'))) return { state: 'blocked_at_output', error_code: 'INVALID_REQUEST' };
+  const originalPolicy=job.processing_policy===ORIGINAL_4096_POLICY;
+  if(originalPolicy && (!Number.isSafeInteger(Number(job.input_width)) || !Number.isSafeInteger(Number(job.input_height)) || Number(job.input_width)<1 || Number(job.input_height)<1 || Math.max(Number(job.input_width),Number(job.input_height))>4096)) return {state:'blocked_at_output',error_code:'INVALID_REQUEST'};
+  if (!['face','old_photo'].includes(restorationType) || (wholePhoto && (![0,4].includes(Number(job.cost_credits)) || (!originalPolicy && Number(job.cost_credits) === 0 && Math.max(Number(job.input_width),Number(job.input_height)) > 512) || job.spec_version !== 'r12_pixels_v1'))) return { state: 'blocked_at_output', error_code: 'INVALID_REQUEST' };
+  if(originalPolicy && !wholePhoto && Number(job.upscale_factor)!==faceUpscaleFactor(job))return {state:'blocked_at_output',error_code:'INVALID_REQUEST'};
   if (wholePhoto) env = { ...env, PROVIDER: env.OLD_PHOTO_PROVIDER || (env.PROVIDER instanceof FalCodeFormerAdapter ? new FalPhotoRestorationAdapter({ transport: env.PROVIDER.transport, key: env.PROVIDER.key, baseUrl: env.PROVIDER.baseUrl }) : null) };
   if (env.PROTECTIVE_GUARD?.provider_submit_paused) {
     // No input/moderation/result/settlement while held. A provider observation
@@ -108,7 +113,7 @@ async function runJob(job, env) {
       if (typeof env.INPUT_SIGNER.sign !== 'function') throw Object.assign(new Error('input grant unavailable'), { code: 'R2_UNAVAILABLE', retryable: true });
       const grant = await env.INPUT_SIGNER.sign({ key: job.input_object_key, owner: job.visitor_id, purpose: 'provider-input', ttl: 900 });
       if (!grant?.url) throw Object.assign(new Error('input grant unavailable'), { code: 'R2_UNAVAILABLE', retryable: true });
-      submissionInput = wholePhoto ? { image_url: grant.url, ...photoInputOptions(input, Number(job.input_width), Number(job.input_height)) } : { image_url: grant.url, fidelity: job.fidelity ?? 0.5, upscale_factor: job.upscale_factor ?? 2, face_upscale: Boolean(job.face_upscale), seed: job.seed ?? 0 };
+      submissionInput = wholePhoto ? { image_url: grant.url, ...(originalPolicy ? await photoInputOptions4096(env.OUTPUT_IMAGES,input,Number(job.input_width),Number(job.input_height)) : photoInputOptions(input, Number(job.input_width), Number(job.input_height))) } : { image_url: grant.url, fidelity: job.fidelity ?? 0.5, upscale_factor: originalPolicy ? faceUpscaleFactor(job) : 2, face_upscale: Boolean(job.face_upscale), seed: job.seed ?? 0 };
     } else submissionInput = { image: input, job };
     let submitted;
     if (!(await reservationValid(repository, job))) return entitlementHeld(job);
@@ -159,8 +164,9 @@ async function runJob(job, env) {
       validated = await validateProviderOutput({
         images: env.OUTPUT_IMAGES,
         bytes: output,
-        expectedOutput: wholePhoto ? (()=>{const g=paddingGeometry(Number(job.input_width),Number(job.input_height));return{width:g.width*2,height:g.height*2};})() : { width: Number(job.input_width) * 2, height: Number(job.input_height) * 2 },
+        expectedOutput: originalPolicy ? (wholePhoto ? (()=>{const g=photoNativeGeometry(Number(job.input_width),Number(job.input_height));return{width:g.width,height:g.height};})() : expectedJobOutput(job)) : wholePhoto ? (()=>{const g=paddingGeometry(Number(job.input_width),Number(job.input_height));return{width:g.width*2,height:g.height*2};})() : { width: Number(job.input_width) * 2, height: Number(job.input_height) * 2 },
         declaredMime: declaredOutputMime,
+        ...(originalPolicy?{maxLongSide:4096,maxPixels:16777216}:{}),
       });
     } catch (error) {
       if (error instanceof ImageNormalizationError && error.code === 'NORMALIZATION_UNAVAILABLE') {
@@ -176,12 +182,12 @@ async function runJob(job, env) {
         const converted = await env.OUTPUT_IMAGES.input(new Blob([output]).stream()).transform({}).output({ format: 'image/png', anim: false });
         const response = await converted.response();
         if (!response.ok) throw Object.assign(new Error('whole-photo PNG conversion failed'), { code: 'OUTPUT_INVALID', retryable: false });
-        const canonical = await validateProviderOutput({ images: env.OUTPUT_IMAGES, bytes: new Uint8Array(await response.arrayBuffer()), expectedOutput: validated.decoded, declaredMime: 'image/png' });
+        const canonical = await validateProviderOutput({ images: env.OUTPUT_IMAGES, bytes: await boundedResponse(response), expectedOutput: validated.decoded, declaredMime: 'image/png' });
         output = canonical.bytes;
       }
-      output = unpadPhotoOutput(output, Number(job.input_width), Number(job.input_height));
+      output = originalPolicy ? await unpadPhotoOutput4096(env.OUTPUT_IMAGES,output,Number(job.input_width),Number(job.input_height)) : unpadPhotoOutput(output, Number(job.input_width), Number(job.input_height));
       outputMime = 'image/png';
-      await validateProviderOutput({ images: env.OUTPUT_IMAGES, bytes: output, expectedOutput: {width:Number(job.input_width)*2,height:Number(job.input_height)*2}, declaredMime:'image/png' });
+      await validateProviderOutput({ images: env.OUTPUT_IMAGES, bytes: output, expectedOutput: expectedJobOutput(job), declaredMime:'image/png' });
     }
   }
   let post;

@@ -1,0 +1,24 @@
+{
+  "credits": "How credits work\nFace Enhancer\n1 credit per photo\nOld Photo Restoration\n4 credits per photo\n\nThese rates apply to successful paid restorations. Your free photo can be used with either tool and does not use paid credits.",
+  "policy": "Photos above 4K are resized proportionally to a maximum long edge of 4,096 pixels. Smaller photos keep their actual input dimensions. Output dimensions depend on the tool and are shown before you confirm. More pixels do not guarantee more recovered detail.",
+  "hasChinese": false,
+  "overflow": false,
+  "paid": [
+    {
+      "plan": "monthly_family_20261205",
+      "price": "$5.99 / month"
+    },
+    {
+      "plan": "monthly_archive_20261205",
+      "price": "$9.99 / month"
+    },
+    {
+      "plan": "oneoff_small_20261205",
+      "price": "$2.99 once"
+    },
+    {
+      "plan": "oneoff_album_20261205",
+      "price": "$6.99 once"
+    }
+  ]
+}

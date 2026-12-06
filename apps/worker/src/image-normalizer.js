@@ -18,7 +18,7 @@ const streamBytes = async (stream, limit, overflowCode = 'UPLOAD_REJECTED') => {
   finally { reader.releaseLock(); }
   const output = new Uint8Array(total); let at = 0; for (const chunk of chunks) { output.set(chunk, at); at += chunk.byteLength; } return output;
 };
-function dimensions(info) { const width = Number(info?.width); const height = Number(info?.height); if (!Number.isInteger(width) || !Number.isInteger(height) || width < 1 || height < 1 || width > MAX_SOURCE_LONG_SIDE || height > MAX_SOURCE_LONG_SIDE || width * height > MAX_SOURCE_PIXELS) throw new ImageNormalizationError('UPLOAD_REJECTED'); return { width, height }; }
+function dimensions(info, maxPixels = MAX_SOURCE_PIXELS, maxLongSide = MAX_SOURCE_LONG_SIDE) { const width = Number(info?.width); const height = Number(info?.height); if (!Number.isInteger(width) || !Number.isInteger(height) || width < 1 || height < 1 || width > maxLongSide || height > maxLongSide || width * height > maxPixels) throw new ImageNormalizationError('UPLOAD_REJECTED'); return { width, height }; }
 function hasMagic(bytes, mime) {
   if (mime === 'image/png') return bytes.length >= 8 && [137,80,78,71,13,10,26,10].every((value, index) => bytes[index] === value);
   if (mime === 'image/jpeg') return bytes.length >= 2 && bytes[0] === 0xff && bytes[1] === 0xd8;
@@ -247,10 +247,10 @@ async function verifyDecodedSourcePng(bytes, expected) {
   }
 }
 export function processingDimensions({ width, height, targetLongSide }) {
-  if (![512, 1024, 1536, 2048].includes(targetLongSide)
+  if (![512, 1024, 1536, 2048, 4096].includes(targetLongSide)
     || !Number.isSafeInteger(width) || !Number.isSafeInteger(height)
-    || width < 1 || height < 1 || width > MAX_SOURCE_LONG_SIDE || height > MAX_SOURCE_LONG_SIDE
-    || width * height > MAX_SOURCE_PIXELS) throw new ImageNormalizationError('UPLOAD_REJECTED');
+    || width < 1 || height < 1 || width > (targetLongSide===4096 ? 32768 : MAX_SOURCE_LONG_SIDE) || height > (targetLongSide===4096 ? 32768 : MAX_SOURCE_LONG_SIDE)
+    || width * height > (targetLongSide===4096 ? 67108864 : MAX_SOURCE_PIXELS)) throw new ImageNormalizationError('UPLOAD_REJECTED');
   const scale = Math.min(1, targetLongSide / Math.max(width, height));
   return { width: Math.max(1, Math.round(width * scale)), height: Math.max(1, Math.round(height * scale)) };
 }
@@ -277,7 +277,7 @@ export async function normalizeImage({ images, source, sourceBytes, sourceMime, 
   catch (error) { if (error instanceof ImageNormalizationError) throw error; throw new ImageNormalizationError('UPLOAD_REJECTED'); }
   if (sourceData.byteLength !== sourceBytes) throw new ImageNormalizationError('UPLOAD_REJECTED');
   if (!hasMagic(sourceData, sourceMime)) throw new ImageNormalizationError('UPLOAD_REJECTED');
-  let original; try { original = dimensions(await images.info(new Blob([sourceData]).stream())); } catch (error) { if (error instanceof ImageNormalizationError) { error.details = { ...error.details, stage: 'source_info' }; throw error; } throw new ImageNormalizationError('UPLOAD_REJECTED', { stage: 'source_info' }); }
+  let original; try { original = dimensions(await images.info(new Blob([sourceData]).stream()), targetLongSide===4096 ? 67108864 : MAX_SOURCE_PIXELS, targetLongSide===4096 ? 32768 : MAX_SOURCE_LONG_SIDE); } catch (error) { if (error instanceof ImageNormalizationError) { error.details = { ...error.details, stage: 'source_info' }; throw error; } throw new ImageNormalizationError('UPLOAD_REJECTED', { stage: 'source_info' }); }
   // info() is metadata only. Fully inflate PNG sources before transform so a
   // downgraded/test binding cannot accept malformed payloads or bombs merely
   // because it reports plausible dimensions.
@@ -300,14 +300,14 @@ export async function normalizeImage({ images, source, sourceBytes, sourceMime, 
   try { decoded = dimensions(await images.info(new Blob([bytes]).stream())); }
   catch (error) { if (error instanceof ImageNormalizationError) { error.details = { ...error.details, stage: 'transform_info' }; throw error; } throw new ImageNormalizationError('UPLOAD_REJECTED', { stage: 'transform_info' }); }
   if (decoded.width !== processing.width || decoded.height !== processing.height) throw new ImageNormalizationError('UPLOAD_REJECTED', { stage: 'transform_dimensions' });
-  return { original, processing, bytes, normalized_sha256: await sha256(bytes), resized: processing.width !== original.width || processing.height !== original.height, expected_output: { width: processing.width * 2, height: processing.height * 2 } };
+  return { original, processing, bytes, normalized_sha256: await sha256(bytes), resized: processing.width !== original.width || processing.height !== original.height, expected_output: targetLongSide===4096 ? {width:processing.width*(Math.max(processing.width,processing.height)<=2048?2:1),height:processing.height*(Math.max(processing.width,processing.height)<=2048?2:1)} : { width: processing.width * 2, height: processing.height * 2 } };
 }
 
 // A provider status is not a usable R12 result. Validate real output bytes,
 // then force the configured decoder to report exactly the committed 2x size.
 // Cloudflare Images is the target decoder; local tests inject Pillow-backed
 // adapters and must not be described as binding parity.
-export async function validateProviderOutput({ images, bytes, expectedOutput, declaredMime = null }) {
+export async function validateProviderOutput({ images, bytes, expectedOutput, declaredMime = null, maxLongSide = 8192, maxPixels = 67108864 }) {
   let output = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes || []);
   if (output.byteLength < 1 || output.byteLength > MAX_NORMALIZED_BYTES) throw new ImageNormalizationError('UPLOAD_REJECTED');
   let mime = outputMime(output);
@@ -315,9 +315,9 @@ export async function validateProviderOutput({ images, bytes, expectedOutput, de
   const expected = dimensions(expectedOutput);
   if (!images?.info) throw new ImageNormalizationError('NORMALIZATION_UNAVAILABLE');
   let decoded;
-  try { decoded = dimensions(await images.info(new Blob([output]).stream())); }
+  try { decoded = dimensions(await images.info(new Blob([output]).stream()),maxPixels,maxLongSide); }
   catch (error) { if (error instanceof ImageNormalizationError) throw error; throw new ImageNormalizationError('UPLOAD_REJECTED'); }
-  if (decoded.width > MAX_SOURCE_LONG_SIDE || decoded.height > MAX_SOURCE_LONG_SIDE || decoded.width * decoded.height > MAX_SOURCE_PIXELS) throw new ImageNormalizationError('UPLOAD_REJECTED');
+  if (decoded.width > maxLongSide || decoded.height > maxLongSide || decoded.width * decoded.height > maxPixels) throw new ImageNormalizationError('UPLOAD_REJECTED');
   if (mime === 'image/png') await verifyDecodedSourcePng(output, decoded);
   // Images.info is metadata only and may be backed by a permissive test
   // adapter. Validate every accepted output container before trusting its

@@ -27,7 +27,7 @@
 
 - Old Photo Restoration and Face Enhancer are independent jobs, not an automatic chained process.
 - Free ($0) requires a verified Google account. One successful Face Enhancer OR Old Photo Restoration result uses the same shared free allowance, available again 30 days after a successful result is made available. Unused free allowance does not accumulate.
-- Free processing input is up to 512 pixels on the longest side; paid processing input is up to 1024 pixels on the longest side. Expected output is 2x the processing dimensions, not a guarantee of quality or recovered details.
+- Free and paid jobs use the same input policy: photos above 4,096 pixels on the longest side are resized proportionally; smaller photos keep their actual input dimensions and are not enlarged before AI processing. Results are checked against the selected tool’s output dimensions, with a maximum long edge of 4,096 pixels. Output size is not a guarantee of recovered detail or identity.
 - Prices are USD. Monthly Family is $5.99 for 120 credits per successfully paid monthly billing period; Monthly Archive is $9.99 for 240 credits per successfully paid monthly billing period. Both are recurring monthly subscriptions that renew until cancelled. Monthly credits expire at the end of the billing period with no rollover. Cancel renewal at any time; the paid period remains available until its end.
 - One-time Small is $2.99 for 24 credits; one-time Album is $6.99 for 64 credits. One-time credits are valid for 12 calendar months from purchase and do not renew.
 - A paid Face Enhancer job uses 1 credit; a paid Old Photo Restoration job uses 4 credits. The tool, free allowance or paid credit cost, and processing dimensions are shown for confirmation before processing.

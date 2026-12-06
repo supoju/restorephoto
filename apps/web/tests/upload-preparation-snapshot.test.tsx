@@ -16,21 +16,21 @@ function fixture(){
  };
  return {fetcher,prepared,release:()=>release(json(allowance)),reads:()=>reads};
 }
-test('preparation locks the file and consent controls until fresh quota resolves',async()=>{
+test('preparation locks the file, change-photo and submit controls until fresh quota resolves',async()=>{
  const f=fixture();const append=jest.spyOn(FormData.prototype,'append');const a=new File(['A'],'A.png',{type:'image/png'});render(<UploadTool apiFetcher={f.fetcher} restorationType="old_photo"/>);
  await screen.findByText(/Your free restoration is ready/);
- fireEvent.change(screen.getByTestId('upload-input'),{target:{files:[a]}});fireEvent.click(screen.getByTestId('upload-consent'));fireEvent.submit(screen.getByTestId('upload-input').closest('form')!);
+ fireEvent.change(screen.getByTestId('upload-input'),{target:{files:[a]}});fireEvent.submit(screen.getByTestId('upload-input').closest('form')!);
  await waitFor(()=>expect(f.reads()).toBe(2));
- expect(screen.getByTestId('upload-input')).toBeDisabled();expect(screen.getByTestId('upload-consent')).toBeDisabled();
+ expect(screen.getByTestId('upload-input')).toBeDisabled();expect(screen.getByRole('button',{name:'Change photo'})).toBeDisabled();expect(screen.getByTestId('upload-cta')).toBeDisabled();
  await act(async()=>f.release());await screen.findByTestId('r12-quote');expect(f.prepared).toHaveLength(1);expect(append).toHaveBeenCalledWith('file',a);append.mockRestore();
 });
 test('a new explicit file handoff invalidates the earlier waiting request instead of uploading A with B preview',async()=>{
  const f=fixture();const a=new File(['A'],'A.png',{type:'image/png'}),b=new File(['B'],'B.png',{type:'image/png'});
  const {rerender}=render(<UploadTool apiFetcher={f.fetcher} restorationType="old_photo" initialFile={a}/>);
- await screen.findByText(/Your free restoration is ready/);fireEvent.click(screen.getByTestId('upload-consent'));fireEvent.submit(screen.getByTestId('upload-input').closest('form')!);
+ await screen.findByText(/Your free restoration is ready/);fireEvent.submit(screen.getByTestId('upload-input').closest('form')!);
  await waitFor(()=>expect(f.reads()).toBe(2));
  rerender(<UploadTool apiFetcher={f.fetcher} restorationType="old_photo" initialFile={b}/>);
- expect(screen.getByTestId('upload-filename')).toHaveTextContent('B.png');expect(screen.getByTestId('upload-consent')).not.toBeChecked();
+ expect(screen.getByTestId('upload-filename')).toHaveTextContent('B.png');expect(screen.queryByRole('checkbox')).toBeNull();
  await act(async()=>f.release());
  expect(f.prepared).toHaveLength(0);expect(screen.queryByTestId('r12-quote')).toBeNull();expect(screen.getByTestId('upload-filename')).toHaveTextContent('B.png');
 });

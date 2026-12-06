@@ -3,7 +3,7 @@ import { R12_PLANS } from './r12-contract';
 export const PRODUCT_FACTS = {
  freeLogin:'Sign in with Google to restore one photo free every 30 days. No card required.',
  freeCycle:'One successful free photo is shared across Face Enhancer and Old Photo Restoration. It becomes available again 30 days after your successful result is made available. Unused free photos do not accumulate.',
- freeSize:'Free restorations process a copy at up to 512 pixels on its longest side. Paid processing is up to 1,024 pixels, with expected 2× output up to 2,048 pixels. Proportional resizing needs your approval; larger dimensions do not guarantee better detail.',
+ freeSize:'Free and paid photos use the same 4K input limit: photos above 4,096 pixels on the longest side are resized proportionally. Smaller photos keep their actual input dimensions. Review the processing and output dimensions before you confirm; size does not guarantee recovered detail.',
  billing:'Choose a monthly subscription for better value or a one-time credit pack. Face enhancement uses 1 credit; old-photo restoration uses 4.',
  caution:'AI restoration may reconstruct missing details and may not perfectly reproduce the original photo.',
  upload:'JPG, PNG or WebP · Max 20 MB',

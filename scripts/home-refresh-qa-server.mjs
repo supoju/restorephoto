@@ -30,8 +30,9 @@ const server=http.createServer(async(req,res)=>{try{
    const field=name=>body.match(new RegExp('name="'+name+'"\\r\\n\\r\\n([^\\r]+)'))?.[1];
    const mode=field('mode'),kind=field('restoration_type');
    if(!['face','old_photo'].includes(kind)||mode!==(scenario==='free'?'free':'paid'))return json({error_code:'QUOTE_MISMATCH',fixture:true},409);
-   const width=mode==='free'?512:1024,height=width*3/4;
-   return json({quote_id:'quote_local_fixture',quote_version:1,catalog_version:'r12_20260911',spec_version:'r12_pixels_v1',mode,restoration_type:kind,cost_credits:mode==='free'?0:kind==='old_photo'?4:1,processing:{width,height},expected_output:{width:width*2,height:height*2},resized:false,resize_consent:false,expires_at:Math.floor(Date.now()/1000)+900,retention_deadline_at:Math.floor(Date.now()/1000)+86400,fixture:true},201);
+   if(field('target_long_side')!=='4096'||field('consent')!=='true'||field('resize_consent')!=='true')return json({error_code:'LOCAL_QA_POLICY_MISMATCH',fixture:true},409);
+   const width=1024,height=768;
+   return json({quote_id:'quote_local_fixture',quote_version:1,catalog_version:'r12_20260911',spec_version:'r12_pixels_v1',mode,restoration_type:kind,cost_credits:mode==='free'?0:kind==='old_photo'?4:1,processing:{width,height},expected_output:kind==='old_photo'?{width:4096,height:3072}:{width:2048,height:1536},resized:false,resize_consent:false,expires_at:Math.floor(Date.now()/1000)+900,retention_deadline_at:Math.floor(Date.now()/1000)+86400,fixture:true},201);
   }
   if(url.pathname==='/api/uploads'&&req.method==='POST'){
    job={job_id:'job_local_fixture',state:'succeeded',phase:'complete',mode:scenario==='free'?'free':'paid',cancelable:false,retryable:false,result_available:true,poll_after_ms:1000,error_code:null};return json({...job,fixture:true},202);

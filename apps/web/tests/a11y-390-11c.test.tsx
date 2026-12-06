@@ -78,16 +78,17 @@ describe('responsive — 390×844 no-horizontal-overflow', () => {
 describe('accessibility — labels and live regions', () => {
   beforeEach(() => setViewport(VIEWPORT_WIDTH, 844));
 
-  test('UploadTool — file input has a visible <label htmlFor=...>', () => {
+  test('UploadTool — named English picker opens the hidden native file input', () => {
     render(<UploadTool />);
-    const input = document.querySelector('input[type="file"]') as HTMLInputElement | null;
-    expect(input).not.toBeNull();
-    const labels = document.querySelectorAll('label[for]');
-    let matched = false;
-    labels.forEach((l) => {
-      if (l.getAttribute('for') === input!.id) matched = true;
-    });
-    expect(matched).toBe(true);
+    const input = screen.getByLabelText('Photo file') as HTMLInputElement;
+    expect(input).toHaveAttribute('type','file');
+    expect(input).toHaveAttribute('hidden');
+    const click = jest.spyOn(input,'click');
+    const picker=screen.getByRole('button',{name:'Upload a photo'});
+    expect(picker).toHaveAttribute('type','button');
+    fireEvent.click(picker);
+    expect(click).toHaveBeenCalledTimes(1);
+    click.mockRestore();
   });
 
   test('UploadTool — validation issue is announced via aria-live', () => {

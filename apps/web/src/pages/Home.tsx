@@ -1,4 +1,5 @@
 import * as React from 'react';
+import {ToolCreditGuide} from '@/components/ToolCreditGuide';
 import { UploadTool } from '@/components/UploadTool';
 import { FAQ_HOME } from '@/lib/page-meta';
 import { PRODUCT_FACTS } from '@/lib/product-facts';
@@ -17,9 +18,10 @@ export function HomeBody() {
       <p className="photo-free-note">One photo free every 30 days · Google sign-in · No card required</p>
     </section>
     <section className="restoration-workspace" aria-label="Old photo restoration">
-      <div id="restore-photo" className="archival-upload-card" data-block="upload-card"><h2 className="archival-upload-h2">Your photo, ready for another look</h2><UploadTool restorationType="old_photo"/><p className="tool-workspace-footnote">Choose your photo, review the details, then confirm. Selecting a file does not start processing. <a href="/privacy/">Photo privacy</a></p></div>
+      <div id="restore-photo" className="archival-upload-card" data-block="upload-card"><h2 className="archival-upload-h2">Your photo, ready for another look</h2><UploadTool restorationType="old_photo" pickerPlacement="hero"/><p className="tool-workspace-footnote">Choose your photo, review the details, then confirm. Selecting a file does not start processing. <a href="/privacy/">Photo privacy</a></p></div>
       <div className="restoration-featured-example"><PhotoComparison example={OLD_PHOTO_EXAMPLES[0]} priority/></div>
     </section>
+    <ToolCreditGuide/>
     <section className="restoration-gallery archival-section" aria-labelledby="examples-h2" data-block="before-after"><h2 id="examples-h2" className="archival-section-h2">A new look at an old memory</h2><p className="archival-section-body">Fictional people, synthetic old photographs, and actual AI repair results from those exact inputs. Not customer photos. Drag to compare; your result may differ.</p><div className="restoration-gallery-grid">{OLD_PHOTO_EXAMPLES.slice(1).map(example=><PhotoComparison key={example.id} example={example}/>)}</div></section>
     <section className="archival-section" aria-labelledby="how-h2" data-block="how-it-works"><h2 id="how-h2" className="archival-section-h2">From an old print to a photo you can share</h2><ol className="archival-how"><li><h3>1. Choose a copy</h3><p>Scan or photograph your print. Keep an untouched original, then upload a JPG, PNG or WebP.</p></li><li><h3>2. Restore & compare</h3><p>Confirm the processing details. Compare faces, clothing and backgrounds with your original.</p></li><li><h3>3. Save what you love</h3><p>Download the restored copy before photo access expires. Keep the original alongside it.</p></li></ol><p className="photo-result-note">{PRODUCT_FACTS.caution} Severe tears or missing areas may need a specialist.</p></section>
     <section className="archival-section" aria-labelledby="faq-h2" data-block="faq"><h2 id="faq-h2" className="archival-section-h2">Before you restore</h2><div className="archival-faq">{FAQ_HOME.map(q=><details key={q.name} className="archival-faq-item"><summary className="archival-faq-q">{q.name}</summary><p className="archival-faq-a">{q.acceptedAnswer.text}</p></details>)}</div><p><a href="/faq/">All questions & restoration limits</a></p></section>

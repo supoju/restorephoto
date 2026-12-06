@@ -29,7 +29,7 @@
 //   G. Legal-public-content freeze SHA-256 determinism: the typed TS
 //      artifact's pinned + actual hashes both equal the live JSON bytes
 //      hash; the freeze's `owner_placeholders_in_public_body` is the
-//      empty list; effective-date placeholders are `2026-12-05`.
+//      empty list; effective-date placeholders are `2026-12-06`.
 //   H. 390×844 mobile geometry: no element ships an inline pixel width
 //      that would push past 390px on the Home page body.
 //
@@ -363,9 +363,9 @@ describe('Stage 12C-R1 — Full-site clean-checkout regression', () => {
       expect(tsSrc).toMatch(/owner_placeholders_in_public_body":\[\]/);
     });
 
-    test('effective-date placeholder is 2026-12-05 for every draft', () => {
+    test('effective-date placeholder is 2026-12-06 for every draft', () => {
       const tsSrc = readFileSync(FREEZE_TS, 'utf8');
-      const matches = tsSrc.match(/"effective_date_placeholder":"2026-12-05"/g) || [];
+      const matches = tsSrc.match(/"effective_date_placeholder":"2026-12-06"/g) || [];
       expect(matches.length).toBe(3); // privacy + terms + refund
     });
   });

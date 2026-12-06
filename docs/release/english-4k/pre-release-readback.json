@@ -1,0 +1,116 @@
+{
+  "restorephoto-api": {
+    "binding_count": 68,
+    "vars": {
+      "new_checkout_paused": "true",
+      "new_provider_submit_paused": "false",
+      "RESTORE_MAX_RESERVED_USD_MICROS_PER_UTC_DAY": "1000000",
+      "RESTORE_MAX_RESERVED_USD_MICROS_TOTAL": "1000000"
+    },
+    "deployment": {
+      "id": "7be33ce3-9d1f-4cfb-bf9a-49819db06617",
+      "source": "wrangler",
+      "strategy": "percentage",
+      "author_email": "syaoyong@gmail.com",
+      "annotations": {
+        "workers/triggered_by": "deployment"
+      },
+      "versions": [
+        {
+          "version_id": "ce81a5ea-35cb-4382-8c5e-a9f7987d0032",
+          "percentage": 100
+        }
+      ],
+      "created_on": "2026-12-05T16:12:48.352029Z"
+    }
+  },
+  "restorephoto-site": {
+    "binding_count": 3,
+    "vars": {},
+    "deployment": {
+      "id": "476b498e-5ce6-41aa-bf9d-47fca50768dc",
+      "source": "wrangler",
+      "strategy": "percentage",
+      "author_email": "syaoyong@gmail.com",
+      "annotations": {
+        "workers/triggered_by": "deployment"
+      },
+      "versions": [
+        {
+          "version_id": "1993872c-ad71-42f5-be93-93933a7c4099",
+          "percentage": 100
+        }
+      ],
+      "created_on": "2026-12-05T16:12:55.379666Z"
+    }
+  },
+  "restorephoto-images-parity-probe": {
+    "status": 404
+  },
+  "db": [
+    [
+      {
+        "name": "0001_fpr_foundation.sql"
+      },
+      {
+        "name": "0002_contact_rate_windows.sql"
+      },
+      {
+        "name": "0002_stripe_billing_fields.sql"
+      },
+      {
+        "name": "0003_stripe_webhook_semantics.sql"
+      },
+      {
+        "name": "0004_stripe_processing_lease.sql"
+      },
+      {
+        "name": "0005_input_moderation_provenance.sql"
+      },
+      {
+        "name": "0006_photo_retention.sql"
+      },
+      {
+        "name": "0005_stripe_pack_entitlements.sql"
+      },
+      {
+        "name": "0007_google_oauth_foundation.sql"
+      },
+      {
+        "name": "0008_pack_lots_refunds.sql"
+      },
+      {
+        "name": "0009_atomic_entitlement_ledger.sql"
+      },
+      {
+        "name": "0010_billing_risk_isolation.sql"
+      },
+      {
+        "name": "0011_r12_versioned_processing.sql"
+      },
+      {
+        "name": "0012_restoration_type_credits.sql"
+      },
+      {
+        "name": "0013_shared_free_old_photo.sql"
+      },
+      {
+        "name": "0014_subscription_checkout_guard.sql"
+      },
+      {
+        "name": "0015_subscription_provider_reconciliation.sql"
+      }
+    ],
+    [
+      {
+        "jobs": 4
+      }
+    ],
+    [
+      {
+        "quotes": 4
+      }
+    ],
+    []
+  ]
+}

@@ -24,7 +24,7 @@ test.each(['privacy','terms','refund'])('%s Markdown actually rebuilds the froze
 });
 test('terms bound independent jobs, processing dimensions, and uncertain settlement',()=>{
  const text=JSON.stringify(freeze.drafts.terms.sections);
- for(const fact of ['independent jobs, not a chained process','512 pixels on the long side','1024 pixels on the long side','Expected output is 2x','2048 pixels','original frame','consent','stored for delivery','reconciling an unconfirmed outcome','Only a definitive failure releases a hold','Either tool can use the shared free allowance']) expect(text).toContain(fact);
+ for(const fact of ['independent jobs, not a chained process','photos above 4,096 pixels on the longest side are resized proportionally','smaller photos keep their actual input dimensions and are not enlarged before AI processing','Results are checked against the selected tool’s output dimensions','maximum long edge of 4,096 pixels','original frame','By continuing, you confirm your rights and authorize proportional scale-down where needed','selecting a file alone does not upload or start AI processing','stored for delivery','reconciling an unconfirmed outcome','Only a definitive failure releases a hold','Either tool can use the shared free allowance']) expect(text).toContain(fact);
 });
 test('combined source identity tracks actual current Markdown bytes in fixed order',()=>{
  const bytes=Buffer.concat(['privacy','terms','refund'].map(k=>readFileSync(resolve(root,freeze.drafts[k].source_path))));expect(createHash('sha256').update(bytes).digest('hex')).toBe(freeze.inputs_combined_sha256);

@@ -16,7 +16,7 @@ test('real components emit select→confirm→visible-result→manual-download; 
  const api:FetchLike=async input=>{const p=String(input);if(p==='/api/quota')return json({credits:0,free:{state:'available',available:true},balances_by_version:[]});if(p==='/api/jobs')return json({jobs:[]});if(p==='/api/uploads/prepare')return json(quote,201);if(p==='/api/uploads')return json({...job,state:'queued',phase:'waiting'},202);if(p.endsWith('/download'))return json({url:'/synthetic-result.png',debit_outcome:'zero'});if(p==='/api/jobs/'+job.job_id)return json(job);throw Error('Unexpected fixture request');};
  render(<UploadTool apiFetcher={api}/>);
  await act(async()=>{fireEvent.change(screen.getByTestId('upload-input'),{target:{files:[new File(['synthetic'],'private-family.png',{type:'image/png'})]}});});
- expect(names()).toEqual(['tool_start']);fireEvent.click(screen.getByTestId('upload-consent'));await act(async()=>{fireEvent.submit(document.querySelector('form')!);});
+ expect(names()).toEqual(['tool_start']);await act(async()=>{fireEvent.submit(document.querySelector('form')!);});
  expect(names()).not.toContain('tool_submit');await act(async()=>{fireEvent.click(screen.getByRole('button',{name:'Confirm restoration'}));});
  const image=await screen.findByRole('img',{name:'Restored photo'});expect(names()).toContain('tool_submit');expect(names()).not.toContain('tool_complete');expect(names()).not.toContain('result_download');
  Object.defineProperty(image,'naturalWidth',{value:512});fireEvent.load(image);fireEvent.load(image);expect(names().filter((n:string)=>n==='tool_complete')).toHaveLength(1);

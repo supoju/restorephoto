@@ -9,7 +9,7 @@ test('explicit local-copy handoff selects only, stops recording and never auto-s
  const events:string[]=[];const stop=()=>events.push('stop');window.addEventListener('restorephoto:private-preview',stop);
  const f=new File(['local'],'photo-prepared.png',{type:'image/png'});
  const view=render(<UploadTool initialFile={f} apiFetcher={api}/>);
- expect(await screen.findByTestId('upload-filename')).toHaveTextContent('photo-prepared.png');expect(events.length).toBeGreaterThan(0);expect(screen.getByTestId('upload-consent')).not.toBeChecked();expect(calls.every(c=>c.startsWith('GET'))).toBe(true);
+ expect(await screen.findByTestId('upload-filename')).toHaveTextContent('photo-prepared.png');expect(events.length).toBeGreaterThan(0);expect(screen.queryByRole('checkbox')).toBeNull();expect(screen.getByText('I confirm I have the right to upload and process this image.')).toBeInTheDocument();expect(calls.every(c=>c.startsWith('GET'))).toBe(true);
  view.unmount();window.removeEventListener('restorephoto:private-preview',stop);
 });
 test('whole-photo production page has one automatically selected allowance uploader and same-page actions',()=>{

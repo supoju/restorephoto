@@ -9,6 +9,8 @@ import { queue as queueHandler } from './queue/consumer.js';
 import { createModerationAdapter, moderationReady, ModerationError } from './openai-moderation.js';
 import { createGrantService, createFalHttpTransport, createFalOutputFetcher, createOpenAIModerationTransport, isStrongGrantSecret } from './runtime-adapters.js';
 import { createStripeClient, StripeClientError, PLAN_CATALOG } from './stripe-client.js';
+import { expectedJobOutput, ORIGINAL_4096_POLICY, MAX_PROCESSING_LONG_SIDE, faceUpscaleFactor } from './resolution-policy.js';
+import { padPhotoInput4096, photoNativeGeometry } from './old-photo-geometry.js';
 import { publicCatalog, ALL_R12_PLAN_CATALOG as R12_PLAN_CATALOG } from './catalog.js';
 import { normalizeImage, ImageNormalizationError, pixelDebit } from './image-normalizer.js';
 import { padPhotoInput } from './old-photo-geometry.js';
@@ -258,7 +260,7 @@ function r12JobResponse(job) {
   const response = {
     job_id: job.job_id, restoration_type: job.restoration_type || 'face', state: job.state, phase, mode: Number(job.cost_credits) === 0 ? 'free' : 'paid',
     catalog_version: job.catalog_version || 'legacy_r11', spec_version: job.spec_version || 'legacy_preserved',
-    processing: { width: Number(job.input_width), height: Number(job.input_height) }, expected_output: { width: Number(job.input_width) * 2, height: Number(job.input_height) * 2 },
+    processing: { width: Number(job.input_width), height: Number(job.input_height) }, expected_output: expectedJobOutput(job), ...(job.processing_policy===ORIGINAL_4096_POLICY ? {processing_policy:ORIGINAL_4096_POLICY,...(job.restoration_type==='face'?{upscale_factor:faceUpscaleFactor(job)}:{})} : {}),
     cost_credits: Number(job.cost_credits) || 0, reservation_state: reservation, debit_outcome: job.debit_outcome || 'zero', retry_count: Number(job.retry_count) || 0,
     retryable: ['failed','timed_out'].includes(job.state) && Number(job.retry_count) < 1 && !reconciliation,
     cancelable: job.state === 'queued' && phase === 'waiting' && !reconciliation, poll_after_ms: 1000,
@@ -274,7 +276,7 @@ function r12JobResponse(job) {
   const valid = response.job_id && ['queued','processing','succeeded','failed','timed_out','moderation_rejected','blocked_at_output','canceled','deleted','expired'].includes(response.state)
     && ['waiting','dispatching','restoring','reconciling','complete','terminal'].includes(response.phase)
     && dimensions(response.processing) && dimensions(response.expected_output)
-    && response.expected_output.width === response.processing.width * 2 && response.expected_output.height === response.processing.height * 2
+    && (job.processing_policy === ORIGINAL_4096_POLICY || (response.expected_output.width === response.processing.width * 2 && response.expected_output.height === response.processing.height * 2))
     && Number.isSafeInteger(response.cost_credits) && response.cost_credits >= 0
     && Number.isSafeInteger(response.retry_count) && response.retry_count >= 0 && response.retry_count <= 1
     && Number.isSafeInteger(response.created_at) && response.created_at >= 0
@@ -350,11 +352,12 @@ async function uploadFile(request) {
     const declared = ['image/jpeg','image/png','image/webp'].some((m) => magic(bytes, m));
     return { error: declared ? 'UNSUPPORTED_MEDIA_TYPE' : 'UPLOAD_REJECTED' };
   }
-  const [width, height] = parseDimensions(bytes, file.type); if (!width || !height || width > MAX_DIMENSION || height > MAX_DIMENSION || width * height > MAX_PIXELS) return { error: 'UPLOAD_REJECTED' };
+  const originalPolicy=form.get('target_long_side')==='4096';
+  const [width, height] = parseDimensions(bytes, file.type); if (!width || !height || width > (originalPolicy?32768:MAX_DIMENSION) || height > (originalPolicy?32768:MAX_DIMENSION) || width * height > (originalPolicy?67108864:MAX_PIXELS)) return { error: 'UPLOAD_REJECTED' };
   return { file, width, height, mime: file.type, form };
 }
 
-export function createApp({ store = new MemoryStore(), providerEnabled = false, paymentEnabled = false, checkoutEnabled = paymentEnabled, protectiveGuard, stripeClient, sessionSecret = '', ipHashSecret = sessionSecret, turnstileSecret = '', allowAnonymousNoTurnstile = false, turnstileTransport, now = () => Date.now(), queue, bindings = {}, assets, images, moderation, normalizationBudget = null, googleEnv = {}, googleTokenTransport, googleJwksTransport, googleIdTokenVerifier } = {}) {
+export function createApp({ store = new MemoryStore(), providerEnabled = false, paymentEnabled = false, checkoutEnabled = paymentEnabled, protectiveGuard, stripeClient, sessionSecret = '', ipHashSecret = sessionSecret, turnstileSecret = '', allowAnonymousNoTurnstile = false, turnstileTransport, now = () => Date.now(), queue, bindings = {}, assets, images, moderation, normalizationBudget = null, operatingPolicy, requiredProcessingPolicy, googleEnv = {}, googleTokenTransport, googleJwksTransport, googleIdTokenVerifier } = {}) {
   const googleJwksResolver = createGoogleJwksResolver({ transport: googleJwksTransport || globalThis.fetch, now: () => now() });
   const cookieValue = (request, name) => {
     const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -401,7 +404,8 @@ export function createApp({ store = new MemoryStore(), providerEnabled = false, 
     const url = new URL(request.url); const path = url.pathname.replace(/^\/api/, '');
     if (request.method === 'GET' && (url.pathname === '/healthz' || url.pathname === '/api/healthz')) return json({ ok: true });
     if (request.method === 'GET' && url.pathname === '/api/public-catalog') {
-      const providerAvailable = Boolean(providerEnabled && protectiveGuard?.provider_submit_paused === false);
+      const budgetAvailable = operatingPolicy === undefined || Boolean(operatingPolicy && await store.operatingSalesAvailable?.(operatingPolicy,24));
+      const providerAvailable = Boolean(budgetAvailable && providerEnabled && protectiveGuard?.provider_submit_paused === false);
       const checkoutAvailable = Boolean(providerAvailable && protectiveGuard?.checkout_paused === false && checkoutEnabled && paymentEnabled && stripeClient?.paymentEnabled && await stripeClient.currentCatalogReady?.());
       return json(publicCatalog({ checkoutAvailable, providerAvailable }));
     }
@@ -599,6 +603,7 @@ export function createApp({ store = new MemoryStore(), providerEnabled = false, 
       if (protectiveGuard?.checkout_paused) return error('NEW_CHECKOUT_PAUSED', rid);
       // Check before idempotency lookup: a cached payable URL is still a sale.
       if (!checkoutEnabled || !paymentEnabled || !stripeClient?.paymentEnabled) return error('PAYMENT_DISABLED', rid);
+      if (operatingPolicy !== undefined && (!operatingPolicy || !await store.operatingSalesAvailable?.(operatingPolicy,1))) return error('NEW_CHECKOUT_PAUSED',rid);
       const key = request.headers.get('Idempotency-Key');
       if (!key || key.length < 16 || key.length > 128) return error('INVALID_REQUEST', rid);
       const body = await request.json().catch(() => null);
@@ -620,9 +625,16 @@ export function createApp({ store = new MemoryStore(), providerEnabled = false, 
           return error('SUBSCRIPTION_CHECKOUT_BLOCKED', rid, { management_path: '/api/billing/portal' });
         }
       }
+      const fundedCatalog=r12Checkout ? R12_PLAN_CATALOG[body.plan] : PLAN_CATALOG[body.plan];
+      if (operatingPolicy !== undefined && !await store.claimOperatingCheckout?.(owner,key,body.plan,fundedCatalog.credits,operatingPolicy)) {
+        if(newSubscription)await store.releaseUnsubmittedSubscriptionCheckout?.(owner,key);
+        await store.releaseIdempotency?.(`${owner}:checkout:${key}`, 'POST', '/billing/checkout');
+        return error('NEW_CHECKOUT_PAUSED',rid);
+      }
       try {
         const catalogVersion = body.catalog_version || 'legacy_r11';
         const result = await stripeClient.createCheckoutSession({ plan: body.plan, visitorId: owner, idempotencyKey: key, catalogVersion });
+        if (operatingPolicy !== undefined && await store.bindOperatingCheckout?.(owner,key,result.session_id) !== true) throw new Error('checkout_funding_binding_failed');
         if (newSubscription && await store.bindSubscriptionCheckoutSession?.(owner, key, result.session_id) !== true) throw new Error('subscription_session_binding_failed');
         const catalog = catalogVersion === 'r12_20260911' ? R12_PLAN_CATALOG[body.plan] : PLAN_CATALOG[body.plan];
         if ((catalogVersion === 'r12_20260911' || catalog.mode === 'payment') && await store.recordStripeCheckoutSession?.(result, { visitorId: owner, plan: body.plan, priceId: stripeClient.priceIdForPlan?.(body.plan, catalogVersion), mode: catalog.mode, catalogVersion, ...(catalogVersion === 'r12_20260911' ? { specVersion: catalog.specVersion, amountCents: catalog.amountCents, credits: catalog.credits, currency: 'usd' } : {}) }) !== true) throw new Error('checkout_persistence_failed');
@@ -746,10 +758,12 @@ export function createApp({ store = new MemoryStore(), providerEnabled = false, 
       const parsed = await uploadFile(request); if (parsed.error) return error(parsed.error, rid);
       const mode = parsed.form.get('mode'); const version = parsed.form.get('entitlement_version'); const rawTarget = parsed.form.get('target_long_side'); const rawResizeConsent = parsed.form.get('resize_consent'); const resizeConsent = rawResizeConsent === 'true';
       const restorationType = parsed.form.get('restoration_type') ?? 'face';
-      if (!['face','old_photo'].includes(restorationType) || parsed.form.getAll('restoration_type').length > 1 || (restorationType === 'old_photo' && !((mode === 'paid' && rawTarget === '1024') || (mode === 'free' && rawTarget === '512')))) return error('INVALID_REQUEST', rid);
+      if(requiredProcessingPolicy===ORIGINAL_4096_POLICY && version==='r12_20260911' && rawTarget!=='4096')return error('INVALID_REQUEST',rid,{required_target_long_side:4096,processing_policy:ORIGINAL_4096_POLICY});
+      if (!['face','old_photo'].includes(restorationType) || parsed.form.getAll('restoration_type').length > 1 || (restorationType === 'old_photo' && rawTarget !== '4096' && !((mode === 'paid' && rawTarget === '1024') || (mode === 'free' && rawTarget === '512')))) return error('INVALID_REQUEST', rid);
       const allowedPrepareFields = new Set(['file', 'consent', 'mode', 'entitlement_version', 'target_long_side', 'resize_consent', 'restoration_type']);
       const historicalSizeAllowed = mode === 'paid' && ['1536','2048'].includes(rawTarget) && Boolean(await store.hasHistoricalProcessingBalance?.(owner));
-      const exactPrepareCombination = (mode === 'free' && version === 'r12_20260911' && rawTarget === '512')
+      const originalPolicy=rawTarget==='4096' && version==='r12_20260911' && ['free','paid'].includes(mode);
+      const exactPrepareCombination = originalPolicy || (mode === 'free' && version === 'r12_20260911' && rawTarget === '512')
         || (mode === 'paid' && version === 'r12_20260911' && (rawTarget === String(PAID_PROCESSING_LONG_SIDE) || historicalSizeAllowed))
         || (mode === 'paid' && version === 'legacy_r11' && rawTarget === 'legacy');
       if ([...parsed.form.keys()].some((field) => !allowedPrepareFields.has(field)) || parsed.form.getAll('file').length !== 1 || parsed.form.getAll('consent').length !== 1 || parsed.form.getAll('mode').length !== 1 || parsed.form.getAll('entitlement_version').length !== 1 || parsed.form.getAll('target_long_side').length !== 1 || parsed.form.getAll('resize_consent').length !== 1 || parsed.form.get('consent') !== 'true' || !['true','false'].includes(rawResizeConsent) || !exactPrepareCombination) return error('INVALID_REQUEST', rid);
@@ -757,7 +771,7 @@ export function createApp({ store = new MemoryStore(), providerEnabled = false, 
       // inferred from the R12 pixel contract. Do not normalize them as R12 or
       // silently reinterpret the sentinel target as a new resolution tier.
       if (mode === 'paid' && version === 'legacy_r11' && rawTarget === 'legacy') return error('LEGACY_SPEC_REVIEW_REQUIRED', rid);
-      const target = Number(rawTarget); if (!Number.isInteger(target) || (mode === 'free' ? target !== 512 : (version !== 'r12_20260911' || (target !== PAID_PROCESSING_LONG_SIDE && !historicalSizeAllowed)))) return error('QUOTE_MISMATCH', rid);
+      const target = Number(rawTarget); if (!originalPolicy && (!Number.isInteger(target) || (mode === 'free' ? target !== 512 : (version !== 'r12_20260911' || (target !== PAID_PROCESSING_LONG_SIDE && !historicalSizeAllowed))))) return error('QUOTE_MISMATCH', rid);
       if (mode === 'free' && !(await store.getGoogleIdentityForVisitor?.(owner))) return error('ACCOUNT_REQUIRED', rid);
       // A paid R12 prepare must not normalize/store a quote that cannot ever be
       // confirmed. This is deliberately a pre-idempotency, pre-budget read:
@@ -793,7 +807,8 @@ export function createApp({ store = new MemoryStore(), providerEnabled = false, 
       try {
         normalized = await normalizeImage({ images, source: new Blob([bytes]).stream(), sourceBytes: bytes.byteLength, sourceMime: parsed.mime, targetLongSide: target, resizeConsent });
         if (restorationType === 'old_photo') {
-          normalized.bytes = padPhotoInput(normalized.bytes, normalized.processing.width, normalized.processing.height).bytes;
+          normalized.bytes = originalPolicy ? (await padPhotoInput4096(images,normalized.bytes,normalized.processing.width,normalized.processing.height)).bytes : padPhotoInput(normalized.bytes, normalized.processing.width, normalized.processing.height).bytes;
+          if(originalPolicy){const g=photoNativeGeometry(normalized.processing.width,normalized.processing.height);normalized.expected_output={width:g.outputWidth,height:g.outputHeight};}
           normalized.normalized_sha256 = [...new Uint8Array(await crypto.subtle.digest('SHA-256', normalized.bytes))].map(b=>b.toString(16).padStart(2,'0')).join('');
         }
       }
@@ -802,7 +817,7 @@ export function createApp({ store = new MemoryStore(), providerEnabled = false, 
       const cost = mode === 'free' ? 0 : historicalSizeAllowed ? pixelDebit({ mode, ...normalized.processing }) : restorationType === 'old_photo' ? WHOLE_PHOTO_CREDIT_COST : RESTORATION_CREDIT_COST;
       try {
         const objectKey = await assets.putNormalized(quoteId, owner, normalized.bytes);
-        const quote = { quote_id: quoteId, quote_version: 1, catalog_version: 'r12_20260911', spec_version: 'r12_pixels_v1', mode, restoration_type: restorationType, original: normalized.original, processing: normalized.processing, expected_output: normalized.expected_output, normalized_sha256: normalized.normalized_sha256, cost_credits: cost, standard_equivalent: historicalSizeAllowed ? cost / 5 : cost, resized: normalized.resized, resize_consent: resizeConsent, created_at: nowSeconds, expires_at: nowSeconds + 900, retention_deadline_at: nowSeconds + PHOTO_RETENTION_SECONDS };
+        const quote = { quote_id: quoteId, quote_version: 1, ...(originalPolicy ? {processing_policy:ORIGINAL_4096_POLICY,...(restorationType==='face'?{upscale_factor:faceUpscaleFactor({processing_policy:ORIGINAL_4096_POLICY,input_width:normalized.processing.width,input_height:normalized.processing.height})}:{})} : {}), catalog_version: 'r12_20260911', spec_version: 'r12_pixels_v1', mode, restoration_type: restorationType, original: normalized.original, processing: normalized.processing, expected_output: normalized.expected_output, normalized_sha256: normalized.normalized_sha256, cost_credits: cost, standard_equivalent: historicalSizeAllowed ? cost / 5 : cost, resized: normalized.resized, resize_consent: resizeConsent, created_at: nowSeconds, expires_at: nowSeconds + 900, retention_deadline_at: nowSeconds + PHOTO_RETENTION_SECONDS };
         const saved = await store.saveR12Quote({ ...quote, visitor_id: owner, request_hash: originalHash, original_sha256: originalHash, normalized_object_key: objectKey, source_width: normalized.original.width, source_height: normalized.original.height, input_width: normalized.processing.width, input_height: normalized.processing.height, input_bytes: normalized.bytes.byteLength, target_long_side: target });
         if (!saved) { await assets.deleteObject?.(objectKey); await store.releaseIdempotency?.(idempotencyKey, 'POST', '/uploads/prepare'); return error('DURABLE_ROUTE_UNAVAILABLE', rid); }
         await store.setIdempotency?.(idempotencyKey, 'POST', '/uploads/prepare', quote, 201);
@@ -1037,6 +1052,8 @@ function r12FreeBudget(env) {
   const values = {
     policyVersion: typeof env?.RESTORE_BUDGET_POLICY_VERSION === 'string' ? env.RESTORE_BUDGET_POLICY_VERSION : '',
     freeReserveUsdMicros: positive('RESTORE_RESERVE_USD_MICROS_FREE'),
+    faceReserveUsdMicrosPerOutputMiPixel:positive('RESTORE_RESERVE_USD_MICROS_1024'),
+    oldPhotoReserveUsdMicros:positive('RESTORE_RESERVE_USD_MICROS_2048'),
     maxFreeAttemptsPerUtcDay: positive('FREE_MAX_ATTEMPTS_PER_UTC_DAY'),
     maxFreeAttemptsPerPrincipalWindow: positive('FREE_MAX_ATTEMPTS_PER_PRINCIPAL_WINDOW'),
     principalWindowSeconds: positive('GENERATION_WINDOW_SECONDS'),
@@ -1053,19 +1070,29 @@ function r12NormalizationBudget(env) {
     maxAttemptsPerPrincipalWindow: positive('NORMALIZATION_MAX_ATTEMPTS_PER_PRINCIPAL_WINDOW'),
     windowSeconds: positive('GENERATION_WINDOW_SECONDS'),
     reserveUsdMicros: positive('NORMALIZATION_RESERVE_USD_MICROS'),
+    maxReservedUsdMicrosPerUtcDay: positive('RESTORE_MAX_RESERVED_USD_MICROS_PER_UTC_DAY'),
     maxReservedUsdMicrosTotal: positive('RESTORE_MAX_RESERVED_USD_MICROS_TOTAL'),
   };
   return values.policyVersion.trim() && Object.values(values).slice(1).every((value) => Number.isSafeInteger(value) && value > 0) ? values : null;
+}
+function operatingFundingPolicy(env) {
+  const paid=r12PaidBudget(env),normalization=r12NormalizationBudget(env);
+  if (!paid || !normalization) return null;
+  const perCredit=Math.max(Math.ceil(MAX_PROCESSING_LONG_SIDE**2/1048576)*paid.faceReserveUsdMicrosPerOutputMiPixel,...Object.entries(paid.reserveUsdMicrosByCost).map(([cost,reserve])=>Math.ceil(reserve/Number(cost))));
+  return {...paid,reservePerCredit:perCredit+normalization.reserveUsdMicros,minimumDispatchReserve:Math.min(...Object.values(paid.reserveUsdMicrosByCost))+normalization.reserveUsdMicros};
 }
 function r12PaidBudget(env) {
   const positive = (name) => /^(?:[1-9][0-9]*)$/.test(String(env?.[name] ?? '')) ? Number(env[name]) : null;
   const values = {
     policyVersion: typeof env?.RESTORE_BUDGET_POLICY_VERSION === 'string' ? env.RESTORE_BUDGET_POLICY_VERSION : '',
-    reserveUsdMicrosByCost: { 5: positive('RESTORE_RESERVE_USD_MICROS_1024'), 10: positive('RESTORE_RESERVE_USD_MICROS_1536'), 20: positive('RESTORE_RESERVE_USD_MICROS_2048') },
+    reserveUsdMicrosByCost: { 1: positive('RESTORE_RESERVE_USD_MICROS_1024'), 4: positive('RESTORE_RESERVE_USD_MICROS_2048'), 5: positive('RESTORE_RESERVE_USD_MICROS_1024'), 10: positive('RESTORE_RESERVE_USD_MICROS_1536'), 20: positive('RESTORE_RESERVE_USD_MICROS_2048') },
     maxReservedUsdMicrosTotal: positive('RESTORE_MAX_RESERVED_USD_MICROS_TOTAL'),
     maxAttempts: positive('GENERATION_MAX_GLOBAL_SUBMITS'),
+    faceReserveUsdMicrosPerOutputMiPixel:positive('RESTORE_RESERVE_USD_MICROS_1024'),
+    oldPhotoReserveUsdMicros:positive('RESTORE_RESERVE_USD_MICROS_2048'),
+    maxReservedUsdMicrosPerUtcDay: positive('RESTORE_MAX_RESERVED_USD_MICROS_PER_UTC_DAY'),
   };
-  return values.policyVersion.trim() && Object.values(values.reserveUsdMicrosByCost).every((v) => Number.isSafeInteger(v) && v > 0) && Number.isSafeInteger(values.maxReservedUsdMicrosTotal) && values.maxReservedUsdMicrosTotal > 0 && Number.isSafeInteger(values.maxAttempts) && values.maxAttempts > 0 ? values : null;
+  return values.policyVersion.trim() && Object.values(values.reserveUsdMicrosByCost).every((v) => Number.isSafeInteger(v) && v > 0) && Number.isSafeInteger(values.maxReservedUsdMicrosTotal) && values.maxReservedUsdMicrosTotal > 0 && Number.isSafeInteger(values.maxAttempts) && values.maxAttempts > 0 && Number.isSafeInteger(values.maxReservedUsdMicrosPerUtcDay) && values.maxReservedUsdMicrosPerUtcDay > 0 ? values : null;
 }
 
 export function createCloudflareRuntime(env = {}, dependencies = {}) {
@@ -1084,7 +1111,7 @@ export function createCloudflareRuntime(env = {}, dependencies = {}) {
       // New sales require service readiness AND explicit opt-in in both Stripe modes.
       // Do not couple webhook/portal/refund processing to the provider hold.
       const checkoutEnabled = env.payment_enabled === 'true' && Boolean(components.provider);
-      const app = createApp({ protectiveGuard: guard, store: components.store, assets: components.assets, images: env.IMAGES, moderation: components.moderation, normalizationBudget: r12NormalizationBudget(env), queue: env.fpr_jobs, providerEnabled: Boolean(components.provider), paymentEnabled: Boolean(components.stripe?.paymentEnabled), checkoutEnabled, stripeClient: components.stripe, sessionSecret: env.SESSION_SECRET || '', ipHashSecret: env.IP_HASH_HMAC_SECRET || '', turnstileSecret: env.TURNSTILE_SECRET_KEY || '', bindings: { d1: Boolean(env.fpr_db || dependencies.repository), r2_input: Boolean(env.fpr_input), r2_output: Boolean(env.fpr_output), queue: Boolean(env.fpr_jobs), images: Boolean(env.IMAGES), moderation: moderationReadyOrExplicitlyHeld }, allowAnonymousNoTurnstile: env.accounts_allow_anonymous_no_turnstile === true || env.accounts_allow_anonymous_no_turnstile === 'true', googleEnv: env, googleTokenTransport: dependencies.googleTokenTransport, googleIdTokenVerifier: dependencies.googleIdTokenVerifier });
+      const app = createApp({ protectiveGuard: guard, store: components.store, assets: components.assets, images: env.IMAGES, moderation: components.moderation, normalizationBudget: r12NormalizationBudget(env), operatingPolicy: operatingFundingPolicy(env), requiredProcessingPolicy: ORIGINAL_4096_POLICY, queue: env.fpr_jobs, providerEnabled: Boolean(components.provider), paymentEnabled: Boolean(components.stripe?.paymentEnabled), checkoutEnabled, stripeClient: components.stripe, sessionSecret: env.SESSION_SECRET || '', ipHashSecret: env.IP_HASH_HMAC_SECRET || '', turnstileSecret: env.TURNSTILE_SECRET_KEY || '', bindings: { d1: Boolean(env.fpr_db || dependencies.repository), r2_input: Boolean(env.fpr_input), r2_output: Boolean(env.fpr_output), queue: Boolean(env.fpr_jobs), images: Boolean(env.IMAGES), moderation: moderationReadyOrExplicitlyHeld }, allowAnonymousNoTurnstile: env.accounts_allow_anonymous_no_turnstile === true || env.accounts_allow_anonymous_no_turnstile === 'true', googleEnv: env, googleTokenTransport: dependencies.googleTokenTransport, googleIdTokenVerifier: dependencies.googleIdTokenVerifier });
       // Guard writes before routing; existing customer operations remain untouched.
       const path = new URL(request.url).pathname.replace(/^\/api/, '');
       if (request.method === 'POST' && path === '/billing/checkout' && guard.checkout_paused) return error('NEW_CHECKOUT_PAUSED');
@@ -1093,7 +1120,7 @@ export function createCloudflareRuntime(env = {}, dependencies = {}) {
     },
     async queue(batch, _env = env, ctx) {
       const components = initial;
-      const policy={maxGlobalSubmits:Number(env.GENERATION_MAX_GLOBAL_SUBMITS),maxVisitorSubmits:Number(env.GENERATION_MAX_VISITOR_SUBMITS),windowSeconds:Number(env.GENERATION_WINDOW_SECONDS),maxInputPixels:Number(env.GENERATION_MAX_INPUT_PIXELS)};
+      const policy={maxGlobalSubmits:Number(env.GENERATION_MAX_GLOBAL_SUBMITS),maxVisitorSubmits:Number(env.GENERATION_MAX_VISITOR_SUBMITS),windowSeconds:Number(env.GENERATION_WINDOW_SECONDS),maxInputPixels:Number(env.GENERATION_MAX_INPUT_PIXELS),operatingBudget:r12PaidBudget(env) ? {...r12PaidBudget(env),freeReserveUsdMicros:Number(env.RESTORE_RESERVE_USD_MICROS_FREE)} : null};
       const r12Budget = r12FreeBudget(env);
       const r12Now = () => Math.floor((dependencies.now?.() ?? Date.now()) / 1000);
       const paidBudget = r12PaidBudget(env);
@@ -1109,6 +1136,7 @@ export function createCloudflareRuntime(env = {}, dependencies = {}) {
       const current = Math.floor((dependencies.now?.() ?? Date.now()) / 1000);
       const work = processRetentionSweep({ repository: components.store, assets: components.assets, now: current });
       const packExpiry = components.store.expirePackLots?.(current);
+      const checkoutFundingRecovery=components.store.reconcileOperatingCheckouts?.(components.stripe);
       const oauthCleanup = processOAuthTransactionCleanup({ repository: components.store, now: current, limit: 100 });
       // Queue delivery is only a wake-up: a committed D1 outbox row is scanned
       // after restart. Missing/invalid budget configuration remains fail-closed.
@@ -1132,7 +1160,8 @@ export function createCloudflareRuntime(env = {}, dependencies = {}) {
       const outboxExpiry = typeof components.store.rows === 'function'
         ? new R12Scheduler(components.store, { now: () => current, budget, paidBudget }).expirePendingOutbox({ limit: 100 })
         : Promise.resolve({ scanned: 0, expired: 0 });
-      if (ctx?.waitUntil) { ctx.waitUntil(oauthCleanup); ctx.waitUntil(outboxRecovery); ctx.waitUntil(providerReconciliation); ctx.waitUntil(claimRecovery); ctx.waitUntil(outboxExpiry); if (packExpiry) ctx.waitUntil(packExpiry); }
+      if (ctx?.waitUntil) { ctx.waitUntil(oauthCleanup); if(checkoutFundingRecovery)ctx.waitUntil(checkoutFundingRecovery); ctx.waitUntil(outboxRecovery); ctx.waitUntil(providerReconciliation); ctx.waitUntil(claimRecovery); ctx.waitUntil(outboxExpiry); if (packExpiry) ctx.waitUntil(packExpiry); }
+      if(!ctx?.waitUntil && checkoutFundingRecovery)await checkoutFundingRecovery;
       return ctx?.waitUntil ? ctx.waitUntil(work) : work;
     },
   };

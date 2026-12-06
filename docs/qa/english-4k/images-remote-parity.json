@@ -1,0 +1,70 @@
+[
+  {
+    "case": "below4k_keeps_actual_dimensions",
+    "status": 200,
+    "input_bytes": 3613,
+    "duration_s": 0.801,
+    "remote_images_binding": true,
+    "model_called": false,
+    "response_type": "image/png",
+    "output_dimensions": [
+      1024,
+      683
+    ],
+    "output_bytes": 1299,
+    "original_header": "1024x683",
+    "processing_header": "1024x683",
+    "model_ratio": null
+  },
+  {
+    "case": "48MP_jpeg_downscales_proportionally",
+    "status": 200,
+    "input_bytes": 767967,
+    "duration_s": 1.885,
+    "remote_images_binding": true,
+    "model_called": false,
+    "response_type": "image/png",
+    "output_dimensions": [
+      4096,
+      3072
+    ],
+    "output_bytes": 144793,
+    "original_header": "8000x6000",
+    "processing_header": "4096x3072",
+    "model_ratio": null
+  },
+  {
+    "case": "binding_border_and_thumbnail",
+    "status": 200,
+    "input_bytes": 3613,
+    "duration_s": 0.378,
+    "remote_images_binding": true,
+    "model_called": false,
+    "response_type": "image/png",
+    "output_dimensions": [
+      1024,
+      768
+    ],
+    "output_bytes": 1294,
+    "original_header": null,
+    "processing_header": null,
+    "model_ratio": "4:3"
+  },
+  {
+    "case": "binding_trim_preserves_native_4k_frame",
+    "status": 200,
+    "input_bytes": 44093,
+    "duration_s": 0.871,
+    "remote_images_binding": true,
+    "model_called": false,
+    "response_type": "image/png",
+    "output_dimensions": [
+      4096,
+      2732
+    ],
+    "output_bytes": 29756,
+    "original_header": null,
+    "processing_header": null,
+    "model_ratio": null
+  }
+]

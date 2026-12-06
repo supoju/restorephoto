@@ -1,3 +1,4 @@
+import { operatingReserve,operatingJobReserve } from './operating-budget.js';
 import { ALL_CREDIT_PLAN_CATALOG } from '../restoration-offers.js';
 // D1 batch is atomic only for SQL errors. Assert every conditional mutation's
 // affected row count INSIDE that batch, not after it has already committed.
@@ -114,6 +115,16 @@ export class EntitlementLedger {
         const subscriptions = this.isR12Allocation(a.source) ? 'r12_subscriptions' : 'subscriptions';
         const subscriptionId = this.isR12Allocation(a.source) ? 'subscription_id' : 'id';
         statements.push(this.statement(`UPDATE ${target.table} SET credits_job_reserved=credits_job_reserved WHERE ${target.id}=? AND period_start<=? AND period_end>? AND credits_job_reserved>=? AND EXISTS(SELECT 1 FROM ${subscriptions} s WHERE s.${subscriptionId}=${target.table}.subscription_id AND s.current_period_start=${target.table}.period_start AND s.current_period_end=${target.table}.period_end AND s.status IN ('active','canceled','cancelled'))`,a.lot_id,this.now(),this.now(),a.credits));
+      }
+    }
+    if(policy.operatingBudget!==undefined){
+      if(!policy.operatingBudget)return false;
+      const alreadyReserved=await this.first('SELECT attempt_id FROM generation_attempts WHERE job_id=? AND attempt_no=?',jobId,r.attempt_no || 0);
+      if(!alreadyReserved){
+        const job=await this.getJob(jobId,r.visitor_id),budget=policy.operatingBudget;
+        const reserve=operatingJobReserve(budget,{...job,cost_credits:r.cost},{free:r.cost===0});
+        if(!Number.isSafeInteger(reserve)||reserve<=0)return false;
+        statements.push(operatingReserve(this,budget,reserve,this.now()));
       }
     }
     for(const [start,scope,limit] of [[0,'global',policy.maxGlobalSubmits],[window,`visitor:${r.visitor_id}`,policy.maxVisitorSubmits]]) statements.push(this.statement('INSERT INTO provider_submit_budgets(window_start,scope,submits) VALUES(?,?,1) ON CONFLICT(window_start,scope) DO UPDATE SET submits=submits+1 WHERE submits<?',start,scope,limit));

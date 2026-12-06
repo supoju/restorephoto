@@ -2,7 +2,7 @@
 
 ## 0. Document control
 
-- Effective date: `2026-12-05`
+- Effective date: `2026-12-06`
 - Candidate revision: home-refresh-contract.md; production release remains gated. Privacy, safety, and legal protections are preserved.
 
 ## 1. Summary
@@ -11,7 +11,7 @@ Credits are consumed only when a successful output has passed required safety ch
 
 ## 2. Purchases and credit use
 
-Prices are in USD. Monthly Family costs $5.99 for 120 credits per successfully paid monthly billing period; Monthly Archive costs $9.99 for 240 credits per successfully paid monthly billing period. These are recurring monthly subscriptions that renew until cancelled. Monthly credits expire at the end of their billing period and do not roll over. You may cancel renewal at any time and keep access to the paid period until it ends. One-time Small costs $2.99 for 24 credits; one-time Album costs $6.99 for 64 credits. One-time credits are valid for 12 calendar months from purchase and do not renew. Credits are not a count of photos: a paid Face Enhancer job costs 1 credit and an Old Photo Restoration job costs 4 credits. Four successful Old Photo Restoration jobs use 16 credits. A verified Google account is required for Free ($0). One successful Face Enhancer OR Old Photo Restoration result shares a single free allowance, available again 30 days after a successful result is made available. Unused free allowance does not accumulate. Free jobs use processing input up to 512 pixels on the long side; paid jobs use up to 1024 pixels. Expected output is 2x the processing dimensions, not a quality guarantee.
+Prices are in USD. Monthly Family costs $5.99 for 120 credits per successfully paid monthly billing period; Monthly Archive costs $9.99 for 240 credits per successfully paid monthly billing period. These are recurring monthly subscriptions that renew until cancelled. Monthly credits expire at the end of their billing period and do not roll over. You may cancel renewal at any time and keep access to the paid period until it ends. One-time Small costs $2.99 for 24 credits; one-time Album costs $6.99 for 64 credits. One-time credits are valid for 12 calendar months from purchase and do not renew. Credits are not a count of photos: a paid Face Enhancer job costs 1 credit and an Old Photo Restoration job costs 4 credits. Four successful Old Photo Restoration jobs use 16 credits. A verified Google account is required for Free ($0). One successful Face Enhancer OR Old Photo Restoration result shares a single free allowance, available again 30 days after a successful result is made available. Unused free allowance does not accumulate. Free and paid jobs use the same input policy: photos above 4,096 pixels on the longest side are resized proportionally; smaller photos keep their actual input dimensions and are not enlarged before AI processing. Results are checked against the selected tool’s output dimensions, with a maximum long edge of 4,096 pixels. Output size is not a guarantee of recovered detail or identity.
 
 ## 3. Failures and safety rejections
 

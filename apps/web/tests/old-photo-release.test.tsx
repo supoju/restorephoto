@@ -17,14 +17,14 @@ test.each(['face','old_photo'] as const)('%s operation survives normalization re
  render(<UploadTool restorationType={restorationType} apiFetcher={fetcher}/>);
  expect(screen.getByTestId('upload-cta')).toHaveTextContent('Check my photo');expect(screen.queryByRole('radio')).toBeNull();
  fireEvent.change(screen.getByTestId('upload-input'),{target:{files:[new File(['test'],'old.png',{type:'image/png'})]}});
- fireEvent.click(screen.getByTestId('upload-consent'));
+
  fireEvent.submit(screen.getByTestId('upload-input').closest('form')!);
  await screen.findByText(/I agree to proportional resizing/);
  fireEvent.click(screen.getByLabelText(/I agree to proportional resizing/));
  fireEvent.submit(screen.getByTestId('upload-input').closest('form')!);
  await screen.findByTestId('r12-quote');
  expect(prepared).toHaveLength(2);
- for(const form of prepared){expect(form.get('restoration_type')).toBe(restorationType);expect(form.get('mode')).toBe('paid');expect(form.get('target_long_side')).toBe('1024');}
+ for(const form of prepared){expect(form.get('restoration_type')).toBe(restorationType);expect(form.get('mode')).toBe('paid');expect(form.get('target_long_side')).toBe('4096');}
  expect(prepared[1].get('resize_consent')).toBe('true');
  expect(screen.getByText(restorationType==='face'?'Use 1 credit.':'Use 4 credits.')).toBeInTheDocument();
 });

@@ -3,7 +3,8 @@ import {render,screen,act} from '@testing-library/react';
 import {GrowthPage} from '@/pages/Growth';
 test('production old-photo page offers one automatic-allowance old-photo upload and only matched fal examples',async()=>{
  const {container}=render(<GrowthPage path="/restore-old-family-photos"/>);
- expect(screen.getByLabelText('Upload an old photo')).toBeInTheDocument();
+ expect(screen.getByRole('button',{name:'Upload an old photo'})).toBeInTheDocument();
+ expect(screen.getByLabelText('Photo file')).toHaveAttribute('hidden');
  expect(screen.queryByRole('radio')).toBeNull();
  expect(container.querySelectorAll('input[type=file]')).toHaveLength(1);
  expect(screen.queryByText(/PRIVATE PREVIEW/)).toBeNull();

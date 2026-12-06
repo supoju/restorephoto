@@ -217,6 +217,16 @@ export function createStripeClient({
       }, idempotencyKey);
       return { checkout_url: data.url, session_id: data.id, ...(isR12 ? { catalog_version: R12_CATALOG_VERSION } : {}) };
     },
+    async confirmCheckoutExpired(resource) {
+      if(!/^cs_[A-Za-z0-9_]+$/.test(resource.id || ''))return false;
+      const session=await readStripe(`/v1/checkout/sessions/${encodeURIComponent(resource.id)}`);
+      return session.id===resource.id && session.livemode===(liveMode===true)
+        && session.mode===resource.mode && session.status==='expired' && session.payment_status==='unpaid'
+        && session.payment_intent===null && session.subscription===null
+        && session.metadata?.visitor_id===resource.visitorId && session.metadata?.plan===resource.plan
+        && session.metadata?.price_id===resource.priceId && session.metadata?.catalog_version===R12_CATALOG_VERSION
+        && session.metadata?.spec_version===R12_SPEC_VERSION;
+    },
     async confirmSubscriptionTerminal(resource) {
       // Stripe terminal statuses are irreversible. A passed expires_at,
       // cancel_at_period_end, missing object, or failed read is NOT evidence.
