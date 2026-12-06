@@ -1,0 +1,59 @@
+{
+  "commit": "db30c295bc411ca7202189ba4e564d61caf84187",
+  "api_version": "aef408b5-1488-4241-9548-06139a1be625",
+  "percentage": 100,
+  "new_checkout_paused": "false",
+  "new_provider_submit_paused": "false",
+  "daily_budget_micros": "5000000",
+  "cumulative_budget_micros": "30000000",
+  "public_catalog": {
+    "catalog_version": "r12_20260911",
+    "spec_version": "r12_pixels_v1",
+    "offer_version": "shared_monthly_20261205",
+    "currency": "usd",
+    "plans": [
+      {
+        "plan": "monthly_family_20261205",
+        "name": "Family",
+        "amount_cents": 599,
+        "credits": 120,
+        "standard_count": 120,
+        "restorations": 120,
+        "mode": "subscription"
+      },
+      {
+        "plan": "monthly_archive_20261205",
+        "name": "Archive",
+        "amount_cents": 999,
+        "credits": 240,
+        "standard_count": 240,
+        "restorations": 240,
+        "mode": "subscription"
+      },
+      {
+        "plan": "oneoff_small_20261205",
+        "name": "Small",
+        "amount_cents": 299,
+        "credits": 24,
+        "standard_count": 24,
+        "restorations": 24,
+        "mode": "payment"
+      },
+      {
+        "plan": "oneoff_album_20261205",
+        "name": "Album",
+        "amount_cents": 699,
+        "credits": 64,
+        "standard_count": 64,
+        "restorations": 64,
+        "mode": "payment"
+      }
+    ],
+    "checkout_available": true,
+    "provider_available": true
+  },
+  "pricing_http_status": 200,
+  "real_payment_exercised": false,
+  "checkout_session_created_by_agent": false,
+  "new_model_calls": false
+}
