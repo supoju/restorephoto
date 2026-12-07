@@ -1,0 +1,165 @@
+{
+  "code_commit": "f3c934b032c963f96468cc2eba1d01dfe045d973",
+  "sitemap_count": 19,
+  "pages": [
+    {
+      "url": "https://restorephoto.org/",
+      "status": 200,
+      "h1_count": 1,
+      "canonical": "https://restorephoto.org/",
+      "robots": "index,follow"
+    },
+    {
+      "url": "https://restorephoto.org/pricing/",
+      "status": 200,
+      "h1_count": 1,
+      "canonical": "https://restorephoto.org/pricing/",
+      "robots": "index,follow"
+    },
+    {
+      "url": "https://restorephoto.org/about/",
+      "status": 200,
+      "h1_count": 1,
+      "canonical": "https://restorephoto.org/about/",
+      "robots": "index,follow"
+    },
+    {
+      "url": "https://restorephoto.org/contact/",
+      "status": 200,
+      "h1_count": 1,
+      "canonical": "https://restorephoto.org/contact/",
+      "robots": "index,follow"
+    },
+    {
+      "url": "https://restorephoto.org/privacy/",
+      "status": 200,
+      "h1_count": 1,
+      "canonical": "https://restorephoto.org/privacy/",
+      "robots": "index,follow"
+    },
+    {
+      "url": "https://restorephoto.org/terms/",
+      "status": 200,
+      "h1_count": 1,
+      "canonical": "https://restorephoto.org/terms/",
+      "robots": "index,follow"
+    },
+    {
+      "url": "https://restorephoto.org/refund/",
+      "status": 200,
+      "h1_count": 1,
+      "canonical": "https://restorephoto.org/refund/",
+      "robots": "index,follow"
+    },
+    {
+      "url": "https://restorephoto.org/cookies/",
+      "status": 200,
+      "h1_count": 1,
+      "canonical": "https://restorephoto.org/cookies/",
+      "robots": "index,follow"
+    },
+    {
+      "url": "https://restorephoto.org/faq/",
+      "status": 200,
+      "h1_count": 1,
+      "canonical": "https://restorephoto.org/faq/",
+      "robots": "index,follow"
+    },
+    {
+      "url": "https://restorephoto.org/examples/",
+      "status": 200,
+      "h1_count": 1,
+      "canonical": "https://restorephoto.org/examples/",
+      "robots": "index,follow"
+    },
+    {
+      "url": "https://restorephoto.org/guides/",
+      "status": 200,
+      "h1_count": 1,
+      "canonical": "https://restorephoto.org/guides/",
+      "robots": "index,follow"
+    },
+    {
+      "url": "https://restorephoto.org/restore-blurry-face-photo/",
+      "status": 200,
+      "h1_count": 1,
+      "canonical": "https://restorephoto.org/restore-blurry-face-photo/",
+      "robots": "index,follow"
+    },
+    {
+      "url": "https://restorephoto.org/restore-old-family-photos/",
+      "status": 200,
+      "h1_count": 1,
+      "canonical": "https://restorephoto.org/restore-old-family-photos/",
+      "robots": "index,follow"
+    },
+    {
+      "url": "https://restorephoto.org/guides/how-to-scan-old-photos/",
+      "status": 200,
+      "h1_count": 1,
+      "canonical": "https://restorephoto.org/guides/how-to-scan-old-photos/",
+      "robots": "index,follow"
+    },
+    {
+      "url": "https://restorephoto.org/guides/how-to-restore-old-photos/",
+      "status": 200,
+      "h1_count": 1,
+      "canonical": "https://restorephoto.org/guides/how-to-restore-old-photos/",
+      "robots": "index,follow"
+    },
+    {
+      "url": "https://restorephoto.org/tools/crop-rotate-photo/",
+      "status": 200,
+      "h1_count": 1,
+      "canonical": "https://restorephoto.org/tools/crop-rotate-photo/",
+      "robots": "index,follow"
+    },
+    {
+      "url": "https://restorephoto.org/restore-scratched-photos/",
+      "status": 200,
+      "h1_count": 1,
+      "canonical": "https://restorephoto.org/restore-scratched-photos/",
+      "robots": "index,follow",
+      "visible_faq_count": 4,
+      "tool_and_commercial_links": true
+    },
+    {
+      "url": "https://restorephoto.org/restore-faded-photos/",
+      "status": 200,
+      "h1_count": 1,
+      "canonical": "https://restorephoto.org/restore-faded-photos/",
+      "robots": "index,follow",
+      "visible_faq_count": 4,
+      "tool_and_commercial_links": true
+    },
+    {
+      "url": "https://restorephoto.org/restore-old-wedding-photos/",
+      "status": 200,
+      "h1_count": 1,
+      "canonical": "https://restorephoto.org/restore-old-wedding-photos/",
+      "robots": "index,follow",
+      "visible_faq_count": 4,
+      "tool_and_commercial_links": true
+    }
+  ],
+  "tests": {
+    "frontend_focused": 46,
+    "site_worker": 53
+  },
+  "new_model_or_payment_call": false,
+  "restorephoto-site": {
+    "version": "694299dc-5b29-42b5-87f6-356323d39e7e",
+    "percentage": 100
+  },
+  "restorephoto-api": {
+    "version": "0e0954c1-fea9-4ef7-9326-1d961ab84d69",
+    "percentage": 100
+  },
+  "client_sha256": "3bb7fcdbf99395c2af7c489ec433a950ba451649669ad4ef63c68d0b0c0734e8",
+  "checkout_available": true,
+  "provider_available": true,
+  "unknown_route": {
+    "status": 404,
+    "robots": "noindex,noarchive"
+  }
+}

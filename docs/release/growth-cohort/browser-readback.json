@@ -1,0 +1,83 @@
+{
+  "scenes": [
+    {
+      "url": "/restore-scratched-photos/",
+      "h1": "Restore Scratched Photos",
+      "h1Count": 1,
+      "ready": "true",
+      "sliderValue": "50",
+      "pickerHidden": true,
+      "rights": true,
+      "overflow": false,
+      "images": [
+        {
+          "loaded": true,
+          "source": "/assets/old-photo-western/garden-family/before-960.webp"
+        },
+        {
+          "loaded": true,
+          "source": "/assets/old-photo-western/garden-family/after-960.webp"
+        }
+      ],
+      "afterKeyboard": "55"
+    },
+    {
+      "url": "/restore-faded-photos/",
+      "h1": "Restore Faded Photos",
+      "h1Count": 1,
+      "ready": "true",
+      "sliderValue": "50",
+      "pickerHidden": true,
+      "rights": true,
+      "overflow": false,
+      "images": [
+        {
+          "loaded": true,
+          "source": "/assets/old-photo-western/american-portrait/before-960.webp"
+        },
+        {
+          "loaded": true,
+          "source": "/assets/old-photo-western/american-portrait/after-960.webp"
+        }
+      ],
+      "afterKeyboard": "55"
+    },
+    {
+      "url": "/restore-old-wedding-photos/",
+      "h1": "Restore Old Wedding Photos",
+      "h1Count": 1,
+      "ready": "true",
+      "sliderValue": "50",
+      "pickerHidden": true,
+      "rights": true,
+      "overflow": false,
+      "images": [
+        {
+          "loaded": true,
+          "source": "/assets/old-photo-western/wedding-couple/before-960.webp"
+        },
+        {
+          "loaded": true,
+          "source": "/assets/old-photo-western/wedding-couple/after-960.webp"
+        }
+      ],
+      "afterKeyboard": "55"
+    }
+  ],
+  "final": {
+    "about": {
+      "operator": true,
+      "h1": "About RestorePhoto",
+      "overflow": false
+    },
+    "calculator": {
+      "estimate": "24 credits",
+      "options": [
+        "Small\nOne-time pack \u00b7 24 credits\n$2.99 one-time\nView Small",
+        "Family\nMonthly subscription \u00b7 120 credits\n$5.99 per month\nView Family"
+      ],
+      "overflow": false
+    },
+    "no_model_or_payment_submission": true
+  }
+}
