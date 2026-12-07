@@ -1,5 +1,6 @@
 // Generated from the immutable backend offers. Run generate-restoration-plans.mjs.
 export const OFFER_VERSION = "shared_monthly_20261205" as const;
+export const TOOL_CREDIT_COST = {"face":1,"old_photo":4} as const;
 export const RESTORATION_PLANS = [
   {
     "slug": "monthly_family_20261205",

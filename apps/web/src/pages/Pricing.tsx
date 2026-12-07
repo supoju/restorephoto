@@ -1,5 +1,6 @@
 import * as React from 'react';
 import {ToolCreditGuide} from '@/components/ToolCreditGuide';
+import {CreditCalculator} from '@/components/CreditCalculator';
 import { AccountRestorations } from '@/components/AccountRestorations';
 import { FAQ_PRICING } from '@/lib/page-meta';
 import { CATALOG_TIERS } from '@/lib/pricing-copy';
@@ -29,6 +30,7 @@ export function PricingPage({apiFetcher}:PricingPageProps={}){
   {returned==='success'&&<p role="status">Your current plan and balance are shown below and refresh automatically. If your purchase is not listed yet, payment confirmation is still pending. Please do not purchase again. <a href="/contact/">Need help?</a></p>}
   {returned==='cancel'&&<p role="status">You left checkout. If you are unsure whether a payment completed, contact support before trying again.</p>}
   <ToolCreditGuide/>
+  <CreditCalculator/>
   <p className="pricing-resolution-note">Photos above 4K are resized proportionally to a maximum long edge of 4,096 pixels. Smaller photos keep their actual input dimensions. Output dimensions depend on the tool and are shown before you confirm. More pixels do not guarantee more recovered detail.</p>
   <AccountRestorations apiFetcher={apiFetcher}/>
   <section id="monthly-plans" className="pricing-offer-section pricing-monthly" aria-labelledby="heading-monthly"><div className="pricing-group-heading"><h2 id="heading-monthly">Monthly plans</h2><p>More value for your ongoing photo project</p></div><div className="pricing-visible-grid">

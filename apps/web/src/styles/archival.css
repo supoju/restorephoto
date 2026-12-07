@@ -1097,3 +1097,22 @@ body {
  .tool-credit-guide dl{gap:16px}.tool-credit-guide dd{font-size:18px}
 }
 @media(max-width:360px){.tool-credit-guide dl{grid-template-columns:1fr;gap:16px}}
+
+.credit-calculator{margin:28px 0;padding:28px;border:1px solid #78604c;border-radius:12px;background:#2c221c;color:#f9eee4;scroll-margin-top:110px}
+.credit-calculator h2{font-size:clamp(23px,3vw,32px);line-height:1.2;margin:6px 0 12px}
+.credit-calculator-heading>p:last-child{color:#dcc9b9;font-size:15px;line-height:1.6}
+.credit-calculator-inputs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin:22px 0 0}
+.credit-calculator-field{display:flex;flex-direction:column;gap:8px;min-width:0;font-weight:600}
+.credit-calculator-field small{color:#d0bba9;font-weight:400;font-size:13px}
+.credit-calculator-field input{width:100%;box-sizing:border-box;min-height:48px;padding:10px 12px;border:1px solid #9d8067;border-radius:5px;background:#1d1713;color:#fff4e9;font:inherit;font-size:20px}
+.credit-calculator-field input:focus-visible{outline:2px solid #e5ba86;outline-offset:3px}
+.credit-calculator-field input[aria-invalid=true]{border-color:#efaa98}
+.credit-calculator-result{margin-top:18px;padding-top:20px;border-top:1px solid #6b5544;overflow-wrap:anywhere}
+.credit-calculator-result output{display:block;font-size:19px;color:#edd1af}.credit-calculator-result output strong{font-size:38px;line-height:1.3;color:#fff4e9}
+.credit-calculator-breakdown{font-size:14px;color:#d0bba9;margin:8px 0 20px}
+.credit-calculator-options{list-style:none;padding:0;margin:12px 0}.credit-calculator-options li{display:flex;justify-content:space-between;gap:20px;padding:16px 0;border-bottom:1px solid #5f493b}
+.credit-calculator-options li>div{display:flex;flex-direction:column;gap:6px;min-width:0}.credit-calculator-options li>div:last-child{text-align:right}
+.credit-calculator-options span{font-size:13px;color:#d0bba9}.credit-calculator a{color:#f1c58d;text-decoration:underline;text-underline-offset:3px}
+.credit-calculator-options a{display:inline-flex;align-items:center;min-height:44px;justify-content:flex-end}
+.credit-calculator-note{font-size:13px;line-height:1.65;color:#cdb8a6;margin:14px 0 0}
+@media(max-width:540px){.credit-calculator{padding:20px 16px}.credit-calculator-inputs{grid-template-columns:1fr;gap:18px}.credit-calculator-options li{flex-direction:column;gap:8px}.credit-calculator-options li>div:last-child{text-align:left}.credit-calculator-options a{justify-content:flex-start}}
