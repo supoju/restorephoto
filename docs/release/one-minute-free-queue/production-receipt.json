@@ -1,0 +1,104 @@
+{
+  "code_commit": "4f9691015c14aeeeb516640590c7e32909911b12",
+  "workers": {
+    "restorephoto-api": {
+      "version": "0e0954c1-fea9-4ef7-9326-1d961ab84d69",
+      "percentage": 100
+    },
+    "restorephoto-site": {
+      "version": "f6107ebe-4574-43c7-af45-0d74bb10aaef",
+      "percentage": 100
+    }
+  },
+  "pages": [
+    {
+      "url": "https://restorephoto.org/",
+      "status": 200,
+      "retired_wait_copy_absent": true
+    },
+    {
+      "url": "https://restorephoto.org/pricing/",
+      "status": 200,
+      "retired_wait_copy_absent": true
+    },
+    {
+      "url": "https://restorephoto.org/about/",
+      "status": 200,
+      "retired_wait_copy_absent": true
+    },
+    {
+      "url": "https://restorephoto.org/contact/",
+      "status": 200,
+      "retired_wait_copy_absent": true
+    },
+    {
+      "url": "https://restorephoto.org/privacy/",
+      "status": 200,
+      "retired_wait_copy_absent": true
+    },
+    {
+      "url": "https://restorephoto.org/terms/",
+      "status": 200,
+      "retired_wait_copy_absent": true
+    },
+    {
+      "url": "https://restorephoto.org/refund/",
+      "status": 200,
+      "retired_wait_copy_absent": true
+    },
+    {
+      "url": "https://restorephoto.org/cookies/",
+      "status": 200,
+      "retired_wait_copy_absent": true
+    },
+    {
+      "url": "https://restorephoto.org/faq/",
+      "status": 200,
+      "retired_wait_copy_absent": true
+    },
+    {
+      "url": "https://restorephoto.org/examples/",
+      "status": 200,
+      "retired_wait_copy_absent": true
+    },
+    {
+      "url": "https://restorephoto.org/guides/",
+      "status": 200,
+      "retired_wait_copy_absent": true
+    },
+    {
+      "url": "https://restorephoto.org/restore-blurry-face-photo/",
+      "status": 200,
+      "retired_wait_copy_absent": true
+    },
+    {
+      "url": "https://restorephoto.org/restore-old-family-photos/",
+      "status": 200,
+      "retired_wait_copy_absent": true
+    },
+    {
+      "url": "https://restorephoto.org/guides/how-to-scan-old-photos/",
+      "status": 200,
+      "retired_wait_copy_absent": true
+    },
+    {
+      "url": "https://restorephoto.org/guides/how-to-restore-old-photos/",
+      "status": 200,
+      "retired_wait_copy_absent": true
+    },
+    {
+      "url": "https://restorephoto.org/tools/crop-rotate-photo/",
+      "status": 200,
+      "retired_wait_copy_absent": true
+    }
+  ],
+  "offline_backend_tests": 21,
+  "frontend_tests": 3,
+  "free_minimum_queue_seconds": 60,
+  "free_dispatch_interval_seconds": 60,
+  "new_model_or_payment_calls": false,
+  "client_sha256": "06c3d65059e7c64bc7073037ed493bbf55ee15200817629a267a4a6ac37ba24d",
+  "checkout_available": true,
+  "provider_available": true,
+  "sitemap_count": 16
+}
