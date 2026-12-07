@@ -1,0 +1,57 @@
+{
+  "code_commit": "edf46f5766dc290e965a019bf4b2b9307f7eadfc",
+  "workers": {
+    "restorephoto-api": {
+      "version": "2615dc68-25fa-4152-959a-1707c197023e",
+      "percentage": 100,
+      "vars": {
+        "FREE_MAX_ATTEMPTS_PER_UTC_DAY": "100",
+        "new_checkout_paused": "false",
+        "new_provider_submit_paused": "false",
+        "RESTORE_BUDGET_LIMITS_ENABLED": "false",
+        "RESTORE_BUDGET_POLICY_VERSION": "accounting-only-free-throttle-v1"
+      },
+      "environment_variables": 64
+    },
+    "restorephoto-site": {
+      "version": "16f73ab5-c299-4bbe-94ac-082d8853b351",
+      "percentage": 100,
+      "vars": {},
+      "environment_variables": 1
+    }
+  },
+  "http": {
+    "/": {
+      "status": 200,
+      "free_queue_disclosure": true
+    },
+    "/pricing/": {
+      "status": 200,
+      "free_queue_disclosure": true
+    },
+    "/api/public-catalog": {
+      "status": 200,
+      "checkout_available": true,
+      "provider_available": true
+    },
+    "/build/client.js": {
+      "status": 200,
+      "sha256": "fae027dede95c2931fc5503ee251f57b165197e96e5cb5d41204e771aa4f2120",
+      "cache_control": "public, max-age=0, must-revalidate"
+    }
+  },
+  "verification_scope": {
+    "backend_focused_offline_tests": 32,
+    "frontend_disclosure_tests": 3,
+    "full_regression": false,
+    "new_real_payment": false,
+    "new_model_calls": false
+  },
+  "accounting_preserved": [
+    {
+      "total_reserved": 310000,
+      "day_reserved": 310000,
+      "utc_day": 1796515200
+    }
+  ]
+}
