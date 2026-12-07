@@ -40,7 +40,8 @@ for(const [type,cost,reserve,size=32,complete=false] of [['face',1,5000],['old_p
  if(type==='old_photo'&&size>32)bytes=(await padPhotoInput4096(images,bytes,size,height)).bytes;
  let submits=0;let polls=0;const written=new Map();const outputBytes=complete?realPng(type==='face'?size:photoNativeGeometry(size,height).width,type==='face'?height:photoNativeGeometry(size,height).height):null;
  const env={...budgetEnv,IMAGES:images,PUBLIC_ORIGIN:'https://restorephoto.org',provider_live:'true',real_api_spend:'true',licensed_hosted_boundary_accepted:'true',moderation_live:'true',new_checkout_paused:'false',new_provider_submit_paused:'false',FAL_KEY:'offline',OPENAI_MODERATION_KEY:'offline',PRIVATE_GRANT_HMAC_SECRET:'offline-grant-secret'.repeat(4),fpr_input:{head:async()=>({customMetadata:{owner:'v'}}),get:async()=>({arrayBuffer:async()=>bytes})},fpr_output:{put:async(key,bytes)=>written.set(key,bytes),get:async(key)=>written.get(key)},fpr_jobs:{send:async()=>{}},PROVIDER_POLL_INTERVAL_MS:'1',PROVIDER_POLL_DEADLINE_MS:'1'};
- let clock=2000000;
+ let clock=cost===0?2120000:2000000;
+ if(cost===0)f.clock(2120);
  const runtime=createCloudflareRuntime(env,{repository:f.repo,now:()=>clock,sleep:async()=>{clock+=1000;},fetchImpl:async(url,opts={})=>{
   if(String(url).startsWith('https://fal.media/'))return new Response(outputBytes,{headers:{'content-type':'image/png'}});
    if(String(url).includes('moderations'))return Response.json({results:[{flagged:false}]});

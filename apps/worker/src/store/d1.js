@@ -1,10 +1,10 @@
 import {faceUpscaleFactor} from '../resolution-policy.js';
 import { packExpirySeconds } from '../restoration-offers.js';
-import { operatingReserve } from './operating-budget.js';
+import { operatingReserve, budgetLimitSql } from './operating-budget.js';
 const nowSeconds = () => Math.floor(Date.now() / 1000);
 import { decryptOAuthVerifier, encryptOAuthVerifier } from '../google-oauth.js';
 import { EntitlementLedger } from './ledger.js';
-import { freeEligibility } from './free-policy.js';
+import { freeEligibility, FREE_MIN_QUEUE_SECONDS } from './free-policy.js';
 // Server-owned: longer than the synchronous D1 mutation path, but short enough
 // for a Stripe retry to recover an abandoned processing attempt promptly.
 export const STRIPE_PROCESSING_LEASE_SECONDS = 300;
@@ -80,7 +80,7 @@ export class D1Repository extends EntitlementLedger {
     if (!policy || !Number.isSafeInteger(credits) || credits<=0) return false;
     try {
       const now=this.now(), day=Math.floor(now/86400)*86400;
-      const row=await this.first(`SELECT id FROM operating_budget WHERE id=1 AND total_reserved+${this.operatingObligationsSql(policy,now)}+?<=? AND (CASE WHEN utc_day=? THEN day_reserved ELSE 0 END)+?<=?`,credits*policy.reservePerCredit,policy.maxReservedUsdMicrosTotal,day,policy.minimumDispatchReserve,policy.maxReservedUsdMicrosPerUtcDay);
+      const row=await this.first(`SELECT id FROM operating_budget WHERE id=1 AND ${budgetLimitSql(policy,`total_reserved+${this.operatingObligationsSql(policy,now)}+?<=? AND (CASE WHEN utc_day=? THEN day_reserved ELSE 0 END)+?<=?`)}`,credits*policy.reservePerCredit,policy.maxReservedUsdMicrosTotal,day,policy.minimumDispatchReserve,policy.maxReservedUsdMicrosPerUtcDay);
       return Boolean(row);
     } catch { return false; }
   }
@@ -91,7 +91,7 @@ export class D1Repository extends EntitlementLedger {
     if (previous) return previous.visitor_id===visitorId && previous.plan===plan && previous.credits===credits;
     const now=this.now(),day=Math.floor(now/86400)*86400;
     try {
-      await this.atomic([this.statement(`INSERT INTO operating_checkout_holds(hold_key,visitor_id,plan,credits,reserve_per_credit,created_at) SELECT ?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM operating_budget WHERE id=1 AND total_reserved+${this.operatingObligationsSql(policy,now)}+?<=? AND (CASE WHEN utc_day=? THEN day_reserved ELSE 0 END)+?<=?)`,holdKey,visitorId,plan,credits,policy.reservePerCredit,now,credits*policy.reservePerCredit,policy.maxReservedUsdMicrosTotal,day,policy.minimumDispatchReserve,policy.maxReservedUsdMicrosPerUtcDay)]);
+      await this.atomic([this.statement(`INSERT INTO operating_checkout_holds(hold_key,visitor_id,plan,credits,reserve_per_credit,created_at) SELECT ?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM operating_budget WHERE id=1 AND ${budgetLimitSql(policy,`total_reserved+${this.operatingObligationsSql(policy,now)}+?<=? AND (CASE WHEN utc_day=? THEN day_reserved ELSE 0 END)+?<=?`)})`,holdKey,visitorId,plan,credits,policy.reservePerCredit,now,credits*policy.reservePerCredit,policy.maxReservedUsdMicrosTotal,day,policy.minimumDispatchReserve,policy.maxReservedUsdMicrosPerUtcDay)]);
       return true;
     } catch { return false; }
   }
@@ -126,7 +126,7 @@ export class D1Repository extends EntitlementLedger {
     try {
       await this.atomic([
         operatingReserve(this, policy, policy.reserveUsdMicros, now),
-        this.statement("INSERT INTO safety_budget_counters(scope,window_start,action,attempts,reserved_usd_micros) SELECT 'normalization_global',0,'normalize',1,? WHERE ?<=? ON CONFLICT(scope,window_start,action) DO UPDATE SET attempts=attempts+1,reserved_usd_micros=reserved_usd_micros+excluded.reserved_usd_micros WHERE attempts<? AND reserved_usd_micros+excluded.reserved_usd_micros<=?", policy.reserveUsdMicros, policy.reserveUsdMicros, policy.maxReservedUsdMicrosTotal, policy.maxAttemptsGlobal, policy.maxReservedUsdMicrosTotal),
+        this.statement(`INSERT INTO safety_budget_counters(scope,window_start,action,attempts,reserved_usd_micros) SELECT 'normalization_global',0,'normalize',1,? WHERE ${budgetLimitSql(policy,'?<=?')} ON CONFLICT(scope,window_start,action) DO UPDATE SET attempts=attempts+1,reserved_usd_micros=reserved_usd_micros+excluded.reserved_usd_micros WHERE ${budgetLimitSql(policy,'attempts<? AND reserved_usd_micros+excluded.reserved_usd_micros<=?')}`, policy.reserveUsdMicros, policy.reserveUsdMicros, policy.maxReservedUsdMicrosTotal, policy.maxAttemptsGlobal, policy.maxReservedUsdMicrosTotal),
         this.statement("INSERT INTO safety_budget_counters(scope,window_start,action,attempts,reserved_usd_micros) SELECT ?,?,'normalize',1,? WHERE 1<=? ON CONFLICT(scope,window_start,action) DO UPDATE SET attempts=attempts+1,reserved_usd_micros=reserved_usd_micros+excluded.reserved_usd_micros WHERE attempts<?", `normalization_principal:${visitorId}`, window, policy.reserveUsdMicros, policy.maxAttemptsPerPrincipalWindow, policy.maxAttemptsPerPrincipalWindow),
       ]);
       return true;
@@ -195,7 +195,7 @@ export class D1Repository extends EntitlementLedger {
         }
       }
     }
-    statements.push(this.statement("INSERT INTO generation_outbox(job_id,attempt_no,class,not_before,expires_at,state) SELECT ?,0,?,?,?,'pending' WHERE EXISTS(SELECT 1 FROM jobs WHERE job_id=?)",job.job_id,quote.mode,now,Math.min(quote.retention_deadline_at,now+86400),job.job_id));
+    statements.push(this.statement("INSERT INTO generation_outbox(job_id,attempt_no,class,not_before,expires_at,state) SELECT ?,0,?,?,?,'pending' WHERE EXISTS(SELECT 1 FROM jobs WHERE job_id=?)",job.job_id,quote.mode,now+(quote.mode==='free'?FREE_MIN_QUEUE_SECONDS:0),Math.min(quote.retention_deadline_at,now+86400),job.job_id));
     try { await this.atomic(statements); } catch (error) { if (/constraint/i.test(error.message)) return null; throw error; }
     return this.getJob(job.job_id,visitorId);
   }
@@ -484,7 +484,7 @@ export class D1Repository extends EntitlementLedger {
         SELECT ?, 'POST', ?, ?, 202, ? WHERE EXISTS(SELECT 1 FROM jobs WHERE job_id=? AND visitor_id=? AND state IN ('failed','timed_out') AND retry_count=0 AND retention_deadline_at>?)`, idempotency, path, JSON.stringify({ r12_action: 'retry', job_id: jobId }), now + 86400, jobId, visitorId, now)] : []),
       this.statement(`INSERT INTO generation_outbox(job_id,attempt_no,class,not_before,expires_at,state)
         SELECT ?,1,'free',?,MIN(?,retention_deadline_at),'pending'
-        FROM jobs WHERE job_id=? AND visitor_id=? AND state IN ('failed','timed_out') AND retry_count=0 AND retention_deadline_at>?`, jobId, now, now + 86400, jobId, visitorId, now),
+        FROM jobs WHERE job_id=? AND visitor_id=? AND state IN ('failed','timed_out') AND retry_count=0 AND retention_deadline_at>?`, jobId, now + FREE_MIN_QUEUE_SECONDS, now + 86400, jobId, visitorId, now),
       this.statement("UPDATE restore_scheduler SET waiting_free_count=waiting_free_count+1,revision=revision+1 WHERE singleton_id=1 AND waiting_free_count<200"),
       this.statement(`UPDATE jobs SET state='queued',phase='waiting',retry_count=1,error_code=NULL,provider_request_id=NULL,provider_status_raw=NULL,updated_at=?
         WHERE job_id=? AND visitor_id=? AND state IN ('failed','timed_out') AND retry_count=0 AND retention_deadline_at>?

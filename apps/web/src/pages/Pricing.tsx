@@ -3,6 +3,7 @@ import {ToolCreditGuide} from '@/components/ToolCreditGuide';
 import { AccountRestorations } from '@/components/AccountRestorations';
 import { FAQ_PRICING } from '@/lib/page-meta';
 import { CATALOG_TIERS } from '@/lib/pricing-copy';
+import { PRODUCT_FACTS } from '@/lib/product-facts';
 import type { FetchLike } from '@/lib/api-client';
 import { CheckoutAction } from '@/components/CheckoutAction';
 import { ManageSubscription } from '@/components/ManageSubscription';
@@ -31,7 +32,7 @@ export function PricingPage({apiFetcher}:PricingPageProps={}){
   <p className="pricing-resolution-note">Photos above 4K are resized proportionally to a maximum long edge of 4,096 pixels. Smaller photos keep their actual input dimensions. Output dimensions depend on the tool and are shown before you confirm. More pixels do not guarantee more recovered detail.</p>
   <AccountRestorations apiFetcher={apiFetcher}/>
   <section id="monthly-plans" className="pricing-offer-section pricing-monthly" aria-labelledby="heading-monthly"><div className="pricing-group-heading"><h2 id="heading-monthly">Monthly plans</h2><p>More value for your ongoing photo project</p></div><div className="pricing-visible-grid">
-   <article className="pricing-simple-card pricing-free-card" data-testid="tier-card-free"><h3>Free</h3><p className="simple-price">$0</p><p className="simple-count"><strong>1 photo</strong> every 30 days</p><p className="pricing-photo-value">Try either restoration tool</p><p className="pricing-audience">Start with one memory. No card required.</p><ul className="simple-terms"><li>Google sign-in required</li><li>One shared free result across both tools</li><li>Available again 30 days after success</li><li>Unused free photos do not accumulate</li><li>Same 4K input limit</li></ul><a className="pricing-free-cta" href="/#restore-photo">Try it free</a></article>
+   <article className="pricing-simple-card pricing-free-card" data-testid="tier-card-free"><h3>Free</h3><p className="simple-price">$0</p><p className="simple-count"><strong>1 photo</strong> every 30 days</p><p className="pricing-photo-value">Try either restoration tool</p><p className="pricing-audience">Start with one memory. No card required.</p><ul className="simple-terms"><li>Google sign-in required</li><li>One shared free result across both tools</li><li>Available again 30 days after success</li><li>Unused free photos do not accumulate</li><li>Same 4K input limit</li><li>{PRODUCT_FACTS.freeQueue}</li></ul><a className="pricing-free-cta" href="/#restore-photo">Try it free</a></article>
    {monthly.map(card)}
   </div><p className="pricing-footnote">Monthly plans renew automatically until canceled. Cancel from Manage subscription below; your paid plan remains usable until the current billing period ends.</p></section>
   <section id="one-time-packs" className="pricing-offer-section pricing-one_time" aria-labelledby="heading-one-time"><div className="pricing-group-heading"><h2 id="heading-one-time">Just a few more photos?</h2><p>One-time packs · no subscription</p></div><div className="pricing-visible-grid">{once.map(card)}</div></section>

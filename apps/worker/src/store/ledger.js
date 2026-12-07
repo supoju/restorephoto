@@ -1,4 +1,4 @@
-import { operatingReserve,operatingJobReserve } from './operating-budget.js';
+import { operatingReserve,operatingJobReserve,budgetLimitSql } from './operating-budget.js';
 import { ALL_CREDIT_PLAN_CATALOG } from '../restoration-offers.js';
 // D1 batch is atomic only for SQL errors. Assert every conditional mutation's
 // affected row count INSIDE that batch, not after it has already committed.
@@ -127,7 +127,7 @@ export class EntitlementLedger {
         statements.push(operatingReserve(this,budget,reserve,this.now()));
       }
     }
-    for(const [start,scope,limit] of [[0,'global',policy.maxGlobalSubmits],[window,`visitor:${r.visitor_id}`,policy.maxVisitorSubmits]]) statements.push(this.statement('INSERT INTO provider_submit_budgets(window_start,scope,submits) VALUES(?,?,1) ON CONFLICT(window_start,scope) DO UPDATE SET submits=submits+1 WHERE submits<?',start,scope,limit));
+    for(const [start,scope,limit] of [[0,'global',policy.maxGlobalSubmits],[window,`visitor:${r.visitor_id}`,policy.maxVisitorSubmits]]) statements.push(this.statement(`INSERT INTO provider_submit_budgets(window_start,scope,submits) VALUES(?,?,1) ON CONFLICT(window_start,scope) DO UPDATE SET submits=submits+1 WHERE ${scope==='global' ? budgetLimitSql(policy,'submits<?') : 'submits<?'}`,start,scope,limit));
     statements.unshift(this.riskGuardStatement(r.visitor_id));
     try { await this.atomic(statements); return true; }
     catch(error) { if(/constraint/i.test(error.message)) return false; throw error; }

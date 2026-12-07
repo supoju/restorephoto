@@ -1060,7 +1060,7 @@ function r12FreeBudget(env) {
     maxReservedUsdMicrosTotal: positive('RESTORE_MAX_RESERVED_USD_MICROS_TOTAL'),
     maxReservedUsdMicrosPerUtcDay: positive('RESTORE_MAX_RESERVED_USD_MICROS_PER_UTC_DAY'),
   };
-  return Object.values(values).every((value) => (typeof value === 'string' ? value.trim() : Number.isSafeInteger(value) && value > 0)) ? values : null;
+  return Object.values(values).every((value) => (typeof value === 'string' ? value.trim() : Number.isSafeInteger(value) && value > 0)) ? {...values,budgetLimitsEnabled:env?.RESTORE_BUDGET_LIMITS_ENABLED !== 'false'} : null;
 }
 function r12NormalizationBudget(env) {
   const positive = (name) => /^(?:[1-9][0-9]*)$/.test(String(env?.[name] ?? '')) ? Number(env[name]) : null;
@@ -1073,7 +1073,7 @@ function r12NormalizationBudget(env) {
     maxReservedUsdMicrosPerUtcDay: positive('RESTORE_MAX_RESERVED_USD_MICROS_PER_UTC_DAY'),
     maxReservedUsdMicrosTotal: positive('RESTORE_MAX_RESERVED_USD_MICROS_TOTAL'),
   };
-  return values.policyVersion.trim() && Object.values(values).slice(1).every((value) => Number.isSafeInteger(value) && value > 0) ? values : null;
+  return values.policyVersion.trim() && Object.values(values).slice(1).every((value) => Number.isSafeInteger(value) && value > 0) ? {...values,budgetLimitsEnabled:env?.RESTORE_BUDGET_LIMITS_ENABLED !== 'false'} : null;
 }
 function operatingFundingPolicy(env) {
   const paid=r12PaidBudget(env),normalization=r12NormalizationBudget(env);
@@ -1092,7 +1092,7 @@ function r12PaidBudget(env) {
     oldPhotoReserveUsdMicros:positive('RESTORE_RESERVE_USD_MICROS_2048'),
     maxReservedUsdMicrosPerUtcDay: positive('RESTORE_MAX_RESERVED_USD_MICROS_PER_UTC_DAY'),
   };
-  return values.policyVersion.trim() && Object.values(values.reserveUsdMicrosByCost).every((v) => Number.isSafeInteger(v) && v > 0) && Number.isSafeInteger(values.maxReservedUsdMicrosTotal) && values.maxReservedUsdMicrosTotal > 0 && Number.isSafeInteger(values.maxAttempts) && values.maxAttempts > 0 && Number.isSafeInteger(values.maxReservedUsdMicrosPerUtcDay) && values.maxReservedUsdMicrosPerUtcDay > 0 ? values : null;
+  return values.policyVersion.trim() && Object.values(values.reserveUsdMicrosByCost).every((v) => Number.isSafeInteger(v) && v > 0) && Number.isSafeInteger(values.maxReservedUsdMicrosTotal) && values.maxReservedUsdMicrosTotal > 0 && Number.isSafeInteger(values.maxAttempts) && values.maxAttempts > 0 && Number.isSafeInteger(values.maxReservedUsdMicrosPerUtcDay) && values.maxReservedUsdMicrosPerUtcDay > 0 ? {...values,budgetLimitsEnabled:env?.RESTORE_BUDGET_LIMITS_ENABLED !== 'false'} : null;
 }
 
 export function createCloudflareRuntime(env = {}, dependencies = {}) {
@@ -1120,7 +1120,7 @@ export function createCloudflareRuntime(env = {}, dependencies = {}) {
     },
     async queue(batch, _env = env, ctx) {
       const components = initial;
-      const policy={maxGlobalSubmits:Number(env.GENERATION_MAX_GLOBAL_SUBMITS),maxVisitorSubmits:Number(env.GENERATION_MAX_VISITOR_SUBMITS),windowSeconds:Number(env.GENERATION_WINDOW_SECONDS),maxInputPixels:Number(env.GENERATION_MAX_INPUT_PIXELS),operatingBudget:r12PaidBudget(env) ? {...r12PaidBudget(env),freeReserveUsdMicros:Number(env.RESTORE_RESERVE_USD_MICROS_FREE)} : null};
+      const policy={budgetLimitsEnabled:env.RESTORE_BUDGET_LIMITS_ENABLED !== 'false',maxGlobalSubmits:Number(env.GENERATION_MAX_GLOBAL_SUBMITS),maxVisitorSubmits:Number(env.GENERATION_MAX_VISITOR_SUBMITS),windowSeconds:Number(env.GENERATION_WINDOW_SECONDS),maxInputPixels:Number(env.GENERATION_MAX_INPUT_PIXELS),operatingBudget:r12PaidBudget(env) ? {...r12PaidBudget(env),freeReserveUsdMicros:Number(env.RESTORE_RESERVE_USD_MICROS_FREE)} : null};
       const r12Budget = r12FreeBudget(env);
       const r12Now = () => Math.floor((dependencies.now?.() ?? Date.now()) / 1000);
       const paidBudget = r12PaidBudget(env);

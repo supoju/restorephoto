@@ -1,0 +1,26 @@
+{
+  "checked_at": "2026-12-07T00:53:27.849754+00:00",
+  "environment_variable_count": 63,
+  "vars": {
+    "new_checkout_paused": "false",
+    "new_provider_submit_paused": "false",
+    "RESTORE_BUDGET_POLICY_VERSION": "operating-usd-5d-30total-output4096-v2",
+    "RESTORE_MAX_RESERVED_USD_MICROS_PER_UTC_DAY": "5000000",
+    "RESTORE_MAX_RESERVED_USD_MICROS_TOTAL": "30000000"
+  },
+  "db_count_only": [
+    [
+      {
+        "total_reserved": 310000,
+        "day_reserved": 310000,
+        "utc_day": 1796515200
+      }
+    ],
+    [
+      {
+        "state": "deleted",
+        "n": 4
+      }
+    ]
+  ]
+}

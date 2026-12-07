@@ -63,8 +63,10 @@ STRIPE_PRICE_R12_SUB_STANDARD_MONTHLY = "price_1UFa7sGZr9JIMVMVU6GUxiWt"
 new_checkout_paused = "false"
 new_provider_submit_paused = "false"
 maintenance_started_at = "2026-09-09T16:05:05Z"
-# Owner-approved shared estimated operating budget; historical holds are retained.
-RESTORE_BUDGET_POLICY_VERSION = "operating-usd-5d-30total-output4096-v2"
+# Owner removed monetary spend ceilings; keep accounting and anti-abuse controls.
+RESTORE_BUDGET_POLICY_VERSION = "accounting-only-free-throttle-v1"
+RESTORE_BUDGET_LIMITS_ENABLED = "false"
+# Inactive fallback ceilings apply only if monetary enforcement is explicitly re-enabled.
 RESTORE_MAX_RESERVED_USD_MICROS_TOTAL = "30000000"
 RESTORE_MAX_RESERVED_USD_MICROS_PER_UTC_DAY = "5000000"
 RESTORE_RESERVE_USD_MICROS_FREE = "50000"

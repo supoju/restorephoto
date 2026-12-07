@@ -917,6 +917,7 @@ export function UploadTool({
     return (
       <section className="upload-tool upload-tool--progress" data-testid="upload-tool" data-view="progress">
         <h2 className="upload-tool-title">{live.job?.phase === 'waiting' ? 'Waiting to process' : live.job?.phase === 'dispatching' ? 'Preparing your restoration' : 'Restoring'}</h2>
+        {live.job?.mode==='free'&&live.job.phase==='waiting'&&<p>{PRODUCT_FACTS.freeQueue}</p>}
         <p>You can leave this page and return to check your job while it remains available.</p>
         <p className="upload-tool-poll" aria-live="polite">
           Checking restoration status…

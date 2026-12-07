@@ -96,9 +96,9 @@ test('R12 file SQLite: 200th capacity settles/releases and 201st is atomically r
     assert.equal(await scheduler.settleFree(admitted, { resultKey: 'result/capacity-200.png' }), true, 'usable success must release the singleton slot and convert its hold once');
     assert.deepEqual({ ...db.prepare('SELECT successes FROM free_daily_capacity WHERE utc_day_start=0').get() }, { successes: 200 });
     assert.equal(db.prepare('SELECT count(*) AS n FROM free_success_holds').get().n, 0);
-    assert.deepEqual({ ...db.prepare('SELECT active_free_job_id,active_provider_job_id,next_dispatch_at FROM restore_scheduler WHERE singleton_id=1').get() }, { active_free_job_id: null, active_provider_job_id: null, next_dispatch_at: 1090 });
+    assert.deepEqual({ ...db.prepare('SELECT active_free_job_id,active_provider_job_id,next_dispatch_at FROM restore_scheduler WHERE singleton_id=1').get() }, { active_free_job_id: null, active_provider_job_id: null, next_dispatch_at: 1180 });
 
-    clock.value = 1090;
+    clock.value = 1180;
     assert.equal(await scheduler.claimFree(refused), null, '201st daily free result must remain pending rather than over-admit');
     assert.deepEqual({ ...db.prepare('SELECT state FROM generation_outbox WHERE job_id=?').get(refused) }, { state: 'pending' });
     assert.equal(db.prepare('SELECT count(*) AS n FROM generation_attempts WHERE job_id=?').get(refused).n, 0);
@@ -108,7 +108,7 @@ test('R12 file SQLite: 200th capacity settles/releases and 201st is atomically r
   }
 });
 
-test('R12 file SQLite: success persists release across reopen, rejects at 89 seconds, claims at 90 seconds, and redelivery remains one attempt', async () => {
+test('R12 file SQLite: success persists release across reopen, rejects at 179 seconds, claims at 180 seconds, and redelivery remains one attempt', async () => {
   const fixture = makeDatabase();
   let reopened;
   try {
@@ -123,13 +123,13 @@ test('R12 file SQLite: success persists release across reopen, rejects at 89 sec
     fixture.db.close();
 
     reopened = new DatabaseSync(fixture.databasePath);
-    clock.value = 1099;
+    clock.value = 1189;
     let scheduler = schedulerFor(reopened, clock);
-    assert.equal(await scheduler.claimFree(second), null, 'persisted cooldown rejects 89 seconds after successful release');
+    assert.equal(await scheduler.claimFree(second), null, 'persisted cooldown rejects 179 seconds after successful release');
     assert.equal(reopened.prepare('SELECT count(*) AS n FROM generation_attempts WHERE job_id=?').get(second).n, 0);
-    clock.value = 1100;
+    clock.value = 1190;
     scheduler = schedulerFor(reopened, clock);
-    assert.ok(await scheduler.claimFree(second), 'persisted cooldown admits a real claim exactly at 90 seconds');
+    assert.ok(await scheduler.claimFree(second), 'persisted cooldown admits a real claim exactly at 180 seconds');
     assert.equal(await scheduler.claimFree(second), null, 'queue redelivery after claim remains idempotent');
     assert.equal(reopened.prepare('SELECT count(*) AS n FROM generation_attempts WHERE job_id=?').get(second).n, 1);
     assert.equal(reopened.prepare('SELECT count(*) AS n FROM generation_attempts').get().n, 2);
@@ -152,11 +152,11 @@ test('R12 file SQLite: real 100-row free backlog preserves a free service opport
     assert.equal(db.prepare("SELECT count(*) AS n FROM generation_outbox WHERE class='free' AND state='pending'").get().n, 100, 'fixture is a real 100-row durable backlog');
     assert.ok(await scheduler.claimFree(jobs[0]), 'the oldest tested free backlog entry gets a provider opportunity');
     assert.equal(await scheduler.releaseFree(jobs[0], 'failed'), true, 'confirmed failure releases its hold and singleton capacity');
-    assert.deepEqual({ ...db.prepare('SELECT active_free_job_id,active_provider_job_id,waiting_free_count,next_dispatch_at FROM restore_scheduler WHERE singleton_id=1').get() }, { active_free_job_id: null, active_provider_job_id: null, waiting_free_count: 99, next_dispatch_at: 2090 });
+    assert.deepEqual({ ...db.prepare('SELECT active_free_job_id,active_provider_job_id,waiting_free_count,next_dispatch_at FROM restore_scheduler WHERE singleton_id=1').get() }, { active_free_job_id: null, active_provider_job_id: null, waiting_free_count: 99, next_dispatch_at: 2180 });
     assert.equal(db.prepare('SELECT count(*) AS n FROM free_success_holds').get().n, 0);
 
-    clock.value = 2090;
-    assert.ok(await scheduler.claimFree(jobs[1]), 'a different queued free user receives service after the durable 90-second boundary');
+    clock.value = 2180;
+    assert.ok(await scheduler.claimFree(jobs[1]), 'a different queued free user receives service after the durable 180-second boundary');
     assert.equal(db.prepare("SELECT count(*) AS n FROM generation_attempts WHERE state='failed'").get().n, 1);
     assert.equal(db.prepare("SELECT count(*) AS n FROM generation_attempts WHERE state='claimed'").get().n, 1);
     assert.equal(db.prepare('SELECT count(*) AS n FROM free_success_holds').get().n, 1);
