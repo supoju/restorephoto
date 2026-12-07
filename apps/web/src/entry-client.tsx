@@ -9,6 +9,8 @@ import { hydrateRoot, createRoot } from 'react-dom/client';
 import { Layout } from '@/components/Layout';
 import { HomePage } from '@/pages/Home';
 import { GrowthPage } from '@/pages/Growth';
+import { ScenarioPage } from '@/pages/Scenario';
+import { scenarioMeta } from '@/lib/scenario-content';
 import { growthMeta } from '@/lib/growth-content';
 import { PricingPage } from '@/pages/Pricing';
 import { PrivacyPage } from '@/pages/Privacy';
@@ -43,6 +45,9 @@ function normalizePath(p: string): string {
 }
 
 const ROUTES: Record<string, RouteDef> = {
+  '/restore-scratched-photos': { body: () => <ScenarioPage path="/restore-scratched-photos" />, jsonLd: scenarioMeta('/restore-scratched-photos').jsonLd },
+  '/restore-faded-photos': { body: () => <ScenarioPage path="/restore-faded-photos" />, jsonLd: scenarioMeta('/restore-faded-photos').jsonLd },
+  '/restore-old-wedding-photos': { body: () => <ScenarioPage path="/restore-old-wedding-photos" />, jsonLd: scenarioMeta('/restore-old-wedding-photos').jsonLd },
   '/guides/how-to-restore-old-photos': { body: () => <GrowthPage path="/guides/how-to-restore-old-photos" />, jsonLd: growthMeta('/guides/how-to-restore-old-photos').jsonLd },
   '/examples': { body: () => <GrowthPage path="/examples" />, jsonLd: growthMeta('/examples').jsonLd },
   '/guides': { body: () => <GrowthPage path="/guides" />, jsonLd: growthMeta('/guides').jsonLd },

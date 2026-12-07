@@ -8,7 +8,7 @@
 
 - [Home](https://restorephoto.org/): Old Photo Restoration upload and comparison tool.
 - [Face Enhancer](https://restorephoto.org/restore-blurry-face-photo/): Independent face-enhancement tool.
-- [Pricing](https://restorephoto.org/pricing/): Shared free allowance, recurring monthly plans, and one-time credit packs.
+- [Pricing](https://restorephoto.org/pricing/): Catalog-backed mixed-photo credit calculator, shared free allowance, recurring monthly plans, and one-time credit packs.
 - [Privacy](https://restorephoto.org/privacy/): Data handling, processing providers, retention, and analytics.
 - [Terms](https://restorephoto.org/terms/): Acceptable use, billing, credits, and restoration limits.
 - [Refund](https://restorephoto.org/refund/): Failures, cancellation, expiry, and refund-request review.
@@ -16,6 +16,9 @@
 - [About](https://restorephoto.org/about/): What the tools do and their limits.
 - [Cookies](https://restorephoto.org/cookies/): Essential cookies and service measurement.
 - [Examples](https://restorephoto.org/examples/): Synthetic inputs paired with actual model outputs; not customer photos.
+- [Scratched photos](https://restorephoto.org/restore-scratched-photos/): Whole-photo repair entry with scratch-specific preparation and result-review limits.
+- [Faded photos](https://restorephoto.org/restore-faded-photos/): Fading, color-shift and contrast review; no claim to recover exact original colors.
+- [Old wedding photos](https://restorephoto.org/restore-old-wedding-photos/): Individual wedding-photo workflow, expressions and clothing-detail comparison; not batch processing.
 - [Guides](https://restorephoto.org/guides/): Preparation, scanning, and result-review guides.
 - [Family photos](https://restorephoto.org/restore-old-family-photos/): An alternate entry to the same Old Photo Restoration tool, not another restoration mode.
 - [Scanning guide](https://restorephoto.org/guides/how-to-scan-old-photos/): Safe handling, resolution, formats, and archival masters.

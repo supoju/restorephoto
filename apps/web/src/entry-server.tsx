@@ -20,6 +20,8 @@ import { renderToString } from 'react-dom/server';
 import { Layout } from '@/components/Layout';
 import { HomePage } from '@/pages/Home';
 import { GrowthPage } from '@/pages/Growth';
+import { ScenarioPage } from '@/pages/Scenario';
+import { scenarioMeta } from '@/lib/scenario-content';
 import { growthMeta } from '@/lib/growth-content';
 import { PricingPage } from '@/pages/Pricing';
 import { PrivacyPage } from '@/pages/Privacy';
@@ -53,6 +55,9 @@ interface RouteRender {
 }
 
 const ROUTES: Record<string, RouteRender> = {
+  '/restore-scratched-photos': { meta: scenarioMeta('/restore-scratched-photos'), body: () => <ScenarioPage path="/restore-scratched-photos" />, robots: 'noindex,follow' },
+  '/restore-faded-photos': { meta: scenarioMeta('/restore-faded-photos'), body: () => <ScenarioPage path="/restore-faded-photos" />, robots: 'noindex,follow' },
+  '/restore-old-wedding-photos': { meta: scenarioMeta('/restore-old-wedding-photos'), body: () => <ScenarioPage path="/restore-old-wedding-photos" />, robots: 'noindex,follow' },
   '/guides/how-to-restore-old-photos': { meta: growthMeta('/guides/how-to-restore-old-photos'), body: () => <GrowthPage path="/guides/how-to-restore-old-photos" />, robots: 'noindex,follow' },
   '/examples': { meta: growthMeta('/examples'), body: () => <GrowthPage path="/examples" />, robots: 'noindex,follow' },
   '/guides': { meta: growthMeta('/guides'), body: () => <GrowthPage path="/guides" />, robots: 'noindex,follow' },

@@ -1115,4 +1115,5 @@ body {
 .credit-calculator-options span{font-size:13px;color:#d0bba9}.credit-calculator a{color:#f1c58d;text-decoration:underline;text-underline-offset:3px}
 .credit-calculator-options a{display:inline-flex;align-items:center;min-height:44px;justify-content:flex-end}
 .credit-calculator-note{font-size:13px;line-height:1.65;color:#cdb8a6;margin:14px 0 0}
+.scenario-links ul{list-style:none;margin:0;padding:0}.scenario-links li{padding:18px 0;border-bottom:1px solid #5f493b}.scenario-links a{display:inline-flex;align-items:center;min-height:44px;font-size:20px;font-weight:600;color:#f1c58d;text-decoration:underline;text-underline-offset:4px}.scenario-links p{margin:6px 0 0;max-width:75ch;color:#d0bba9;font-size:15px;line-height:1.7}.scenario-links a:focus-visible{outline:2px solid #e5ba86;outline-offset:4px}
 @media(max-width:540px){.credit-calculator{padding:20px 16px}.credit-calculator-inputs{grid-template-columns:1fr;gap:18px}.credit-calculator-options li{flex-direction:column;gap:8px}.credit-calculator-options li>div:last-child{text-align:left}.credit-calculator-options a{justify-content:flex-start}}

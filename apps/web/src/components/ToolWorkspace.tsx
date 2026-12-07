@@ -3,9 +3,9 @@ import {UploadTool} from '@/components/UploadTool';
 import {PhotoComparison} from '@/components/PhotoComparison';
 import {RESTORATION_EXAMPLES,EXAMPLE_NOTES} from '@/lib/restoration-examples';
 import {OLD_PHOTO_EXAMPLES} from '@/lib/old-photo-demos';
-export function ToolWorkspace({wholePhoto=false}:{wholePhoto?:boolean}){
+export function ToolWorkspace({wholePhoto=false,wholePhotoExampleIndex=0}:{wholePhoto?:boolean;wholePhotoExampleIndex?:number}){
  const portrait=RESTORATION_EXAMPLES[0];
- const example=wholePhoto?OLD_PHOTO_EXAMPLES[0]:{...portrait,caption:'Synthetic portrait; actual corresponding face-enhancement output. Not a customer photo.',note:EXAMPLE_NOTES[portrait.id]};
+ const example=wholePhoto?(OLD_PHOTO_EXAMPLES[wholePhotoExampleIndex]||OLD_PHOTO_EXAMPLES[0]):{...portrait,caption:'Synthetic portrait; actual corresponding face-enhancement output. Not a customer photo.',note:EXAMPLE_NOTES[portrait.id]};
  return <section className="tool-workspace" aria-label="Photo restoration workspace">
   <section id={wholePhoto?'restore-old-photo':'restore-photo'} className="tool-workspace-input" aria-labelledby="tool-upload-title">
    <h2 id="tool-upload-title">{wholePhoto?'Restore your old photo':'Enhance your photo'}</h2>
