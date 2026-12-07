@@ -1,5 +1,8 @@
 # Accounting-only costs and slower free queue
 
+## Latest Owner override: one-minute free queue, no public timing promotion
+Owner requested removal of the public two-minute/artificial-delay copy and reduced the actual added free wait to one minute. Set both FREE_MIN_QUEUE_SECONDS and FREE_DISPATCH_INTERVAL_SECONDS to60, so an old180-second throttle does not defeat the shorter wait. Remove numerical wait and intentional-slowdown marketing from Home/FAQ/schema/Pricing/quote/waiting copy; keep truthful ordinary queued/processing states, no instant or fixed-completion promise. Paid behavior and accounting-only mode remain unchanged. The earlier120/180 values and disclosure requirements below are superseded historical context.
+
 ## Owner authorization
 Owner explicitly removed the local USD5/day and USD30/cumulative model-spend limits, requested slower free usage/processing, and kept paid behavior unchanged. This supersedes prior local monetary-budget authorizations. fal.ai balance/billing remains independent and is not modified by this release.
 

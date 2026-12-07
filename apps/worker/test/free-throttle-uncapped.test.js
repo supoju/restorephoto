@@ -108,20 +108,20 @@ test('uncapped default runtime paid dispatch bypasses both cumulative global pil
  }finally{f.db.close();}
 });
 
-test('uncapped new free outbox waits persistently for 120s without claiming slot/attempt, dispatches at boundary and resumes',async()=>{
+test('uncapped new free outbox waits persistently for 60s without claiming slot/attempt, dispatches at boundary and resumes',async()=>{
  const f=fixture();try{
   await seed(f,'free');exhaust(f);const t=runtimeFixture(f);
-  assert.equal(FREE_MIN_QUEUE_SECONDS,120);assert.equal(FREE_DISPATCH_INTERVAL_SECONDS,180);
-  assert.equal(f.one("SELECT not_before FROM generation_outbox WHERE job_id='free'").not_before,2120);
-  assert.ok(f.one("SELECT expires_at FROM generation_outbox WHERE job_id='free'").expires_at>2120);
-  for(const now of [2000,2119]){t.time(now);await deliver(t.make(),'free');}
+  assert.equal(FREE_MIN_QUEUE_SECONDS,60);assert.equal(FREE_DISPATCH_INTERVAL_SECONDS,60);
+  assert.equal(f.one("SELECT not_before FROM generation_outbox WHERE job_id='free'").not_before,2060);
+  assert.ok(f.one("SELECT expires_at FROM generation_outbox WHERE job_id='free'").expires_at>2060);
+  for(const now of [2000,2059]){t.time(now);await deliver(t.make(),'free');}
   assert.deepEqual(t.counts(),{posts:0,polls:0,stripePosts:0,sleeps:0});
   assert.equal(f.one('SELECT count(*) n FROM generation_attempts').n,0);
   assert.equal(f.one('SELECT active_provider_job_id FROM restore_scheduler').active_provider_job_id,null);
   assert.equal((await f.repo.getJob('free','free')).phase,'waiting');
-  t.time(2120);await deliver(t.make(),'free');assert.equal(t.counts().posts,1);
+  t.time(2060);await deliver(t.make(),'free');assert.equal(t.counts().posts,1);
   assert.equal(f.one('SELECT total_reserved FROM operating_budget').total_reserved,40050000);
-  assert.equal(f.one('SELECT next_dispatch_at FROM restore_scheduler').next_dispatch_at,2300);
+  assert.equal(f.one('SELECT next_dispatch_at FROM restore_scheduler').next_dispatch_at,2120);
   await deliver(t.make(),'free');assert.equal(t.counts().posts,1);
   assert.equal(f.one('SELECT count(*) n FROM free_success_holds').n,1,'unknown retains capacity hold');
  }finally{f.db.close();}
@@ -130,7 +130,7 @@ test('uncapped new free outbox waits persistently for 120s without claiming slot
 for(const cost of [1,4])test('uncapped paid cost '+cost+' does not spend fairness allowance on pending free delay',async()=>{
  const f=fixture();try{
   await seed(f,'free');await seed(f,'paid',cost);exhaust(f);f.db.exec('UPDATE restore_scheduler SET paid_burst=4');
-  const s=scheduler(f,2119);assert.ok(await s.claimPaid('paid'));
+  const s=scheduler(f,2059);assert.ok(await s.claimPaid('paid'));
   assert.equal(f.one('SELECT paid_burst FROM restore_scheduler').paid_burst,0);
   assert.equal(f.one("SELECT state FROM generation_outbox WHERE job_id='free'").state,'pending');
   assert.equal(f.one('SELECT total_reserved FROM operating_budget').total_reserved,40000000+(cost===1?5000:50000));
@@ -177,16 +177,16 @@ for(const cap of ['attempts','successes'])test('uncapped retains free daily '+ca
  }finally{f.db.close();}
 });
 
-test('uncapped free retry persists a new 120s wait, 180s cadence and rolling 30day quota remain durable',async()=>{
+test('uncapped free retry persists a new 60s wait, 60s cadence and rolling 30day quota remain durable',async()=>{
  const f=fixture();try{
-  await seed(f,'free');exhaust(f);let s=scheduler(f,2120);assert.ok(await s.claimFree('free'));
-  assert.equal(await s.releaseFree('free'),true);assert.equal(f.one('SELECT next_dispatch_at FROM restore_scheduler').next_dispatch_at,2300);
-  f.clock(2300);assert.ok(await f.repo.retryR12FailedJob('free','free'));
-  assert.equal(f.one("SELECT not_before FROM generation_outbox WHERE job_id='free' AND attempt_no=1").not_before,2420);
-  assert.equal(await scheduler(f,2419).claimFree('free'),null);s=scheduler(f,2420);assert.ok(await s.claimFree('free'));
+  await seed(f,'free');exhaust(f);let s=scheduler(f,2060);assert.ok(await s.claimFree('free'));
+  assert.equal(await s.releaseFree('free'),true);assert.equal(f.one('SELECT next_dispatch_at FROM restore_scheduler').next_dispatch_at,2120);
+  f.clock(2120);assert.ok(await f.repo.retryR12FailedJob('free','free'));
+  assert.equal(f.one("SELECT not_before FROM generation_outbox WHERE job_id='free' AND attempt_no=1").not_before,2180);
+  assert.equal(await scheduler(f,2179).claimFree('free'),null);s=scheduler(f,2180);assert.ok(await s.claimFree('free'));
   assert.equal(await s.settleFree('free',{resultKey:'result/offline.png'}),true);
   assert.equal(f.one('SELECT next_eligible_at-last_success_at n FROM free_principals').n,2592000);
-  assert.equal(f.one('SELECT next_dispatch_at FROM restore_scheduler').next_dispatch_at,2600);
+  assert.equal(f.one('SELECT next_dispatch_at FROM restore_scheduler').next_dispatch_at,2240);
   assert.equal(f.one('SELECT total_reserved FROM operating_budget').total_reserved,40100000,'failure never refunds estimated accounting');
  }finally{f.db.close();}
 });

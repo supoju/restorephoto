@@ -1,8 +1,8 @@
 export const FREE_POLICY_VERSION = 'r12_rolling30_v1';
 export const FREE_CYCLE_SECONDS = 30 * 24 * 60 * 60;
 export const FREE_DAILY_SUCCESS_LIMIT = 200;
-export const FREE_DISPATCH_INTERVAL_SECONDS = 180;
-export const FREE_MIN_QUEUE_SECONDS = 120;
+export const FREE_DISPATCH_INTERVAL_SECONDS = 60;
+export const FREE_MIN_QUEUE_SECONDS = 60;
 
 export function utcDayStart(now) { return Math.floor(now / 86400) * 86400; }
 export function nextUtcDay(now) { return utcDayStart(now) + 86400; }
