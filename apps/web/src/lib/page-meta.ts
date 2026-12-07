@@ -300,8 +300,8 @@ export function contactMeta(): PageMeta {
 
 export function aboutMeta(): PageMeta {
   return {
-    title: `About ${BRAND} – AI Face Photo Restorer for Old Family Photos`,
-    description: `Meet ${BRAND}: AI restoration for old portraits and family photos. Learn how to try a free preview, compare results, and save your photo.`,
+    title: `About ${BRAND} – Old Photo Restoration & Face Enhancement`,
+    description: `Learn about ${BRAND}'s whole-photo restoration and face enhancement tools, public operator suhunter, AI limitations, photo privacy, and support.`,
     canonical: absoluteUrl('/about'),
     h1: `About ${BRAND}`,
     jsonLd: jsonGraph([
@@ -310,13 +310,13 @@ export function aboutMeta(): PageMeta {
         name: BRAND,
         url: absoluteUrl('/'),
         description:
-          'AI photo restoration for old portraits and family photos.'
+          'Whole-photo restoration and face enhancement for old portraits and family photos.'
       },
       {
         '@type': 'AboutPage',
         '@id': `${absoluteUrl('/about')}#webpage`,
         url: absoluteUrl('/about'),
-        name: `About ${BRAND} – AI Face Photo Restorer for Old Family Photos`,
+        name: `About ${BRAND} – Old Photo Restoration & Face Enhancement`,
         isPartOf: { '@id': `${absoluteUrl('/')}#website` }
       },
       breadcrumb([
