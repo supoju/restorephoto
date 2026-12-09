@@ -237,6 +237,47 @@ test('Worker serves prerendered HTML with X-Robots-Tag: noindex,follow appended'
   assert.match(await res.text(), /<h1>Pricing<\/h1>/);
 });
 
+test('Worker allows production analytics without replacing the asset CSP or changing preview', async () => {
+  const csp = "default-src 'self'; script-src-elem 'self'; img-src 'self' data:; frame-ancestors 'none'";
+  const assets = new FakeAssets(new Map([
+    ['/', htmlResponse('<html><head></head></html>', 200, { 'content-security-policy': csp })]
+  ]));
+  const get = (origin, flag, ASSETS = assets) => worker.fetch(new Request(`${origin}/`), { ASSETS, public_indexing: flag });
+  for (const [origin, flag] of [['https://preview.workers.dev', 'true'], ['https://restorephoto.org', undefined]]) {
+    const preview = await get(origin, flag);
+    assert.equal(preview.headers.get('content-security-policy'), csp);
+  }
+  const production = await get('https://restorephoto.org', 'true');
+  const noAssetPolicy = new FakeAssets(new Map([['/', htmlResponse('<html><head></head></html>')]]));
+  const productionWithoutAssetPolicy = await get('https://restorephoto.org', 'true', noAssetPolicy);
+  assert.equal((await get('https://preview.workers.dev', undefined, noAssetPolicy)).headers.get('content-security-policy'), null);
+  for (const response of [production, productionWithoutAssetPolicy]) {
+    const policy = response.headers.get('content-security-policy');
+    const directives = Object.fromEntries(policy.split(';').map(part => {
+      const [name, ...sources] = part.trim().split(/\s+/);
+      return [name, sources];
+    }));
+    assert.doesNotMatch(policy, /'unsafe-inline'|(?:^|\s)\*(?:\s|;|$)/);
+    const scripts = ["'self'", 'https://www.googletagmanager.com', 'https://*.clarity.ms', 'https://static.cloudflareinsights.com', 'https://plausible.shipsolo.io'];
+    for (const source of scripts) {
+      assert.ok(directives['script-src'].includes(source), source);
+      if (response === production) assert.ok(directives['script-src-elem'].includes(source), source);
+    }
+    for (const source of ["'self'", 'https://www.googletagmanager.com', 'https://*.google-analytics.com', 'https://*.clarity.ms', 'https://cloudflareinsights.com', 'https://plausible.shipsolo.io']) {
+      assert.ok(directives['connect-src'].includes(source), source);
+      if (response === production) assert.ok(directives['img-src'].includes(source), source);
+    }
+    if (response === production) {
+      assert.deepEqual(directives['frame-ancestors'], ["'none'"]);
+      assert.ok(directives['img-src'].includes('data:'));
+    }
+    assert.equal(response.headers.get('x-frame-options'), 'DENY');
+    assert.equal(response.headers.get('x-content-type-options'), 'nosniff');
+    assert.equal(response.headers.get('referrer-policy'), 'strict-origin-when-cross-origin');
+    assert.equal(response.headers.get('permissions-policy'), 'camera=(), microphone=(), geolocation=()');
+  }
+});
+
 test('Worker returns 404 with prerendered /404.html body for unknown HTML routes', async () => {
   const api = new FakeBinding();
   const assets = new FakeAssets(new Map([

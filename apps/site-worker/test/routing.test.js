@@ -41,6 +41,26 @@ test('API precedes redirects; original Request and every response field except r
   assert.equal(unavailable.headers.get('x-robots-tag'), 'noindex');
 });
 
+test('event POST still passes through the API binding in production and preview', async () => {
+  for (const origin of ['https://restorephoto.org', 'https://preview.workers.dev']) {
+    const body = { name: 'page_view', path: '/', props: { entrance: true } };
+    const request = new Request(`${origin}/api/_site/events`, {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body)
+    });
+    const response = await worker.fetch(request, {
+      public_indexing: 'true',
+      API: { async fetch(actual) {
+        assert.equal(actual, request);
+        assert.deepEqual(await actual.json(), body);
+        return new Response(null, { status: 204 });
+      } },
+      ASSETS: { fetch() { assert.fail('event POST must not reach static assets'); } }
+    });
+    assert.equal(response.status, 204);
+    assert.equal(response.headers.get('content-security-policy'), null);
+  }
+});
+
 test('production enables exact string flag without enabling preview endpoints', async () => {
   const config = await readFile(new URL('../wrangler.production.toml', import.meta.url), 'utf8');
   for (const line of ['public_indexing = "true"', 'workers_dev = false', 'preview_urls = false', 'run_worker_first = true', 'not_found_handling = "none"']) assert.ok(config.includes(line), line);
