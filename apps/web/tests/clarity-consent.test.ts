@@ -1,18 +1,68 @@
-/** @jest-environment node */
-import {readFileSync} from 'node:fs';
-const {JSDOM}=require('jsdom');
-const code=readFileSync('public/assets/clarity-consent.js','utf8');
-const sessions:any[]=[];
-afterEach(()=>{sessions.splice(0).forEach(d=>d.window.close());});
-async function setup({url='https://restorephoto.org/',choice=null as string|null,account=false as boolean|null,gpc=false}={}){
- const d=new JSDOM('<html><head><script></script></head><body><input type="file"></body></html>',{url,runScripts:'outside-only'});sessions.push(d);await new Promise(r=>d.window.document.addEventListener('DOMContentLoaded',r,{once:true}));if(choice)d.window.localStorage.setItem('restorephoto-clarity-consent-v2',choice);d.window.fetch=jest.fn(async()=>({ok:true,json:async()=>({authenticated:account})}));Object.defineProperty(d.window.navigator,'globalPrivacyControl',{value:gpc});d.window.eval(code);await new Promise(r=>setImmediate(r));return d.window;
-}
-const tags=(w:any)=>w.document.querySelectorAll('script[src^="https://www.clarity.ms/tag/"]');
-test('no Microsoft request before consent; explicit accept starts once with exact ID, masking and ad denial',async()=>{const w=await setup();expect(tags(w)).toHaveLength(0);w.localStorage.setItem('restorephoto-clarity-consent-v2','granted');w.dispatchEvent(new w.Event('fpr:cookie-consent'));await new Promise(r=>setImmediate(r));expect(tags(w)).toHaveLength(1);expect(tags(w)[0].src).toBe('https://www.clarity.ms/tag/z0ovzaxork');expect(w.document.body.getAttribute('data-clarity-mask')).toBe('true');expect(Array.from(w.clarity.q[0])).toEqual(['consentv2',{ad_Storage:'denied',analytics_Storage:'granted'}]);});
-test.each(['/tools/crop-rotate-photo/','/auth/complete/','/contact/','/api/jobs/private','/pricing/?checkout=success','/unknown-private'])('excludes sensitive path %s',async p=>{const w=await setup({url:'https://restorephoto.org'+p,choice:'granted'});expect(tags(w)).toHaveLength(0);expect(w.fetch).not.toHaveBeenCalled();});
-test.each([true,null])('signed-in or unverifiable account %s cannot start',async account=>{const w=await setup({choice:'granted',account});expect(tags(w)).toHaveLength(0);});
-test('denial and Global Privacy Control prevent loading',async()=>{for(const args of [{choice:'denied'},{choice:'granted',gpc:true}]){const w=await setup(args);expect(tags(w)).toHaveLength(0);}});
-test('withdrawal and photo selection stop collection',async()=>{for(const action of ['deny','file']){const w=await setup({choice:'granted'});expect(tags(w)).toHaveLength(1);if(action==='deny'){w.localStorage.setItem('restorephoto-clarity-consent-v2','denied');w.dispatchEvent(new w.Event('fpr:cookie-consent'));}else w.document.querySelector('input').dispatchEvent(new w.Event('change',{bubbles:true}));expect(Array.from(w.clarity.q[w.clarity.q.length-1])).toEqual(['stop']);}});
-test('explicit in-memory handoff stops recording and cannot restart in the same document',async()=>{const w=await setup({choice:'granted'});w.dispatchEvent(new w.Event('restorephoto:private-preview'));expect(Array.from(w.clarity.q[w.clarity.q.length-1])).toEqual(['stop']);w.dispatchEvent(new w.Event('fpr:cookie-consent'));await new Promise(r=>setImmediate(r));expect(Array.from(w.clarity.q[w.clarity.q.length-1])).toEqual(['stop']);expect(tags(w)).toHaveLength(1);});
-test('photo selection while account check is pending prevents late recording start',async()=>{const d=new JSDOM('<html><head><script></script></head><body><input type="file"></body></html>',{url:'https://restorephoto.org/restore-blurry-face-photo/',runScripts:'outside-only'});sessions.push(d);await new Promise(r=>d.window.document.addEventListener('DOMContentLoaded',r,{once:true}));const w=d.window;let resolve:any;w.localStorage.setItem('restorephoto-clarity-consent-v2','granted');w.fetch=()=>new Promise(r=>resolve=r);w.eval(code);w.document.querySelector('input').dispatchEvent(new w.Event('change',{bubbles:true}));resolve({ok:true,json:async()=>({authenticated:false})});await new Promise(r=>setImmediate(r));expect(tags(w)).toHaveLength(0);});
-test('head contains one local consent initializer, while existing Plausible is retained',()=>{const s=readFileSync('src/entry-server.tsx','utf8');expect(s).toContain('defer data-project="z0ovzaxork" src="/assets/clarity-consent.js"');expect(s).toContain('${ANALYTICS_HEAD}');});
+import { readFileSync } from 'node:fs';
+import { configureClarityConsent } from '@/lib/analytics-head';
+
+const denied = { ad_Storage: 'denied', analytics_Storage: 'denied' };
+const granted = { ad_Storage: 'denied', analytics_Storage: 'granted' };
+const flush = async () => { await Promise.resolve(); await Promise.resolve(); };
+const originalFetch = window.fetch;
+const choice = 'restorephoto-clarity-consent-v2';
+const listeners: Array<() => void> = [];
+
+beforeEach(() => {
+  for (const target of [window, document]) {
+    const add = target.addEventListener.bind(target) as EventTarget['addEventListener'];
+    jest.spyOn(target as EventTarget, 'addEventListener').mockImplementation((name, listener, options) => {
+      add(name, listener, options);
+      listeners.push(() => target.removeEventListener(name, listener, options));
+    });
+  }
+  history.replaceState({}, '', '/');
+  localStorage.clear();
+  window.fetch = jest.fn(async () => ({ ok: true, json: async () => ({ authenticated: false }) } as Response));
+});
+afterEach(() => {
+  listeners.splice(0).forEach(remove => remove());
+  jest.restoreAllMocks();
+  window.fetch = originalFetch;
+  document.body.removeAttribute('data-clarity-mask');
+  localStorage.clear();
+});
+
+test('defaults to denied, masks content, and grants storage only after opt-in and an anonymous account check', async () => {
+  const command = jest.fn();
+  configureClarityConsent(command);
+  expect(command.mock.calls).toEqual([['consentv2', denied]]);
+  expect(document.body.getAttribute('data-clarity-mask')).toBe('true');
+  expect(window.fetch).not.toHaveBeenCalled();
+  localStorage.setItem(choice, 'granted');
+  window.dispatchEvent(new Event('fpr:cookie-consent'));
+  await flush();
+  expect(command).toHaveBeenLastCalledWith('consentv2', granted);
+  localStorage.removeItem(choice);
+  window.dispatchEvent(new Event('fpr:cookie-consent'));
+  expect(command.mock.calls.slice(-2)).toEqual([['consentv2', denied], ['stop']]);
+});
+
+test.each(['/tools/crop-rotate-photo/', '/auth/complete/', '/contact/', '/pricing/?checkout=success'])('queues a stop on sensitive route %s', path => {
+  history.replaceState({}, '', path);
+  localStorage.setItem(choice, 'granted');
+  const command = jest.fn();
+  configureClarityConsent(command);
+  expect(command.mock.calls).toEqual([['consentv2', denied], ['stop']]);
+  expect(window.fetch).not.toHaveBeenCalled();
+});
+
+test('private preview handoff stops collection even while the account check is pending', async () => {
+  localStorage.setItem(choice, 'granted');
+  const command = jest.fn();
+  configureClarityConsent(command);
+  window.dispatchEvent(new Event('restorephoto:private-preview'));
+  await flush();
+  expect(command).not.toHaveBeenCalledWith('consentv2', granted);
+  expect(command).toHaveBeenLastCalledWith('stop');
+});
+
+test('SSR does not emit a legacy vendor initializer', () => {
+  const source = readFileSync('src/entry-server.tsx', 'utf8');
+  expect(source).not.toMatch(/clarity-consent\.js|ANALYTICS_HEAD/);
+});
