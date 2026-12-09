@@ -3,7 +3,7 @@
 // Also bundles the CSS into public/build/styles.css so <link rel="stylesheet">
 // can load it without an extra HTTP roundtrip.
 import { build } from 'esbuild';
-import {gaId,enhancedMeasurementDisabled} from './analytics-release-config.mjs';
+import { analyticsBuildDefines } from './analytics-release-config.mjs';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 import { mkdir, copyFile, readFile, writeFile, stat } from 'node:fs/promises';
@@ -25,8 +25,7 @@ await build({
   loader: { '.png': 'file', '.webp': 'file', '.jpg': 'file', '.svg': 'text' },
   define: {
     'process.env.NODE_ENV': '"production"',
-    'process.env.GA4_MEASUREMENT_ID': JSON.stringify(gaId),
-    'process.env.GA4_ENHANCED_MEASUREMENT_DISABLED': JSON.stringify(enhancedMeasurementDisabled)
+    ...analyticsBuildDefines()
   },
   sourcemap: false,
   minify: true
