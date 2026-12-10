@@ -1,7 +1,7 @@
 /** @jest-environment node */
 import React from 'react';
 import {renderToStaticMarkup} from 'react-dom/server.node';
-import render from '@/entry-server';
+import render, {registeredPagePaths} from '@/entry-server';
 import {HomePage,RESTORATION_EXAMPLES} from '@/pages/Home';
 const paths=['/examples','/guides','/restore-blurry-face-photo','/restore-old-family-photos','/guides/how-to-scan-old-photos'];
 test('blurry-face visitors see the existing comparison before the detailed selection advice',()=>{
@@ -33,6 +33,31 @@ test.each(paths)('growth page %s is SSR crawlable with unique canonical and body
  const html=render(path);expect(html).not.toContain('<title>404');expect(html.match(/<h1[\s>]/g)).toHaveLength(1);
  expect(html).toContain(`https://restorephoto.org${path}/`);expect(html).toContain('application/ld+json');expect(html).toContain(path.startsWith('/restore-')?'href="#restore-photo"':'/#restore-photo');
  expect(html).toContain('name="robots" content="noindex,follow"');
+});
+test('the restore guide has one registered route and renders its canonical copy and links',()=>{
+ const path='/guides/how-to-restore-old-photos';
+ const canonical=`<link rel="canonical" href="https://restorephoto.org${path}/">`;
+ const title='<title>How to Restore Old Photos | RestorePhoto</title>';
+ const h1='<h1>How to Restore Old Photos</h1>';
+ const limitation='AI cannot reconstruct detail that is already lost.';
+ const html=render(`${path}/`);
+ expect(html.match(/<link rel="canonical"[^>]*>/g)).toEqual([canonical]);
+ expect(html).toContain(title);
+ expect(html.match(/<h1[\s>]/g)).toHaveLength(1);
+ expect(html).toContain(h1);
+ const body=html.split('</head>')[1];
+ for(const phrase of ['To restore old photos,','restore old photos online free','ai restore old photos',limitation])expect(body).toContain(phrase);
+ for(const [href,text] of [
+  ['/#restore-photo','homepage upload tool'],
+  ['/pricing/','pricing'],
+  ['/guides/how-to-scan-old-photos/','guide to scanning and preparing old photos'],
+  ['/restore-old-family-photos/','family-photo checklist'],
+  ['/restore-blurry-face-photo/','blurry-face guide']
+ ])expect(body).toContain(`href="${href}">${text}</a>`);
+ expect(registeredPagePaths().filter(registeredPath=>{
+  const page=render(registeredPath);
+  return [canonical,title,h1,limitation].some(marker=>page.includes(marker));
+ })).toEqual([path]);
 });
 test('homepage exposes three genuine examples and crawlable growth links',()=>{
  expect(RESTORATION_EXAMPLES).toHaveLength(3);const s=renderToStaticMarkup(<HomePage/>);
