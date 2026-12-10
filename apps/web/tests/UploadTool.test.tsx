@@ -23,10 +23,10 @@ describe('UploadTool', () => {
     expect(container.textContent).toContain('JPG, PNG or WebP · Max 20 MB');
   });
 
-  test('upload rights confirmation appears once; risk detail belongs to the page', () => {
+  test('the tool has no upload rights checkbox or repeated rights notice', () => {
     const { container } = render(<UploadTool />);
-    expect(container.textContent?.match(/I confirm I have the right to upload and process this image\./g)).toHaveLength(1);
-    expect(screen.getByRole('checkbox')).not.toBeChecked();
+    expect(container).not.toHaveTextContent('I confirm I have the right to upload and process this image.');
+    expect(screen.queryByRole('checkbox')).toBeNull();
     expect(screen.getByRole('button', { name: /prepare free restoration/i })).toBeDisabled();
   });
 
@@ -62,6 +62,7 @@ describe('UploadTool', () => {
     const input = document.querySelector('input[type="file"]');
     fireEvent.change(input, { target: { files: [file] } });
     expect(screen.getByRole('button', { name: /restore this photo/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Check photo' })).toBeEnabled();
   });
 
   test('disabled state (provider_disabled) is honest: shows a clear "Provider unavailable" notice', () => {

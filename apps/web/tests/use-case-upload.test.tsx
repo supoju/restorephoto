@@ -9,7 +9,7 @@ test('explicit local-copy handoff selects only, stops recording and never auto-s
  const events:string[]=[];const stop=()=>events.push('stop');window.addEventListener('restorephoto:private-preview',stop);
  const f=new File(['local'],'photo-prepared.png',{type:'image/png'});
  const view=render(<UploadTool initialFile={f} apiFetcher={api}/>);
- expect(await screen.findByTestId('upload-filename')).toHaveTextContent('photo-prepared.png');expect(events.length).toBeGreaterThan(0);expect(screen.getByTestId('upload-consent')).not.toBeChecked();expect(calls.every(c=>c.startsWith('GET'))).toBe(true);
+ expect(await screen.findByTestId('upload-filename')).toHaveTextContent('photo-prepared.png');expect(events.length).toBeGreaterThan(0);expect(screen.queryByRole('checkbox')).toBeNull();expect(screen.getByRole('button',{name:'Check photo'})).toBeEnabled();expect(calls.every(c=>c.startsWith('GET'))).toBe(true);
  view.unmount();window.removeEventListener('restorephoto:private-preview',stop);
 });
 test.each(['/restore-blurry-face-photo','/restore-old-family-photos'] as const)('use-case %s has one uploader and same-page hero/footer actions',path=>{
