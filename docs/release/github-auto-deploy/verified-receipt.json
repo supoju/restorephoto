@@ -1,0 +1,69 @@
+{
+  "repository": "supoju/restorephoto",
+  "production_branch": "feat/home-restoration-subscriptions",
+  "mode": "Cloudflare Workers Builds native Git integration",
+  "local_manual_wrangler_deploy_used_for_test": false,
+  "repo_connection_uuid": "39439f64-be4a-4d04-9478-f3f22b3f2d72",
+  "frontend": {
+    "worker": "restorephoto-site",
+    "trigger_uuid": "e136f5b4-8741-453b-9c93-82a6f1485e2f",
+    "build_uuid": "93d60a15-5929-45c6-826a-8f386ab14ee7",
+    "commit_sha": "28d0dfffa28fb3caf9ef5b7078780a6406437759",
+    "trigger_source": "push_event",
+    "build_outcome": "success",
+    "active_version": "568369d5-4a39-4cce-a9f0-1c91e0784b57",
+    "active_percentage": 100,
+    "version_found_in_build_log": true,
+    "probe_pre_push_http": 404,
+    "probe_post_deploy_http": 200,
+    "probe_marker": "794516d7-459a-42c1-aeec-a2416e32cbe4",
+    "path_includes": [
+      "apps/web/**",
+      "apps/site-worker/**",
+      "docs/copy/**",
+      "apps/worker/src/restoration-offers.js"
+    ],
+    "build_command": "npm ci --prefix apps/web --include=dev --registry=https://registry.npmjs.org && npm --prefix apps/web run typecheck && npm --prefix apps/web run build && npm --prefix apps/web run prerender",
+    "deploy_command": "npx --yes wrangler@4.102.0 deploy --config apps/site-worker/wrangler.production.toml"
+  },
+  "backend": {
+    "worker": "restorephoto-api",
+    "trigger_uuid": "6025a3d6-7c59-4b31-b2a9-9fbadad33269",
+    "build_uuid": "4a6eaa2f-8895-493c-9014-2442bff76c66",
+    "commit_sha": "e120422802e68f025057a675943a3766c91879a9",
+    "trigger_source": "push_event",
+    "build_outcome": "success",
+    "active_version": "b949d6c8-ca99-4f09-8cc5-b63a22da9df5",
+    "active_percentage": 100,
+    "version_found_in_build_log": true,
+    "migration_record_guard_passed": true,
+    "migration_count": 19,
+    "runtime_plain_vars_unchanged": true,
+    "runtime_secret_names_unchanged": true,
+    "path_includes": [
+      "apps/worker/src/**",
+      "apps/worker/package*.json",
+      "apps/worker/wrangler.production.toml",
+      "apps/worker/migrations/**",
+      "scripts/ci-production-schema.mjs"
+    ],
+    "build_command": "npm ci --prefix apps/worker --include=dev --registry=https://registry.npmjs.org && npm --prefix apps/worker run build",
+    "deploy_command": "node scripts/ci-production-schema.mjs && npx --yes wrangler@4.102.0 deploy --config apps/worker/wrangler.production.toml"
+  },
+  "smoke": {
+    "homepage": 200,
+    "pricing": 200,
+    "about": 200,
+    "new_scenes": 200,
+    "checkout_available": true,
+    "provider_available": true
+  },
+  "boundaries": {
+    "default_branch_changed": false,
+    "production_database_migrated": false,
+    "billing_or_model_calls_executed": false,
+    "runtime_secrets_copied_or_rotated": false,
+    "other_projects_changed": false,
+    "all_branches_deploy_to_production": false
+  }
+}
