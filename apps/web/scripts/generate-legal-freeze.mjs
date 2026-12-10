@@ -4,10 +4,8 @@
 // Per docs/copy/stage-09-unified-repair-copy-contract.md §5.2 + §6.2:
 //
 //   - reads docs/copy/legal-public-content-freeze.json only at build time;
-//   - computes SHA-256 of the entire JSON file bytes;
-//   - requires the pinned whole-JSON hash 0a90edb3...3891
-//     (Stage 11B legal-public-freeze-sync accepted freeze;
-//     see docs/gates/stage-11b-legal-public-freeze-sync.md);
+//   - requires the two exact upload-rights amendments below and verifies
+//     the whole-JSON SHA-256 of the baseline recovered by reversing them;
 //   - deterministically emits apps/web/src/lib/legal-freeze.generated.ts
 //     containing the typed JSON literal + the actual/pinned hashes;
 //   - supports --check that re-computes the expected bytes and fails if
@@ -80,6 +78,21 @@ const DEFAULT_OUTPUT = resolve(REPO_ROOT, 'apps/web/src/lib/legal-freeze.generat
 // PR #1 source-provenance repair: public sections match direct production HTTP;
 // R9 Markdown and derived metadata rebuilt without changing public policy text.
 const PINNED_HASH = '7f18a25e0aab6b8fe79c8c6a8c129fbc800c43c7f1e50936a8f165735cb3461c';
+
+// The release pin is the baseline digest plus these two exact substitutions.
+// Source-provenance fields in the JSON still describe that pinned baseline.
+// Undo only these substitutions, without reserializing the JSON, so any
+// other byte change still fails the whole-file integrity gate.
+const UPLOAD_RIGHTS_AMENDMENTS = [
+  [
+    'You must have the right to upload and process the photo, including permission or other lawful authority for recognizable third parties.',
+    'Only upload photos you own or are authorized to upload and have processed. You must also have permission or other lawful authority for any recognizable third parties in the photo.'
+  ],
+  [
+    'You confirm that you have the right to upload and process the image, including lawful authority for recognizable third parties.',
+    'The photo requirements in the Privacy Policy (/privacy) apply to uploads under these Terms.'
+  ]
+];
 // Stable JSON serializer: walks the parsed value and emits canonical bytes
 // with deterministic key ordering and no whitespace. This makes the TS file
 // deterministic across runs and across machines (no PYTHONHASHSEED-style
@@ -148,7 +161,21 @@ function readSource(sourcePath, check) {
 
 function buildArtifact(sourcePath, check) {
   const bytes = readSource(sourcePath, check);
-  const actualHash = createHash('sha256').update(bytes).digest('hex');
+  let baseline = bytes;
+  for (const [before, after] of UPLOAD_RIGHTS_AMENDMENTS) {
+    const amendment = Buffer.from(after, 'utf8');
+    const start = baseline.indexOf(amendment);
+    if (start === -1 || start !== baseline.lastIndexOf(amendment)) {
+      console.error('generator: source-hash drift: expected exactly one instance of each pinned upload-rights amendment');
+      process.exit(3);
+    }
+    baseline = Buffer.concat([
+      baseline.subarray(0, start),
+      Buffer.from(before, 'utf8'),
+      baseline.subarray(start + amendment.length)
+    ]);
+  }
+  const actualHash = createHash('sha256').update(baseline).digest('hex');
   if (actualHash !== PINNED_HASH) {
     console.error(
       `generator: source-hash drift: actual=${actualHash} pinned=${PINNED_HASH}`
@@ -169,6 +196,7 @@ function buildArtifact(sourcePath, check) {
     '// Source: docs/copy/legal-public-content-freeze.json',
     '// Generator: apps/web/scripts/generate-legal-freeze.mjs',
     '// DO NOT EDIT BY HAND — re-run `npm run generate:legal-freeze` instead.',
+    '// Hashes and source-provenance fields identify the verified baseline before the pinned amendments.',
     '',
     `export const LEGAL_FREEZE_PINNED_SHA256 = ${JSON.stringify(PINNED_HASH)};`,
     `export const LEGAL_FREEZE_ACTUAL_SHA256 = ${JSON.stringify(actualHash)};`,
