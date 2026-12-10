@@ -6,6 +6,8 @@
 // Canonical site redirects, dynamic robots/sitemap, and hard HTML 404s run before
 // assets can expose stale SEO files, temporary aliases, or a SPA soft-404.
 
+import siteConfig from '../../../lib/site-config.json' with { type: 'json' };
+
 /**
  * Decide whether the request should be forwarded to the API Service Binding.
  *
@@ -51,10 +53,61 @@ function publicIndexing(url, env) {
   return env.public_indexing === 'true' && url.origin === ORIGIN;
 }
 
-// Only trusted constant directives are injected; parse HTML with the edge runtime,
-// never regex-replace HTML (which could corrupt script strings or verification).
-function htmlRobots(response, directive) {
+function configuredPlausibleOrigin() {
+  const src = siteConfig.analyticsTags?.plausible?.src;
+  if (typeof src !== 'string') return null;
+  try {
+    const url = new URL(src);
+    // A URL hostname must also be safe to serialize as one CSP source token.
+    if (url.protocol === 'https:' && !url.username && !url.password && /^[a-z0-9.-]+$/i.test(url.hostname)) return url.origin;
+  } catch {
+    // Missing or invalid configuration adds no CSP source.
+  }
+  return null;
+}
+
+const plausibleOrigin = configuredPlausibleOrigin();
+const ANALYTICS_SCRIPT_SOURCES = [
+  'https://www.googletagmanager.com', 'https://*.clarity.ms',
+  'https://static.cloudflareinsights.com', ...(plausibleOrigin ? [plausibleOrigin] : [])
+];
+const ANALYTICS_REPORT_SOURCES = [
+  'https://www.googletagmanager.com', 'https://*.google-analytics.com', 'https://*.analytics.google.com',
+  'https://*.clarity.ms', 'https://cloudflareinsights.com', ...(plausibleOrigin ? [plausibleOrigin] : [])
+];
+const CSP_HEADER = 'Content-Security-Policy';
+// Keep first-party assets and the site's existing Turnstile integration usable
+// when the asset response does not already provide a CSP.
+const BASE_CSP = "script-src 'self' https://challenges.cloudflare.com; connect-src 'self' https://challenges.cloudflare.com";
+
+function allowProductionAnalytics(headers) {
+  const policies = (headers.get(CSP_HEADER) || BASE_CSP).split(',').map(policy => {
+    const directives = policy.split(';').map(part => part.trim().split(/\s+/)).filter(([name]) => name);
+    const find = name => directives.findIndex(([key]) => key.toLowerCase() === name);
+    const defaults = directives[find('default-src')];
+    function allow(name, sources, fallback) {
+      const index = find(name);
+      const current = directives[index] || fallback;
+      if (!current) return; // This resource type is already unrestricted.
+      const updated = [name, ...new Set([...current.slice(1).filter(source => source !== "'none'"), ...sources])];
+      if (index === -1) directives.push(updated);
+      else directives[index] = updated;
+    }
+    allow('script-src', ANALYTICS_SCRIPT_SOURCES, defaults);
+    // An explicit script-src-elem overrides script-src for script elements.
+    allow('script-src-elem', ANALYTICS_SCRIPT_SOURCES);
+    allow('connect-src', ANALYTICS_REPORT_SOURCES, defaults);
+    allow('img-src', ANALYTICS_REPORT_SOURCES, defaults);
+    return directives.map(parts => parts.join(' ')).join('; ');
+  });
+  headers.set(CSP_HEADER, policies.join(', '));
+}
+
+// Only trusted constant robots directives are injected; parse HTML with the edge
+// runtime, never regex-replace HTML (which could corrupt scripts or verification).
+function htmlRobots(response, directive, production) {
   const headers = addHtmlSecurityHeaders(withoutContentLength(response.headers));
+  if (production) allowProductionAnalytics(headers);
   // No runtime parser means no production release. Static HTML is always noindex.
   if (typeof HTMLRewriter === 'undefined' && directive === 'index,follow') directive = 'noindex,follow';
   headers.set('X-Robots-Tag', directive);
@@ -189,6 +242,7 @@ export default {
     if (!env.ASSETS || typeof env.ASSETS.fetch !== 'function') {
       return new Response('Static asset binding missing', { status: 500, headers: { 'content-type': 'text/plain; charset=utf-8' } });
     }
+    const production = publicIndexing(url, env);
     const notFound = async () => {
       const template = await env.ASSETS.fetch(new Request(new URL('/404.html', url)));
       // Static Assets may redirect /404.html to /404. Never expose that soft-404
@@ -196,7 +250,7 @@ export default {
       const source = template.status === 200 && (template.headers.get('content-type') || '').toLowerCase().startsWith('text/html')
         ? template
         : new Response('<!doctype html><html lang="en"><head><title>Page not found</title><meta name="robots" content="noindex,noarchive"></head><body><h1>Page not found</h1><a href="/">Home</a></body></html>');
-      const response = htmlRobots(buildNotFoundResponse(source), 'noindex,noarchive');
+      const response = htmlRobots(buildNotFoundResponse(source), 'noindex,noarchive', production);
       return request.method === 'HEAD' ? new Response(null, response) : response;
     };
     if (['/404', '/404.html', '/404/'].includes(path)) return notFound();
@@ -226,8 +280,8 @@ export default {
     // 5. Synchronize head + HTTP robots under the same failclosed policy.
     // Non-HTML resources retain the existing MIME/cache/security behavior.
     if (!(finalResponse.headers.get('content-type') || '').toLowerCase().startsWith('text/html')) return finalResponse;
-    const index = publicIndexing(url, env) && PUBLIC_PATHS.includes(path) && finalResponse.status === 200;
-    return htmlRobots(finalResponse, index ? 'index,follow' : 'noindex,follow');
+    const index = production && PUBLIC_PATHS.includes(path) && finalResponse.status === 200;
+    return htmlRobots(finalResponse, index ? 'index,follow' : 'noindex,follow', production);
   }
 };
 
