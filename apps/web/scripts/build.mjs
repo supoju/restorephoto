@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Build both client and server bundles, sequentially.
+// Build the client and server bundles, then prerender the Site Worker assets.
 // Fail-closed on legal-freeze drift: runs `generate-legal-freeze.mjs
 // --check` before client/server bundles so a source-JSON SHA-256 drift,
 // checked-in TS artifact drift, or pin drift aborts the build with a
@@ -28,4 +28,5 @@ await run('generate:legal-freeze:check', 'node', ['./scripts/generate-legal-free
 await run('restoration-offers:check', 'node', ['./scripts/generate-restoration-plans.mjs', '--check']);
 await run('build:client', 'node', ['./scripts/build-client.mjs']);
 await run('build:server', 'node', ['./scripts/build-server.mjs']);
+await run('prerender', 'node', ['./scripts/prerender.mjs']);
 console.log('build OK');
