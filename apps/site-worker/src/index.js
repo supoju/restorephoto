@@ -46,7 +46,8 @@ function addHtmlSecurityHeaders(headers) {
  * Existing X-Robots-Tag is replaced so a stale prerendered header cannot
  * override the staging hold.
  */
-const PUBLIC_PATHS = ['/', '/pricing/', '/about/', '/contact/', '/privacy/', '/terms/', '/refund/', '/cookies/', '/faq/', '/examples/', '/guides/', '/restore-blurry-face-photo/', '/restore-old-family-photos/', '/guides/how-to-scan-old-photos/', '/guides/how-to-restore-old-photos/', '/tools/crop-rotate-photo/'];
+const RESTORE_GUIDE_PATH = '/guides/how-to-restore-old-photos/';
+const PUBLIC_PATHS = ['/', '/pricing/', '/about/', '/contact/', '/privacy/', '/terms/', '/refund/', '/cookies/', '/faq/', '/examples/', '/guides/', '/restore-blurry-face-photo/', '/restore-old-family-photos/', '/guides/how-to-scan-old-photos/', RESTORE_GUIDE_PATH, '/tools/crop-rotate-photo/'];
 const HTML_PATHS = new Set([...PUBLIC_PATHS, '/auth/complete/']);
 const ORIGIN = 'https://restorephoto.org';
 function publicIndexing(url, env) {
@@ -103,9 +104,9 @@ function allowProductionAnalytics(headers) {
   headers.set(CSP_HEADER, policies.join(', '));
 }
 
-// Only trusted constant robots directives are injected; parse HTML with the edge
-// runtime, never regex-replace HTML (which could corrupt scripts or verification).
-function htmlRobots(response, directive, production) {
+// Only trusted robots directives and the fixed guide canonical are injected.
+// Parse HTML with the edge runtime to preserve scripts and verification tags.
+function htmlRobots(response, directive, production, canonical) {
   const headers = addHtmlSecurityHeaders(withoutContentLength(response.headers));
   if (production) allowProductionAnalytics(headers);
   // No runtime parser means no production release. Static HTML is always noindex.
@@ -120,10 +121,11 @@ function htmlRobots(response, directive, production) {
       if (['robots', 'googlebot', 'bingbot'].includes(name)) element.remove();
     } })
     .on('head link', { element(element) {
-      if (directive === 'noindex,noarchive' && (element.getAttribute('rel') || '').toLowerCase() === 'canonical') element.remove();
+      if ((canonical || directive === 'noindex,noarchive') && (element.getAttribute('rel') || '').trim().toLowerCase().split(/\s+/).includes('canonical')) element.remove();
     } })
     .on('head', { element(element) {
       element.append(`<meta name="robots" content="${directive}">`, { html: true });
+      if (canonical) element.append(`<link rel="canonical" href="${canonical}">`, { html: true });
     } })
     .transform(out);
 }
@@ -230,7 +232,7 @@ export default {
       const index = publicIndexing(url, env);
       const sitemap = path === '/sitemap.xml';
       const body = sitemap
-        ? `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${index ? PUBLIC_PATHS.map(p => `<url><loc>${ORIGIN}${p}</loc>${p === '/guides/how-to-restore-old-photos/' ? '<lastmod>2026-08-25</lastmod>' : ''}</url>`).join('') : ''}</urlset>`
+        ? `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${index ? PUBLIC_PATHS.map(p => `<url><loc>${ORIGIN}${p}</loc>${p === RESTORE_GUIDE_PATH ? '<lastmod>2026-12-02</lastmod>' : ''}</url>`).join('') : ''}</urlset>`
         : `# HTML noindex directives remain crawlable; public rendering assets are allowed.\nUser-agent: *\nAllow: /\nDisallow: /api$\nDisallow: /api/\n${index ? `Sitemap: ${ORIGIN}/sitemap.xml\n` : ''}`;
       return new Response(request.method === 'HEAD' ? null : body, { headers: {
         'Content-Type': sitemap ? 'application/xml; charset=utf-8' : 'text/plain; charset=utf-8',
@@ -281,7 +283,8 @@ export default {
     // Non-HTML resources retain the existing MIME/cache/security behavior.
     if (!(finalResponse.headers.get('content-type') || '').toLowerCase().startsWith('text/html')) return finalResponse;
     const index = production && PUBLIC_PATHS.includes(path) && finalResponse.status === 200;
-    return htmlRobots(finalResponse, index ? 'index,follow' : 'noindex,follow', production);
+    const canonical = path === RESTORE_GUIDE_PATH && finalResponse.status === 200 ? `${ORIGIN}${RESTORE_GUIDE_PATH}` : undefined;
+    return htmlRobots(finalResponse, index ? 'index,follow' : 'noindex,follow', production, canonical);
   }
 };
 
