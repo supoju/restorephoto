@@ -25,7 +25,10 @@ function run(label, cmd, args, opts = {}) {
 // TS artifact, fails closed on hash/artifact/pin drift, and never
 // rewrites in --check mode.
 await run('generate:legal-freeze:check', 'node', ['./scripts/generate-legal-freeze.mjs', '--check']);
-await run('restoration-offers:check', 'node', ['./scripts/generate-restoration-plans.mjs', '--check']);
+// Build from the backend offer definitions rather than a possibly stale
+// generated checkout artifact. The generator's standalone --check still
+// detects drift in the checked-in copy without rewriting it.
+await run('restoration-offers:generate', 'node', ['./scripts/generate-restoration-plans.mjs']);
 await run('build:client', 'node', ['./scripts/build-client.mjs']);
 await run('build:server', 'node', ['./scripts/build-server.mjs']);
 await run('prerender', 'node', ['./scripts/prerender.mjs']);
