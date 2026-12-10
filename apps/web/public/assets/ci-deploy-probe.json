@@ -1,0 +1,5 @@
+{
+  "purpose": "Verify automatic Workers Builds deployment from a GitHub push",
+  "probe": "794516d7-459a-42c1-aeec-a2416e32cbe4",
+  "created_at_utc": "2026-12-10T15:13:48.918446+00:00"
+}
