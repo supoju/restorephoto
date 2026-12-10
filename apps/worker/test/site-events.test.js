@@ -1,0 +1,70 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { DatabaseSync } from 'node:sqlite';
+import siteWorker from '../../site-worker/src/index.js';
+import { createCloudflareRuntime } from '../src/index.js';
+
+const migration = await readFile(new URL('../migrations/0009_site_events.sql', import.meta.url), 'utf8');
+
+function fixture(t) {
+  // Exercise the migration and prepared SQL against SQLite; Cloudflare's
+  // binding and deployment are separately exercised by the local-D1 check.
+  const sqlite = new DatabaseSync(':memory:');
+  t.after(() => sqlite.close());
+  sqlite.exec(migration);
+  const env = { fpr_db: { prepare(sql) {
+    const statement = sqlite.prepare(sql);
+    return { bind(...values) {
+      return { async run() { return { meta: { changes: statement.run(...values).changes } }; } };
+    } };
+  } } };
+  const api = createCloudflareRuntime(env, { now: () => Date.parse('2026-09-01T12:00:00.000Z') });
+  const send = (body, visitor = 'test-visit', origin = 'https://preview.workers.dev') => siteWorker.fetch(new Request(`${origin}/api/_site/events`, {
+    method: 'POST', headers: { 'content-type': 'application/json', 'x-shipsite-qa-visit': visitor }, body: JSON.stringify(body)
+  }), { API: api });
+  const rows = () => sqlite.prepare('SELECT * FROM shipsite_events ORDER BY rowid').all().map(row => ({ ...row }));
+  return { api, sqlite, send, rows };
+}
+
+test('public POST works without an app session, stores only measurement fields, and disallows browser revenue events', async t => {
+  const { send, rows } = fixture(t);
+  const body = { name: 'page_view', path: '/pricing/?email=visitor@example.com#details', props: { entrance: true, referrer: 'example.org', utm_source: 'chatgpt.com', returning: true, email: 'visitor@example.com' }, sid: '0123456789abcdef', occurred_at: '2000-01-01' };
+  for (const origin of ['https://restorephoto.org', 'https://preview.workers.dev']) {
+    const response = await send(body, 'valid-visit', origin);
+    assert.equal(response.status, 204);
+    assert.equal(response.headers.get('cache-control'), 'no-store');
+  }
+  for (const name of ['purchase', 'refund', 'checkout_started', 'checkout_completed', 'Invalid']) {
+    assert.equal((await send({ ...body, name })).status, 400);
+  }
+  assert.equal((await send({ ...body, path: '//other.example/' })).status, 400);
+  assert.equal((await send({ ...body, props: { raw: 'x'.repeat(9_000) } })).status, 413);
+  const stored = rows();
+  assert.equal(stored.length, 2);
+  for (const row of stored) {
+    assert.match(row.id, /^evt_[0-9a-f]{16}$/);
+    assert.deepEqual({ ...row, id: undefined, props: JSON.parse(row.props) }, {
+      id: undefined, name: 'page_view', path: '/pricing/', props: { entrance: true, referrer: 'example.org', utm_source: 'chatgpt.com' }, occurred_at: '2026-09-01T12:00:00.000Z', sid: null
+    });
+  }
+});
+
+test('tool_job retains only the supported job measurements', async t => {
+  const { send, rows } = fixture(t);
+  const props = { next: 'download', outcome: 'ok', ms: 220, lane: 'cloud', fmt: 'jpg+png', megapixels: 4, title: 'Private Photo', other: 42 };
+  assert.equal((await send({ name: 'tool_job', path: '/', props })).status, 204);
+  assert.deepEqual(JSON.parse(rows()[0].props), { next: 'download', outcome: 'ok', ms: 220, lane: 'cloud', fmt: 'jpg+png', megapixels: 4 });
+});
+
+test('rate limits by QA visit and expires old event rows and counter windows', async t => {
+  const { api, sqlite, send, rows } = fixture(t);
+  const body = { name: 'page_view', path: '/' };
+  for (let i = 0; i < 60; i++) assert.equal((await send(body)).status, 204);
+  assert.equal((await send(body)).status, 429);
+  assert.equal((await send(body, 'another-visit')).status, 204);
+  sqlite.exec("INSERT INTO shipsite_events VALUES ('evt_0000000000000000','page_view','/','{}','2026-01-01T00:00:00.000Z',NULL); INSERT INTO shipsite_event_rate_windows VALUES (0, 'expired', 1)");
+  await api.scheduled({});
+  assert.equal(rows().length, 61);
+  assert.equal(sqlite.prepare("SELECT count(*) AS n FROM shipsite_event_rate_windows WHERE visitor_key = 'expired'").get().n, 0);
+});

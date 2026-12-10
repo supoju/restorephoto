@@ -17,6 +17,7 @@
 //   - LEGAL_FREEZE_SOURCE_PATH overrides the source JSON path.
 //   - LEGAL_FREEZE_OUTPUT_PATH overrides the generated TS path.
 
+import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -25,7 +26,8 @@ import { dirname, resolve, isAbsolute } from 'node:path';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 // Repo root = apps/web/scripts/ → apps/web/ → repo root.
 const REPO_ROOT = resolve(__dirname, '..', '..', '..');
-const DEFAULT_SOURCE = resolve(REPO_ROOT, 'docs/copy/legal-public-content-freeze.json');
+const SOURCE_REPO_PATH = 'docs/copy/legal-public-content-freeze.json';
+const DEFAULT_SOURCE = resolve(REPO_ROOT, SOURCE_REPO_PATH);
 const DEFAULT_OUTPUT = resolve(REPO_ROOT, 'apps/web/src/lib/legal-freeze.generated.ts');
 
 // Stage 11B legal-public-freeze-sync: accepted freeze SHA-256
@@ -114,12 +116,38 @@ function parseArgs(argv) {
   return { check, source, output };
 }
 
-function buildArtifact(sourcePath) {
-  if (!existsSync(sourcePath)) {
-    console.error(`generator: source not found: ${sourcePath}`);
-    process.exit(2);
+function readSource(sourcePath, check) {
+  try {
+    return readFileSync(sourcePath);
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
   }
-  const bytes = readFileSync(sourcePath);
+
+  // A sparse deploy checkout may omit docs from the working tree while
+  // retaining the committed blob. Only recover the default source in check
+  // mode. Never substitute for a present file or an explicit test fixture.
+  if (check && sourcePath === DEFAULT_SOURCE) {
+    let bytes;
+    try {
+      bytes = execFileSync('git', ['cat-file', 'blob', `HEAD:${SOURCE_REPO_PATH}`], {
+        cwd: REPO_ROOT,
+        stdio: ['ignore', 'pipe', 'ignore'],
+      });
+    } catch {
+      console.error(`generator: default source is also unavailable at HEAD:${SOURCE_REPO_PATH}`);
+    }
+    if (bytes !== undefined) {
+      console.log(`generator: using committed source HEAD:${SOURCE_REPO_PATH}`);
+      return bytes;
+    }
+  }
+
+  console.error(`generator: source not found: ${sourcePath}`);
+  process.exit(2);
+}
+
+function buildArtifact(sourcePath, check) {
+  const bytes = readSource(sourcePath, check);
   const actualHash = createHash('sha256').update(bytes).digest('hex');
   if (actualHash !== PINNED_HASH) {
     console.error(
@@ -153,7 +181,7 @@ function buildArtifact(sourcePath) {
 
 function main() {
   const { check, source, output } = parseArgs(process.argv.slice(2));
-  const { ts, actualHash, pinnedHash } = buildArtifact(source);
+  const { ts, actualHash, pinnedHash } = buildArtifact(source, check);
 
   if (check) {
     if (!existsSync(output)) {
