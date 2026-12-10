@@ -48,6 +48,7 @@ const ROUTES: Record<string, RouteDef> = {
   '/restore-blurry-face-photo': { body: () => <GrowthPage path="/restore-blurry-face-photo" />, jsonLd: growthMeta('/restore-blurry-face-photo').jsonLd },
   '/restore-old-family-photos': { body: () => <GrowthPage path="/restore-old-family-photos" />, jsonLd: growthMeta('/restore-old-family-photos').jsonLd },
   '/guides/how-to-scan-old-photos': { body: () => <GrowthPage path="/guides/how-to-scan-old-photos" />, jsonLd: growthMeta('/guides/how-to-scan-old-photos').jsonLd },
+  '/guides/how-to-restore-old-photos': { body: () => <GrowthPage path="/guides/how-to-restore-old-photos" />, jsonLd: growthMeta('/guides/how-to-restore-old-photos').jsonLd },
   '/tools/crop-rotate-photo': { body: () => <PhotoPreparationPage />, jsonLd: JSON.stringify({'@context':'https://schema.org','@type':'WebApplication',name:'Crop and Rotate Photos',applicationCategory:'MultimediaApplication',isAccessibleForFree:true,operatingSystem:'Any',url:'https://restorephoto.org/tools/crop-rotate-photo/'}) },
   '/': { body: () => <HomePage />, jsonLd: homeMeta().jsonLd },
   '/pricing': { body: () => <PricingPage />, jsonLd: pricingMeta().jsonLd },
