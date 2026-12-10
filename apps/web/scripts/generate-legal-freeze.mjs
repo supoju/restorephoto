@@ -4,7 +4,7 @@
 // Per docs/copy/stage-09-unified-repair-copy-contract.md §5.2 + §6.2:
 //
 //   - reads docs/copy/legal-public-content-freeze.json only at build time;
-//   - computes SHA-256 of the entire JSON file bytes;
+//   - computes SHA-256 of the entire JSON file in its canonical LF form;
 //   - requires the pinned whole-JSON hash 0a90edb3...3891
 //     (Stage 11B legal-public-freeze-sync accepted freeze;
 //     see docs/gates/stage-11b-legal-public-freeze-sync.md);
@@ -29,8 +29,8 @@ const DEFAULT_SOURCE = resolve(REPO_ROOT, 'docs/copy/legal-public-content-freeze
 const DEFAULT_OUTPUT = resolve(REPO_ROOT, 'apps/web/src/lib/legal-freeze.generated.ts');
 
 // Stage 11B legal-public-freeze-sync: accepted freeze SHA-256
-// (docs/copy/legal-public-content-freeze.json bytes). The pin MUST equal
-// the live JSON file-bytes hash; generator fails closed on any drift.
+// (docs/copy/legal-public-content-freeze.json with LF line endings).
+// The generator fails closed on any drift from that pinned content.
 //
 // Stage 12B-R3-R3 (Owner decision sync finalization): pin rebased to the
 // re-baselined freeze after the Owner decided the single public contact
@@ -114,20 +114,33 @@ function parseArgs(argv) {
   return { check, source, output };
 }
 
+// A Git checkout can convert physical line endings to CRLF. Normalize only
+// those pairs, not escaped newlines in JSON strings or other whitespace.
+function canonicalLineEndings(text) {
+  return text.replace(/\r\n/g, '\n');
+}
+
 function buildArtifact(sourcePath) {
   if (!existsSync(sourcePath)) {
     console.error(`generator: source not found: ${sourcePath}`);
     process.exit(2);
   }
   const bytes = readFileSync(sourcePath);
-  const actualHash = createHash('sha256').update(bytes).digest('hex');
+  const sourceText = canonicalLineEndings(bytes.toString('utf8'));
+  // Reject invalid UTF-8 rather than allowing replacement characters to mask
+  // a byte change before hashing the canonical text.
+  const utf8 = bytes.toString('utf8');
+  const canonicalBytes = bytes.equals(Buffer.from(utf8, 'utf8'))
+    ? Buffer.from(sourceText, 'utf8')
+    : bytes;
+  const actualHash = createHash('sha256').update(canonicalBytes).digest('hex');
   if (actualHash !== PINNED_HASH) {
     console.error(
       `generator: source-hash drift: actual=${actualHash} pinned=${PINNED_HASH}`
     );
     process.exit(3);
   }
-  const parsed = JSON.parse(bytes.toString('utf8'));
+  const parsed = JSON.parse(sourceText);
   const jsonLiteral = stableStringify(parsed);
 
   // The TS artifact embeds the literal as a TS object literal, then re-
@@ -160,8 +173,9 @@ function main() {
       console.error(`generator --check: artifact missing at ${output}`);
       process.exit(4);
     }
-    const existing = readFileSync(output, 'utf8');
-    if (existing !== ts) {
+    const existing = readFileSync(output);
+    const existingText = existing.toString('utf8');
+    if (!existing.equals(Buffer.from(existingText, 'utf8')) || canonicalLineEndings(existingText) !== ts) {
       console.error(
         `generator --check: artifact drift at ${output}; run \`npm run generate:legal-freeze\``
       );
