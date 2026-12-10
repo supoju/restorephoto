@@ -6,7 +6,7 @@
 // Canonical site redirects, dynamic robots/sitemap, and hard HTML 404s run before
 // assets can expose stale SEO files, temporary aliases, or a SPA soft-404.
 
-import siteConfig from '../../web/src/lib/site-config.json' with { type: 'json' };
+import siteConfig from '../../../lib/site-config.json' with { type: 'json' };
 
 /**
  * Decide whether the request should be forwarded to the API Service Binding.
