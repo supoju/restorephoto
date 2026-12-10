@@ -19,14 +19,11 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
 import worker, { isApiPath, mapAssetMime, addNoindexHeader, buildNotFoundResponse } from '../src/index.js';
 
-test('wrangler forces all assets through Worker so HTML noindex headers cannot be bypassed', async () => {
-  const config = await readFile(new URL('../wrangler.toml', import.meta.url), 'utf8');
-  assert.match(config, /^preview_urls\s*=\s*false$/m);
-  assert.match(config, /^run_worker_first\s*=\s*true$/m);
-});
+// The runner can replace wrangler.toml for preview deployments. Test preview
+// response behavior below; routing.test.js checks the checked-in production
+// manifest's preview_urls and run_worker_first settings.
 
 class FakeBinding {
   constructor(responses = new Map(), defaultStatus = 200) {
