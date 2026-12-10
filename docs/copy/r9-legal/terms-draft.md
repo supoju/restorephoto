@@ -3,7 +3,7 @@
 ## 0. Document control
 
 - Effective date: `2026-08-25`
-- Source repair: public sections restored verbatim from the currently deployed legal freeze, verified against direct production HTTP responses. See docs/photo-flow-evidence/legal-production-baseline.json. This repairs source provenance, not public policy or product terms.
+- Source repair: public sections restored verbatim from the currently deployed legal freeze, verified against direct production HTTP responses. See docs/photo-flow-evidence/legal-production-baseline.json. This repaired source provenance at the time. Section 3 subsequently began referring to the upload requirements in the Privacy Policy.
 
 ## 1. Acceptance
 
@@ -17,7 +17,7 @@ The Service accepts a static JPEG, PNG, or WebP photo for safety checks, image p
 
 ## 3. Your responsibilities
 
-You confirm that you have the right to upload and process the image, including lawful authority for recognizable third parties. The image must not contain child sexual abuse material, non-consensual intimate imagery, illegal content, or content that infringes another person's rights. You must not use the Service for a sanctioned party or a purpose prohibited by applicable export-control or sanctions law. If you cannot confirm these requirements, do not upload.
+The photo requirements in the Privacy Policy (/privacy) apply to uploads under these Terms. The image must not contain child sexual abuse material, non-consensual intimate imagery, illegal content, or content that infringes another person's rights. You must not use the Service for a sanctioned party or a purpose prohibited by applicable export-control or sanctions law. If you cannot confirm these requirements, do not upload.
 
 ## 4. AI restoration limits
 

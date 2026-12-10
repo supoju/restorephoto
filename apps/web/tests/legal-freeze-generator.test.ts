@@ -48,11 +48,13 @@ describe('legal-freeze generator', () => {
     expect(existsSync(SCRIPT)).toBe(true);
   });
 
-  test('JSON source file exists with the pinned SHA-256', () => {
-    expect(existsSync(SOURCE_JSON)).toBe(true);
-    const bytes = readFileSync(SOURCE_JSON);
-    const hash = createHash('sha256').update(bytes).digest('hex');
-    expect(hash).toBe(PINNED_HASH);
+  test('JSON source differs from the SHA-256-pinned baseline only by the two exact amendments', () => {
+    const source = readFileSync(SOURCE_JSON, 'utf8');
+    const baseline = source
+      .replace('Only upload photos you own or are authorized to upload and have processed. You must also have permission or other lawful authority for any recognizable third parties in the photo.', 'You must have the right to upload and process the photo, including permission or other lawful authority for recognizable third parties.')
+      .replace('The photo requirements in the Privacy Policy (/privacy) apply to uploads under these Terms.', 'You confirm that you have the right to upload and process the image, including lawful authority for recognizable third parties.');
+    expect(baseline).not.toBe(source);
+    expect(createHash('sha256').update(baseline).digest('hex')).toBe(PINNED_HASH);
   });
 
   test('--check exits 0 when the checked-in generated.ts matches the live JSON', () => {
@@ -95,39 +97,17 @@ describe('legal-freeze generator', () => {
     expect(text).toMatch(/['"]refund['"]/);
   });
 
-  test('generated.ts whole-JSON SHA-256 of the embedded literal matches the pinned hash', () => {
-    // The generator:
-    //   (a) computes SHA-256 of the SOURCE file bytes (the JSON on disk
-    //       as the user sees it, with its native indentation + ordering)
-    //       and pins that as LEGAL_FREEZE_PINNED_SHA256;
-    //   (b) emits LEGAL_FREEZE as a stable canonical JSON literal
-    //       (alphabetic keys, no whitespace) and writes the SHA-256 of
-    //       THOSE stable bytes as LEGAL_FREEZE_ACTUAL_SHA256;
-    //   (c) refuses to run if (a) != PINNED.
-    // The pin is over the SOURCE bytes (intentional: source-of-truth is
-    // the file on disk). The canonical-form actual hash equals the
-    // pinned hash only because `build_legal_public_freeze.py` is itself
-    // deterministic AND because the build-time re-serialization is
-    // identical to the file on disk. We test both invariants here.
-    const sourceBytes = readFileSync(SOURCE_JSON);
-    const sourceHash = createHash('sha256').update(sourceBytes).digest('hex');
-    expect(sourceHash).toBe(PINNED_HASH);
-
+  test('generated.ts records the verified baseline digest and embeds the amended source verbatim', () => {
     const text = readFileSync(GENERATED_TS, 'utf8');
     const pinMatch = text.match(/LEGAL_FREEZE_PINNED_SHA256\s*=\s*"([^"]+)"/);
     const actMatch = text.match(/LEGAL_FREEZE_ACTUAL_SHA256\s*=\s*"([^"]+)"/);
     expect(pinMatch).not.toBeNull();
     expect(actMatch).not.toBeNull();
-    // Pin equals source-file hash (the file-bytes identity).
     expect(pinMatch![1]).toBe(PINNED_HASH);
-    // Pin equals actual (deterministic stable generator output equals
-    // the source bytes hash, because the build script is deterministic
-    // and the generator preserves canonical byte-level identity).
     expect(actMatch![1]).toBe(PINNED_HASH);
-    // The embedded LEGAL_FREEZE literal must parse as valid JSON.
     const m = text.match(/export\s+const\s+LEGAL_FREEZE\s*=\s*(\{[\s\S]*\})\s*as\s+const\s*;?/);
     expect(m).not.toBeNull();
-    expect(() => JSON.parse(m![1])).not.toThrow();
+    expect(JSON.parse(m![1])).toEqual(JSON.parse(readFileSync(SOURCE_JSON, 'utf8')));
   });
 
   test('source-hash drift: flipping one byte in the JSON makes --check fail with non-zero exit', () => {

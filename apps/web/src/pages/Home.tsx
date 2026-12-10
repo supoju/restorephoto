@@ -11,16 +11,21 @@ import { GrowthLinks } from '@/pages/Growth';
 import { PhotoComparison } from '@/components/PhotoComparison';
 export function HomePage() { return <HomeBody />; }
 export function HomeBody() {
+  const tool = React.useRef<HTMLDivElement>(null);
   return <div className="home-archival"><div className="home-shell">
     <section className="archival-hero growth-home-hero" aria-labelledby="hero-h1" data-block="hero"><div>
       <p className="photo-eyebrow">Old photos. Familiar faces. Memories worth keeping.</p>
       <h1 id="hero-h1" className="archival-hero-h1">Restore Old Photos with AI</h1>
-      <p className="archival-hero-subhead">Bring faded portraits and treasured family photos back into focus. Upload a photo, restore it, and compare the before and after.</p>
-      <div className="photo-hero-actions"><button type="button" data-analytics-cta="hero" data-analytics-destination="generator" className="archival-hero-cta" data-primary-action="upload" onClick={()=>window.dispatchEvent(new Event('restorephoto:choose-file'))}>Upload a photo to enhance</button></div>
-      <p className="photo-free-note">{PRODUCT_FACTS.freeLogin}</p></div><PhotoComparison example={RESTORATION_EXAMPLES[0]} priority/>
+      <p className="archival-hero-subhead">Bring faded portraits and treasured family photos back into focus. Check your photo privately in your browser before deciding whether to restore it.</p>
+      <div className="photo-hero-actions"><button type="button" data-analytics-cta="hero" data-analytics-destination="generator" className="archival-hero-cta" data-primary-action="upload" onClick={() => {
+        const picker = tool.current?.querySelector<HTMLInputElement>('input[type="file"]');
+        if (picker) picker.click();
+        else tool.current?.scrollIntoView();
+      }}>Choose a photo to check</button></div>
+      <p className="photo-free-note">Checking does not upload your photo or use a restoration.</p></div><PhotoComparison example={RESTORATION_EXAMPLES[0]} priority/>
     </section>
     <section className="archival-upload-section" aria-labelledby="upload-h2" data-block="upload-card">
-      <div id="restore-photo" className="archival-upload-card"><h2 id="upload-h2" className="archival-upload-h2">Start with a photo you love</h2><UploadTool /></div>
+      <div id="restore-photo" ref={tool} className="archival-upload-card"><h2 id="upload-h2" className="archival-upload-h2">Start with a photo you love</h2><UploadTool resumeOnHome /></div>
       <div id="photo-examples" className="photo-example-gallery" data-block="before-after" aria-label="Before and after photo examples">
         <h2 className="archival-section-h2">More faces. More memories.</h2>{RESTORATION_EXAMPLES.slice(1).map(example => <PhotoComparison key={example.id} example={example} />)}<a href="/examples/">Explore all before &amp; after examples →</a>
       </div>
@@ -41,8 +46,8 @@ export function HomeBody() {
     <section className="archival-section" aria-labelledby="how-h2" data-block="how-it-works">
       <h2 id="how-h2" className="archival-section-h2">From your album to a fresh look</h2>
       <ol className="archival-how">
-        <li><h3 className="archival-how-h3">1. Upload</h3><p className="archival-how-p">Choose a JPG, PNG, or WebP photo. Sign in with Google to try it free.</p></li>
-        <li><h3 className="archival-how-h3">2. Restore</h3><p className="archival-how-p">Confirm your photo. 1 photo = 1 restoration.</p></li>
+        <li><h3 className="archival-how-h3">1. Check</h3><p className="archival-how-p">Choose a JPG, PNG, or WebP and check it in your browser. No sign-in required.</p></li>
+        <li><h3 className="archival-how-h3">2. Restore</h3><p className="archival-how-p">Sign in with Google if needed, then continue and confirm your restoration. 1 photo = 1 restoration.</p></li>
         <li><h3 className="archival-how-h3">3. Keep &amp; share</h3><p className="archival-how-p">Compare your original and result, then download the photo you want to keep.</p></li>
       </ol>
     </section>
