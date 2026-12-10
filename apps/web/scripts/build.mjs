@@ -22,8 +22,8 @@ function run(label, cmd, args, opts = {}) {
 // Stage 09E §5.2 — generator --check runs FIRST so the build aborts on
 // any drift before client/server bundles get produced. The generator
 // reads docs/copy/legal-public-content-freeze.json and the checked-in
-// TS artifact, fails closed on hash/artifact/pin drift, and never
-// rewrites in --check mode.
+// TS artifact, verifies the pinned bytes even if checkout line endings
+// differ, and never rewrites in --check mode.
 await run('generate:legal-freeze:check', 'node', ['./scripts/generate-legal-freeze.mjs', '--check']);
 await run('restoration-offers:check', 'node', ['./scripts/generate-restoration-plans.mjs', '--check']);
 await run('build:client', 'node', ['./scripts/build-client.mjs']);

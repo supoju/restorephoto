@@ -4,7 +4,8 @@
 // Per docs/copy/stage-09-unified-repair-copy-contract.md §5.2 + §6.2:
 //
 //   - reads docs/copy/legal-public-content-freeze.json only at build time;
-//   - computes SHA-256 of the entire JSON file bytes;
+//   - verifies SHA-256 of the entire approved JSON byte sequence, allowing
+//     only checkout line-ending conversion or an omitted final newline;
 //   - requires the pinned whole-JSON hash 0a90edb3...3891
 //     (Stage 11B legal-public-freeze-sync accepted freeze;
 //     see docs/gates/stage-11b-legal-public-freeze-sync.md);
@@ -114,20 +115,45 @@ function parseArgs(argv) {
   return { check, source, output };
 }
 
+// A checkout or snapshot exporter can change line endings without changing
+// legal content. Recover only those byte differences, and still require the
+// result to match the independently pinned hash or generated artifact exactly.
+function* checkoutByteCandidates(bytes) {
+  yield bytes;
+  // Latin-1 round-trips every byte; UTF-8 decoding here could hide corruption.
+  const text = bytes.toString('latin1');
+  const lf = text.replace(/\r\n/g, '\n');
+  if (lf !== text) yield Buffer.from(lf, 'latin1');
+  if (!lf.endsWith('\n')) yield Buffer.from(lf + '\n', 'latin1');
+}
+
+function sha256(bytes) {
+  return createHash('sha256').update(bytes).digest('hex');
+}
+
 function buildArtifact(sourcePath) {
   if (!existsSync(sourcePath)) {
     console.error(`generator: source not found: ${sourcePath}`);
     process.exit(2);
   }
-  const bytes = readFileSync(sourcePath);
-  const actualHash = createHash('sha256').update(bytes).digest('hex');
-  if (actualHash !== PINNED_HASH) {
+  const raw = readFileSync(sourcePath);
+  let verifiedBytes;
+  let actualHash;
+  for (const candidate of checkoutByteCandidates(raw)) {
+    const hash = sha256(candidate);
+    if (hash === PINNED_HASH) {
+      verifiedBytes = candidate;
+      actualHash = hash;
+      break;
+    }
+  }
+  if (!verifiedBytes) {
     console.error(
-      `generator: source-hash drift: actual=${actualHash} pinned=${PINNED_HASH}`
+      `generator: source-hash drift: actual=${sha256(raw)} pinned=${PINNED_HASH} source=${sourcePath}`
     );
     process.exit(3);
   }
-  const parsed = JSON.parse(bytes.toString('utf8'));
+  const parsed = JSON.parse(verifiedBytes.toString('utf8'));
   const jsonLiteral = stableStringify(parsed);
 
   // The TS artifact embeds the literal as a TS object literal, then re-
@@ -160,8 +186,9 @@ function main() {
       console.error(`generator --check: artifact missing at ${output}`);
       process.exit(4);
     }
-    const existing = readFileSync(output, 'utf8');
-    if (existing !== ts) {
+    const existing = readFileSync(output);
+    const expected = Buffer.from(ts, 'utf8');
+    if (![...checkoutByteCandidates(existing)].some(candidate => candidate.equals(expected))) {
       console.error(
         `generator --check: artifact drift at ${output}; run \`npm run generate:legal-freeze\``
       );
