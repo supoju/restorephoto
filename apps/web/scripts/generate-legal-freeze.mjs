@@ -4,8 +4,9 @@
 // Per docs/copy/stage-09-unified-repair-copy-contract.md §5.2 + §6.2:
 //
 //   - reads docs/copy/legal-public-content-freeze.json only at build time;
-//   - requires the two exact upload-rights amendments below and verifies
-//     the whole-JSON SHA-256 of the baseline recovered by reversing them;
+//   - verifies the whole-JSON SHA-256 of the pinned baseline, either
+//     directly or after reversing the two exact upload-rights amendments;
+//   - always emits the copy with both amendments applied;
 //   - deterministically emits apps/web/src/lib/legal-freeze.generated.ts
 //     containing the typed JSON literal + the actual/pinned hashes;
 //   - supports --check that re-computes the expected bytes and fails if
@@ -159,28 +160,47 @@ function readSource(sourcePath, check) {
   process.exit(2);
 }
 
+function replacePinnedText(bytes, from, to) {
+  const needle = Buffer.from(from, 'utf8');
+  const start = bytes.indexOf(needle);
+  if (start === -1 || start !== bytes.lastIndexOf(needle)) {
+    console.error('generator: source-hash drift: expected exactly one instance of each pinned upload-rights clause');
+    process.exit(3);
+  }
+  return Buffer.concat([
+    bytes.subarray(0, start),
+    Buffer.from(to, 'utf8'),
+    bytes.subarray(start + needle.length)
+  ]);
+}
+
+function sha256(bytes) {
+  return createHash('sha256').update(bytes).digest('hex');
+}
+
 function buildArtifact(sourcePath, check) {
-  const bytes = readSource(sourcePath, check);
-  let baseline = bytes;
-  for (const [before, after] of UPLOAD_RIGHTS_AMENDMENTS) {
-    const amendment = Buffer.from(after, 'utf8');
-    const start = baseline.indexOf(amendment);
-    if (start === -1 || start !== baseline.lastIndexOf(amendment)) {
-      console.error('generator: source-hash drift: expected exactly one instance of each pinned upload-rights amendment');
+  const source = readSource(sourcePath, check);
+  const sourceHash = sha256(source);
+  let bytes = source;
+  let actualHash = sourceHash;
+  if (sourceHash === PINNED_HASH) {
+    // A checkout can carry the original freeze. Apply the same two edits
+    // after verifying its bytes so it cannot render the superseded wording.
+    for (const [before, after] of UPLOAD_RIGHTS_AMENDMENTS) {
+      bytes = replacePinnedText(bytes, before, after);
+    }
+  } else {
+    let baseline = source;
+    for (const [before, after] of UPLOAD_RIGHTS_AMENDMENTS) {
+      baseline = replacePinnedText(baseline, after, before);
+    }
+    actualHash = sha256(baseline);
+    if (actualHash !== PINNED_HASH) {
+      console.error(
+        `generator: source-hash drift: actual=${actualHash} pinned=${PINNED_HASH}`
+      );
       process.exit(3);
     }
-    baseline = Buffer.concat([
-      baseline.subarray(0, start),
-      Buffer.from(before, 'utf8'),
-      baseline.subarray(start + amendment.length)
-    ]);
-  }
-  const actualHash = createHash('sha256').update(baseline).digest('hex');
-  if (actualHash !== PINNED_HASH) {
-    console.error(
-      `generator: source-hash drift: actual=${actualHash} pinned=${PINNED_HASH}`
-    );
-    process.exit(3);
   }
   const parsed = JSON.parse(bytes.toString('utf8'));
   const jsonLiteral = stableStringify(parsed);
