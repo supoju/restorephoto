@@ -130,7 +130,41 @@ function parseArgs(argv) {
   return { check, source, output };
 }
 
-function readSource(sourcePath, check) {
+// Source-only preview exports can lack both docs and the Git object store.
+// Reconstruct a candidate from the checked-in literal without executing it.
+// The artifact is not a trust root: buildArtifact must still recover bytes
+// that match the independent baseline pin, and --check compares the entire TS.
+function recoverSourceFromArtifact() {
+  let artifact;
+  try {
+    artifact = readFileSync(DEFAULT_OUTPUT, 'utf8');
+  } catch (error) {
+    if (error.code === 'ENOENT') return undefined;
+    throw error;
+  }
+  const match = artifact.match(/^export const LEGAL_FREEZE = (\{[^\r\n]*\}) as const;$/m);
+  if (!match) return undefined;
+
+  // The TS literal sorts object keys; the source JSON uses builder order.
+  const sourceKeyOrders = [
+    ['schema_version', 'builder_identity', 'note', 'drafts', 'owner_placeholders_in_public_body', 'effective_date_placeholders', 'inputs_combined_sha256'],
+    ['privacy', 'terms', 'refund'],
+    ['source_path', 'source_sha256', 'sections', 'effective_date_placeholder', 'source_byte_count'],
+    ['id', 'level', 'number', 'title', 'blocks'],
+    ['type', 'text']
+  ];
+  const json = JSON.stringify(JSON.parse(match[1]), (_key, value) => {
+    if (value === null || typeof value !== 'object' || Array.isArray(value)) return value;
+    const keys = Object.keys(value);
+    const order = sourceKeyOrders.find(candidate =>
+      candidate.length === keys.length && candidate.every(key => Object.hasOwn(value, key))
+    );
+    return order ? Object.fromEntries(order.map(key => [key, value[key]])) : value;
+  }, 2);
+  return Buffer.from(`${json}\n`, 'utf8');
+}
+
+function readSource(sourcePath, check, outputPath) {
   try {
     return readFileSync(sourcePath);
   } catch (error) {
@@ -153,6 +187,13 @@ function readSource(sourcePath, check) {
     if (bytes !== undefined) {
       console.log(`generator: using committed source HEAD:${SOURCE_REPO_PATH}`);
       return bytes;
+    }
+    if (outputPath === DEFAULT_OUTPUT) {
+      const candidate = recoverSourceFromArtifact();
+      if (candidate !== undefined) {
+        console.log('generator: checking source candidate reconstructed from the committed TS artifact');
+        return candidate;
+      }
     }
   }
 
@@ -178,8 +219,8 @@ function sha256(bytes) {
   return createHash('sha256').update(bytes).digest('hex');
 }
 
-function buildArtifact(sourcePath, check) {
-  const source = readSource(sourcePath, check);
+function buildArtifact(sourcePath, check, outputPath) {
+  const source = readSource(sourcePath, check, outputPath);
   const sourceHash = sha256(source);
   let bytes = source;
   let actualHash = sourceHash;
@@ -229,7 +270,7 @@ function buildArtifact(sourcePath, check) {
 
 function main() {
   const { check, source, output } = parseArgs(process.argv.slice(2));
-  const { ts, actualHash, pinnedHash } = buildArtifact(source, check);
+  const { ts, actualHash, pinnedHash } = buildArtifact(source, check, output);
 
   if (check) {
     if (!existsSync(output)) {

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import worker from '../src/index.js';
-const paths = ['/', '/pricing/', '/about/', '/contact/', '/privacy/', '/terms/', '/refund/', '/cookies/', '/faq/', '/auth/complete/'];
+const paths = ['/', '/pricing/', '/about/', '/contact/', '/privacy/', '/terms/', '/refund/', '/cookies/', '/faq/', '/guides/how-to-restore-old-photos/', '/auth/complete/'];
 
 test('known aliases and production www/http converge in one 308 with query preserved', async () => {
   for (const origin of ['https://restorephoto.org', 'http://restorephoto.org', 'https://www.restorephoto.org', 'http://www.restorephoto.org', 'https://preview.workers.dev']) {
