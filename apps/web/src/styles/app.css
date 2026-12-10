@@ -1228,7 +1228,11 @@ button.hero-cta-primary[aria-disabled="true"] {
 @media(max-width:480px){.photo-value-grid,.photo-plan-grid{grid-template-columns:1fr}.photo-value-grid article,.photo-plan-grid article{padding:20px}.photo-eyebrow{font-size:.7rem}.photo-result-note{text-align:left}.photo-example-gallery h3{font-size:1.1rem}}
 
 .home-archival #restore-photo{scroll-margin-top:90px}
-@media(max-width:899px){.home-archival .photo-example-gallery{order:-1}.home-archival #restore-photo{scroll-margin-top:140px}}
+@media(max-width:899px){.home-archival #restore-photo{scroll-margin-top:140px}}
+.upload-tool-local-preview{max-width:100%;max-height:320px;width:auto;height:auto;object-fit:contain;margin:12px 0}
+.upload-tool-sign-in{padding:16px 0}
+.upload-tool-sign-in button{margin:0 8px 8px 0}
+.upload-tool-filename{overflow-wrap:anywhere}
 .home-archival .upload-tool-processing{border:1px solid #59413c;border-radius:10px;padding:10px 14px;margin:12px 0}
 .home-archival .upload-tool-processing label{display:flex;align-items:center;gap:8px;min-height:44px;flex-wrap:wrap}
 .home-archival .upload-tool-processing input[type=radio]{accent-color:#ff6b4a}
