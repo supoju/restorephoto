@@ -51,27 +51,23 @@ const outDir = resolve(root, 'dist-static');
 
 // 1. Load the SSR authority (built by build-server.mjs as CJS).
 let render;
+let registeredPagePaths;
 try {
   const requireFromHere = createRequire(import.meta.url);
-  render = requireFromHere(distServerPath).default;
-  if (typeof render !== 'function') throw new Error('render is not a function');
+  const server = requireFromHere(distServerPath);
+  render = server.default;
+  registeredPagePaths = server.registeredPagePaths;
+  if (typeof render !== 'function' || typeof registeredPagePaths !== 'function') {
+    throw new Error('server bundle must export render and registeredPagePaths');
+  }
 } catch (e) {
   console.error('prerender: failed to load dist/server.cjs. Run `npm run build:server` first.', e.message);
   process.exit(1);
 }
 
-// 2. Discover the accepted HTML route registry by reading the rendered
-//    HTML for each known route and asking render() if it produces the
-//    404 shell. We then assert that the same set of accepted routes is
-//    reflected in:
-//      - the client ROUTES map in entry-client.tsx
-//      - the server ROUTES map in entry-server.tsx (via its source text)
-//      - the prerender output filenames
-//      - the rendered HTML on the wire
-//
-//    This is the single source of truth: any new route must be added to
-//    BOTH entry-server.tsx and entry-client.tsx AND produced by the
-//    prerender, and the drift test will fail if any of those go stale.
+// 2. Compare the compiled SSR registry with the client hydration registry.
+//    Every registered route must also render successfully before it can be
+//    written to the static asset directory.
 
 const NOT_FOUND_MARKER = '<title>404 – Page not found';
 
@@ -85,23 +81,8 @@ function isAcceptedPath(pathname) {
 }
 
 /**
- * List the route registry from src/entry-server.tsx by string-grep.
- * The registry is `ROUTES: Record<string, ...> = { ... }` and each entry
- * starts with `'/<path>': {`. We intentionally do NOT parse the TS file —
- * we just sniff the keys, which is enough for drift detection.
- */
-async function readServerRegistryKeys() {
-  const { readFile } = await import('node:fs/promises');
-  const src = await readFile(resolve(root, 'src/entry-server.tsx'), 'utf8');
-  const re = /^\s*['"](\/[a-z0-9_\-/]*)['"]\s*:\s*\{/gim;
-  const keys = new Set();
-  let m;
-  while ((m = re.exec(src))) keys.add(m[1]);
-  return keys;
-}
-
-/**
- * Same as above for the client registry in src/entry-client.tsx.
+ * Read literal route keys from src/entry-client.tsx without executing the
+ * browser entry point in Node.
  */
 async function readClientRegistryKeys() {
   const { readFile } = await import('node:fs/promises');
@@ -127,11 +108,8 @@ async function copyDir(src, dst) {
   }
 }
 
-// 3. Build the deterministic registry by exercising render(). We start
-//    from the server registry keys and probe each one; if render() doesn't
-//    accept it, we drop it from the prerender plan and the drift test will
-//    surface the disagreement.
-const serverKeys = await readServerRegistryKeys();
+// 3. Check registry parity and reject any registered route that renders a 404.
+const serverKeys = new Set(registeredPagePaths());
 const clientKeys = await readClientRegistryKeys();
 const drift = {
   serverOnly: [...serverKeys].filter((k) => !clientKeys.has(k)),
@@ -144,8 +122,11 @@ if (drift.serverOnly.length || drift.clientOnly.length) {
 
 const accepted = new Set();
 for (const k of serverKeys) {
-  if (isAcceptedPath(k)) accepted.add(k);
-  else console.error(`prerender: server registry claims ${k} but render() returns 404 shell; dropping from prerender`);
+  if (!isAcceptedPath(k)) {
+    console.error(`prerender: server registry claims ${k} but render() returns 404 shell; aborting`);
+    process.exit(2);
+  }
+  accepted.add(k);
 }
 if (!accepted.has('/')) {
   console.error('prerender: root / missing from accepted routes; aborting');
