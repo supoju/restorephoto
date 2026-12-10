@@ -46,7 +46,7 @@ function addHtmlSecurityHeaders(headers) {
  * Existing X-Robots-Tag is replaced so a stale prerendered header cannot
  * override the staging hold.
  */
-const PUBLIC_PATHS = ['/', '/pricing/', '/about/', '/contact/', '/privacy/', '/terms/', '/refund/', '/cookies/', '/faq/', '/examples/', '/guides/', '/restore-blurry-face-photo/', '/restore-old-family-photos/', '/guides/how-to-scan-old-photos/', '/tools/crop-rotate-photo/'];
+const PUBLIC_PATHS = ['/', '/pricing/', '/about/', '/contact/', '/privacy/', '/terms/', '/refund/', '/cookies/', '/faq/', '/examples/', '/guides/', '/restore-blurry-face-photo/', '/restore-old-family-photos/', '/guides/how-to-scan-old-photos/', '/guides/how-to-restore-old-photos/', '/tools/crop-rotate-photo/'];
 const HTML_PATHS = new Set([...PUBLIC_PATHS, '/auth/complete/']);
 const ORIGIN = 'https://restorephoto.org';
 function publicIndexing(url, env) {
@@ -230,7 +230,7 @@ export default {
       const index = publicIndexing(url, env);
       const sitemap = path === '/sitemap.xml';
       const body = sitemap
-        ? `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${index ? PUBLIC_PATHS.map(p => `<url><loc>${ORIGIN}${p}</loc></url>`).join('') : ''}</urlset>`
+        ? `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${index ? PUBLIC_PATHS.map(p => `<url><loc>${ORIGIN}${p}</loc>${p === '/guides/how-to-restore-old-photos/' ? '<lastmod>2026-08-25</lastmod>' : ''}</url>`).join('') : ''}</urlset>`
         : `# HTML noindex directives remain crawlable; public rendering assets are allowed.\nUser-agent: *\nAllow: /\nDisallow: /api$\nDisallow: /api/\n${index ? `Sitemap: ${ORIGIN}/sitemap.xml\n` : ''}`;
       return new Response(request.method === 'HEAD' ? null : body, { headers: {
         'Content-Type': sitemap ? 'application/xml; charset=utf-8' : 'text/plain; charset=utf-8',

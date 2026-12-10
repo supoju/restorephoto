@@ -9,6 +9,7 @@ import { hydrateRoot, createRoot } from 'react-dom/client';
 import { Layout } from '@/components/Layout';
 import { HomePage } from '@/pages/Home';
 import { GrowthPage } from '@/pages/Growth';
+import { HowToRestoreOldPhotosPage, howToRestoreOldPhotosMeta } from '@/pages/HowToRestoreOldPhotos';
 import { growthMeta } from '@/lib/growth-content';
 import { PricingPage } from '@/pages/Pricing';
 import { PrivacyPage } from '@/pages/Privacy';
@@ -48,6 +49,7 @@ const ROUTES: Record<string, RouteDef> = {
   '/restore-blurry-face-photo': { body: () => <GrowthPage path="/restore-blurry-face-photo" />, jsonLd: growthMeta('/restore-blurry-face-photo').jsonLd },
   '/restore-old-family-photos': { body: () => <GrowthPage path="/restore-old-family-photos" />, jsonLd: growthMeta('/restore-old-family-photos').jsonLd },
   '/guides/how-to-scan-old-photos': { body: () => <GrowthPage path="/guides/how-to-scan-old-photos" />, jsonLd: growthMeta('/guides/how-to-scan-old-photos').jsonLd },
+  '/guides/how-to-restore-old-photos': { body: () => <HowToRestoreOldPhotosPage />, jsonLd: howToRestoreOldPhotosMeta().jsonLd },
   '/tools/crop-rotate-photo': { body: () => <PhotoPreparationPage />, jsonLd: JSON.stringify({'@context':'https://schema.org','@type':'WebApplication',name:'Crop and Rotate Photos',applicationCategory:'MultimediaApplication',isAccessibleForFree:true,operatingSystem:'Any',url:'https://restorephoto.org/tools/crop-rotate-photo/'}) },
   '/': { body: () => <HomePage />, jsonLd: homeMeta().jsonLd },
   '/pricing': { body: () => <PricingPage />, jsonLd: pricingMeta().jsonLd },
