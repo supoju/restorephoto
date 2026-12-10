@@ -28,8 +28,8 @@ export function AnalyticsTags() {
     const loaded = (vendor: string) => document.head.querySelector(`script[data-shipsite-analytics="${vendor}"]`);
 
     if (ga4 && !loaded('ga4')) {
-      const dataLayer = (w.dataLayer = w.dataLayer || []);
-      const gtag = (w.gtag = function () { dataLayer.push(arguments); });
+      w.dataLayer = w.dataLayer || [];
+      const gtag = (w.gtag = function () { w.dataLayer!.push(arguments); });
       gtag('consent', 'default', { analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
       gtag('js', new Date());
       gtag('set', gaPageSettings());
