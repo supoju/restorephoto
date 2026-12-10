@@ -37,6 +37,8 @@ jobs:
         run: npm ci
       - name: Web test, typecheck, build and prerender
         working-directory: apps/web
+        env:
+          NEXT_PUBLIC_BUILD_ENV: preview
         run: npm run verify
 
       - name: API Worker tests, lint and build

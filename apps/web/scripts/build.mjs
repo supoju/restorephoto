@@ -11,6 +11,9 @@ import { dirname, resolve } from 'node:path';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const root = resolve(__dirname, '..');
 
+// The production Worker opts in explicitly; esbuild optimization alone does not.
+if (process.argv.includes('--production')) process.env.NEXT_PUBLIC_BUILD_ENV = 'production';
+
 function run(label, cmd, args, opts = {}) {
   return new Promise((resolveP, rejectP) => {
     console.log('>>>', label, cmd, args.join(' '));

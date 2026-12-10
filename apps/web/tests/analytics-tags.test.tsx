@@ -1,4 +1,6 @@
 import React from 'react';
+import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { cleanup, render } from '@testing-library/react';
 import { AnalyticsTags } from '@/components/AnalyticsTags';
 
@@ -43,7 +45,7 @@ test('loads each configured vendor once in production, including across remounts
     'https://www.googletagmanager.com/gtm.js?id=GTM-OWNER',
     'https://static.cloudflareinsights.com/beacon.min.js', tags.plausible.src
   ]);
-  expect(scripts().every(script => script.async)).toBe(true);
+  expect(scripts().every(script => script.async && script.textContent === '')).toBe(true);
   expect(scripts()[3].getAttribute('data-cf-beacon')).toBe(JSON.stringify({ token: tags.cloudflare }));
   expect(scripts()[4].getAttribute('data-domain')).toBe(tags.plausible.domain);
   expect(w.dataLayer.filter((entry: any) => entry[0] === 'js')).toHaveLength(1);
@@ -62,6 +64,19 @@ test('an absent key creates neither a tag nor a bootstrap; the Cloudflare token 
   expect(w.gtag).toBeUndefined();
   expect(w.clarity).toBeUndefined();
   expect(w.plausible).toBeUndefined();
+});
+
+test.each(['production', 'preview'])('the %s build exposes only its intended config and asset path', env => {
+  const { defines, assetsPath } = JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', `
+    import { analyticsBuildDefines, webBuildAssetsPath } from './scripts/analytics-release-config.mjs';
+    console.log(JSON.stringify({ defines: analyticsBuildDefines(), assetsPath: webBuildAssetsPath() }));
+  `], { encoding: 'utf8', env: { ...process.env, NODE_ENV: 'production', NEXT_PUBLIC_BUILD_ENV: env } }));
+  const ownerConfig = JSON.parse(readFileSync('src/lib/site-config.json', 'utf8'));
+  expect(JSON.parse(defines['process.env.NEXT_PUBLIC_BUILD_ENV'])).toBe(env);
+  expect(JSON.parse(defines['globalThis.__shipsiteSiteConfig'])).toEqual(
+    env === 'production' ? { analyticsTags: ownerConfig.analyticsTags } : {}
+  );
+  expect(assetsPath).toBe(env === 'production' ? 'dist/production-build' : 'public/build');
 });
 
 test('production without owner config loads no fallback tags', () => {
