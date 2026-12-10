@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Build both client and server bundles, sequentially.
+// Build the client and server bundles, then emit the Worker static assets.
 // Fail-closed on legal-freeze drift: runs `generate-legal-freeze.mjs
 // --check` before client/server bundles so a source-JSON SHA-256 drift,
 // checked-in TS artifact drift, or pin drift aborts the build with a
@@ -28,4 +28,7 @@ await run('generate:legal-freeze:check', 'node', ['./scripts/generate-legal-free
 await run('restoration-offers:check', 'node', ['./scripts/generate-restoration-plans.mjs', '--check']);
 await run('build:client', 'node', ['./scripts/build-client.mjs']);
 await run('build:server', 'node', ['./scripts/build-server.mjs']);
+// Both site Worker configurations consume apps/web/dist-static. Produce it
+// as part of the normal web build, without a separate deploy-runner command.
+await run('prerender', 'node', ['./scripts/prerender.mjs']);
 console.log('build OK');

@@ -150,6 +150,19 @@ if (!accepted.has('/')) {
   process.exit(2);
 }
 
+// Require the assets referenced by every rendered page before replacing the
+// output. A server-only build must not yield a deployable but inert page.
+for (const name of ['client.js', 'styles.css']) {
+  const file = resolve(publicDir, 'build', name);
+  const info = await stat(file).catch(error => {
+    if (error.code !== 'ENOENT') throw error;
+    return null;
+  });
+  if (!info?.isFile() || info.size === 0) {
+    throw new Error(`prerender: public/build/${name} is missing or empty. Run the web build first.`);
+  }
+}
+
 // 4. Wipe and recreate dist-static/ deterministically. We delete the
 //    directory entirely so a renamed route's stale file cannot survive
 //    from a previous build.
@@ -224,7 +237,7 @@ async function copyIfExists(srcRelative) {
   }
 }
 
-await copyIfExists('build');
+await copyDir(resolve(publicDir, 'build'), resolve(outDir, 'build'));
 await copyIfExists('og');
 await copyIfExists('assets');
 
