@@ -15,6 +15,19 @@ export class D1Repository {
   statement(sql, ...bindings) { return this.db.prepare(sql).bind(...bindings.map((value) => value === undefined ? null : value)); }
   async first(sql, ...bindings) { return this.statement(sql, ...bindings).first(); }
   async run(sql, ...bindings) { return this.statement(sql, ...bindings).run(); }
+  async checkSiteEventRate(visitorKey, windowStart) {
+    const result = await this.run(`INSERT INTO shipsite_event_rate_windows(window_start,visitor_key,count) VALUES(?,?,1)
+      ON CONFLICT(window_start,visitor_key) DO UPDATE SET count=count+1 WHERE count<60`, windowStart, visitorKey);
+    return result?.meta?.changes === 1;
+  }
+  async insertSiteEvent({ id, name, path, props, occurredAt, sid }) {
+    const result = await this.run('INSERT INTO shipsite_events(id,name,path,props,occurred_at,sid) VALUES(?,?,?,?,?,?)', id, name, path, JSON.stringify(props), occurredAt, sid);
+    if (result?.meta?.changes !== 1) throw new Error('site_event_not_inserted');
+  }
+  async cleanupSiteEvents(cutoff, minWindow) {
+    await this.run('DELETE FROM shipsite_event_rate_windows WHERE window_start < ?', minWindow);
+    await this.run('DELETE FROM shipsite_events WHERE occurred_at < ?', cutoff);
+  }
   async getJob(jobId, visitorId) { return this.first('SELECT * FROM jobs WHERE job_id = ? AND visitor_id = ?', jobId, visitorId); }
   async saveOAuthTransaction(t, secret = this.oauthTransactionSecret) { const ciphertext = await encryptOAuthVerifier(t, secret); const result = await this.run('INSERT OR IGNORE INTO oauth_transactions(transaction_id,provider,state_digest,code_verifier_ciphertext,visitor_id,session_binding,redirect_uri,expires_at,created_at) VALUES(?,?,?,?,?,?,?,?,?)', t.transactionId, 'google', t.stateDigest, ciphertext, t.visitorId, t.sessionBinding, t.redirectUri, t.expiresAt, t.createdAt); return result?.meta?.changes === 1; }
   async consumeOAuthTransaction(stateDigest, now = this.now(), secret = this.oauthTransactionSecret) { const row = await this.first('SELECT * FROM oauth_transactions WHERE state_digest=? AND consumed_at IS NULL AND expires_at>?', stateDigest, now); if (!row) return null; const result = await this.run('UPDATE oauth_transactions SET consumed_at=? WHERE transaction_id=? AND consumed_at IS NULL AND expires_at>?', now, row.transaction_id, now); if (result?.meta?.changes !== 1) return null; const codeVerifier = await decryptOAuthVerifier({ transactionId: row.transaction_id, provider: row.provider, codeVerifierCiphertext: row.code_verifier_ciphertext, visitorId: row.visitor_id, sessionBinding: row.session_binding, expiresAt: row.expires_at }, secret); return codeVerifier ? { transactionId: row.transaction_id, stateDigest: row.state_digest, codeVerifier, visitorId: row.visitor_id, sessionBinding: row.session_binding, redirectUri: row.redirect_uri, expiresAt: row.expires_at, createdAt: row.created_at } : null; }

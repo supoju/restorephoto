@@ -1,6 +1,7 @@
 export { FalCodeFormerAdapter, FalAdapterError, createDeterministicMockTransport, mapFalError, mapFalState, FAL_CODEFORMER_INPUT_FIELDS } from './fal-codeformer.js';
 import { FalCodeFormerAdapter } from './fal-codeformer.js';
 import { D1Repository, STRIPE_PROCESSING_LEASE_SECONDS } from './store/d1.js';
+import siteConfig from '../../web/src/lib/site-config.json' with { type: 'json' };
 import { enqueueJob } from './queue/producer.js';
 import { R2PrivateStore } from './store/r2.js';
 import { queue as queueHandler } from './queue/consumer.js';
@@ -180,6 +181,130 @@ function json(data, status = 200) { return new Response(JSON.stringify(data), { 
 function error(code, requestId = crypto.randomUUID(), details = {}) { const spec = ERROR_CODES[code] === 'PAYMENT_DISABLED' ? { http: 503, retryable: false, message_key: 'error.payment_disabled', debit: 'zero' } : ERROR_CODES[code]; return json({ error_code: code, http_status: spec?.http || 500, retryable: spec?.retryable ?? false, user_message_key: spec?.message_key || 'error.internal', debit_outcome: spec?.debit || 'zero', request_id: requestId, details }, spec?.http || 500); }
 function session(request) { const m = (request.headers.get('cookie') || '').match(/(?:^|;\s*)__Host-fpr_session=([^;]+)/); return m?.[1] || null; }
 
+const SITE_EVENTS_PATH = '/api/_site/events';
+const MAX_SITE_EVENT_BYTES = 8192;
+const SERVER_EVENTS = new Set(['purchase', 'refund', 'checkout_started', 'checkout_completed']);
+const SESSION_MEASUREMENT = siteConfig.runtimePrivacy?.analytics === 'session';
+const EVENT_RETENTION_MS = 90 * 24 * 60 * 60 * 1000;
+const isRecord = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+const matching = pattern => value => typeof value === 'string' && pattern.test(value);
+const shortCode = matching(/^[a-z0-9][a-z0-9_.-]{0,39}$/i);
+const visitId = matching(/^[a-f0-9]{16}$/);
+const attemptId = matching(/^(?:[a-f0-9]{16,32}|[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})$/);
+const format = matching(/^[a-z0-9]{1,8}(?:\+[a-z0-9]{1,8}){0,3}$/);
+const hostname = matching(/^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{0,62}$/i);
+const measurementNumber = value => Number.isFinite(value) && value >= 0;
+const bool = value => typeof value === 'boolean';
+const oneOf = (...values) => value => values.includes(value);
+const moment = oneOf('wait', 'limit', 'result', 'export', 'return', 'page');
+const variant = matching(/^(?=.{1,128}$)[a-z0-9_.-]+:[a-z0-9_.-]+(?:,[a-z0-9_.-]+:[a-z0-9_.-]+)*$/i);
+const funnelProps = { moment, offer_id: shortCode, variant, ref: visitId };
+const planProps = { plan_id: shortCode, plan: shortCode };
+const eventProps = new Map(Object.entries({
+  page_view: { entrance: bool, referrer: hostname, utm_source: shortCode },
+  task_start: { attempt_id: attemptId, retry: bool },
+  task_complete: { attempt_id: attemptId },
+  task_error: { attempt_id: attemptId, reason: shortCode },
+  export: { format },
+  checkout: { ...planProps, ...funnelProps },
+  first_paid_use: { plan_id: shortCode },
+  paywall_shown: { ...funnelProps, where: oneOf('processing'), reason: shortCode },
+  cta_click: funnelProps,
+  upgrade_clicked: funnelProps,
+  tool_job: {
+    next: oneOf('play', 'download', 'adjust', 'retry', 'another', 'leave'),
+    outcome: oneOf('ok', 'error', 'stopped'), reason: shortCode, ms: measurementNumber,
+    lane: oneOf('device', 'cloud'), dur_s: measurementNumber, fmt: format,
+    kbps: measurementNumber, megapixels: measurementNumber,
+  },
+}));
+
+function measurementPath(value) {
+  if (typeof value !== 'string') return null;
+  const path = value.split(/[?#]/, 1)[0];
+  return path.length <= 200 && /^\/(?:[a-z0-9_-]+\/)*[a-z0-9_-]*$/i.test(path) ? path : null;
+}
+
+function cleanEventProps(name, input, sid) {
+  const safe = {};
+  for (const [key, valid] of Object.entries(eventProps.get(name) || {})) {
+    if (Object.hasOwn(input, key) && valid(input[key])) safe[key] = input[key];
+  }
+  if (sid && name === 'page_view' && safe.entrance === true && bool(input.returning)) safe.returning = input.returning;
+  if (sid && name === 'checkout') {
+    const landing = measurementPath(input.landing);
+    if (landing) safe.landing = landing;
+  }
+  return safe;
+}
+
+async function readSiteEvent(request) {
+  if (!request.body) return {};
+  if (Number(request.headers.get('content-length')) > MAX_SITE_EVENT_BYTES) return { oversized: true };
+  const reader = request.body.getReader();
+  const bytes = new Uint8Array(MAX_SITE_EVENT_BYTES);
+  let size = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (size + value.byteLength > bytes.byteLength) {
+        await reader.cancel().catch(() => {});
+        return { oversized: true };
+      }
+      bytes.set(value, size);
+      size += value.byteLength;
+    }
+    return { body: JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes.subarray(0, size))) };
+  } catch { return {}; }
+  finally { reader.releaseLock(); }
+}
+
+async function visitorWindowKey(request, windowStart, secret) {
+  const qa = request.headers.get('x-shipsite-qa-visit');
+  const ip = request.headers.get('cf-connecting-ip');
+  const identity = typeof qa === 'string' && /^[a-z0-9_.:-]{1,128}$/i.test(qa)
+    ? `qa:${qa}` : `ip:${ip || 'unknown'}`;
+  const encoder = new TextEncoder();
+  const payload = encoder.encode(`site-event-rate:${windowStart}:${identity}`);
+  if (secret) {
+    const key = await crypto.subtle.importKey('raw', encoder.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+    return hex(await crypto.subtle.sign('HMAC', key, payload));
+  }
+  // Local/preview can run without provisioned secrets. Do not persist raw identifiers.
+  return hex(await crypto.subtle.digest('SHA-256', payload));
+}
+
+function hex(bytes) {
+  return [...new Uint8Array(bytes)].map(byte => byte.toString(16).padStart(2, '0')).join('');
+}
+
+async function siteEvents(request, store, now, rateSecret, rid) {
+  if (request.method !== 'POST') return new Response(null, { status: 405, headers: { allow: 'POST', 'cache-control': 'no-store' } });
+  const origin = request.headers.get('origin');
+  if (origin && origin !== new URL(request.url).origin) return error('INVALID_REQUEST', rid);
+  const { body, oversized } = await readSiteEvent(request);
+  if (oversized) return new Response(null, { status: 413, headers: { 'cache-control': 'no-store' } });
+  if (!isRecord(body) || typeof body.name !== 'string' || !/^[a-z][a-z0-9_]{1,39}$/.test(body.name) || SERVER_EVENTS.has(body.name)) return error('INVALID_REQUEST', rid);
+  const path = measurementPath(body.path);
+  if (!path || (body.props !== undefined && !isRecord(body.props))) return error('INVALID_REQUEST', rid);
+  const sid = SESSION_MEASUREMENT && visitId(body.sid) ? body.sid : null;
+  if (SESSION_MEASUREMENT && !sid) return error('INVALID_REQUEST', rid);
+  if (typeof store.insertSiteEvent !== 'function') return error('DURABLE_ROUTE_UNAVAILABLE', rid);
+  try {
+    const timestamp = now();
+    const windowStart = Math.floor(timestamp / 60000);
+    const visitorKey = await visitorWindowKey(request, windowStart, rateSecret);
+    if (!(await store.checkSiteEventRate(visitorKey, windowStart))) return error('RATE_LIMITED', rid);
+    await store.insertSiteEvent({
+      id: `evt_${hex(crypto.getRandomValues(new Uint8Array(8)))}`,
+      name: body.name, path, props: cleanEventProps(body.name, body.props || {}, sid),
+      occurredAt: new Date(timestamp).toISOString(), sid,
+    });
+    return new Response(null, { status: 204, headers: { 'cache-control': 'no-store' } });
+  } catch { return error('DURABLE_ROUTE_UNAVAILABLE', rid); }
+}
+
 function jobId() { return `job_${crypto.randomUUID().replaceAll('-', '')}`; }
 function parseDimensions(bytes, mime) {
   if (mime === 'image/png' && bytes.length >= 24) return [new DataView(bytes.buffer, bytes.byteOffset).getUint32(16), new DataView(bytes.buffer, bytes.byteOffset).getUint32(20)];
@@ -254,6 +379,7 @@ export function createApp({ store = new MemoryStore(), providerEnabled = false, 
   async function fetch(request) {
     const rid = request.headers.get('x-request-id') || crypto.randomUUID();
     const url = new URL(request.url); const path = url.pathname.replace(/^\/api/, '');
+    if (url.pathname === SITE_EVENTS_PATH) return siteEvents(request, store, now, ipHashSecret || sessionSecret, rid);
     if (request.method === 'GET' && (url.pathname === '/healthz' || url.pathname === '/api/healthz')) return json({ ok: true });
     if (request.method === 'GET' && (url.pathname === '/readyz' || url.pathname === '/api/readyz')) {
       const ready = bindings.d1 !== false && bindings.r2_input !== false && bindings.r2_output !== false && bindings.queue !== false && bindings.moderation !== false && (bindings.d1 || store instanceof MemoryStore);
@@ -586,7 +712,7 @@ export function createCloudflareRuntime(env = {}, dependencies = {}) {
       // New sales require service readiness AND explicit opt-in in both Stripe modes.
       // Do not couple webhook/portal/refund processing to the provider hold.
       const checkoutEnabled = env.payment_enabled === 'true' && Boolean(components.provider);
-      const app = createApp({ store: components.store, assets: components.assets, moderation: components.moderation, queue: env.fpr_jobs, providerEnabled: Boolean(components.provider), paymentEnabled: Boolean(components.stripe?.paymentEnabled), checkoutEnabled, stripeClient: components.stripe, sessionSecret: env.SESSION_SECRET || '', ipHashSecret: env.IP_HASH_HMAC_SECRET || '', turnstileSecret: env.TURNSTILE_SECRET_KEY || '', bindings: { d1: Boolean(env.fpr_db || dependencies.repository), r2_input: Boolean(env.fpr_input), r2_output: Boolean(env.fpr_output), queue: Boolean(env.fpr_jobs), moderation: moderationReadyOrExplicitlyHeld }, allowAnonymousNoTurnstile: env.accounts_allow_anonymous_no_turnstile === true || env.accounts_allow_anonymous_no_turnstile === 'true', googleEnv: env, googleTokenTransport: dependencies.googleTokenTransport, googleIdTokenVerifier: dependencies.googleIdTokenVerifier });
+      const app = createApp({ store: components.store, now: new URL(request.url).pathname === SITE_EVENTS_PATH ? dependencies.now : undefined, assets: components.assets, moderation: components.moderation, queue: env.fpr_jobs, providerEnabled: Boolean(components.provider), paymentEnabled: Boolean(components.stripe?.paymentEnabled), checkoutEnabled, stripeClient: components.stripe, sessionSecret: env.SESSION_SECRET || '', ipHashSecret: env.IP_HASH_HMAC_SECRET || '', turnstileSecret: env.TURNSTILE_SECRET_KEY || '', bindings: { d1: Boolean(env.fpr_db || dependencies.repository), r2_input: Boolean(env.fpr_input), r2_output: Boolean(env.fpr_output), queue: Boolean(env.fpr_jobs), moderation: moderationReadyOrExplicitlyHeld }, allowAnonymousNoTurnstile: env.accounts_allow_anonymous_no_turnstile === true || env.accounts_allow_anonymous_no_turnstile === 'true', googleEnv: env, googleTokenTransport: dependencies.googleTokenTransport, googleIdTokenVerifier: dependencies.googleIdTokenVerifier });
       return app.fetch(request, env, ctx);
     },
     async queue(batch, _env = env, ctx) {
@@ -600,7 +726,11 @@ export function createCloudflareRuntime(env = {}, dependencies = {}) {
       const packExpiry = components.store.expirePackLots?.(current);
       const oauthCleanup = processOAuthTransactionCleanup({ repository: components.store, now: current, limit: 100 });
       if (ctx?.waitUntil) { ctx.waitUntil(oauthCleanup); if (packExpiry) ctx.waitUntil(packExpiry); }
-      return ctx?.waitUntil ? ctx.waitUntil(work) : work;
+      const eventCleanup = components.store.cleanupSiteEvents?.(
+        new Date(current * 1000 - EVENT_RETENTION_MS).toISOString(), Math.floor(current / 60) - 15
+      );
+      const maintenance = eventCleanup ? Promise.all([work, eventCleanup]).then(([result]) => result) : work;
+      return ctx?.waitUntil ? ctx.waitUntil(maintenance) : maintenance;
     },
   };
 }
