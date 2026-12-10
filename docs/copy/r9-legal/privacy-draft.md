@@ -3,7 +3,7 @@
 ## 0. Document control
 
 - Effective date: `2026-08-25`
-- Source repair: public sections restored verbatim from the currently deployed legal freeze, verified against direct production HTTP responses. See docs/photo-flow-evidence/legal-production-baseline.json. This repairs source provenance, not public policy or product terms.
+- Source repair: public sections restored verbatim from the currently deployed legal freeze, verified against direct production HTTP responses. See docs/photo-flow-evidence/legal-production-baseline.json. This repaired source provenance at the time. The upload-rights notice was subsequently consolidated in §5.
 
 ## 1. Who we are
 
@@ -31,7 +31,7 @@ Do not upload illegal material. Report abuse through /contact without attaching 
 
 ## 5. Photos of other people and children
 
-You must have the right to upload and process the photo, including permission or other lawful authority for recognizable third parties. Photos of children may only be uploaded by an adult with lawful authority for family-photo restoration. Do not upload child sexual abuse material or non-consensual intimate images.
+Only upload photos you own or are authorized to upload and have processed. You must also have permission or other lawful authority for any recognizable third parties in the photo. Photos of children may only be uploaded by an adult with lawful authority for family-photo restoration. Do not upload child sexual abuse material or non-consensual intimate images.
 
 ## 6. Retention and deletion
 
