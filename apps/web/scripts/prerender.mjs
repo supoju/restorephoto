@@ -40,11 +40,13 @@ import { mkdir, copyFile, writeFile, readdir, stat, rm } from 'node:fs/promises'
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
+import { webBuildAssetsPath } from './analytics-release-config.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const root = resolve(__dirname, '..');
 const distServerPath = resolve(root, 'dist/server.cjs');
 const publicDir = resolve(root, 'public');
+const buildAssetsDir = resolve(root, webBuildAssetsPath());
 const outDir = resolve(root, 'dist-static');
 
 // 1. Load the SSR authority (built by build-server.mjs as CJS).
@@ -153,13 +155,13 @@ if (!accepted.has('/')) {
 // Require the assets referenced by every rendered page before replacing the
 // output. A server-only build must not yield a deployable but inert page.
 for (const name of ['client.js', 'styles.css']) {
-  const file = resolve(publicDir, 'build', name);
+  const file = resolve(buildAssetsDir, name);
   const info = await stat(file).catch(error => {
     if (error.code !== 'ENOENT') throw error;
     return null;
   });
   if (!info?.isFile() || info.size === 0) {
-    throw new Error(`prerender: public/build/${name} is missing or empty. Run the web build first.`);
+    throw new Error(`prerender: ${file} is missing or empty. Run the web build for this environment first.`);
   }
 }
 
@@ -237,7 +239,7 @@ async function copyIfExists(srcRelative) {
   }
 }
 
-await copyDir(resolve(publicDir, 'build'), resolve(outDir, 'build'));
+await copyDir(buildAssetsDir, resolve(outDir, 'build'));
 await copyIfExists('og');
 await copyIfExists('assets');
 

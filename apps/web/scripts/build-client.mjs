@@ -3,14 +3,15 @@
 // Also bundles the CSS into public/build/styles.css so <link rel="stylesheet">
 // can load it without an extra HTTP roundtrip.
 import { build } from 'esbuild';
-import { analyticsBuildDefines } from './analytics-release-config.mjs';
+import { analyticsBuildDefines, webBuildAssetsPath } from './analytics-release-config.mjs';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 import { mkdir, copyFile, readFile, writeFile, stat } from 'node:fs/promises';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const root = resolve(__dirname, '..');
-const outDir = resolve(root, 'public/build');
+const assetsPath = webBuildAssetsPath();
+const outDir = resolve(root, assetsPath);
 await mkdir(outDir, { recursive: true });
 
 // Client JS bundle
@@ -80,5 +81,5 @@ try {
   process.exit(2);
 }
 
-console.log('client bundle ->', 'public/build/client.js');
-console.log('styles bundle ->', 'public/build/styles.css', `(${CSS_BUNDLE_ORDER.join(' + ')})`);
+console.log('client bundle ->', `${assetsPath}/client.js`);
+console.log('styles bundle ->', `${assetsPath}/styles.css`, `(${CSS_BUNDLE_ORDER.join(' + ')})`);
