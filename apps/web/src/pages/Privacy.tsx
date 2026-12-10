@@ -1,4 +1,4 @@
-// Privacy page. Body is the verbatim text of docs/compliance/legal/privacy-draft.md §1-14.
+// Privacy page. Body is the verbatim text of docs/copy/r9-legal/privacy-draft.md §1–10.
 // Per docs/copy/stage-09-unified-repair-copy-contract.md §5.3, the body
 // is sourced from the typed `LEGAL_FREEZE.drafts.privacy.sections`
 // (NOT from scraping Markdown at runtime). The build-time generator

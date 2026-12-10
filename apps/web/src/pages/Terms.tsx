@@ -1,4 +1,4 @@
-// Terms page. Body is the verbatim text of docs/compliance/legal/terms-draft.md §1-16.
+// Terms page. Body is the verbatim text of docs/copy/r9-legal/terms-draft.md §1–16.
 // Per docs/copy/stage-09-unified-repair-copy-contract.md §5.4, the body
 // is sourced from the typed `LEGAL_FREEZE.drafts.terms.sections`. The
 // build-time generator emits the typed copy and pins the whole-JSON
