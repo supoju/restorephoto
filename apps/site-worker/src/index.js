@@ -51,10 +51,84 @@ function publicIndexing(url, env) {
   return env.public_indexing === 'true' && url.origin === ORIGIN;
 }
 
-// Only trusted constant directives are injected; parse HTML with the edge runtime,
-// never regex-replace HTML (which could corrupt script strings or verification).
-function htmlRobots(response, directive) {
+let analyticsConfig;
+
+function readAnalyticsTags() {
+  // Shipsite supplies the root config to its builds; bare repository tests can
+  // run without it. Keep the import literal so Wrangler can bundle the JSON.
+  return analyticsConfig ??= import('../../../lib/site-config.json', { with: { type: 'json' } })
+    .then(({ default: config }) => config.analyticsTags)
+    .catch(() => undefined);
+}
+
+function plausibleOrigin(src) {
+  if (typeof src !== 'string') return null;
+  try {
+    const url = new URL(src);
+    // Only an HTTPS origin can become a CSP source, never raw config text.
+    if (!url.username && !url.password && /^https:\/\/[a-z0-9.-]+(?::\d+)?$/i.test(url.origin)) return url.origin;
+  } catch {
+    // A missing or invalid script URL adds no source.
+  }
+  return null;
+}
+
+function allowAnalytics(policy, tags) {
+  const scripts = [];
+  const connections = [];
+  const images = [];
+  if (tags.ga4 || tags.gtm) {
+    scripts.push('https://www.googletagmanager.com');
+    connections.push('https://www.googletagmanager.com', 'https://*.google-analytics.com');
+    images.push('https://www.googletagmanager.com', 'https://*.google-analytics.com');
+  }
+  if (tags.clarity) {
+    scripts.push('https://*.clarity.ms');
+    connections.push('https://*.clarity.ms');
+    images.push('https://*.clarity.ms');
+  }
+  if (tags.cloudflare) {
+    scripts.push('https://static.cloudflareinsights.com');
+    connections.push('https://cloudflareinsights.com');
+  }
+  const plausible = plausibleOrigin(tags.plausible?.src);
+  if (plausible) {
+    scripts.push(plausible);
+    connections.push(plausible);
+  }
+
+  // Comma-separated policies are enforced independently. Update each in place
+  // rather than adding a separate policy, which cannot relax an existing one.
+  return policy.split(',').map(value => {
+    const directives = value.split(';').map(part => part.trim()).filter(Boolean);
+    const indexOf = name => directives.findIndex(part => part.split(/\s+/, 1)[0].toLowerCase() === name);
+    const extend = (name, sources, fallbacks = ['default-src']) => {
+      if (!sources.length) return;
+      const own = indexOf(name);
+      const inherited = own >= 0 ? own : fallbacks.map(indexOf).find(i => i >= 0);
+      // Without a governing directive this resource type is already unrestricted.
+      if (inherited === undefined) return;
+      const existing = directives[inherited].split(/\s+/).slice(1);
+      if (sources.every(source => existing.includes(source))) return;
+      const merged = [...new Set([...existing.filter(source => source.toLowerCase() !== "'none'"), ...sources])];
+      const next = `${name} ${merged.join(' ')}`;
+      if (own >= 0) directives[own] = next;
+      else directives.push(next);
+    };
+    // Limit script permissions to elements, without broadening worker or inline script policy.
+    extend('script-src-elem', scripts, ['script-src', 'default-src']);
+    extend('connect-src', connections);
+    extend('img-src', images);
+    return directives.join('; ');
+  }).join(', ');
+}
+
+// Only trusted constant directives are injected into HTML; parse it with the
+// edge runtime, never regex-replace HTML (which could corrupt script strings).
+function htmlRobots(response, directive, analyticsTags) {
   const headers = addHtmlSecurityHeaders(withoutContentLength(response.headers));
+  const policy = headers.get('Content-Security-Policy');
+  if (policy && analyticsTags) headers.set('Content-Security-Policy', allowAnalytics(policy, analyticsTags));
   // No runtime parser means no production release. Static HTML is always noindex.
   if (typeof HTMLRewriter === 'undefined' && directive === 'index,follow') directive = 'noindex,follow';
   headers.set('X-Robots-Tag', directive);
@@ -226,8 +300,12 @@ export default {
     // 5. Synchronize head + HTTP robots under the same failclosed policy.
     // Non-HTML resources retain the existing MIME/cache/security behavior.
     if (!(finalResponse.headers.get('content-type') || '').toLowerCase().startsWith('text/html')) return finalResponse;
-    const index = publicIndexing(url, env) && PUBLIC_PATHS.includes(path) && finalResponse.status === 200;
-    return htmlRobots(finalResponse, index ? 'index,follow' : 'noindex,follow');
+    const production = publicIndexing(url, env);
+    const index = production && PUBLIC_PATHS.includes(path) && finalResponse.status === 200;
+    const analyticsTags = production && finalResponse.headers.has('Content-Security-Policy')
+      ? await readAnalyticsTags()
+      : undefined;
+    return htmlRobots(finalResponse, index ? 'index,follow' : 'noindex,follow', analyticsTags);
   }
 };
 
