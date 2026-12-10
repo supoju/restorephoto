@@ -84,7 +84,7 @@ test('known HTML failures stay failclosed and resource MIME/cache/security stay 
   }
 });
 
-const paths = ['/', '/pricing/', '/about/', '/contact/', '/privacy/', '/terms/', '/refund/', '/cookies/', '/faq/', '/examples/', '/guides/', '/restore-blurry-face-photo/', '/restore-old-family-photos/', '/guides/how-to-scan-old-photos/', '/tools/crop-rotate-photo/'];
+const paths = ['/', '/pricing/', '/about/', '/contact/', '/privacy/', '/terms/', '/refund/', '/cookies/', '/faq/', '/examples/', '/guides/', '/restore-blurry-face-photo/', '/restore-old-family-photos/', '/guides/how-to-scan-old-photos/', '/guides/how-to-restore-old-photos/', '/tools/crop-rotate-photo/'];
 const html = '<!doctype html><html><head><link rel="canonical" href="https://restorephoto.org/"><meta name="robots" content="noindex,follow"><meta name="ROBOTS" content="none"><meta name="googlebot" content="noindex"><script>const sample = \'<meta name="robots" content="script-data">\';</script><meta name="google-site-verification" content="keep"></head><body><h1>Page</h1></body></html>';
 function assets(body = html, status = 200) { return { fetch: async () => new Response(body, { status, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=0, must-revalidate', 'etag': '"static"' } }) }; }
 
@@ -120,20 +120,27 @@ test('how-to-restore-old-photos guide sitemap lastModified matches the page and 
   const pageSource = await readFile(new URL('../../web/src/pages/HowToRestoreOldPhotos.tsx', import.meta.url), 'utf8');
   const declared = pageSource.match(/HOW_TO_RESTORE_OLD_PHOTOS_LAST_MODIFIED = '(\d{4}-\d{2}-\d{2})'/);
   assert.ok(declared, 'guide page declares lastModified');
-  const locAt = xmlText.indexOf(`<loc>${guideUrl}</loc>`);
-  assert.notEqual(locAt, -1, 'sitemap lists the guide URL');
-  const lastmod = xmlText.slice(locAt).match(/<lastmod>([^<]+)<\/lastmod>/);
-  assert.ok(lastmod, 'sitemap lastModified is present');
-  assert.equal(lastmod[1], declared[1]);
-  for (const forbidden of forbiddenLocs) assert.equal(xmlText.includes(forbidden), false, forbidden);
+  assert.equal(declared[1], '2026-12-02');
 
   const dynamic = await worker.fetch(new Request('https://restorephoto.org/sitemap.xml'), {
     public_indexing: 'true',
     ASSETS: { fetch() { throw new Error('ops must not fetch stale assets'); } }
   });
   assert.equal(dynamic.status, 200);
-  const dynamicLocs = [...new JSDOM(await dynamic.text(), { contentType: 'application/xml' }).window.document.querySelectorAll('loc')].map((node) => node.textContent);
-  for (const forbidden of forbiddenLocs) assert.equal(dynamicLocs.includes(forbidden), false, forbidden);
+  for (const sitemap of [xmlText, await dynamic.text()]) {
+    const doc = new JSDOM(sitemap, { contentType: 'application/xml' }).window.document;
+    const locs = [...doc.querySelectorAll('loc')];
+    const guideLocs = locs.filter((node) => node.textContent.includes('how-to-restore-old-photos'));
+    assert.deepEqual(guideLocs.map((node) => node.textContent), [guideUrl]);
+    assert.equal(guideLocs[0].parentElement.querySelector('lastmod')?.textContent, declared[1]);
+    for (const forbidden of forbiddenLocs) assert.equal(locs.some((node) => node.textContent === forbidden), false, forbidden);
+  }
+
+  const guide = await worker.fetch(new Request(`${guideUrl}?utm_source=test`), { public_indexing: 'true', ASSETS: assets() });
+  assert.equal(guide.status, 200);
+  assert.equal(guide.headers.get('x-robots-tag'), 'index,follow');
+  const guideDoc = new JSDOM(await guide.text()).window.document;
+  assert.deepEqual([...guideDoc.head.querySelectorAll('link[rel="canonical"]')].map((node) => node.href), [guideUrl]);
 
   for (const path of [
     '/photo-restorer',
