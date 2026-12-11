@@ -30,7 +30,9 @@ import { FaqPage } from '@/pages/Faq';
 import { CookiesPage } from '@/pages/Cookies';
 import { AuthCompletionPage } from '@/pages/AuthCompletion';
 import { PhotoPreparationPage } from '@/pages/PhotoPreparation';
+import { RestorePhotoGuidePage } from '@/pages/RestorePhotoGuide';
 import {
+  restorePhotoGuideMeta,
   homeMeta,
   pricingMeta,
   privacyMeta,
@@ -54,6 +56,7 @@ interface RouteRender {
 const ROUTES: Record<string, RouteRender> = {
   '/examples': { meta: growthMeta('/examples'), body: () => <GrowthPage path="/examples" />, robots: 'noindex,follow' },
   '/guides': { meta: growthMeta('/guides'), body: () => <GrowthPage path="/guides" />, robots: 'noindex,follow' },
+  '/guides/restorephoto': { meta: restorePhotoGuideMeta, body: () => <RestorePhotoGuidePage />, robots: 'noindex,follow' },
   '/restore-blurry-face-photo': { meta: growthMeta('/restore-blurry-face-photo'), body: () => <GrowthPage path="/restore-blurry-face-photo" />, robots: 'noindex,follow' },
   '/restore-old-family-photos': { meta: growthMeta('/restore-old-family-photos'), body: () => <GrowthPage path="/restore-old-family-photos" />, robots: 'noindex,follow' },
   '/guides/how-to-scan-old-photos': { meta: growthMeta('/guides/how-to-scan-old-photos'), body: () => <GrowthPage path="/guides/how-to-scan-old-photos" />, robots: 'noindex,follow' },

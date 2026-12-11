@@ -1,6 +1,6 @@
 // RestorePhoto site edge: the sole production indexing release layer.
 // Static HTML remains noindex. Only the explicit string flag, canonical HTTPS
-// origin, nine public paths, and a successful HTML response permit indexing.
+// origin, an explicitly listed public path, and a successful HTML response permit indexing.
 // API forwarding takes precedence and preserves the original Request and every
 // response field except X-Robots-Tag. No external proxy or CORS fallback.
 // Canonical site redirects, dynamic robots/sitemap, and hard HTML 404s run before
@@ -47,7 +47,7 @@ function addHtmlSecurityHeaders(headers) {
  * override the staging hold.
  */
 const RESTORE_GUIDE_PATH = '/guides/how-to-restore-old-photos/';
-const PUBLIC_PATHS = ['/', '/pricing/', '/about/', '/contact/', '/privacy/', '/terms/', '/refund/', '/cookies/', '/faq/', '/examples/', '/guides/', '/restore-blurry-face-photo/', '/restore-old-family-photos/', '/guides/how-to-scan-old-photos/', RESTORE_GUIDE_PATH, '/tools/crop-rotate-photo/'];
+const PUBLIC_PATHS = ['/', '/pricing/', '/about/', '/contact/', '/privacy/', '/terms/', '/refund/', '/cookies/', '/faq/', '/examples/', '/guides/', '/restore-blurry-face-photo/', '/restore-old-family-photos/', '/guides/how-to-scan-old-photos/', RESTORE_GUIDE_PATH, '/tools/crop-rotate-photo/', '/guides/restorephoto/'];
 const HTML_PATHS = new Set([...PUBLIC_PATHS, '/auth/complete/']);
 const ORIGIN = 'https://restorephoto.org';
 function publicIndexing(url, env) {

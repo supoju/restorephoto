@@ -132,6 +132,26 @@ function breadcrumb(items: Array<{ name: string; item: string }>): SchemaNode {
 // Per-page metadata + JSON-LD builders. Each returns the full PageMeta shape.
 // ────────────────────────────────────────────────────────────────────────────
 
+export const restorePhotoGuideMeta: PageMeta = (() => {
+  const canonical = absoluteUrl('/guides/restorephoto/');
+  const h1 = 'How to Use RestorePhoto';
+  const description = 'Learn when to use RestorePhoto for face enhancement and how to choose a file, sign in, confirm restoration, and download your result.';
+  return {
+    title: `${h1} | Photo Restoration Guide`,
+    description,
+    canonical,
+    h1,
+    jsonLd: jsonGraph([
+      { '@type': 'WebPage', '@id': canonical, url: canonical, name: h1, description },
+      breadcrumb([
+        { name: 'Home', item: absoluteUrl('/') },
+        { name: 'Guides', item: absoluteUrl('/guides/') },
+        { name: h1, item: canonical }
+      ])
+    ])
+  };
+})();
+
 export function homeMeta(): PageMeta {
   return {
     title: `AI Face Photo Restorer – Restore Old & Blurry Faces | ${BRAND}`,
