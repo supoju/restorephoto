@@ -57,6 +57,42 @@ test('tool_job retains only the supported job measurements', async t => {
   assert.deepEqual(JSON.parse(rows()[0].props), { next: 'download', outcome: 'ok', ms: 220, lane: 'cloud', fmt: 'jpg+png', megapixels: 4 });
 });
 
+test('homepage visits, actual processing starts and result visibility use the same site-events endpoint', async t => {
+  const { send, rows } = fixture(t);
+  const extra = { photo: 'data:image/png;base64,AAAA', filename: 'private.png', url: 'https://example.org/private.png', user_id: 'visitor-1', job_id: 'job_1', attempt_id: '0123456789abcdef', error_message: 'visitor@example.com' };
+  const events = [
+    ['page_view', { entrance: true, reason: 'provider_error' }, { entrance: true }],
+    ['tool_processing_started', { test_mode: 'true', reason: 'provider_error' }, { test_mode: 'true' }],
+    ['tool_complete', { test_mode: 'false', result_visibility: 'not_shown', reason: 'provider_error' }, { test_mode: 'false' }],
+    ['tool_error', { test_mode: 'true', result_visibility: 'not_shown', stage: 'result_fetch', reason: 'result_unavailable' },
+      { test_mode: 'true', result_visibility: 'not_shown', stage: 'result_fetch', reason: 'result_unavailable' }],
+  ];
+  for (const [name, props] of events) {
+    assert.equal((await send({ ...extra, name, path: '/?email=visitor@example.com#private.png', sid: '0123456789abcdef', props: { ...extra, ...props } })).status, 204);
+  }
+  assert.deepEqual(rows().map(({ name, path, props, sid }) => ({ name, path, props: JSON.parse(props), sid })),
+    events.map(([name, , props]) => ({ name, path: '/', props, sid: null })));
+});
+
+test('homepage errors drop invalid reasons and require an explicit pre-display outcome', async t => {
+  const { send, rows } = fixture(t);
+  const known = { result_visibility: 'not_shown', stage: 'processing' };
+  const cases = [
+    ['/', { ...known, reason: 'private_error_token', test_mode: true }, known],
+    ['/', known, known],
+    ['/', { stage: 'processing', reason: 'provider_error' }, {}],
+    ['/', { ...known, result_visibility: 'unknown', reason: 'provider_error' }, {}],
+    ['/', { ...known, stage: 'download', reason: 'result_unavailable' }, {}],
+    ['/examples/', { ...known, reason: 'provider_error' }, {}],
+  ];
+  for (const [path, props] of cases) assert.equal((await send({ name: 'tool_error', path, props })).status, 204);
+  assert.equal((await send({ name: 'task_start', path: '/', props: { attempt_id: '0123456789abcdef', retry: true } })).status, 204);
+  assert.deepEqual(rows().map(row => JSON.parse(row.props)), [
+    ...cases.map(([, , expected]) => expected),
+    { attempt_id: '0123456789abcdef', retry: true },
+  ]);
+});
+
 test('rate limits by QA visit and expires old event rows and counter windows', async t => {
   const { api, sqlite, send, rows } = fixture(t);
   const body = { name: 'page_view', path: '/' };

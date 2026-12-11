@@ -219,15 +219,40 @@ const eventProps = new Map(Object.entries({
   },
 }));
 
+// Homepage photo-flow uses the existing transport. tool_start is file selection,
+// not processing; tool_submit is submission, not confirmation that work began.
+const homePhotoFlowProps = new Map(Object.entries({
+  tool_processing_started: { test_mode: oneOf('true', 'false') },
+  tool_complete: { test_mode: oneOf('true', 'false') },
+  tool_error: {
+    test_mode: oneOf('true', 'false'),
+    result_visibility: oneOf('not_shown'),
+    stage: oneOf('validation', 'upload', 'processing', 'result_fetch'),
+    // Keep in sync with FLOW_SCHEMA.tool_error.reason in photo-flow-analytics.ts.
+    reason: oneOf('unsupported_format', 'file_too_large', 'empty_file', 'upload_rejected',
+      'timeout', 'rate_limited', 'provider_error', 'result_unavailable', 'network_error',
+      'invalid_response', 'moderation_rejected', 'auth_required', 'quota_exhausted',
+      'service_unavailable', 'unknown'),
+  },
+}));
+
 function measurementPath(value) {
   if (typeof value !== 'string') return null;
   const path = value.split(/[?#]/, 1)[0];
   return path.length <= 200 && /^\/(?:[a-z0-9_-]+\/)*[a-z0-9_-]*$/i.test(path) ? path : null;
 }
 
-function cleanEventProps(name, input, sid) {
+function cleanEventProps(name, input, sid, path) {
   const safe = {};
-  for (const [key, valid] of Object.entries(eventProps.get(name) || {})) {
+  let schema = eventProps.get(name);
+  if (path === '/') {
+    const flowSchema = homePhotoFlowProps.get(name);
+    // Legacy errors (including download failures) do not imply that a result
+    // was never shown. Require both the explicit marker and a pre-display stage.
+    if (flowSchema && (name !== 'tool_error' ||
+        (flowSchema.result_visibility(input.result_visibility) && flowSchema.stage(input.stage)))) schema = flowSchema;
+  }
+  for (const [key, valid] of Object.entries(schema || {})) {
     if (Object.hasOwn(input, key) && valid(input[key])) safe[key] = input[key];
   }
   if (sid && name === 'page_view' && safe.entrance === true && bool(input.returning)) safe.returning = input.returning;
@@ -298,7 +323,7 @@ async function siteEvents(request, store, now, rateSecret, rid) {
     if (!(await store.checkSiteEventRate(visitorKey, windowStart))) return error('RATE_LIMITED', rid);
     await store.insertSiteEvent({
       id: `evt_${hex(crypto.getRandomValues(new Uint8Array(8)))}`,
-      name: body.name, path, props: cleanEventProps(body.name, body.props || {}, sid),
+      name: body.name, path, props: cleanEventProps(body.name, body.props || {}, sid, path),
       occurredAt: new Date(timestamp).toISOString(), sid,
     });
     return new Response(null, { status: 204, headers: { 'cache-control': 'no-store' } });
