@@ -6,7 +6,7 @@
 // Canonical site redirects, dynamic robots/sitemap, and hard HTML 404s run before
 // assets can expose stale SEO files, temporary aliases, or a SPA soft-404.
 
-import siteConfig from '../../../lib/site-config.json' with { type: 'json' };
+import siteConfig from '../../web/src/lib/site-config.json' with { type: 'json' };
 
 /**
  * Decide whether the request should be forwarded to the API Service Binding.
@@ -73,7 +73,7 @@ const ANALYTICS_SCRIPT_SOURCES = [
   'https://static.cloudflareinsights.com', ...(plausibleOrigin ? [plausibleOrigin] : [])
 ];
 const ANALYTICS_REPORT_SOURCES = [
-  'https://www.googletagmanager.com', 'https://*.google-analytics.com', 'https://*.analytics.google.com',
+  'https://www.googletagmanager.com', 'https://*.google-analytics.com',
   'https://*.clarity.ms', 'https://cloudflareinsights.com', ...(plausibleOrigin ? [plausibleOrigin] : [])
 ];
 const CSP_HEADER = 'Content-Security-Policy';

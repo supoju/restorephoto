@@ -255,6 +255,7 @@ test('Worker allows production analytics without replacing the asset CSP or chan
       return [name, sources];
     }));
     assert.doesNotMatch(policy, /'unsafe-inline'|(?:^|\s)\*(?:\s|;|$)/);
+    assert.doesNotMatch(policy, /https:\/\/\*\.analytics\.google\.com/);
     const scripts = ["'self'", 'https://www.googletagmanager.com', 'https://*.clarity.ms', 'https://static.cloudflareinsights.com', 'https://plausible.shipsolo.io'];
     for (const source of scripts) {
       assert.ok(directives['script-src'].includes(source), source);
