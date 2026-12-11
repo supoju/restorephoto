@@ -330,7 +330,6 @@ export function UploadTool({
     if (!file) return;
     flowId.current = generateIdempotencyKey();
     telemetry.current = { startedAt: 0, retries: 0, selection: telemetry.current.selection + 1, resumed: false };
-    if (!recovering) trackEvent('tool_start', { input_type: 'file' });
     setDeletedNotice(false);
   };
   const onChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -745,6 +744,8 @@ export function UploadTool({
     if (result.kind !== 'ok') { if(result.kind==='error'&&result.envelope?.error_code&&result.envelope.error_code!=='STATUS_UNCONFIRMED')failed('processing',result.envelope.error_code,quote.quote_id);setQuoteConfirming(false); setLive(mapErrorToLive(result)); return; }
     const job = result.body as R12Job | null;
     if (!job?.job_id) { setQuoteConfirming(false); setLive({ ...initialLiveState, view: 'unknown', errorMessage: UNKNOWN_RESULT }); return; }
+    // A confirmed job has entered restoration; choosing a file and preparing a quote have not.
+    trackEvent('tool_start', { input_type: 'file' }, `start:${job.job_id}`);
     setQuoteConfirming(false);
     const next = { ...initialLiveState, view: 'progress' as LiveView, jobId: job.job_id, job, pollAfterMs: job.poll_after_ms, pollCount: 0 };
     setLive(next);
