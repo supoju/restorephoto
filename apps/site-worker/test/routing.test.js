@@ -61,7 +61,9 @@ test('event POST still passes through the API binding in production and preview'
   }
 });
 
-test('production enables exact string flag without enabling preview endpoints', async () => {
+test('production config keeps the exact indexing flag and worker-first asset routing', async () => {
   const config = await readFile(new URL('../wrangler.production.toml', import.meta.url), 'utf8');
-  for (const line of ['public_indexing = "true"', 'workers_dev = false', 'preview_urls = false', 'run_worker_first = true', 'not_found_handling = "none"']) assert.ok(config.includes(line), line);
+  // Shipsite controls preview_urls when preparing a preview. That setting is
+  // separate from the indexing flag and the production workers.dev route.
+  for (const line of ['public_indexing = "true"', 'workers_dev = false', 'run_worker_first = true', 'not_found_handling = "none"']) assert.ok(config.includes(line), line);
 });

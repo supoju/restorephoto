@@ -5,7 +5,7 @@ export const HOW_TO_RESTORE_OLD_PHOTOS_GUIDE = {
   includesUploadTool: false,
   title: 'How to Restore Old Photos | RestorePhoto',
   h1: 'How to restore old photos',
-  description: 'A practical guide for how to restore old photos: keep a master file, restore one face-focused working copy, and compare the result before you save it.',
+  description: 'Learn how to restore old photos: keep the original, check a digital copy, and compare the restored result before you save it.',
   eyebrow: 'RESTOREPHOTO · PRACTICAL PHOTO RESTORATION',
   relatedLinks: [
     {href: '/', label: 'Home', text: 'The upload tool stays on the homepage. This guide does not start a restoration.'},
@@ -22,15 +22,15 @@ export const HOW_TO_RESTORE_OLD_PHOTOS_GUIDE = {
   sections: [
     {
       id: 'sequence',
-      heading: 'Restore one copy, then compare',
+      heading: 'Quick answer: restore one copy, then compare',
       paragraphs: [
-        'This guide shows how to restore old photos from a digital copy you can afford to experiment on. Leave a fragile print alone. Work on a duplicate, and keep an untouched master in your own archive. The page is a workflow, not an upload tool and not a general essay about photography.'
+        'Here’s how to restore old photos: keep the original print or file untouched, check the digital copy before uploading it, then restore a working copy and compare the result with the original before saving.'
       ],
       steps: [
-        'Digitize first if the photograph is still on paper. Use the scanning guide for a flatbed scan. A phone copy is only a fallback when the print is stable. Keep the whole image in frame.',
-        'Save the master, then export a separate JPG, PNG, or WebP working copy up to 20 MB. Crop or rotate that duplicate locally if a scanner border gets in the way. Leave every face inside the frame.',
-        'From the homepage, choose one photo. Sign in, review the prepared image, and start processing only when it looks right. Choosing a file does not start a restoration. Use a free restoration only if you are eligible. 1 photo = 1 restoration.',
-        'Compare the result with the unedited copy before you download. Check eyes, mouth, hairline, and expression. Save a result only if the person still looks familiar, and store it beside the master rather than in its place.'
+        'If you need to scan and restore old photos from prints, start with the scanning guide. Use a flatbed scanner or photograph a stable print with your phone. Before uploading, check for glare, zoom in to check sharpness, and inspect the crop to make sure no faces or important details have been cut off.',
+        'Keep the untouched digital master in your archive. Export a separate JPG, PNG, or WebP working copy. If it exceeds 20 MB, save a smaller copy for upload without overwriting the master. If a scanner border gets in the way, crop or rotate the working copy locally.',
+        'Open the homepage tool and choose your working copy. Use portrait enhancement for a blurry face, or old photo restoration if the whole photo is faded. Review the prepared image before starting the restoration.',
+        'Compare the result with the unedited copy before deciding whether to save it. Check facial features such as the eyes and mouth, then look at clothing details and the background for unwanted changes. If you keep the result, save it beside the master, not in its place.'
       ],
       links: [
         {href: '/guides/how-to-scan-old-photos/', label: 'How to scan old photos before you upload'},
@@ -42,7 +42,7 @@ export const HOW_TO_RESTORE_OLD_PHOTOS_GUIDE = {
       id: 'old-photo-restoration',
       heading: 'Old photo restoration',
       paragraphs: [
-        'This section covers old photo restoration: a best-effort improvement to facial clarity in a digital copy. It does not repair the paper, fill missing corners, remove scratches, or colorize the scene. If damage crosses a face, a specialist or manual editor may be the better next step. Do not discard the print because a processed copy looks cleaner.',
+        'Use old photo restoration when fading affects the whole image, and portrait enhancement when a blurry face is the main problem. Neither mode repairs the paper, fills missing corners, removes scratches, or colorizes the scene. If damage crosses a face, a specialist or manual editor may be the better next step. Do not discard the print because a processed copy looks cleaner.',
         'Each restore photo pass should use a duplicate. To restore old photo detail, start from the sharpest full-resolution file you have, not a screenshot of a compressed attachment.'
       ]
     },
@@ -79,9 +79,9 @@ export const HOW_TO_RESTORE_OLD_PHOTOS_GUIDE = {
     },
     {
       id: 'same-job',
-      heading: 'AI names for the same limited job',
+      heading: 'What AI restoration can and cannot recover',
       paragraphs: [
-        'You may see the same request written as ai restore old photos, restore photo ai, restore old photos with ai, or photo restore ai. Those names describe one job here: a best-effort face restoration of a single working copy, then a comparison with the source. The model reconstructs plausible detail. It does not uncover a hidden original, and some photographs do not contain enough facial information for a useful result.'
+        'You may see the same request written as ai restore old photos, restore photo ai, restore old photos with ai, or photo restore ai. Whichever mode you choose, compare the restored working copy with the source. The model may add plausible detail, but it does not uncover a hidden original, and some photographs do not contain enough facial information for a useful result.'
       ]
     },
     {
@@ -106,7 +106,7 @@ export const HOW_TO_RESTORE_OLD_PHOTOS_GUIDE = {
     },
     {
       question: 'Can scratches or color be fixed in the same step?',
-      answer: 'No. RestorePhoto focuses on face restoration and clarity. Scratch removal, torn-photo reconstruction, and colorization are not offered.'
+      answer: 'No. Old photo restoration can help with fading, but it does not add color to a black-and-white photo. Scratch removal, torn-photo reconstruction, and colorization are not offered.'
     },
     {
       question: 'Can I upload a whole album?',
