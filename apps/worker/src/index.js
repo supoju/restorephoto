@@ -227,6 +227,8 @@ function measurementPath(value) {
 
 function cleanEventProps(name, input, sid) {
   const safe = {};
+  // Preserve the measurement contract's opt-out marker for automated checks.
+  if (Object.hasOwn(input, 'probe') && input.probe === 1) safe.probe = 1;
   for (const [key, valid] of Object.entries(eventProps.get(name) || {})) {
     if (Object.hasOwn(input, key) && valid(input[key])) safe[key] = input[key];
   }
