@@ -8,8 +8,11 @@ compatibility_date = "2026-08-21"
 workers_dev = false
 preview_urls = false
 
-# The standard web build generates this directory before Wrangler runs.
-# Release: run the web build with NEXT_PUBLIC_BUILD_ENV=production.
+# The production build option sets NEXT_PUBLIC_BUILD_ENV for the web bundlers only.
+[build]
+command = "npm run build -- --production"
+cwd = "../web"
+
 [assets]
 directory = "../web/dist-static"
 binding = "ASSETS"
