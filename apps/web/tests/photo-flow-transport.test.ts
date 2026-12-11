@@ -13,3 +13,18 @@ test('business event reaches Plausible independently of GA configuration, once w
  expect(win.plausible.mock.calls[0][1].props.test_mode).toBe('true');
  expect(JSON.stringify(win.plausible.mock.calls)).not.toContain('private-task');
 });
+test('restoration milestones and errors send only allowlisted properties',()=>{
+ const privateFields={file:'private-photo-bytes',filename:'private-photo.png',url:'/private-result.png',error_message:'private raw error'};
+ const job='private-job';
+ trackEvent('tool_start',{...privateFields,input_type:'file'},`start:${job}`);
+ trackEvent('tool_start',{...privateFields,input_type:'file'},`start:${job}`);
+ trackEvent('tool_complete',privateFields,`complete:${job}`);
+ trackEvent('tool_error',{...privateFields,stage:'processing',reason:'provider_error'},'error:known');
+ trackEvent('tool_error',{...privateFields,stage:'processing',reason:'private raw error'},'error:invalid');
+ expect(win.plausible.mock.calls).toEqual([
+  ['tool_start',{props:{test_mode:'true'}}],
+  ['tool_complete',{props:{test_mode:'true'}}],
+  ['tool_error',{props:{test_mode:'true',stage:'processing',reason:'provider_error'}}],
+  ['tool_error',{props:{test_mode:'true',stage:'processing'}}]
+ ]);
+});
