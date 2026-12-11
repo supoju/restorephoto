@@ -9,7 +9,7 @@ export function analyticsBuildDefines() {
   const buildEnv = process.env.NEXT_PUBLIC_BUILD_ENV;
   const publicConfig = {};
   if (buildEnv === 'production') {
-    const source = JSON.parse(readFileSync(new URL('../../../lib/site-config.json', import.meta.url), 'utf8'));
+    const source = JSON.parse(readFileSync(new URL('../src/lib/site-config.json', import.meta.url), 'utf8'));
     const tags = source.analyticsTags;
     if (tags && typeof tags === 'object') {
       const analyticsTags = {};
