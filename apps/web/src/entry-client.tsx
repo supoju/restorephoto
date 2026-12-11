@@ -20,7 +20,9 @@ import { FaqPage } from '@/pages/Faq';
 import { CookiesPage } from '@/pages/Cookies';
 import { AuthCompletionPage } from '@/pages/AuthCompletion';
 import { PhotoPreparationPage } from '@/pages/PhotoPreparation';
+import { RestorePhotoGuidePage } from '@/pages/RestorePhotoGuide';
 import {
+  restorePhotoGuideMeta,
   homeMeta,
   pricingMeta,
   privacyMeta,
@@ -45,6 +47,7 @@ function normalizePath(p: string): string {
 const ROUTES: Record<string, RouteDef> = {
   '/examples': { body: () => <GrowthPage path="/examples" />, jsonLd: growthMeta('/examples').jsonLd },
   '/guides': { body: () => <GrowthPage path="/guides" />, jsonLd: growthMeta('/guides').jsonLd },
+  '/guides/restorephoto': { body: () => <RestorePhotoGuidePage />, jsonLd: restorePhotoGuideMeta.jsonLd },
   '/restore-blurry-face-photo': { body: () => <GrowthPage path="/restore-blurry-face-photo" />, jsonLd: growthMeta('/restore-blurry-face-photo').jsonLd },
   '/restore-old-family-photos': { body: () => <GrowthPage path="/restore-old-family-photos" />, jsonLd: growthMeta('/restore-old-family-photos').jsonLd },
   '/guides/how-to-scan-old-photos': { body: () => <GrowthPage path="/guides/how-to-scan-old-photos" />, jsonLd: growthMeta('/guides/how-to-scan-old-photos').jsonLd },
