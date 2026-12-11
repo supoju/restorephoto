@@ -155,6 +155,25 @@ describe('how-to-restore-old-photos guide', () => {
     }
   });
 
+  test('quick answer and ordered steps lead from preserving the original to comparing the result', () => {
+    const article = articleOf(guideHtml());
+    const sequence = article.match(/<section\b[^>]*\bid="sequence"[^>]*>[\s\S]*?<\/section>/i)?.[0] ?? '';
+    const answer = textOf(sequence.match(/<p\b[^>]*>[\s\S]*?<\/p>/i)?.[0] ?? '');
+    expect(answer).toMatch(/how to restore old photos.*keep the original.*check the digital copy.*restore a working copy.*compare the result/);
+
+    const list = sequence.match(/<ol>[\s\S]*?<\/ol>/i)?.[0] ?? '';
+    const steps = [...list.matchAll(/<li>([\s\S]*?)<\/li>/gi)].map((match) => textOf(match[1]));
+    expect(steps).toEqual([
+      expect.stringMatching(/scan and restore old photos.*before uploading.*glare.*sharpness.*crop/),
+      expect.stringMatching(/untouched digital master.*jpg, png, or webp.*exceeds 20 mb.*smaller copy/),
+      expect.stringMatching(/homepage tool.*portrait enhancement for a blurry face.*old photo restoration if the whole photo is faded/),
+      expect.stringMatching(/compare the result.*before deciding whether to save.*facial features.*clothing.*background/)
+    ]);
+    expect(sequence).toContain('<a href="/">Try one photo on the homepage</a>');
+    expect(textOf(sequence)).not.toMatch(/\b(?:paid|payment|purchase|pricing|plans?|credits?|eligib\w*)\b/);
+    expect(render('/')).toContain('id="restore-photo"');
+  });
+
   test('four outbound links plus homepage and guides inbound links', () => {
     const hrefs = anchorHrefs(articleOf(guideHtml()));
     expect(OUTBOUND.filter((href) => !hasLink(hrefs, href))).toEqual([]);
