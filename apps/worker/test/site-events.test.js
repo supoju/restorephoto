@@ -21,7 +21,7 @@ function fixture(t) {
   } } };
   const api = createCloudflareRuntime(env, { now: () => Date.parse('2026-09-01T12:00:00.000Z') });
   const send = (body, visitor = 'test-visit', origin = 'https://preview.workers.dev') => siteWorker.fetch(new Request(`${origin}/api/_site/events`, {
-    method: 'POST', headers: { 'content-type': 'application/json', 'x-shipsite-qa-visit': visitor }, body: JSON.stringify(body)
+    method: 'POST', headers: { 'content-type': 'application/json', 'x-shipsite-qa-visit': visitor, origin }, body: JSON.stringify(body)
   }), { API: api });
   const rows = () => sqlite.prepare('SELECT * FROM shipsite_events ORDER BY rowid').all().map(row => ({ ...row }));
   return { api, sqlite, send, rows };
@@ -48,6 +48,13 @@ test('public POST works without an app session, stores only measurement fields, 
       id: undefined, name: 'page_view', path: '/pricing/', props: { entrance: true, referrer: 'example.org', utm_source: 'chatgpt.com' }, occurred_at: '2026-09-01T12:00:00.000Z', sid: null
     });
   }
+});
+
+test('same-origin public POST preserves the automated probe marker on stored events', async t => {
+  const { send, rows } = fixture(t);
+  const response = await send({ name: 'page_view', path: '/', props: { entrance: true, probe: 1 } }, 'probe-visit', 'https://restorephoto.org');
+  assert.equal(response.status, 204);
+  assert.deepEqual(rows().map(row => JSON.parse(row.props)), [{ entrance: true, probe: 1 }]);
 });
 
 test('tool_job retains only the supported job measurements', async t => {
