@@ -14,15 +14,16 @@ export function HomeBody() {
   const tool = React.useRef<HTMLDivElement>(null);
   return <div className="home-archival"><div className="home-shell">
     <section className="archival-hero growth-home-hero" aria-labelledby="hero-h1" data-block="hero"><div>
-      <p className="photo-eyebrow">Old photos. Familiar faces. Memories worth keeping.</p>
+      <p className="photo-eyebrow">Portrait restoration</p>
       <h1 id="hero-h1" className="archival-hero-h1">Restore Old Photos with AI</h1>
-      <p className="archival-hero-subhead">Bring faded portraits and treasured family photos back into focus. Check your photo privately in your browser before deciding whether to restore it.</p>
+      <p className="archival-hero-subhead">Use our face photo restorer to clarify softly focused faces in old portraits. Check your photo privately in your browser before restoring it.</p>
       <div className="photo-hero-actions"><button type="button" data-analytics-cta="hero" data-analytics-destination="generator" className="archival-hero-cta" data-primary-action="upload" onClick={() => {
         const picker = tool.current?.querySelector<HTMLInputElement>('input[type="file"]');
         if (picker) picker.click();
         else tool.current?.scrollIntoView();
       }}>Choose a photo to check</button></div>
-      <p className="photo-free-note">Checking does not upload your photo or use a restoration.</p></div><PhotoComparison example={RESTORATION_EXAMPLES[0]} priority/>
+      <p className="photo-free-note">Checking does not upload your photo or use a restoration.</p>
+      <p className="photo-free-note">Keep your original and compare the eyes, nose, and mouth before saving the result. The tool can improve clarity, but it cannot reliably reconstruct missing details.</p></div><PhotoComparison example={RESTORATION_EXAMPLES[0]} priority/>
     </section>
     <section className="archival-upload-section" aria-labelledby="upload-h2" data-block="upload-card">
       <div id="restore-photo" ref={tool} className="archival-upload-card"><h2 id="upload-h2" className="archival-upload-h2">Start with a photo you love</h2><UploadTool resumeOnHome /></div>
