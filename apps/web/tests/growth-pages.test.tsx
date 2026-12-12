@@ -3,7 +3,26 @@ import React from 'react';
 import {renderToStaticMarkup} from 'react-dom/server.node';
 import render from '@/entry-server';
 import {HomePage,RESTORATION_EXAMPLES} from '@/pages/Home';
-const paths=['/examples','/guides','/restore-blurry-face-photo','/restore-old-family-photos','/guides/how-to-scan-old-photos'];
+const paths=['/examples','/guides','/restore-blurry-face-photo','/restore-old-family-photos','/guides/how-to-scan-old-photos','/guides/how-to-restore-old-photos'];
+test('old photo guide renders its ordered workflow and keeps its canonical and existing tool targets',()=>{
+ const path='/guides/how-to-restore-old-photos';
+ const html=render(path+'/');
+ expect(html).toContain(`<link rel="canonical" href="https://restorephoto.org${path}/">`);
+ const article=html.match(/<article class="growth-page">[\s\S]*?<\/article>/)?.[0]??'';
+ expect(article).toContain('<h1>How to Restore Old Photos</h1>');
+ expect(article).toContain('scan and restore old photos');
+ let cursor=-1;
+ for(const step of ['Quick answer','Keep the original.','Check a working copy.','Restore and compare.','1. Protect and digitize the print','Before uploading, check for glare, zoom in to check sharpness, and inspect the crop','2. Prepare a separate working copy','Keep your high-resolution master unchanged.','JPG, PNG, or WebP','If that copy is over 20 MB, save a smaller working copy','Choose the repair your photo needs','A recognizable but blurry face','Fading across the whole photo','3. Compare before you keep the result','compare facial features, clothing, and the background with the untouched copy before deciding whether to save it']){
+  const next=article.indexOf(step);
+  expect(next).toBeGreaterThan(cursor);
+  cursor=next;
+ }
+ for(const href of ['/#restore-photo','/restore-blurry-face-photo/#restore-photo','/restore-old-family-photos/#restore-old-photo']){
+  expect(article).toContain(`href="${href}"`);
+  const [target,anchor]=href.split('#');
+  expect(render(target)).toContain(`id="${anchor}"`);
+ }
+});
 test('blurry-face visitors see the existing comparison before the detailed selection advice',()=>{
  const html=render('/restore-blurry-face-photo');
  expect(html.indexOf('data-example="portrait"')).toBeLessThan(html.indexOf('Can a blurry face photo be restored?'));
