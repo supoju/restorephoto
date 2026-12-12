@@ -1,6 +1,10 @@
-/* Microsoft Clarity: public anonymous pages only, unified Cookie settings v2. */
+/* Clarity consent and recording safeguards. SiteAnalytics owns the vendor tag. */
 (function(){
  'use strict';
+ var installed=false;
+ window.__fprInstallClarity=function(load){
+ if(installed)return;
+ installed=true;
  var key='restorephoto-clarity-consent-v2',started=false,stopped=false,revision=0;
  var paths=['/examples','/guides','/restore-blurry-face-photo','/restore-old-family-photos','/guides/how-to-scan-old-photos','/','/pricing','/about','/faq','/privacy','/terms','/refund','/cookies'];
  function publicPath(p){return paths.indexOf(p.replace(/\/$/,'')||'/')>=0;}
@@ -13,8 +17,7 @@
   var ticket=++revision;
   try{var response=await fetch('/api/auth/account',{credentials:'same-origin',cache:'no-store'});var account=await response.json();if(!response.ok||account.authenticated!==false||ticket!==revision||stopped||preference()!=='granted')return;}catch(_){return;}
   started=true;
-  (function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src='https://www.clarity.ms/tag/'+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window,document,'clarity','script','z0ovzaxork');
-  window.clarity('consentv2',{ad_Storage:'denied',analytics_Storage:'granted'});
+  load();
  }
  function boot(){
   document.body.setAttribute('data-clarity-mask','true');
@@ -29,4 +32,5 @@
   sync();
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
+ };
 })();

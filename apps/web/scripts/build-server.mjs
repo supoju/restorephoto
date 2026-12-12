@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Build the server-side bundle (SSR for the 7 P0 pages).
 import { build } from 'esbuild';
-import {gaId,enhancedMeasurementDisabled} from './analytics-release-config.mjs';
+import {buildEnv,enhancedMeasurementDisabled} from './analytics-release-config.mjs';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 
@@ -22,7 +22,7 @@ await build({
   loader: { '.png': 'file', '.webp': 'file', '.jpg': 'file', '.svg': 'text' },
   define: {
     'process.env.NODE_ENV': '"production"',
-    'process.env.GA4_MEASUREMENT_ID': JSON.stringify(gaId),
+    'process.env.NEXT_PUBLIC_BUILD_ENV': JSON.stringify(buildEnv),
     'process.env.GA4_ENHANCED_MEASUREMENT_DISABLED': JSON.stringify(enhancedMeasurementDisabled),
     'process.platform': JSON.stringify(process.platform)
   },
