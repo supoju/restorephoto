@@ -27,7 +27,7 @@ export function analyticsTestMode(){
  if(typeof window==='undefined')return null;
  const w=window as any;
  if(w.__fprAnalyticsTest===true)return 'true';
- if(process.env.NODE_ENV!=='production'||!['restorephoto.org','www.restorephoto.org'].includes(location.hostname)||navigator.webdriver||w.Cypress||w._phantom||w.__nightmare)return null;
+ if(process.env.NEXT_PUBLIC_BUILD_ENV!=='production'||!['restorephoto.org','www.restorephoto.org'].includes(location.hostname)||navigator.webdriver||w.Cypress||w._phantom||w.__nightmare)return null;
  return 'false';
 }
 export function trackPlausibleFlow(event:string,input:Record<string,unknown>,onceKey?:string):boolean{
