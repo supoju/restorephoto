@@ -1,9 +1,10 @@
 // Only low-cardinality business facts cross this boundary. Task/quote IDs stay in sessionStorage.
 export const PLAUSIBLE_FLOW_CONSENT_KEY='restorephoto-plausible-flow-consent-v1';
+const KNOWN_FLOW_REASONS=['unsupported_format','file_too_large','empty_file','upload_rejected','timeout','rate_limited','provider_error','result_unavailable','network_error','invalid_response','moderation_rejected','auth_required','quota_exhausted','service_unavailable'];
 export const FLOW_SCHEMA:Record<string,Record<string,string[]>>={
- tool_start:{},tool_submit:{},photo_upload_success:{},tool_complete:{},
+ tool_start:{reason:KNOWN_FLOW_REASONS},tool_submit:{},photo_upload_success:{},tool_complete:{reason:KNOWN_FLOW_REASONS},
  result_download:{download_stage:['clicked']},
- tool_error:{stage:['validation','upload','processing','result_fetch','download'],reason:['unsupported_format','file_too_large','empty_file','upload_rejected','timeout','rate_limited','provider_error','result_unavailable','network_error','invalid_response','moderation_rejected','auth_required','quota_exhausted','service_unavailable','unknown']},
+ tool_error:{stage:['validation','upload','processing','result_fetch','download'],reason:[...KNOWN_FLOW_REASONS,'unknown']},
  photo_flow_cancelled:{stage:['upload','processing']}
 };
 export function flowReason(code:unknown):string{

@@ -23,14 +23,25 @@ async function upload(){await act(async()=>{fireEvent.change(screen.getByTestId(
 async function submit(){await upload();await act(async()=>{fireEvent.click(screen.getByRole('button',{name:'Confirm restoration'}));});}
 async function visible(){const image=await screen.findByRole('img',{name:'Restored photo'});Object.defineProperty(image,'naturalWidth',{value:512,configurable:true});fireEvent.load(image);fireEvent.load(image);return image;}
 test('full flow: actual prepare success, result usable, duplicate callbacks/downloads and refresh recovery dedup',async()=>{
- const view=render(<UploadTool apiFetcher={api}/>);await submit();await visible();
+ const view=render(<UploadTool apiFetcher={api}/>);
+ fireEvent.click(screen.getByTestId('upload-picker'));
+ expect(count('tool_start')).toBe(0);
+ await upload();
+ expect(count('tool_start')).toBe(0);
+ await act(async()=>{fireEvent.click(screen.getByRole('button',{name:'Confirm restoration'}));});
+ expect(win.plausible).toHaveBeenCalledWith('tool_start',{props:{test_mode:'true'}});
+ await screen.findByRole('img',{name:'Restored photo'});
+ expect(count('tool_complete')).toBe(0);
+ await visible();
+ view.rerender(<UploadTool apiFetcher={api}/>);
+ await visible();
  await act(async()=>{fireEvent.click(screen.getByRole('button',{name:'Download result'}));});
  await act(async()=>{fireEvent.click(screen.getByRole('button',{name:'Download result'}));});
  expect(count('photo_upload_success')).toBe(1);expect(count('tool_complete')).toBe(1);expect(count('result_download')).toBe(1);expect(count('tool_error')).toBe(0);
  expect(win.plausible.mock.calls.find((c:any)=>c[0]==='result_download')[1].props.download_stage).toBe('clicked');
  view.unmount();recover=true;render(<UploadTool apiFetcher={api}/>);const restored=await screen.findByRole('button',{name:'Check restoration status'});await act(async()=>{fireEvent.click(restored);});await visible();
  await act(async()=>{fireEvent.click(screen.getByRole('button',{name:'Download result'}));});
- expect(count('tool_complete')).toBe(1);expect(count('result_download')).toBe(1);
+ expect(count('tool_start')).toBe(1);expect(count('tool_complete')).toBe(1);expect(count('result_download')).toBe(1);
  expect(JSON.stringify(win.plausible.mock.calls)).not.toMatch(/private|filename|url|job_id|quote_id/);
 });
 test('upload failure reports upload reason, never upload success',async()=>{prepareError='RATE_LIMITED';render(<UploadTool apiFetcher={api}/>);await upload();expect(count('photo_upload_success')).toBe(0);expect(win.plausible).toHaveBeenCalledWith('tool_error',{props:{stage:'upload',reason:'rate_limited',test_mode:'true'}});});
@@ -38,16 +49,44 @@ test('terminal provider failure reports processing once',async()=>{terminal={...
 
 test('poll timeout then status retry success is not final failure',async()=>{unknownStatus=true;render(<UploadTool apiFetcher={api}/>);await submit();await waitFor(()=>expect(screen.getByTestId('upload-tool')).toHaveAttribute('data-view','unknown'));expect(count('tool_error')).toBe(0);unknownStatus=false;const b=screen.getByRole('button',{name:'Check restoration status'});await act(async()=>{fireEvent.click(b);});await visible();expect(count('tool_complete')).toBe(1);expect(count('photo_upload_success')).toBe(1);expect(count('tool_error')).toBe(0);});
 test('result grant and manual download failures are separate stages',async()=>{downloadError=true;render(<UploadTool apiFetcher={api}/>);await submit();await waitFor(()=>expect(count('tool_error')).toBe(1));expect(win.plausible).toHaveBeenCalledWith('tool_error',{props:{stage:'result_fetch',reason:'result_unavailable',test_mode:'true'}});await act(async()=>{fireEvent.click(screen.getByRole('button',{name:'Download result'}));});expect(count('tool_error')).toBe(2);expect(win.plausible).toHaveBeenCalledWith('tool_error',{props:{stage:'download',reason:'result_unavailable',test_mode:'true'}});expect(count('tool_complete')).toBe(0);expect(count('result_download')).toBe(0);});
+test('a failed image load is not a displayed result',async()=>{
+ const view=render(<UploadTool apiFetcher={api}/>);await submit();
+ const image=await screen.findByRole('img',{name:'Restored photo'});
+ fireEvent.error(image);
+ view.rerender(<UploadTool apiFetcher={api}/>);
+ fireEvent.error(image);
+ expect(count('tool_start')).toBe(1);expect(count('tool_complete')).toBe(0);
+ expect(count('tool_error')).toBe(1);
+ expect(win.plausible).toHaveBeenCalledWith('tool_error',{props:{stage:'result_fetch',reason:'result_unavailable',test_mode:'true'}});
+});
+test('an accepted same-job retry is a new attempt, but reopening its result is not',async()=>{
+ terminal={...job,state:'failed',phase:'terminal',result_available:false,retryable:true};
+ const retryApi:FetchLike=async(i,o)=>{
+  if(String(i)===`/api/jobs/${job.job_id}/retry`){terminal=job;return json({...job,state:'queued',phase:'waiting'},202);}
+  return api(i,o);
+ };
+ const first=render(<UploadTool apiFetcher={retryApi}/>);await submit();
+ await waitFor(()=>expect(screen.getByTestId('upload-tool')).toHaveAttribute('data-view','failure'));
+ expect(count('tool_start')).toBe(1);expect(count('tool_complete')).toBe(0);
+ first.unmount();recover=true;
+ const second=render(<UploadTool apiFetcher={retryApi}/>);
+ const retry=await screen.findByRole('button',{name:'Try again'});
+ await act(async()=>{fireEvent.click(retry);});await visible();
+ second.unmount();render(<UploadTool apiFetcher={retryApi}/>);
+ const check=await screen.findByRole('button',{name:'Check restoration status'});
+ await act(async()=>{fireEvent.click(check);});await visible();
+ expect(count('tool_start')).toBe(2);expect(count('tool_complete')).toBe(1);
+});
 test('confirmed user cancellation is not a flow error',async()=>{recover=true;terminal={...job,state:'queued',phase:'waiting',cancelable:true};render(<UploadTool apiFetcher={api}/>);const b=await screen.findByRole('button',{name:'Cancel waiting job'});await act(async()=>{fireEvent.click(b);});expect(count('photo_flow_cancelled')).toBe(1);expect(count('tool_error')).toBe(0);});
 test('analytics outage does not break flow or cause extra model submission',async()=>{win.plausible=jest.fn(()=>{throw Error('collector unavailable');});let submits=0;const wrapped:FetchLike=async (i,o)=>{if(String(i)==='/api/uploads')submits++;return api(i,o);};render(<UploadTool apiFetcher={wrapped}/>);await submit();await visible();await act(async()=>{fireEvent.click(screen.getByRole('button',{name:'Download result'}));});expect(submits).toBe(1);expect(window.open).toHaveBeenCalledTimes(1);});
 test('unmarked automation/dev sends no business events',async()=>{delete win.__fprAnalyticsTest;render(<UploadTool apiFetcher={api}/>);await submit();await visible();await act(async()=>{fireEvent.click(screen.getByRole('button',{name:'Download result'}));});expect(win.plausible).not.toHaveBeenCalled();});
 
 test('lost submission response remains unconfirmed, not a final processing failure',async()=>{
  const lost:FetchLike=async(i,o)=>{if(String(i)==='/api/uploads')throw new Error('network disconnected');return api(i,o);};
- render(<UploadTool apiFetcher={lost}/>);await submit();expect(screen.getByTestId('upload-tool')).toHaveAttribute('data-view','unknown');expect(count('photo_upload_success')).toBe(1);expect(count('tool_error')).toBe(0);
+ render(<UploadTool apiFetcher={lost}/>);await submit();expect(screen.getByTestId('upload-tool')).toHaveAttribute('data-view','unknown');expect(count('photo_upload_success')).toBe(1);expect(count('tool_start')).toBe(0);expect(count('tool_error')).toBe(0);
 });
 test('a new user task has a new quote/job and counts separately in the same tab',async()=>{
  for(const suffix of ['1','2']){const q={...quote,quote_id:'private-quote'+suffix},j={...job,job_id:'private-job'+suffix};const next:FetchLike=async(i,o)=>{const p=String(i);if(p==='/api/uploads/prepare')return json(q,201);if(p==='/api/uploads')return json({...j,state:'queued',phase:'waiting'},202);if(p==='/api/jobs/'+j.job_id)return json(j);return api(i,o);};const v=render(<UploadTool apiFetcher={next}/>);await submit();await visible();await act(async()=>{fireEvent.click(screen.getByRole('button',{name:'Download result'}));});v.unmount();}
  expect(count('photo_upload_success')).toBe(2);expect(count('tool_complete')).toBe(2);expect(count('result_download')).toBe(2);expect(count('tool_error')).toBe(0);
 });
-test('provider timeout handled by internal retry is not a terminal failure or new task',async()=>{internalRetry=true;render(<UploadTool apiFetcher={api}/>);await submit();await visible();expect(pollCount).toBeGreaterThanOrEqual(2);expect(count('photo_upload_success')).toBe(1);expect(count('tool_submit')).toBe(1);expect(count('tool_complete')).toBe(1);expect(count('tool_error')).toBe(0);});
+test('provider timeout handled by internal retry is not a terminal failure or new task',async()=>{internalRetry=true;render(<UploadTool apiFetcher={api}/>);await submit();await visible();expect(pollCount).toBeGreaterThanOrEqual(2);expect(count('photo_upload_success')).toBe(1);expect(count('tool_submit')).toBe(1);expect(count('tool_start')).toBe(1);expect(count('tool_complete')).toBe(1);expect(win.plausible).toHaveBeenCalledWith('tool_complete',{props:{test_mode:'true'}});expect(count('tool_error')).toBe(0);});
