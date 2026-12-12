@@ -4,7 +4,10 @@ export const FLOW_SCHEMA:Record<string,Record<string,string[]>>={
  tool_start:{},tool_submit:{},photo_upload_success:{},tool_complete:{},
  result_download:{download_stage:['clicked']},
  tool_error:{stage:['validation','upload','processing','result_fetch','download'],reason:['unsupported_format','file_too_large','empty_file','upload_rejected','timeout','rate_limited','provider_error','result_unavailable','network_error','invalid_response','moderation_rejected','auth_required','quota_exhausted','service_unavailable','unknown']},
- photo_flow_cancelled:{stage:['upload','processing']}
+ photo_flow_cancelled:{stage:['upload','processing']},
+ // A completed job is not proof that its result image was displayed.
+ home_result_displayed:{},
+ home_result_not_displayed:{reason:['result_unavailable','image_load_failed','network_error','invalid_response','timeout','provider_error','rate_limited','moderation_rejected','auth_required','quota_exhausted','service_unavailable','cancelled','unknown']}
 };
 export function flowReason(code:unknown):string{
  switch(code){
