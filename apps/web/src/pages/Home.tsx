@@ -2,6 +2,7 @@ import * as React from 'react';
 import {ToolCreditGuide} from '@/components/ToolCreditGuide';
 import {ScenarioLinks} from '@/components/ScenarioLinks';
 import { UploadTool } from '@/components/UploadTool';
+import { trackPlausibleFlow } from '@/lib/photo-flow-analytics';
 import { FAQ_HOME } from '@/lib/page-meta';
 import { PRODUCT_FACTS } from '@/lib/product-facts';
 import { OLD_PHOTO_EXAMPLES } from '@/lib/old-photo-demos';
@@ -11,6 +12,12 @@ export { RESTORATION_EXAMPLES } from '@/lib/restoration-examples';
 export function HomePage() { return <HomeBody />; }
 export function HomeBody() {
   const [restorationType, setRestorationType] = React.useState<'old_photo' | 'face'>('old_photo');
+  const visitRecorded = React.useRef(false);
+  React.useEffect(() => {
+    if (visitRecorded.current) return;
+    visitRecorded.current = true;
+    trackPlausibleFlow('home_visit', {});
+  }, []);
   return <div className="home-archival home-restoration"><div className="home-shell">
     <section className="restoration-hero" aria-labelledby="hero-h1" data-block="hero">
       <p className="photo-eyebrow">OLD PHOTOS. REAL CONNECTIONS.</p>
@@ -27,7 +34,7 @@ export function HomeBody() {
       <p className="photo-free-note">One photo free every 30 days · Google sign-in · No card required</p>
     </section>
     <section className="restoration-workspace" aria-label="Old photo restoration">
-      <div id="restore-photo" className="archival-upload-card" data-block="upload-card"><h2 className="archival-upload-h2">Your photo, ready for another look</h2><UploadTool restorationType={restorationType} pickerPlacement="hero"/><p className="tool-workspace-footnote">Choose your photo, review the details, then confirm. Selecting a file does not start processing. <a href="/privacy/">Photo privacy</a></p><p className="tool-workspace-footnote">Keep your original and compare facial features against it. AI cannot guarantee recovery of missing details.</p></div>
+      <div id="restore-photo" className="archival-upload-card" data-block="upload-card"><h2 className="archival-upload-h2">Your photo, ready for another look</h2><UploadTool restorationType={restorationType} pickerPlacement="hero" trackHomeFlow/><p className="tool-workspace-footnote">Choose your photo, review the details, then confirm. Selecting a file does not start processing. <a href="/privacy/">Photo privacy</a></p><p className="tool-workspace-footnote">Keep your original and compare facial features against it. AI cannot guarantee recovery of missing details.</p></div>
       <div className="restoration-featured-example"><PhotoComparison example={OLD_PHOTO_EXAMPLES[0]} priority/></div>
     </section>
     <ToolCreditGuide/>

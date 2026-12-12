@@ -25,7 +25,7 @@
 
 import * as React from 'react';
 import {trackEvent} from '@/lib/analytics';
-import {flowReason} from '@/lib/photo-flow-analytics';
+import {flowReason, trackPlausibleFlow} from '@/lib/photo-flow-analytics';
 import { PRODUCT_FACTS } from '@/lib/product-facts';
 import { MAX_BYTES_DEFAULT } from '@/lib/upload-validation';
 import { COMMERCIAL_RELEASE_APPROVED, useServiceGuard } from '@/lib/service-guard';
@@ -51,6 +51,8 @@ import {
 export interface UploadToolProps {
   restorationType?: 'face' | 'old_photo';
   pickerPlacement?: 'inline' | 'hero';
+  /** Opt in only for the homepage workspace. */
+  trackHomeFlow?: boolean;
   /** Explicit user-initiated handoff; never auto-submits. */
   initialFile?: File | null;
   /** Override the default max upload size (bytes). Default = 20 MB. */
@@ -226,7 +228,8 @@ export function UploadTool({
   apiFetcher,
   initialFile,
   restorationType = 'face',
-  pickerPlacement = 'inline'
+  pickerPlacement = 'inline',
+  trackHomeFlow = false
 }: UploadToolProps = {}) {
   const { guard } = useServiceGuard(apiFetcher, !simulatedState);
   const submitAllowed = COMMERCIAL_RELEASE_APPROVED && guard?.provider_submit_paused === false;
@@ -257,6 +260,21 @@ export function UploadTool({
   const mounted = React.useRef(true);
   const telemetry = React.useRef({startedAt:0,retries:0,selection:0,resumed:false});
   const flowId = React.useRef(generateIdempotencyKey());
+  const homeEvents = React.useRef({
+    home_restoration_started: new Set<string>(),
+    home_result_displayed: new Set<string>(),
+    home_result_not_displayed: new Set<string>()
+  });
+  const recordHomeJob = React.useCallback((event: keyof typeof homeEvents.current, jobId: string, reason?: string) => {
+    if (!trackHomeFlow || simulatedState || !mounted.current) return;
+    const recorded = homeEvents.current;
+    if (recorded[event].has(jobId)) return;
+    // Once displayed, a later expiry or failed reload cannot undo the display.
+    if (event === 'home_result_not_displayed' && recorded.home_result_displayed.has(jobId)) return;
+    // IDs are used only in memory; neither the payload nor the transport receives them.
+    recorded[event].add(jobId);
+    trackPlausibleFlow(event, reason ? { reason } : {});
+  }, [trackHomeFlow, simulatedState]);
   const failed=(stage:string,code:unknown,id=live.jobId||flowId.current)=>{
     trackEvent('tool_error',{stage,reason:flowReason(code),error_code:code},`failed:${stage}:${id}`);
   };
@@ -270,8 +288,28 @@ export function UploadTool({
       failed('processing',live.errorCode||(job as any).error?.error_code||(job.state==='timed_out'?'PROVIDER_TIMEOUT':job.state.includes('moderation')||job.state==='blocked_at_output'?'MODERATION_REJECTED':'PROVIDER_ERROR'),job.job_id);
     }
   },[issue,live.job,live.errorCode,simulatedState]);
+  React.useEffect(() => {
+    const { job, jobId, errorCode } = live;
+    if (!job || !jobId || job.phase === 'reconciling') return;
+    const code = errorCode || (job as { error?: { error_code?: string } }).error?.error_code;
+    let reason: string;
+    switch (job.state) {
+      case 'canceled': reason = 'cancelled'; break;
+      case 'expired':
+      case 'deleted': reason = 'result_unavailable'; break;
+      case 'timed_out': reason = 'timeout'; break;
+      case 'moderation_rejected': reason = 'moderation_rejected'; break;
+      case 'blocked_at_output':
+        reason = code === 'PROVIDER_DISABLED_LICENSE_GATE' ? 'service_unavailable' : 'moderation_rejected';
+        break;
+      case 'failed': reason = code ? flowReason(code) : 'provider_error'; break;
+      default: return;
+    }
+    recordHomeJob('home_result_not_displayed', jobId, reason);
+  }, [live.job, live.jobId, live.errorCode, recordHomeJob]);
   const resultVisible=(image:HTMLImageElement)=>{
     if(!live.jobId||image.naturalWidth<=0||!live.job||!['succeeded','downloaded'].includes(live.job.state))return;
+    if (live.view === 'comparison') recordHomeJob('home_result_displayed', live.jobId);
     trackEvent('tool_complete',{resumed:telemetry.current.resumed,...(telemetry.current.startedAt?{duration_ms:Date.now()-telemetry.current.startedAt}:{})},`complete:${live.jobId}`);
   };
 
@@ -390,7 +428,12 @@ export function UploadTool({
       });
       if (!active) return;
       const body = result.kind === 'ok' ? result.body as { url?: string; expires_at?: string; debit_outcome?: string } | null : null;
-      if(!body||!validDownloadUrl(body.url))failed('result_fetch',(result.kind!=='ok'?result.envelope?.error_code:null)||(result.kind==='network_error'?'NETWORK_ERROR':'RESULT_UNAVAILABLE'),jobId);
+      if (!body || !validDownloadUrl(body.url)) {
+        const code = (result.kind !== 'ok' ? result.envelope?.error_code : null) ||
+          (result.kind === 'network_error' ? 'NETWORK_ERROR' : 'RESULT_UNAVAILABLE');
+        failed('result_fetch', code, jobId);
+        recordHomeJob('home_result_not_displayed', jobId, result.kind === 'ok' ? 'invalid_response' : flowReason(code));
+      }
       setLive(previous => {
         if (previous.jobId !== jobId || previous.view !== 'comparison') return previous;
         if (!body || !validDownloadUrl(body.url)) return { ...previous, errorMessage: 'The result preview could not load. Use Download result to try again; no new restoration will be started.' };
@@ -398,7 +441,7 @@ export function UploadTool({
       });
     })();
     return () => { active = false; };
-  }, [live.view, live.jobId, apiFetcher, simulatedState]);
+  }, [live.view, live.jobId, apiFetcher, simulatedState, recordHomeJob]);
 
   // ─── SIMULATED STATES (used by tests + local dev when Stage 08B is offline) ─
   if (simulatedState) {
@@ -685,6 +728,7 @@ export function UploadTool({
     if (result.kind !== 'ok') { if(result.kind==='error'&&result.envelope?.error_code&&result.envelope.error_code!=='STATUS_UNCONFIRMED')failed('processing',result.envelope.error_code,quote.quote_id);setQuoteConfirming(false); setLive(mapErrorToLive(result)); return; }
     const job = result.body as R12Job | null;
     if (!job?.job_id) { setQuoteConfirming(false); setLive({ ...initialLiveState, view: 'unknown', errorMessage: UNKNOWN_RESULT }); return; }
+    recordHomeJob('home_restoration_started', job.job_id);
     setQuoteConfirming(false);
     const next = { ...initialLiveState, view: 'progress' as LiveView, jobId: job.job_id, job, pollAfterMs: job.poll_after_ms, pollCount: 0 };
     setLive(next);
@@ -879,6 +923,7 @@ export function UploadTool({
     if (result.kind !== 'ok') { setLive(mapErrorToLive(result)); return; }
     if(action==='cancel')trackEvent('photo_flow_cancelled',{stage:'processing'},`cancel:${job.job_id}`);
     if (action === 'delete') {
+      if (live.jobId === job.job_id) recordHomeJob('home_result_not_displayed', job.job_id, 'result_unavailable');
       setResumeJobs(items => items.filter(item => item.job_id !== job.job_id));
       setLive(initialLiveState);
       setSelectedFile(null);
@@ -887,6 +932,7 @@ export function UploadTool({
       return;
     }
     const next = (result.body || job) as R12Job;
+    if (action === 'retry' && result.body && next.job_id) recordHomeJob('home_restoration_started', next.job_id);
     setResumeJobs((items) => items.map((item) => item.job_id === job.job_id ? next : item).filter((item) => item.state !== 'deleted'));
     resumeJob(next);
   };
@@ -950,7 +996,10 @@ export function UploadTool({
         {live.downloadUrl && (
           <div className="upload-tool-comparison">
           {originalPreview ? <figure><img src={originalPreview} alt="Original photo" style={{ maxWidth: '100%', height: 'auto' }} /><figcaption>Original — available only in this browser session.</figcaption></figure> : <p>Your original photo is not available in this browser session. Compare this result with the original you saved on your device.</p>}
-          <figure className="upload-tool-result"><img src={live.downloadUrl} onLoad={e=>resultVisible(e.currentTarget)} onError={()=>failed('result_fetch','RESULT_UNAVAILABLE')} alt="Restored photo" style={{ maxWidth: '100%', height: 'auto' }} /><figcaption>Review the restored photo before saving or sharing.</figcaption></figure>
+          <figure className="upload-tool-result"><img src={live.downloadUrl} onLoad={e=>resultVisible(e.currentTarget)} onError={() => {
+            failed('result_fetch', 'RESULT_UNAVAILABLE');
+            if (live.jobId) recordHomeJob('home_result_not_displayed', live.jobId, 'image_load_failed');
+          }} alt="Restored photo" style={{ maxWidth: '100%', height: 'auto' }} /><figcaption>Review the restored photo before saving or sharing.</figcaption></figure>
           </div>
         )}
         {live.downloadUrl && (
