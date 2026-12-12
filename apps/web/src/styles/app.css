@@ -1062,6 +1062,9 @@ button.hero-cta-primary[aria-disabled="true"] {
   margin-bottom: 12px;
 }
 
+.upload-tool-input[hidden] { display: none; }
+.upload-tool-local-preview img { max-height: 280px; width: auto; object-fit: contain; margin-block: 12px; }
+
 .upload-tool-input::file-selector-button {
   background: var(--color-oxide);
   color: #fff;

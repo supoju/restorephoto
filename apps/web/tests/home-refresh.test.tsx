@@ -39,7 +39,7 @@ test.each(['face','old_photo'] as const)('%s automatically uses eligible free al
  expect(screen.queryByRole('radio')).toBeNull();
  fireEvent.change(screen.getByTestId('upload-input'),{target:{files:[new File(['test'],'old.png',{type:'image/png'})]}});
  expect(body).toBeUndefined();expect(screen.queryByRole('checkbox')).toBeNull();
- expect(screen.getByText('I confirm I have the right to upload and process this image.')).toBeInTheDocument();
+ expect(screen.queryByText('I confirm I have the right to upload and process this image.')).toBeNull();
  fireEvent.submit(screen.getByTestId('upload-input').closest('form')!);
  await screen.findByTestId('r12-quote');
  expect(body!.get('mode')).toBe('free');expect(body!.get('restoration_type')).toBe(restorationType);expect(body!.get('target_long_side')).toBe('4096');expect(body!.get('consent')).toBe('true');expect(body!.get('resize_consent')).toBe('true');
