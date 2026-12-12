@@ -1,12 +1,11 @@
 import React from 'react';
 import {render,screen,fireEvent,cleanup} from '@testing-library/react';
-import {runInNewContext} from 'node:vm';
 import {AnalyticsConsent} from '@/components/AnalyticsConsent';
 import {trackEvent,GA_CONSENT_KEY} from '@/lib/analytics';
-import {ANALYTICS_HEAD} from '@/lib/analytics-head';
+import {plausibleOptions} from '@/lib/analytics-head';
 const win=window as any;
 const PLAUSIBLE_KEY='restorephoto-plausible-flow-consent-v1';
-function transform(){const g:any={URL,location:{origin:'https://restorephoto.org',hostname:'restorephoto.org'},navigator,localStorage,__fprAnalyticsTest:true};g.window=g;runInNewContext(ANALYTICS_HEAD.match(/<script>\s*([\s\S]*?)<\/script>/)![1],g);return g.plausible.o.transformRequest;}
+function transform(){return plausibleOptions().transformRequest;}
 function attempt(id:string){return trackEvent('tool_complete',{},'complete:'+id);}
 function wire(){return transform()({n:'tool_complete',u:'https://restorephoto.org/'});}
 beforeEach(()=>{localStorage.clear();sessionStorage.clear();win.__fprAnalyticsTest=true;win.__fprGaReady=false;win.plausible=jest.fn();history.replaceState({},'','/');Object.defineProperty(navigator,'globalPrivacyControl',{value:false,configurable:true});localStorage.setItem('restorephoto-cookie-choice-v2','saved');localStorage.setItem(GA_CONSENT_KEY,'granted');});

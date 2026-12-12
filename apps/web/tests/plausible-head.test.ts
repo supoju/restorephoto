@@ -1,8 +1,12 @@
-import {runInNewContext} from 'node:vm';
-import {ANALYTICS_HEAD} from '@/lib/analytics-head';
-function options(){const g:any={URL,location:{origin:'https://restorephoto.org',hostname:'restorephoto.org'}};g.window=g;runInNewContext(ANALYTICS_HEAD.match(/<script>\s*([\s\S]*?)<\/script>/)![1],g);return g.plausible.o;}
-test('owner tracker loads asynchronously exactly once',()=>{expect(ANALYTICS_HEAD.match(/<script async src=/g)).toHaveLength(1);expect(ANALYTICS_HEAD).toContain('https://plausible.shipsolo.io/js/pa-lCvv98N5Qz2jlddHZwQQq.js');});
-test('retains safe campaign attribution and coarse referring origin without private values',()=>{const o=options();const e=o.transformRequest({n:'pageview',u:'https://restorephoto.org/pricing/?utm_source=newsletter&code=secret&email=person@example.com#private',r:'https://example.org/private?email=private',p:{photo:'private'},$:{amount:100}});expect(e.u).toBe('https://restorephoto.org/pricing?utm_source=newsletter');expect(e.r).toBe('https://example.org');expect(e.p).toEqual({test_mode:'false'});expect(e.$).toBeUndefined();});
+import {readFileSync} from 'node:fs';
+import {canLoadPlausible,plausibleOptions} from '@/lib/analytics-head';
+const win=window as any;
+beforeEach(()=>{win.__fprAnalyticsTest=true;});
+afterEach(()=>{delete win.__fprAnalyticsTest;history.replaceState({},'','/');});
+const options=plausibleOptions;
+test('SSR does not contain a second analytics loader',()=>{const source=readFileSync('src/entry-server.tsx','utf8');expect(source).not.toMatch(/ANALYTICS_HEAD|clarity-consent\.js|googletagmanager\.com|cloudflareinsights\.com|plausible\.shipsolo\.io/);});
+test('an auto-pageview script is not loaded for private URLs',()=>{history.replaceState({},'','/?code=private');expect(canLoadPlausible()).toBe(false);history.replaceState({},'','/auth/complete/');expect(canLoadPlausible()).toBe(false);history.replaceState({},'','/?utm_source=newsletter');expect(canLoadPlausible()).toBe(true);});
+test('retains safe campaign attribution and coarse referring origin without private values',()=>{const o=options();const e=o.transformRequest({n:'pageview',u:'https://restorephoto.org/pricing/?utm_source=newsletter&code=secret&email=person@example.com#private',r:'https://example.org/private?email=private',p:{photo:'private'},$:{amount:100}});expect(e.u).toBe('https://restorephoto.org/pricing?utm_source=newsletter');expect(e.r).toBe('https://example.org');expect(e.p).toEqual({test_mode:'true'});expect(e.$).toBeUndefined();});
 test('never measures OAuth/API paths or arbitrary private 404 paths',()=>{const o=options();for(const path of ['/auth/complete?code=secret','/api/jobs/private'])expect(o.transformRequest({n:'pageview',u:'https://restorephoto.org'+path})).toBeNull();expect(o.transformRequest({n:'pageview',u:'https://restorephoto.org/private-user@example.org'}).u).toBe('https://restorephoto.org/404');});
 test('growth routes retain their public paths rather than being reported as 404',()=>{for(const path of ['/examples','/guides','/restore-blurry-face-photo','/restore-old-family-photos','/guides/how-to-scan-old-photos','/guides/how-to-restore-old-photos'])expect(options().transformRequest({n:'pageview',u:'https://restorephoto.org'+path+'/'}).u).toBe('https://restorephoto.org'+path);});
 test('does not auto-collect form submissions, file links or outbound payment URLs',()=>{const o=options();expect(o.formSubmissions).toBe(false);expect(o.fileDownloads).toBe(false);expect(o.outboundLinks).toBe(false);});
