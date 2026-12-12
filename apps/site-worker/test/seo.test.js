@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { JSDOM } from '../../web/node_modules/jsdom/lib/api.js';
-import worker from '../src/index.js';
+import worker, { renderSitemap } from '../src/index.js';
 
 // Controlled DOM substitute for Node only. Production uses Cloudflare HTMLRewriter.
 class TestHTMLRewriter {
@@ -35,24 +35,36 @@ test('dynamic robots and sitemap share the environment gate, never block renderi
     for (const flag of ['true', 'false', undefined, true]) {
       // www is redirected separately; inspect ops at canonical/preview hosts here.
       if (host.startsWith('www.')) continue;
-      const env = { public_indexing: flag, ASSETS: { fetch() { throw new Error('ops must not fetch stale assets'); } } };
+      const index = host === 'restorephoto.org' && flag === 'true';
+      const fixtureDate = '2025-04-03';
+      let sitemapRequests = 0;
+      const env = { public_indexing: flag, ASSETS: { fetch(request) {
+        assert.ok(index, 'only canonical production with indexing enabled may read the built sitemap');
+        assert.equal(request.url, 'https://restorephoto.org/sitemap.xml');
+        sitemapRequests++;
+        return new Response(renderSitemap(fixtureDate), { headers: { 'content-type': 'application/xml' } });
+      } } };
       const sitemap = await worker.fetch(new Request(`https://${host}/sitemap.xml`), env);
       assert.equal(sitemap.status, 200);
       assert.match(sitemap.headers.get('content-type'), /^application\/xml/);
       const xml = new JSDOM(await sitemap.text(), { contentType: 'application/xml' }).window.document;
-      assert.deepEqual([...xml.querySelectorAll('loc')].map(n => n.textContent), host === 'restorephoto.org' && flag === 'true' ? paths.map(p => `https://restorephoto.org${p}`) : []);
+      assert.deepEqual([...xml.querySelectorAll('loc')].map(n => n.textContent), index ? paths.map(p => `https://restorephoto.org${p}`) : []);
+      const guideEntries = [...xml.querySelectorAll('url')].filter(node => node.querySelector('loc').textContent === 'https://restorephoto.org/guides/how-to-restore-old-photos/');
+      assert.equal(guideEntries.length, index ? 1 : 0);
+      if (index) assert.equal(guideEntries[0].querySelector('lastmod')?.textContent, fixtureDate);
       const robots = await worker.fetch(new Request(`https://${host}/robots.txt`), env);
       assert.match(robots.headers.get('content-type'), /^text\/plain/);
       const text = await robots.text();
       assert.match(text, /Allow: \/\n/);
       assert.deepEqual(text.split('\n').filter(l => l.startsWith('Disallow:')), ['Disallow: /api$', 'Disallow: /api/']);
-      assert.equal(text.includes('Sitemap: https://restorephoto.org/sitemap.xml'), host === 'restorephoto.org' && flag === 'true');
+      assert.equal(text.includes('Sitemap: https://restorephoto.org/sitemap.xml'), index);
+      assert.equal(sitemapRequests, index ? 1 : 0);
     }
   }
 });
 
 test('error aliases and unknown HTML are hard 404 even with an ASSETS SPA fallback', async () => {
-  for (const path of ['/404', '/404.html', '/404/', '/missing', '/missing.html', '/account', '/history']) {
+  for (const path of ['/404', '/404.html', '/404/', '/missing', '/missing.html', '/account', '/history', '/photo-restorer/', '/restorephoto/', '/how-to-restore-blurry-old-photos-on-phone/', '/guides/how-to-restore-blurry-old-photos-on-phone/']) {
     for (const fallbackStatus of [200, 404, 307]) {
       const env = { public_indexing: 'true', ASSETS: { fetch: async (req) => new Response(html, { status: fallbackStatus, headers: { 'content-type': 'text/html', location: '/404', 'cache-control': 'public, max-age=3600' } }) } };
       const res = await worker.fetch(new Request(`https://restorephoto.org${path}`), env);
@@ -64,6 +76,30 @@ test('error aliases and unknown HTML are hard 404 even with an ASSETS SPA fallba
       assert.equal(doc.querySelector('meta[name="robots"]').content, 'noindex,noarchive');
       assert.equal(doc.querySelector('link[rel="canonical"]'), null);
     }
+  }
+});
+
+test('the canonical guide serves its HTML asset without dropping its canonical', async () => {
+  const url = 'https://restorephoto.org/guides/how-to-restore-old-photos/';
+  const request = new Request(url);
+  const res = await worker.fetch(request, { public_indexing: 'true', ASSETS: { fetch(actual) {
+    assert.equal(actual, request);
+    const guideHtml = html.replace('href="https://restorephoto.org/"', `href="${url}"`).replace('<h1>Page</h1>', '<h1>How to Restore Old Photos</h1>');
+    return assets(guideHtml).fetch();
+  } } });
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get('x-robots-tag'), 'index,follow');
+  const doc = new JSDOM(await res.text()).window.document;
+  assert.deepEqual([...doc.querySelectorAll('link[rel="canonical"]')].map(node => node.href), [url]);
+  assert.equal(doc.querySelector('h1').textContent, 'How to Restore Old Photos');
+});
+
+test('production sitemap rejects a missing artifact or an HTML asset fallback', async () => {
+  for (const ASSETS of [undefined, assets(), assets('', 404)]) {
+    const res = await worker.fetch(new Request('https://restorephoto.org/sitemap.xml'), { public_indexing: 'true', ASSETS });
+    assert.equal(res.status, 503);
+    assert.match(res.headers.get('content-type'), /^application\/xml/);
+    assert.doesNotMatch(await res.text(), /<loc>/);
   }
 });
 

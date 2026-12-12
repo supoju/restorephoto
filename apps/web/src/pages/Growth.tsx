@@ -5,7 +5,7 @@ import {GROWTH_PAGES,GrowthPath} from '@/lib/growth-content';
 import {PRODUCT_FACTS} from '@/lib/product-facts';
 import {ToolWorkspace} from '@/components/ToolWorkspace';
 import {ScanWorkingCopyGuidance} from '@/components/ScanWorkingCopyGuidance';
-import {OldPhotoGuide} from '@/components/OldPhotoGuide';
+import {HowToRestoreOldPhotosGuide} from '@/components/HowToRestoreOldPhotosGuide';
 import {OldPhotoPreview} from '@/components/OldPhotoPreview';
 import {ScenarioLinks} from '@/components/ScenarioLinks';
 const links=[
@@ -29,8 +29,9 @@ function FaceDetails({index}:{index:number}){
 export function GrowthPage({path}:{path:GrowthPath}){
  const p=GROWTH_PAGES[path];
  const local=path==='/restore-blurry-face-photo';
- return <article className="growth-page"><header className="growth-hero"><nav aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true"> / </span><a href="/guides/">Guides & examples</a></nav><p className="photo-eyebrow">RESTOREPHOTO · PRACTICAL PHOTO RESTORATION</p><h1>{p.h1}</h1><p>{p.description}</p>{(local||path==='/restore-old-family-photos')?null:<a className="growth-cta" data-primary-action="upload" data-analytics-cta="hero" data-analytics-destination="generator" href="/#restore-photo">Upload a photo to enhance</a>}</header>
- {path==='/guides/how-to-restore-old-photos'?<OldPhotoGuide/>:path==='/examples'?<>
+ const restorationGuide=path==='/guides/how-to-restore-old-photos';
+ return <article className="growth-page"><header className="growth-hero"><nav aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true"> / </span><a href="/guides/">Guides & examples</a></nav><p className="photo-eyebrow">RESTOREPHOTO · PRACTICAL PHOTO RESTORATION</p><h1>{p.h1}</h1><p>{p.description}</p>{(local||restorationGuide||path==='/restore-old-family-photos')?null:<a className="growth-cta" data-primary-action="upload" data-analytics-cta="hero" data-analytics-destination="generator" href="/#restore-photo">Upload a photo to enhance</a>}</header>
+ {restorationGuide?<HowToRestoreOldPhotosGuide/>:path==='/examples'?<>
   <section className="growth-copy"><h2>Three inputs. Three actual model outputs.</h2><p>These synthetic inputs are not customer photos. Each After is a real restoration output from its matching Before, not a separately generated ideal image. The family and wedding inputs were intentionally softened before processing with the model used by RestorePhoto.</p><p>Images are sized for the web. Drag the divider to see what changed; your own results may differ.</p><nav className="growth-jump" aria-label="Example categories">{RESTORATION_EXAMPLES.map(e=><a key={e.id} href={'#'+e.id}>{e.id==='portrait'?'Single portrait':e.id==='family'?'Family photo':'Wedding photo'}</a>)}</nav></section>
   <div className="growth-example-list">{RESTORATION_EXAMPLES.map((e,i)=><section id={e.id} key={e.id}><Example index={i}/><FaceDetails index={i}/><a href={i===0?'/restore-blurry-face-photo/':'/restore-old-family-photos/'}>How to approach this kind of photo →</a></section>)}</div>
   <OldPhotoPreview/><section className="growth-copy"><h2>Keep the original close</h2><p>Restoration can change fine facial details. Compare carefully and save your original alongside any result you like. For what the service can and cannot do, see the <a href="/faq/">FAQ</a>.</p></section>
@@ -50,6 +51,6 @@ export function GrowthPage({path}:{path:GrowthPath}){
  <section className="growth-copy"><h2>5. Restore the copy, then review the faces</h2><p>Upload your working copy and follow the preparation steps. {PRODUCT_FACTS.freeSize} That processing copy is not a replacement for your full-resolution master.</p><p>Compare the result against the unedited scan, particularly eyes, mouth, hair, and expression. Save an enhanced copy only if you like the result. <a href="/restore-blurry-face-photo/">Our blurry-face checklist</a> explains what to inspect; <a href="/restore-old-family-photos/">the family-album guide</a> covers group portraits.</p></section>
  <section className="growth-copy"><h2>6. Preserve the story as well as the pixels</h2><p>Use descriptive file names and record who, where, and approximately when, keeping guesses separate from known facts. Back up your archive: the National Archives recommends three copies on two types of media, with one copy off-site. An online restoration service is not your backup.</p><h2>Sources and further reading</h2><ul><li><a href="https://www.archives.gov/preservation/family-archives/digitizing">National Archives: Digitizing Family Papers and Photographs</a> — safe handling, metadata, and backups.</li><li><a href="https://www.aarp.org/personal-technology/how-to-digitize-photos">AARP: How to Digitize Your Old Paper Photos</a> — practical scanning resolution and master-file advice.</li></ul><p>Written by RestorePhoto. Scanning recommendations are distinct from the product’s upload and processing limits; check <a href="/faq/">the current FAQ</a> before uploading.</p></section>
  </>}
- {!local&&path!=='/restore-old-family-photos'&&<Start/>}<section className="growth-related"><h2>Find the task that matches your photo</h2><ScenarioLinks/></section>{path!=='/guides'&&<section className="growth-related"><h2>Keep exploring</h2><GrowthLinks/></section>}
+ {!restorationGuide&&<>{!local&&path!=='/restore-old-family-photos'&&<Start/>}<section className="growth-related"><h2>Find the task that matches your photo</h2><ScenarioLinks/></section>{path!=='/guides'&&<section className="growth-related"><h2>Keep exploring</h2><GrowthLinks/></section>}</>}
  </article>;
 }
