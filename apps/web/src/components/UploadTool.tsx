@@ -198,6 +198,31 @@ function validDownloadUrl(value: unknown): value is string {
   } catch { return false; }
 }
 
+// A job ID normally identifies the attempt. An explicit, accepted retry
+// may reuse it, so remember that retry's local key across queue recovery.
+function restorationAttempt(jobId: string, sameJobRetry = false): string | null {
+  try {
+    const key = `fpr-restoration-attempt:${jobId}`;
+    if (sameJobRetry) sessionStorage.setItem(key, generateIdempotencyKey());
+    const retry = sessionStorage.getItem(key);
+    return retry ? `${jobId}:${retry}` : jobId;
+  } catch { return null; }
+}
+
+function restorationReason(job: R12Job): {reason?: string} {
+  const details = job as R12Job & {error_code?: unknown; error?: {error_code?: unknown}};
+  const reason = flowReason(details.error?.error_code ?? details.error_code);
+  return reason === 'unknown' ? {} : {reason};
+}
+
+function recordRestorationStart(job: R12Job, sameJobRetry = false) {
+  // An accepted queue entry starts the restoration flow; a quote, an
+  // unconfirmed response, or a status read is not an accepted start.
+  if (!job.job_id || !['queued','processing','succeeded','downloaded'].includes(job.state)) return;
+  const attempt = restorationAttempt(job.job_id, sameJobRetry);
+  if (attempt) trackEvent('tool_start', restorationReason(job), `start:${attempt}`);
+}
+
 function backoffDelay(attempt: number, baseMs: number): number {
   // Exponential from baseMs up to cap. Clamp the upper end.
   const candidate = Math.min(baseMs * Math.pow(2, attempt), POLL_BACKOFF_CAP_MS);
@@ -271,8 +296,10 @@ export function UploadTool({
     }
   },[issue,live.job,live.errorCode,simulatedState]);
   const resultVisible=(image:HTMLImageElement)=>{
-    if(!live.jobId||image.naturalWidth<=0||!live.job||!['succeeded','downloaded'].includes(live.job.state))return;
-    trackEvent('tool_complete',{resumed:telemetry.current.resumed,...(telemetry.current.startedAt?{duration_ms:Date.now()-telemetry.current.startedAt}:{})},`complete:${live.jobId}`);
+    const {job, jobId, view} = live;
+    if(simulatedState||view!=='comparison'||!jobId||!job||job.job_id!==jobId||!image.isConnected||image.naturalWidth<=0||!['succeeded','downloaded'].includes(job.state))return;
+    const attempt = restorationAttempt(jobId);
+    if(attempt) trackEvent('tool_complete',{...restorationReason(job),resumed:telemetry.current.resumed,...(telemetry.current.startedAt?{duration_ms:Date.now()-telemetry.current.startedAt}:{})},`complete:${attempt}`);
   };
 
   const inputId = React.useId();
@@ -319,7 +346,6 @@ export function UploadTool({
     }
     flowId.current=generateIdempotencyKey();
     telemetry.current={startedAt:0,retries:0,selection:telemetry.current.selection+1,resumed:false};
-    trackEvent('tool_start',{input_type:'file',input_size:file.size,input_format:file.type});
     setFileName(file.name);
     setDeletedNotice(false);
     setSelectedFile(file);
@@ -685,6 +711,7 @@ export function UploadTool({
     if (result.kind !== 'ok') { if(result.kind==='error'&&result.envelope?.error_code&&result.envelope.error_code!=='STATUS_UNCONFIRMED')failed('processing',result.envelope.error_code,quote.quote_id);setQuoteConfirming(false); setLive(mapErrorToLive(result)); return; }
     const job = result.body as R12Job | null;
     if (!job?.job_id) { setQuoteConfirming(false); setLive({ ...initialLiveState, view: 'unknown', errorMessage: UNKNOWN_RESULT }); return; }
+    recordRestorationStart(job);
     setQuoteConfirming(false);
     const next = { ...initialLiveState, view: 'progress' as LiveView, jobId: job.job_id, job, pollAfterMs: job.poll_after_ms, pollCount: 0 };
     setLive(next);
@@ -887,6 +914,7 @@ export function UploadTool({
       return;
     }
     const next = (result.body || job) as R12Job;
+    if (action === 'retry' && result.body) recordRestorationStart(next, next.job_id === job.job_id);
     setResumeJobs((items) => items.map((item) => item.job_id === job.job_id ? next : item).filter((item) => item.state !== 'deleted'));
     resumeJob(next);
   };
@@ -950,7 +978,7 @@ export function UploadTool({
         {live.downloadUrl && (
           <div className="upload-tool-comparison">
           {originalPreview ? <figure><img src={originalPreview} alt="Original photo" style={{ maxWidth: '100%', height: 'auto' }} /><figcaption>Original — available only in this browser session.</figcaption></figure> : <p>Your original photo is not available in this browser session. Compare this result with the original you saved on your device.</p>}
-          <figure className="upload-tool-result"><img src={live.downloadUrl} onLoad={e=>resultVisible(e.currentTarget)} onError={()=>failed('result_fetch','RESULT_UNAVAILABLE')} alt="Restored photo" style={{ maxWidth: '100%', height: 'auto' }} /><figcaption>Review the restored photo before saving or sharing.</figcaption></figure>
+          <figure className="upload-tool-result"><img key={`${live.jobId}:${live.downloadUrl}`} src={live.downloadUrl} onLoad={e=>resultVisible(e.currentTarget)} onError={()=>failed('result_fetch','RESULT_UNAVAILABLE')} alt="Restored photo" style={{ maxWidth: '100%', height: 'auto' }} /><figcaption>Review the restored photo before saving or sharing.</figcaption></figure>
           </div>
         )}
         {live.downloadUrl && (
