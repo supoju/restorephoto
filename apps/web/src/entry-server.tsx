@@ -20,6 +20,7 @@ import { renderToString } from 'react-dom/server';
 import { Layout } from '@/components/Layout';
 import { HomePage } from '@/pages/Home';
 import { GrowthPage } from '@/pages/Growth';
+import { RestorePhotoGuide } from '@/pages/RestorePhotoGuide';
 import { ScenarioPage } from '@/pages/Scenario';
 import { scenarioMeta } from '@/lib/scenario-content';
 import { growthMeta } from '@/lib/growth-content';
@@ -35,6 +36,7 @@ import { AuthCompletionPage } from '@/pages/AuthCompletion';
 import { PhotoPreparationPage } from '@/pages/PhotoPreparation';
 import {
   homeMeta,
+  restorePhotoGuideMeta,
   pricingMeta,
   privacyMeta,
   termsMeta,
@@ -61,6 +63,7 @@ const ROUTES: Record<string, RouteRender> = {
   '/guides/how-to-restore-old-photos': { meta: growthMeta('/guides/how-to-restore-old-photos'), body: () => <GrowthPage path="/guides/how-to-restore-old-photos" />, robots: 'noindex,follow' },
   '/examples': { meta: growthMeta('/examples'), body: () => <GrowthPage path="/examples" />, robots: 'noindex,follow' },
   '/guides': { meta: growthMeta('/guides'), body: () => <GrowthPage path="/guides" />, robots: 'noindex,follow' },
+  '/guides/restorephoto': { meta: restorePhotoGuideMeta(), body: () => <RestorePhotoGuide />, robots: 'noindex,follow' },
   '/restore-blurry-face-photo': { meta: growthMeta('/restore-blurry-face-photo'), body: () => <GrowthPage path="/restore-blurry-face-photo" />, robots: 'noindex,follow' },
   '/restore-old-family-photos': { meta: growthMeta('/restore-old-family-photos'), body: () => <GrowthPage path="/restore-old-family-photos" />, robots: 'noindex,follow' },
   '/guides/how-to-scan-old-photos': { meta: growthMeta('/guides/how-to-scan-old-photos'), body: () => <GrowthPage path="/guides/how-to-scan-old-photos" />, robots: 'noindex,follow' },
