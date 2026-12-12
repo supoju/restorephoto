@@ -1,3 +1,4 @@
-// Public identifiers only. Owner approved GA4 activation and confirmed enhanced measurement OFF.
-export const gaId = process.env.GA4_MEASUREMENT_ID ?? 'G-NNVV0PM1G3';
+// Analytics is opt-in for release builds; unset or any other value is off.
+export const buildEnvironment = process.env.NEXT_PUBLIC_BUILD_ENV ?? '';
+// Retain the existing GA4 enhanced-measurement approval guard (not an ID source).
 export const enhancedMeasurementDisabled = process.env.GA4_ENHANCED_MEASUREMENT_DISABLED ?? 'true';
