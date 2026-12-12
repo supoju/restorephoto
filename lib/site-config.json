@@ -1,0 +1,11 @@
+{
+  "analyticsTags": {
+    "ga4": "G-NNVV0PM1G3",
+    "clarity": "z0ovzaxork",
+    "cloudflare": "6f0caae1b1ce4b80b28d3cc2964fb29c",
+    "plausible": {
+      "src": "https://plausible.shipsolo.io/js/script.js",
+      "domain": "restorephoto.org"
+    }
+  }
+}
