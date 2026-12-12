@@ -174,6 +174,21 @@ export function homeMeta(): PageMeta {
   };
 }
 
+export const RESTORE_PHOTO_GUIDE_HEADING = 'How to use RestorePhoto';
+
+export function restorePhotoGuideMeta(): PageMeta {
+  const canonical = absoluteUrl('/guides/restorephoto/');
+  const title = 'How to Use RestorePhoto | Quick Start';
+  const description = 'Choose the right RestorePhoto tool, select a photo, sign in with Google, review the processing details, and download your result.';
+  return {
+    title,
+    description,
+    canonical,
+    h1: RESTORE_PHOTO_GUIDE_HEADING,
+    jsonLd: jsonGraph([{ '@type': 'WebPage', '@id': canonical, url: canonical, name: title, description }])
+  };
+}
+
 export function pricingMeta(): PageMeta {
   return {
     title: `Photo Restoration Pricing | ${BRAND}`,
