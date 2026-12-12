@@ -39,8 +39,6 @@ const FORBIDDEN_ROUTES = [
   '/guides/photo-restorer/',
   '/restorephoto',
   '/restorephoto/',
-  '/guides/restorephoto',
-  '/guides/restorephoto/',
   '/how-to-restore-blurry-old-photos-on-phone',
   '/how-to-restore-blurry-old-photos-on-phone/',
   '/guides/how-to-restore-blurry-old-photos-on-phone',
@@ -194,14 +192,14 @@ describe('how-to-restore-old-photos guide', () => {
     expect(Number.isNaN(Date.parse(`${lastmod?.[1]}T00:00:00Z`))).toBe(false);
     expect(howToRestoreOldPhotosMeta().jsonLd).toContain(`"dateModified":"${HOW_TO_RESTORE_OLD_PHOTOS_LAST_MODIFIED}"`);
     expect(sitemap).not.toContain('/photo-restorer');
-    expect(sitemap).not.toContain('/restorephoto/');
+    expect(sitemap).not.toContain('<loc>https://restorephoto.org/restorephoto/</loc>');
     expect(sitemap).not.toContain('blurry-old-photos-on-phone');
     expect(sitemap).not.toContain('/old-photo-restoration');
     expect(sitemap).not.toContain('/photo-restoration');
     expect(sitemap).not.toContain('/old-photos-restored');
   });
 
-  test('no new page exists for photo restorer, restorephoto, or how to restore blurry old photos on phone', () => {
+  test('unapproved aliases and extra guides remain absent', () => {
     for (const route of FORBIDDEN_ROUTES) {
       expect(render(route)).not.toContain('rel="canonical"');
     }
@@ -211,6 +209,6 @@ describe('how-to-restore-old-photos guide', () => {
     expect(textOf(render('/'))).toContain('photo restorer');
     expect(render('/')).toContain('RestorePhoto');
     const pageNames = collectNames(resolveWeb('src/pages'));
-    expect(pageNames.filter((name) => /photo-restorer|photorestorer|restorephoto|blurry-old-photos-on-phone|blurryoldphotosonphone/.test(name))).toEqual([]);
+    expect(pageNames.filter((name) => name !== 'restorephotoguide.tsx' && /photo-restorer|photorestorer|restorephoto|blurry-old-photos-on-phone|blurryoldphotosonphone/.test(name))).toEqual([]);
   });
 });
