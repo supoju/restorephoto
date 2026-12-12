@@ -17,7 +17,7 @@
 //     cookies/index.html              <- /cookies/
 //     404.html                        <- unknown route fallback
 //     robots.txt                      <- copied from public/robots.txt
-//     sitemap.xml                     <- copied from public/sitemap.xml
+//     sitemap.xml                     <- generated from the public route list and content history
 //     llms.txt                        <- copied from public/llms.txt
 //     build/client.js                 <- copied from public/build/client.js
 //     build/styles.css                <- copied from public/build/styles.css
@@ -36,7 +36,9 @@
 // developer adds it to entry-server.tsx's ROUTES map and the prerender
 // picks it up automatically (the drift test fails if they desync).
 
+import { execFileSync } from 'node:child_process';
 import { mkdir, copyFile, writeFile, readdir, stat, rm } from 'node:fs/promises';
+import { renderSitemap } from '../../site-worker/src/index.js';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
@@ -150,6 +152,16 @@ if (!accepted.has('/')) {
   process.exit(2);
 }
 
+// Use the guide's substantive source revision, not the checkout or build date.
+const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim();
+if (git('rev-parse', '--is-shallow-repository') === 'true') {
+  throw new Error('prerender: fetch full Git history to resolve the restoration guide sitemap lastmod');
+}
+const guideLastModified = git('log', '-1', '--full-history', '--no-merges', '--format=%as', '--', 'src/components/HowToRestoreOldPhotosGuide.tsx');
+if (!/^\d{4}-\d{2}-\d{2}$/.test(guideLastModified)) {
+  throw new Error('prerender: no committed content date found for HowToRestoreOldPhotosGuide.tsx');
+}
+
 // 4. Wipe and recreate dist-static/ deterministically. We delete the
 //    directory entirely so a renamed route's stale file cannot survive
 //    from a previous build.
@@ -200,10 +212,10 @@ for (const route of accepted) {
 const notFoundHtml = render('/this-route-definitely-does-not-exist', { referrerChannel: 'direct' });
 await writeFile(resolve(outDir, '404.html'), notFoundHtml, 'utf8');
 
-// 7. Copy robots.txt, sitemap.xml, llms.txt, favicon.ico verbatim from public/.
-//    Stage 12C-R2 (P1-4): favicon.ico joins the ops set because every rendered
-//    document links it; missing it made the browser log a 404 on every route.
-for (const opsPath of ['robots.txt', 'sitemap.xml', 'llms.txt', 'favicon.ico']) {
+// 7. Emit the production sitemap. The Worker serves it only when indexing
+//    is enabled; public/sitemap.xml remains the empty local preview fallback.
+await writeFile(resolve(outDir, 'sitemap.xml'), renderSitemap(guideLastModified), 'utf8');
+for (const opsPath of ['robots.txt', 'llms.txt', 'favicon.ico']) {
   await copyFile(resolve(publicDir, opsPath), resolve(outDir, opsPath));
 }
 

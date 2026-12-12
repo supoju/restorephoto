@@ -1,6 +1,6 @@
 // RestorePhoto site edge: the sole production indexing release layer.
 // Static HTML remains noindex. Only the explicit string flag, canonical HTTPS
-// origin, nine public paths, and a successful HTML response permit indexing.
+// origin, a registered public path, and a successful HTML response permit indexing.
 // API forwarding takes precedence and preserves the original Request and every
 // response field except X-Robots-Tag. No external proxy or CORS fallback.
 // Canonical site redirects, dynamic robots/sitemap, and hard HTML 404s run before
@@ -47,6 +47,17 @@ function addHtmlSecurityHeaders(headers) {
 const PUBLIC_PATHS = ['/', '/pricing/', '/about/', '/contact/', '/privacy/', '/terms/', '/refund/', '/cookies/', '/faq/', '/examples/', '/guides/', '/restore-blurry-face-photo/', '/restore-old-family-photos/', '/guides/how-to-scan-old-photos/', '/guides/how-to-restore-old-photos/', '/guides/restorephoto/', '/tools/crop-rotate-photo/', '/restore-scratched-photos/', '/restore-faded-photos/', '/restore-old-wedding-photos/'];
 const HTML_PATHS = new Set([...PUBLIC_PATHS, '/auth/complete/']);
 const ORIGIN = 'https://restorephoto.org';
+const RESTORATION_GUIDE = '/guides/how-to-restore-old-photos/';
+
+// Prerender supplies the committed guide revision date. Passing no date
+// produces the empty response used when indexing is disabled.
+export function renderSitemap(guideLastModified) {
+  const entries = guideLastModified ? PUBLIC_PATHS.map(path => {
+    const lastmod = path === RESTORATION_GUIDE ? `<lastmod>${guideLastModified}</lastmod>` : '';
+    return `<url><loc>${ORIGIN}${path}</loc>${lastmod}</url>`;
+  }).join('') : '';
+  return `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${entries}</urlset>`;
+}
 function publicIndexing(url, env) {
   return env.public_indexing === 'true' && url.origin === ORIGIN;
 }
@@ -172,17 +183,25 @@ export default {
       return new Response(null, { status: 308, headers: { Location: location } });
     }
 
-    // Ops are generated here, never read from potentially stale static files.
+    // Gate the generated sitemap before exposing the prerendered URL set.
     if (path === '/robots.txt' || path === '/sitemap.xml') {
       const index = publicIndexing(url, env);
       const sitemap = path === '/sitemap.xml';
-      const body = sitemap
-        ? `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${index ? PUBLIC_PATHS.map(p => `<url><loc>${ORIGIN}${p}</loc></url>`).join('') : ''}</urlset>`
-        : `# HTML noindex directives remain crawlable; public rendering assets are allowed.\nUser-agent: *\nAllow: /\nDisallow: /api$\nDisallow: /api/\n${index ? `Sitemap: ${ORIGIN}/sitemap.xml\n` : ''}`;
-      return new Response(request.method === 'HEAD' ? null : body, { headers: {
+      const head = request.method === 'HEAD';
+      const headers = {
         'Content-Type': sitemap ? 'application/xml; charset=utf-8' : 'text/plain; charset=utf-8',
         'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff'
-      } });
+      };
+      if (sitemap && index) {
+        const asset = await env.ASSETS?.fetch(new Request(new URL('/sitemap.xml', url), { method: head ? 'HEAD' : 'GET' }));
+        if (asset?.status !== 200 || !/^(?:application|text)\/xml(?:\s*;|$)/i.test(asset.headers.get('content-type') || '')) {
+          return new Response(head ? null : renderSitemap(), { status: 503, headers });
+        }
+        return new Response(head ? null : asset.body, { headers });
+      }
+      const body = sitemap ? renderSitemap()
+        : `# HTML noindex directives remain crawlable; public rendering assets are allowed.\nUser-agent: *\nAllow: /\nDisallow: /api$\nDisallow: /api/\n${index ? `Sitemap: ${ORIGIN}/sitemap.xml\n` : ''}`;
+      return new Response(head ? null : body, { headers });
     }
 
     // 2. Static assets (HTML, CSS, JS, images, ops resources).
