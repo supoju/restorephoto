@@ -23,9 +23,9 @@ describe('UploadTool', () => {
     expect(container.textContent).toContain('JPG, PNG or WebP · Max 20 MB');
   });
 
-  test('upload rights confirmation appears once; risk detail belongs to the page', () => {
-    const { container } = render(<UploadTool />);
-    expect(container.textContent?.match(/I confirm I have the right to upload and process this image\./g)).toHaveLength(1);
+  test('the picker does not ask users to confirm upload rights', () => {
+    render(<UploadTool />);
+    expect(screen.queryByText('I confirm I have the right to upload and process this image.')).toBeNull();
     expect(screen.queryByRole('checkbox')).toBeNull();
     expect(screen.getByTestId('upload-input')).toHaveAttribute('hidden');
     expect(screen.getByRole('button', { name: /check my photo/i })).toBeDisabled();

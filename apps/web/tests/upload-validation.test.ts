@@ -1,13 +1,51 @@
 // Tests for src/lib/upload-validation.ts
 // Verify upload validation matches docs/api/frontend-state-map.json + docs/api/error-codes.json.
 
-import { validateUpload, MAX_BYTES_DEFAULT, ALLOWED_TYPES } from '@/lib/upload-validation';
+import { checkPhoto, validateUpload, MAX_BYTES_DEFAULT, ALLOWED_TYPES } from '@/lib/upload-validation';
 
 function makeFile(name: string, type: string, sizeBytes: number): File {
   // jsdom File constructor signature
   const parts = [new Uint8Array(sizeBytes)];
   return new File(parts, name, { type });
 }
+
+describe('local photo check', () => {
+  const png = (width: number, height: number, type = 'image/png') => {
+    const bytes = new Uint8Array(24);
+    bytes.set([137,80,78,71,13,10,26,10,0,0,0,13,73,72,68,82]);
+    const view = new DataView(bytes.buffer);
+    view.setUint32(16,width);
+    view.setUint32(20,height);
+    const file = new File([bytes],'fixture.png',{type});
+    Object.defineProperty(file,'arrayBuffer',{value:async () => bytes.buffer});
+    return file;
+  };
+  test('rejects oversize, mismatched type and excessive header dimensions', async () => {
+    await expect(checkPhoto(png(100,100),23)).rejects.toThrow(/byte limit/);
+    await expect(checkPhoto(png(100,100,'image/jpeg'))).rejects.toThrow(/matching its format/);
+    await expect(checkPhoto(png(10_000,10_000))).rejects.toThrow(/total pixels/);
+  });
+  test('requires browser decode after header inspection and releases the temporary URL', async () => {
+    const create = Object.getOwnPropertyDescriptor(URL,'createObjectURL');
+    const revoke = Object.getOwnPropertyDescriptor(URL,'revokeObjectURL');
+    const NativeImage = window.Image;
+    const release = jest.fn();
+    const decode = jest.fn().mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error('invalid pixels'));
+    Object.defineProperty(URL,'createObjectURL',{configurable:true,value:()=>'blob:fixture'});
+    Object.defineProperty(URL,'revokeObjectURL',{configurable:true,value:release});
+    window.Image = jest.fn(() => ({decode,naturalWidth:640,naturalHeight:480})) as unknown as typeof Image;
+    try {
+      await expect(checkPhoto(png(640,480))).resolves.toEqual({width:640,height:480});
+      await expect(checkPhoto(png(640,480))).rejects.toThrow(/could not decode/);
+      expect(decode).toHaveBeenCalledTimes(2);
+      expect(release).toHaveBeenCalledTimes(2);
+    } finally {
+      window.Image = NativeImage;
+      if (create) Object.defineProperty(URL,'createObjectURL',create); else Reflect.deleteProperty(URL,'createObjectURL');
+      if (revoke) Object.defineProperty(URL,'revokeObjectURL',revoke); else Reflect.deleteProperty(URL,'revokeObjectURL');
+    }
+  });
+});
 
 describe('validateUpload', () => {
   test('rejects oversize file with UPLOAD_TOO_LARGE', () => {

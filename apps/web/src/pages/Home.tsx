@@ -16,10 +16,10 @@ export function HomeBody() {
       <h1 id="hero-h1" className="archival-hero-h1">Restore old photos.<br/>Keep the memories.</h1>
       <p className="archival-hero-subhead">Give faded family photographs a fresh look. Repair visible damage, bring back contrast, and compare every detail with your original.</p>
       <button type="button" data-analytics-cta="hero" data-analytics-destination="generator" className="archival-hero-cta" data-primary-action="upload" onClick={()=>window.dispatchEvent(new Event('restorephoto:choose-file'))}>Upload an old photo</button>
-      <p className="photo-free-note">One photo free every 30 days · Google sign-in · No card required</p>
+      <p className="photo-free-note">Check your photo without signing in · One free restoration every 30 days · No card required</p>
     </section>
     <section className="restoration-workspace" aria-label="Old photo restoration">
-      <div id="restore-photo" className="archival-upload-card" data-block="upload-card"><h2 className="archival-upload-h2">Your photo, ready for another look</h2><UploadTool restorationType="old_photo" pickerPlacement="hero"/><p className="tool-workspace-footnote">Choose your photo, review the details, then confirm. Selecting a file does not start processing. <a href="/privacy/">Photo privacy</a></p></div>
+      <div id="restore-photo" className="archival-upload-card" data-block="upload-card"><h2 className="archival-upload-h2">Your photo, ready for another look</h2><UploadTool restorationType="old_photo" pickerPlacement="hero" localCheckFirst/><p className="tool-workspace-footnote">Check your photo on this device first. If you choose to restore it, review the processing details before confirming. <a href="/privacy/">Photo privacy</a></p></div>
       <div className="restoration-featured-example"><PhotoComparison example={OLD_PHOTO_EXAMPLES[0]} priority/></div>
     </section>
     <ToolCreditGuide/>
