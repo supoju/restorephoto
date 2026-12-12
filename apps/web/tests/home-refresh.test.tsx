@@ -7,15 +7,40 @@ jest.mock('@/lib/service-guard',()=>({COMMERCIAL_RELEASE_APPROVED:true,useServic
 afterEach(cleanup);
 const json=(b:unknown,s=200)=>new Response(JSON.stringify(b),{status:s});
 const quota=(free=true,credits=0)=>({credits,balances_by_version:[{catalog_version:'r12_20260911',spendable:credits}],free:{state:free?'eligible':'cooldown',available:free,daily_state:'available',next_eligible_at:null}});
-test('home has one hero CTA with no credit count, one old-photo tool and three matching whole-photo demos',()=>{
+test('home exposes portrait and whole-photo modes through the same upload entry',()=>{
  const {container}=render(<HomePage/>);
- expect(container.querySelectorAll('[data-primary-action="upload"]')).toHaveLength(1);
  const hero=container.querySelector('[data-block="hero"]')!;
- expect(hero.textContent).not.toMatch(/\bcredit/i);
+ expect(hero).toHaveTextContent(/face photo restorer/i);
+ expect(hero).not.toHaveTextContent(/\bcredit/i);
+ expect(container.querySelectorAll('[data-primary-action="upload"]')).toHaveLength(1);
  expect(container.querySelectorAll('[data-testid="upload-input"]')).toHaveLength(1);
- expect(container.querySelector('[data-testid="upload-tool"]')).toHaveAttribute('data-restoration-type','old_photo');
- expect(container.querySelectorAll('[data-example^="old-photo-"]')).toHaveLength(3);
- expect(screen.queryByRole('radio')).toBeNull();
+ expect(screen.queryByTestId('upload-picker')).not.toBeInTheDocument();
+ expect(screen.getByRole('radio',{name:'Whole photo'})).toBeChecked();
+ expect(screen.getByTestId('upload-tool')).toHaveAttribute('data-restoration-type','old_photo');
+ const portrait=screen.getByRole('radio',{name:'Portrait (Face Enhancer)'});
+ expect(hero).toContainElement(portrait);
+ fireEvent.click(portrait);
+ expect(portrait).toBeChecked();
+ expect(screen.getByTestId('upload-tool')).toHaveAttribute('data-restoration-type','face');
+ const input=screen.getByTestId('upload-input');
+ const openPicker=jest.spyOn(input,'click').mockImplementation(()=>{});
+ fireEvent.click(screen.getByRole('button',{name:'Upload an old photo'}));
+ expect(openPicker).toHaveBeenCalledTimes(1);
+ openPicker.mockRestore();
+ fireEvent.click(screen.getByRole('radio',{name:'Whole photo'}));
+ expect(screen.getByTestId('upload-tool')).toHaveAttribute('data-restoration-type','old_photo');
+ expect(screen.getByTestId('upload-input')).toBe(input);
+ expect(screen.getByRole('link',{name:'View plans'})).toHaveAttribute('href','/pricing/');
+});
+
+test('the portrait comparison slot gives guidance without substituting a synthetic pair',()=>{
+ const {container}=render(<HomePage/>);
+ const comparison=screen.getByRole('complementary',{name:'Portrait comparison'});
+ expect(comparison).toHaveTextContent(/compare the eyes, nose, and mouth/i);
+ expect(comparison).toHaveTextContent(/keep the original untouched/i);
+ expect(comparison).toHaveTextContent(/cannot reliably reconstruct missing details/i);
+ expect(comparison.querySelector('img, [role="slider"]')).toBeNull();
+ expect(container.querySelectorAll('.restoration-gallery [data-example^="old-photo-"]')).toHaveLength(3);
 });
 test('header exposes the five primary items and two native menus with separate tools',()=>{
  render(<Header currentPath="/"/>);

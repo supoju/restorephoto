@@ -1207,6 +1207,10 @@ button.hero-cta-primary[aria-disabled="true"] {
   .site-brand-wordmark { display: none; }
 }
 /* Product-first photo home; gallery grows from verified example records. */
+.home-restoration .home-portrait-modes{display:flex;justify-content:center;flex-wrap:wrap;column-gap:16px;min-width:0;border:0;padding:0;margin:0 auto 8px}
+.home-restoration .home-portrait-modes legend{margin:0 auto;padding:0;font-size:.85rem;font-weight:600}
+.home-restoration .home-portrait-modes label{display:inline-flex;align-items:center;gap:6px;min-height:44px;font-size:.875rem;cursor:pointer}
+.home-restoration .home-portrait-modes input{margin:0;accent-color:#ff6b4a}
 .photo-eyebrow{font-size:.78rem;letter-spacing:.09em;text-transform:uppercase;color:#d4b7a4;margin:0 0 12px}
 .photo-hero-actions{display:flex;gap:20px;justify-content:center;align-items:center;flex-wrap:wrap}
 .photo-secondary-cta{display:inline-flex;align-items:center;min-height:44px;color:#ead4c5;font-weight:600}
