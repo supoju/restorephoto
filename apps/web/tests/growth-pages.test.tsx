@@ -3,7 +3,15 @@ import React from 'react';
 import {renderToStaticMarkup} from 'react-dom/server.node';
 import render from '@/entry-server';
 import {HomePage,RESTORATION_EXAMPLES} from '@/pages/Home';
-const paths=['/examples','/guides','/restore-blurry-face-photo','/restore-old-family-photos','/guides/how-to-scan-old-photos'];
+const paths=['/examples','/guides','/restore-blurry-face-photo','/restore-old-family-photos','/guides/how-to-scan-old-photos','/guides/how-to-restore-old-photos'];
+test('old-photo guide route retains its canonical and links to the homepage workspace',()=>{
+ for(const path of ['/guides/how-to-restore-old-photos','/guides/how-to-restore-old-photos/']){
+  const html=render(path);
+  expect(html).toContain('<link rel="canonical" href="https://restorephoto.org/guides/how-to-restore-old-photos/">');
+  expect(html).toContain('href="/#restore-photo">Open the upload tool and restore one photo</a>');
+ }
+ expect(render('/')).toContain('id="restore-photo"');
+});
 test('blurry-face visitors see the existing comparison before the detailed selection advice',()=>{
  const html=render('/restore-blurry-face-photo');
  expect(html.indexOf('data-example="portrait"')).toBeLessThan(html.indexOf('Can a blurry face photo be restored?'));

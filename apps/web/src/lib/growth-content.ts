@@ -1,7 +1,7 @@
 import {RESTORATION_EXAMPLES} from './restoration-examples';
 import type {PageMeta} from './page-meta';
 export const GROWTH_PAGES={
- '/guides/how-to-restore-old-photos':{title:'How to Restore Old Photos: Scan, Repair, and Save | RestorePhoto',h1:'How to Restore Old Photos',description:'Protect and digitize your old photo, choose the right AI repair for a working copy, and compare the result with the untouched scan before saving.'},
+ '/guides/how-to-restore-old-photos':{title:'How to Restore Old Photos: Scan, Repair, and Save | RestorePhoto',h1:'How to Restore Old Photos',description:'Learn how to restore old photos without altering the originals: make a clear digital copy, choose the right repair, and compare the result before saving.'},
  '/examples':{title:'AI Photo Restoration Before & After Examples | RestorePhoto',h1:'See what changes. Keep what matters.',description:'Compare three synthetic portrait, family, and wedding photos with actual AI restoration outputs. Drag each divider to inspect facial details and limitations.'},
  '/guides':{title:'Photo Restoration Guides & Practical Tips | RestorePhoto',h1:'A little care. A better starting photo.',description:'Practical guides to scanning, scratched and faded prints, wedding photographs, blurry faces, and reviewing AI restoration results.'},
  '/restore-blurry-face-photo':{title:'Restore Blurry Face Photos Online | RestorePhoto',h1:'Restore Blurry Face Photos',description:'Try restoring a recognizable blurry face photo online, learn where AI can help, and compare the result carefully.'},
