@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { decodePhotoLocally } from '@/lib/upload-validation';
 import { clearPendingPhoto, pendingPhotoTicket, readPendingPhoto, savePendingPhoto } from '@/lib/pending-photo';
 import { UploadTool } from '@/components/UploadTool';
+import { AuthCompletionPage } from '@/pages/AuthCompletion';
 import { PRODUCT_FACTS } from '@/lib/product-facts';
 import type { FetchLike } from '@/lib/api-client';
 jest.mock('@/lib/service-guard', () => ({ useServiceGuard: () => ({ guard: { provider_submit_paused:false, checkout_paused:false }, loaded:true }) }));
@@ -24,7 +25,7 @@ jest.mock('@/lib/pending-photo', () => ({
 const ticket = { id: 'local-only', expiresAt: 60_000 };
 const photo = new File(['original bytes'], 'original.png', { type: 'image/png' });
 const json = (body: unknown) => new Response(JSON.stringify(body));
-const neverProcesses = (calls: string[]) => expect(calls.filter(path => path.startsWith('/api/uploads'))).toEqual([]);
+const neverProcesses = (calls: string[]) => expect(calls.filter(path => /^\/api\/(?:uploads(?:\/|$)|jobs\/)/.test(path))).toEqual([]);
 
 beforeEach(() => {
   jest.resetAllMocks();
@@ -50,6 +51,9 @@ test('home decodes before presenting sign-in, retries failed saves, and supports
   fireEvent.change(input, { target: { files: [replacement] } });
   const signIn = await screen.findByRole('button', { name: 'Sign in with Google to continue' });
   expect(screen.getByText(/check your free allowance or saved credit balance/)).toBeInTheDocument();
+  expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+  fireEvent.submit(input.closest('form')!);
+  neverProcesses(calls);
   fireEvent.click(signIn);
   await screen.findByText(/could not save or open the sign-in handoff/);
   fireEvent.click(signIn);
@@ -86,6 +90,39 @@ test('home recovery requires a verified session, retries a read failure, and res
   expect(screen.getByTestId('upload-filename')).toHaveTextContent(photo.name);
   expect(screen.getByRole('button', { name: 'Continue to review restoration' })).toBeInTheDocument();
   neverProcesses(calls);
+});
+
+test('a failed local decode on return leaves the original available for retry', async () => {
+  const calls: string[] = [];
+  const fetcher: FetchLike = async url => {
+    const path = String(url);
+    calls.push(path);
+    return json(path === '/api/auth/account' ? { authenticated: true, provider: 'google' } : { jobs: [] });
+  };
+  const saved = { ...ticket, expiresAt: Date.now() + 60_000 };
+  jest.mocked(pendingPhotoTicket).mockReturnValue(saved);
+  jest.mocked(readPendingPhoto).mockResolvedValue({ ...saved, file: photo, mode: 'old_photo' });
+  jest.mocked(decodePhotoLocally).mockRejectedValueOnce(new Error('decode failed'));
+  const restoreMode = jest.fn();
+  render(<UploadTool apiFetcher={fetcher} onRestoreHomeMode={restoreMode} />);
+  const retry = await screen.findByRole('button', { name: 'Retry recovery' });
+  expect(clearPendingPhoto).not.toHaveBeenCalled();
+  expect(restoreMode).not.toHaveBeenCalled();
+  expect(screen.queryByTestId('upload-filename')).not.toBeInTheDocument();
+  fireEvent.click(retry);
+  expect(await screen.findByText(/Photo checked in this browser/)).toBeInTheDocument();
+  expect(screen.getByTestId('upload-filename')).toHaveTextContent(photo.name);
+  expect(restoreMode).toHaveBeenCalledWith('old_photo');
+  expect(clearPendingPhoto).toHaveBeenCalledTimes(1);
+  neverProcesses(calls);
+});
+
+test('the existing sign-in completion page links back to the handoff workspace without reading the photo', async () => {
+  jest.mocked(pendingPhotoTicket).mockReturnValue({ ...ticket, expiresAt: Date.now() + 60_000 });
+  render(<AuthCompletionPage apiFetcher={async () => json({ authenticated: false })} />);
+  await screen.findByRole('heading', { name: 'Sign-in is not active.' });
+  expect(screen.getByRole('link', { name: 'Return to photo workspace' })).toHaveAttribute('href', '/#restore-photo');
+  expect(readPendingPhoto).not.toHaveBeenCalled();
 });
 
 test('expired browser handoff is cleared without reading or decoding the original', async () => {

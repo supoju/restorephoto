@@ -240,8 +240,8 @@ export function UploadTool({
   const { guard } = useServiceGuard(apiFetcher, !simulatedState);
   const submitAllowed = COMMERCIAL_RELEASE_APPROVED && guard?.provider_submit_paused === false;
   const [fileName, setFileName] = React.useState(null as string | null);
-  // Keep the selected File across the consent-required re-render. Reading the
-  // native file input again can lose its selection in a restored tab.
+  // Keep the selected File independently of the native input, which is reset
+  // after selection and cannot be repopulated by the browser handoff.
   const [selectedFile, setSelectedFile] = React.useState<File | null>(null);
   const [issue, setIssue] = React.useState(null as FileIssue | null);
   const [mode, setMode] = React.useState<'free' | 'paid'>('free');
@@ -405,6 +405,10 @@ export function UploadTool({
     setIssue(fileIssue);
     inputRef.current?.closest('.upload-tool')?.scrollIntoView?.({block:'center',behavior:'instant' as ScrollBehavior});
     if (!localPhotoFlow || fileIssue) return;
+    if (restored) {
+      setLocalCheck('passed'); // Recovery already decoded this exact File.
+      return;
+    }
     setLocalCheck('checking');
     void (async () => {
       try {
@@ -418,10 +422,8 @@ export function UploadTool({
       }
       if (!mounted.current || version !== preparationVersion.current) return;
       setLocalCheck('passed');
-      if (!restored) {
-        const session = await checkPhotoSession();
-        if (mounted.current && version === preparationVersion.current) setPhotoSession(session);
-      }
+      const session = await checkPhotoSession();
+      if (mounted.current && version === preparationVersion.current) setPhotoSession(session);
     })();
   };
   const onChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -433,12 +435,14 @@ export function UploadTool({
 
   const recoverPhoto = async () => {
     if (!onRestoreHomeMode || savingPhotoLock.current) return;
-    const version = ++preparationVersion.current;
+    let version = preparationVersion.current;
     const current = () => mounted.current && version === preparationVersion.current;
-    setHandoffError(null);
     try {
       const ticket = pendingPhotoTicket();
       if (!ticket) { setRecovery(null); return; }
+      // A pageshow with no handoff must not cancel an in-flight local check.
+      version = ++preparationVersion.current;
+      setHandoffError(null);
       setRecovery('loading');
       if (ticket.expiresAt <= Date.now()) {
         await clearPendingPhoto();
@@ -458,8 +462,17 @@ export function UploadTool({
         if (current()) setRecovery(ticket.expiresAt <= Date.now() ? 'expired' : 'missing');
         return;
       }
-      // Consume the browser handoff once restored. The form still owns the
-      // unchanged File, and only its explicit submit can prepare an upload.
+      // Keep the ticket until the original passes local validation. A failed
+      // decode must leave the browser copy available for an explicit retry.
+      if (detectFileIssue(record.file, maxBytes, allowedMime)) throw new Error('Saved photo failed validation');
+      await decodePhotoLocally(record.file);
+      if (!current()) return;
+      if (record.expiresAt <= Date.now()) {
+        await clearPendingPhoto();
+        if (current()) setRecovery('expired');
+        return;
+      }
+      // Recovery only fills the form; preparing an upload still requires submit.
       onRestoreHomeMode(record.mode);
       selectFile(record.file, true);
       const restoredVersion = preparationVersion.current;
