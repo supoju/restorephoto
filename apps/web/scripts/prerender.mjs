@@ -228,5 +228,14 @@ await copyIfExists('build');
 await copyIfExists('og');
 await copyIfExists('assets');
 
+// A successful build must leave a usable static site for the Worker.
+// Never report success when the HTML or hydration assets are absent.
+for (const required of ['index.html', '404.html', 'build/client.js', 'build/styles.css']) {
+  const output = await stat(resolve(outDir, required));
+  if (!output.isFile() || output.size === 0) {
+    throw new Error(`prerender: missing or empty static output: ${required}`);
+  }
+}
+
 console.log('prerender: wrote', accepted.size, 'routes + 404.html to', outDir);
 for (const r of accepted) console.log('  -', r);
