@@ -34,7 +34,7 @@ export function HomeBody() {
       <p className="photo-free-note">One photo free every 30 days · Google sign-in · No card required</p>
     </section>
     <section className="restoration-workspace" aria-label="Old photo restoration">
-      <div id="restore-photo" className="archival-upload-card" data-block="upload-card"><h2 className="archival-upload-h2">Your photo, ready for another look</h2><UploadTool restorationType={restorationType} pickerPlacement="hero" trackHomeFlow/><p className="tool-workspace-footnote">Choose your photo, review the details, then confirm. Selecting a file does not start processing. <a href="/privacy/">Photo privacy</a></p><p className="tool-workspace-footnote">Keep your original and compare facial features against it. AI cannot guarantee recovery of missing details.</p></div>
+      <div id="restore-photo" className="archival-upload-card" data-block="upload-card"><h2 className="archival-upload-h2">Your photo, ready for another look</h2><UploadTool restorationType={restorationType} pickerPlacement="hero" trackHomeFlow onRestoreHomeMode={setRestorationType}/><p className="tool-workspace-footnote">Choose your photo, review the details, then confirm. Selecting a file does not start processing. <a href="/privacy/">Photo privacy</a></p><p className="tool-workspace-footnote">Keep your original and compare facial features against it. AI cannot guarantee recovery of missing details.</p></div>
       <div className="restoration-featured-example"><PhotoComparison example={OLD_PHOTO_EXAMPLES[0]} priority/></div>
     </section>
     <ToolCreditGuide/>
