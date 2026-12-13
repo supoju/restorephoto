@@ -4,7 +4,8 @@ import {HomePage} from '@/pages/Home';
 import {Header} from '@/components/Header';
 test('homepage exposes only old-photo processing with one primary upload',async()=>{
  await act(async()=>{render(<HomePage/>);});
- expect(screen.getByRole('button',{name:'Upload an old photo'})).toBeInTheDocument();
+ expect(screen.getByRole('button',{name:'Choose an old photo'})).toBeEnabled();
+ expect(screen.queryByRole('combobox',{name:'Restoration mode'})).toBeNull();
  expect(screen.queryByRole('radio')).toBeNull();expect(screen.queryByRole('link',{name:'Face Enhancer'})).toBeNull();
 });
 

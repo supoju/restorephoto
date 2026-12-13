@@ -24,6 +24,7 @@
 import { render, screen, cleanup, fireEvent, act } from '@testing-library/react';
 import * as React from 'react';
 import { UploadTool } from '@/components/UploadTool';
+import { HomePage } from '@/pages/Home';
 import { PricingPage } from '@/pages/Pricing';
 import { ContactPage } from '@/pages/Contact';
 
@@ -57,6 +58,17 @@ function setViewport(width: number, height: number): void {
 
 describe('responsive — 390×844 no-horizontal-overflow', () => {
   beforeEach(() => setViewport(VIEWPORT_WIDTH, 844));
+
+  test('Home at 390px keeps one named photo chooser and announces invalid files', () => {
+    render(<HomePage />);
+    const picker = screen.getByRole('button', {name:'Choose an old photo'});
+    expect(picker).toHaveAccessibleDescription(/permission to use/);
+    expect(document.querySelectorAll('[data-primary-action="upload"]')).toHaveLength(1);
+    fireEvent.change(screen.getByLabelText('Photo file'), {target:{files:[new File([], 'empty.png', {type:'image/png'})]}});
+    expect(screen.getByTestId('upload-issue')).toHaveAttribute('aria-live','polite');
+    expect(screen.getByRole('button',{name:'Choose a different file'})).toBeEnabled();
+    expect(document.body.scrollWidth).toBeLessThanOrEqual(VIEWPORT_WIDTH + 1);
+  });
 
   test('UploadTool at 390px does not introduce horizontal overflow', () => {
     render(<UploadTool />);

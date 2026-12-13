@@ -7,25 +7,25 @@ jest.mock('@/lib/service-guard',()=>({COMMERCIAL_RELEASE_APPROVED:true,useServic
 afterEach(cleanup);
 const json=(b:unknown,s=200)=>new Response(JSON.stringify(b),{status:s});
 const quota=(free=true,credits=0)=>({credits,balances_by_version:[{catalog_version:'r12_20260911',spendable:credits}],free:{state:free?'eligible':'cooldown',available:free,daily_state:'available',next_eligible_at:null}});
-test('home exposes both restoration types in the hero alongside a single upload entry and keeps the whole-photo demos',()=>{
+test('home defaults to old-photo restoration with one chooser and keeps the whole-photo demos',()=>{
  const {container}=render(<HomePage/>);
  expect(container.querySelectorAll('[data-primary-action="upload"]')).toHaveLength(1);
  const hero=container.querySelector<HTMLElement>('[data-block="hero"]')!;
- const mode=within(hero).getByRole('combobox',{name:'Restoration mode'});
- expect(hero.textContent).not.toMatch(/\bcredit/i);
- expect(hero).toHaveTextContent('face photo restorer');
- expect(mode).toHaveValue('old_photo');
- expect(within(hero).getByRole('option',{name:'Face Enhancer'})).toHaveValue('face');
- expect(within(hero).getByRole('button',{name:'Upload an old photo'})).toHaveAttribute('data-primary-action','upload');
+ expect(within(hero).queryByRole('combobox')).toBeNull();
+ expect(hero).not.toHaveTextContent(/credits per successful paid photo|Face Enhancer/);
+ expect(hero).toHaveTextContent('Repair visible damage');
+ expect(within(hero).getAllByRole('button')).toHaveLength(1);
+ expect(within(hero).getByRole('button',{name:'Choose an old photo'})).toHaveAttribute('data-primary-action','upload');
+ expect(within(hero).queryByRole('checkbox')).toBeNull();
+ expect(within(hero).queryByRole('link',{name:/plans/i})).toBeNull();
  const input=screen.getByTestId('upload-input');
  expect(screen.getByTestId('upload-tool')).toHaveAttribute('data-restoration-type','old_photo');
- fireEvent.change(mode,{target:{value:'face'}});
- expect(screen.getByTestId('upload-tool')).toHaveAttribute('data-restoration-type','face');
+ expect(within(hero).queryByRole('button',{name:/check my photo|face enhancer|view plans/i})).toBeNull();
  expect(screen.getAllByTestId('upload-input')).toEqual([input]);
  expect(screen.queryByTestId('upload-picker')).toBeNull();
  const openPicker=jest.spyOn(input,'click').mockImplementation(()=>{});
  try {
-  fireEvent.click(within(hero).getByRole('button',{name:'Upload a photo'}));
+  fireEvent.click(within(hero).getByRole('button',{name:'Choose an old photo'}));
   expect(openPicker).toHaveBeenCalledTimes(1);
  } finally { openPicker.mockRestore(); }
  expect(screen.getByText('Keep your original and compare facial features against it. AI cannot guarantee recovery of missing details.')).toBeInTheDocument();

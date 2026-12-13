@@ -22,19 +22,17 @@ export function HomeBody() {
     <section className="restoration-hero" aria-labelledby="hero-h1" data-block="hero">
       <p className="photo-eyebrow">OLD PHOTOS. REAL CONNECTIONS.</p>
       <h1 id="hero-h1" className="archival-hero-h1">Restore old photos.<br/>Keep the memories.</h1>
-      <p className="archival-hero-subhead">Repair fading and scratches across an old photo, or use our face photo restorer to sharpen a recognizable face.</p>
-      <label className="restoration-hero-mode">
-        <span>Restoration mode</span>
-        <select value={restorationType} onChange={event=>setRestorationType(event.currentTarget.value === 'face' ? 'face' : 'old_photo')}>
-          <option value="old_photo">Old Photo Restoration</option>
-          <option value="face">Face Enhancer</option>
-        </select>
-      </label>
-      <button type="button" data-analytics-cta="hero" data-analytics-destination="generator" className="archival-hero-cta" data-primary-action="upload" onClick={()=>window.dispatchEvent(new Event('restorephoto:choose-file'))}>{restorationType === 'face' ? 'Upload a photo' : 'Upload an old photo'}</button>
-      <p className="photo-free-note">One photo free every 30 days · Google sign-in · No card required</p>
+      <p className="archival-hero-subhead">Repair visible damage, fading and scratches in family photographs.</p>
+      <div id="restore-photo" className="archival-upload-card" data-block="upload-card">
+        <UploadTool restorationType={restorationType} pickerPlacement="hero" trackHomeFlow onRestoreHomeMode={setRestorationType}/>
+      </div>
     </section>
     <section className="restoration-workspace" aria-label="Old photo restoration">
-      <div id="restore-photo" className="archival-upload-card" data-block="upload-card"><h2 className="archival-upload-h2">Your photo, ready for another look</h2><UploadTool restorationType={restorationType} pickerPlacement="hero" trackHomeFlow onRestoreHomeMode={setRestorationType}/><p className="tool-workspace-footnote">Choose your photo, review the details, then confirm. Selecting a file does not start processing. <a href="/privacy/">Photo privacy</a></p><p className="tool-workspace-footnote">Keep your original and compare facial features against it. AI cannot guarantee recovery of missing details.</p></div>
+      <div className="archival-upload-card">
+        <h2 className="archival-upload-h2">Your photo, ready for another look</h2>
+        <p className="tool-workspace-footnote">Choose your photo, review the details, then confirm. Selecting a file does not start processing. <a href="/privacy/">Photo privacy</a></p>
+        <p className="tool-workspace-footnote">Keep your original and compare facial features against it. AI cannot guarantee recovery of missing details.</p>
+      </div>
       <div className="restoration-featured-example"><PhotoComparison example={OLD_PHOTO_EXAMPLES[0]} priority/></div>
     </section>
     <ToolCreditGuide/>
