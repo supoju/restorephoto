@@ -29,6 +29,28 @@ export type Validated =
       debitOutcome: 'zero';
     };
 
+/** Run after the size and MIME checks. Read and decode locally; never re-encode the original. */
+export async function decodePhotoLocally(file: File): Promise<void> {
+  const bytes = new Uint8Array(await file.slice(0, 12).arrayBuffer());
+  const matches = (offset: number, signature: number[]) => signature.every((byte, i) => bytes[offset + i] === byte);
+  const signatureMatches = file.type === 'image/png'
+    ? matches(0, [137, 80, 78, 71, 13, 10, 26, 10])
+    : file.type === 'image/webp'
+    ? matches(0, [82, 73, 70, 70]) && matches(8, [87, 69, 66, 80])
+    : (file.type === 'image/jpeg' || file.type === 'image/jpg') && matches(0, [255, 216, 255]);
+  if (!signatureMatches) throw new Error('Photo contents do not match its format');
+  const url = URL.createObjectURL(file);
+  const image = new Image();
+  try {
+    image.src = url;
+    await image.decode();
+    if (!image.naturalWidth || !image.naturalHeight) throw new Error('Missing photo dimensions');
+  } finally {
+    image.removeAttribute('src');
+    URL.revokeObjectURL(url);
+  }
+}
+
 export interface UploadRuleOptions {
   maxBytes?: number;
   allowedTypes?: readonly string[];
