@@ -48,6 +48,13 @@ try{
  await page.getByRole('button',{name:'Download result',exact:true}).click();
  // Check actual transform on failure properties, not just application invocation.
  await page.evaluate(()=>window.harness.trackEvent('tool_error',{stage:'processing',reason:'provider_error',filename:'private-fixture.png',job_id:'private-job',error_message:'private raw error'},'failed:private-failure'));
+ // Exercise the shared SDK allowlist independently of the application filter.
+ await page.evaluate(()=>{
+  const privateProps={filename:'private-fixture.png',image_url:'/private-result.png',task_id:'private-job',account_id:'private-account',error_message:'private raw error'};
+  window.plausible('home_result_displayed',{props:{...privateProps,reason:'network_error'}});
+  window.plausible('home_result_not_displayed',{props:{...privateProps,reason:'image_load_failed'}});
+  window.plausible('home_result_not_displayed',{props:{reason:'private raw error'}});
+ });
  await page.waitForFunction(()=>window.plausible.l);await page.waitForTimeout(2000);
  const beforeBlocked=sent.filter(e=>!['pageview','engagement'].includes(e.n)).length;
  assert.equal(await page.evaluate(()=>{Object.defineProperty(navigator,'globalPrivacyControl',{value:true,configurable:true});const attempt=window.harness.trackEvent('tool_complete',{},'complete:gpc');window.plausible('tool_complete',{props:{test_mode:'true'}});return attempt;}),false);
@@ -58,7 +65,16 @@ try{
  const business=sent.filter(e=>!['pageview','engagement'].includes(e.n));const counts=Object.fromEntries([...new Set(business.map(e=>e.n))].map(n=>[n,business.filter(e=>e.n===n).length]));
  for(const name of ['tool_start','photo_upload_success','tool_submit','tool_complete','result_download','tool_error'])assert.equal(counts[name],1,name);
  for(const e of sent){assert.equal(e.p.test_mode,'true');assert.equal(e.r,'https://www.google.com','coarse search attribution is retained without query/path');}
+ assert.ok(sent.some(e=>e.n==='pageview'&&new URL(e.u).pathname==='/'),'existing pageview identifies a homepage visit');
+ assert.equal(new URL(business.find(e=>e.n==='tool_submit').u).pathname,'/','existing submission is attributed to the homepage');
  assert.deepEqual(business.find(e=>e.n==='tool_error').p,{test_mode:'true',stage:'processing',reason:'provider_error'});
+ assert.equal(counts.home_result_displayed,1);
+ assert.deepEqual(business.find(e=>e.n==='home_result_displayed').p,{test_mode:'true'});
+ const undisplayed=business.filter(e=>e.n==='home_result_not_displayed');
+ assert.equal(undisplayed.length,2);
+ assert.ok(undisplayed.some(e=>e.p.reason==='image_load_failed'));
+ for(const e of undisplayed)assert.deepEqual(e.p,e.p.reason==='image_load_failed'?{test_mode:'true',reason:'image_load_failed'}:{test_mode:'true'});
+ assert.equal(undisplayed.filter(e=>!Object.hasOwn(e.p,'reason')).length,1);
  assert.ok(!JSON.stringify(sent).match(/private|filename|job_id|quote_id|token|error_message/));assert.ok(acks.length>=sent.length&&acks.every(s=>s===202),'ingest responses: '+JSON.stringify({sent:sent.length,acks}));
  if(!live)assert.deepEqual(received,sent);
  const evidence={mode:live?'explicit-test-marked-live-ingest':'local-http-collector',sdkSha256:createHash('sha256').update(sdk).digest('hex'),counts,events:sent,responseStatuses:acks,collectorReceived:live?undefined:received,unmarkedAutomationRequests:0,legacyConsentBusinessEvents:0,gpcBusinessEvents:0,withdrawnBusinessEvents:0,explicitConsentViaSettings:true,realDocumentReloadRecovery:true,paidInferenceCalls:0};

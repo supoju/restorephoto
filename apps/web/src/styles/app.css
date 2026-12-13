@@ -1227,6 +1227,9 @@ button.hero-cta-primary[aria-disabled="true"] {
 @media(max-width:800px){.photo-value-grid,.photo-plan-grid{grid-template-columns:1fr 1fr}.photo-hero-actions{gap:10px 20px}.photo-example-gallery{margin-top:8px}}
 @media(max-width:480px){.photo-value-grid,.photo-plan-grid{grid-template-columns:1fr}.photo-value-grid article,.photo-plan-grid article{padding:20px}.photo-eyebrow{font-size:.7rem}.photo-result-note{text-align:left}.photo-example-gallery h3{font-size:1.1rem}}
 
+.home-restoration .restoration-hero-mode{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 10px;margin:0 auto 12px;font-size:.875rem}
+.home-restoration .restoration-hero-mode select{max-width:100%;min-height:44px;padding:6px 10px;border:1px solid #a8846f;border-radius:6px;background:#211e1c;color:#f9f1e8;font:inherit}
+.home-restoration .restoration-hero-mode select:focus-visible{outline:2px solid #ffc49e;outline-offset:2px}
 .home-archival #restore-photo{scroll-margin-top:90px}
 @media(max-width:899px){.home-archival .photo-example-gallery{order:-1}.home-archival #restore-photo{scroll-margin-top:140px}}
 .home-archival .upload-tool-processing{border:1px solid #59413c;border-radius:10px;padding:10px 14px;margin:12px 0}
