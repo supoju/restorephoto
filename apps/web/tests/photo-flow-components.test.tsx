@@ -5,6 +5,7 @@ const evidence:any[]=[];
 afterAll(()=>{if(process.env.PHOTO_FLOW_EVIDENCE){mkdirSync(dirname(process.env.PHOTO_FLOW_EVIDENCE),{recursive:true});writeFileSync(process.env.PHOTO_FLOW_EVIDENCE,JSON.stringify(evidence,null,2));}});
 import {act,fireEvent,render,screen,cleanup,waitFor} from '@testing-library/react';
 import {UploadTool} from '@/components/UploadTool';
+import {HomeBody} from '@/pages/Home';
 import {GA_CONSENT_KEY} from '@/lib/analytics';
 import type {FetchLike} from '@/lib/api-client';
 jest.mock('@/lib/service-guard',()=>({COMMERCIAL_RELEASE_APPROVED:true,useServiceGuard:()=>({guard:{provider_submit_paused:false}})}));
@@ -32,6 +33,7 @@ test('full flow: actual prepare success, result usable, duplicate callbacks/down
  await act(async()=>{fireEvent.click(screen.getByRole('button',{name:'Download result'}));});
  expect(count('tool_complete')).toBe(1);expect(count('result_download')).toBe(1);
  expect(JSON.stringify(win.plausible.mock.calls)).not.toMatch(/private|filename|url|job_id|quote_id/);
+ expect(names().filter((name:string)=>name.startsWith('home_'))).toEqual([]);
 });
 test('upload failure reports upload reason, never upload success',async()=>{prepareError='RATE_LIMITED';render(<UploadTool apiFetcher={api}/>);await upload();expect(count('photo_upload_success')).toBe(0);expect(win.plausible).toHaveBeenCalledWith('tool_error',{props:{stage:'upload',reason:'rate_limited',test_mode:'true'}});});
 test('terminal provider failure reports processing once',async()=>{terminal={...job,state:'failed',phase:'terminal',result_available:false,error:{error_code:'PROVIDER_ERROR'}};render(<UploadTool apiFetcher={api}/>);await submit();await waitFor(()=>expect(screen.getByTestId('upload-tool')).toHaveAttribute('data-view','failure'));expect(count('tool_complete')).toBe(0);expect(count('tool_error')).toBe(1);expect(win.plausible).toHaveBeenCalledWith('tool_error',{props:{stage:'processing',reason:'provider_error',test_mode:'true'}});});
@@ -50,4 +52,103 @@ test('a new user task has a new quote/job and counts separately in the same tab'
  for(const suffix of ['1','2']){const q={...quote,quote_id:'private-quote'+suffix},j={...job,job_id:'private-job'+suffix};const next:FetchLike=async(i,o)=>{const p=String(i);if(p==='/api/uploads/prepare')return json(q,201);if(p==='/api/uploads')return json({...j,state:'queued',phase:'waiting'},202);if(p==='/api/jobs/'+j.job_id)return json(j);return api(i,o);};const v=render(<UploadTool apiFetcher={next}/>);await submit();await visible();await act(async()=>{fireEvent.click(screen.getByRole('button',{name:'Download result'}));});v.unmount();}
  expect(count('photo_upload_success')).toBe(2);expect(count('tool_complete')).toBe(2);expect(count('result_download')).toBe(2);expect(count('tool_error')).toBe(0);
 });
-test('provider timeout handled by internal retry is not a terminal failure or new task',async()=>{internalRetry=true;render(<UploadTool apiFetcher={api}/>);await submit();await visible();expect(pollCount).toBeGreaterThanOrEqual(2);expect(count('photo_upload_success')).toBe(1);expect(count('tool_submit')).toBe(1);expect(count('tool_complete')).toBe(1);expect(count('tool_error')).toBe(0);});
+test('provider timeout handled by internal retry is not a terminal failure or new task',async()=>{internalRetry=true;render(<UploadTool apiFetcher={api} trackHomeFlow/>);await submit();await visible();expect(pollCount).toBeGreaterThanOrEqual(2);expect(count('photo_upload_success')).toBe(1);expect(count('tool_submit')).toBe(1);expect(count('tool_complete')).toBe(1);expect(count('tool_error')).toBe(0);expect(count('home_restoration_started')).toBe(1);expect(count('home_result_not_displayed')).toBe(0);});
+
+const homeEvents=()=>names().filter((name:string)=>name.startsWith('home_'));
+
+test('home visit is once per mount, including Strict Mode and mode changes', async()=>{
+ const view=render(<React.StrictMode><HomeBody/></React.StrictMode>);
+ await act(async()=>{fireEvent.change(screen.getByRole('combobox',{name:'Restoration mode'}),{target:{value:'face'}});});
+ expect(homeEvents()).toEqual(['home_visit']);
+ view.unmount();
+ await act(async()=>{render(<HomeBody/>);});
+ expect(homeEvents()).toEqual(['home_visit','home_visit']);
+});
+
+test('home start waits for acceptance and display waits for a loaded result',async()=>{
+ let accept!:()=>void;
+ const accepted=new Promise<void>(resolve=>{accept=resolve;});
+ const fetcher:FetchLike=async(i,o)=>{if(String(i)==='/api/uploads')await accepted;return api(i,o);};
+ const view=render(<UploadTool apiFetcher={fetcher} trackHomeFlow/>);
+ await upload();
+ expect(homeEvents()).toEqual([]);
+ fireEvent.click(screen.getByRole('button',{name:'Confirm restoration'}));
+ expect(homeEvents()).toEqual([]);
+ await act(async()=>{accept();});
+ const image=await screen.findByRole('img',{name:'Restored photo'});
+ view.rerender(<UploadTool apiFetcher={fetcher} trackHomeFlow restorationType="old_photo"/>);
+ fireEvent.load(image);
+ expect(homeEvents()).toEqual(['home_restoration_started']);
+ await visible();
+ expect(homeEvents()).toEqual(['home_restoration_started','home_result_displayed']);
+ expect(win.plausible).toHaveBeenCalledWith('home_result_displayed',{props:{test_mode:'true'}});
+ expect(JSON.stringify(win.plausible.mock.calls)).not.toMatch(/private|filename|url|job_id|quote_id/);
+});
+
+test('home reports confirmed provider termination once with an allowed reason',async()=>{
+ terminal={...job,state:'failed',phase:'terminal',result_available:false,error:{error_code:'PROVIDER_ERROR'}};
+ const view=render(<UploadTool apiFetcher={api} trackHomeFlow/>);
+ await submit();
+ await waitFor(()=>expect(count('home_result_not_displayed')).toBe(1));
+ view.rerender(<UploadTool apiFetcher={api} trackHomeFlow restorationType="old_photo"/>);
+ expect(homeEvents()).toEqual(['home_restoration_started','home_result_not_displayed']);
+ expect(win.plausible).toHaveBeenCalledWith('home_result_not_displayed',{props:{test_mode:'true',reason:'provider_error'}});
+});
+
+test('home reports a preview image error once and can still observe a later successful display',async()=>{
+ render(<UploadTool apiFetcher={api} trackHomeFlow/>);
+ await submit();
+ const image=await screen.findByRole('img',{name:'Restored photo'});
+ fireEvent.error(image);fireEvent.error(image);
+ expect(homeEvents()).toEqual(['home_restoration_started','home_result_not_displayed']);
+ expect(win.plausible).toHaveBeenCalledWith('home_result_not_displayed',{props:{test_mode:'true',reason:'image_load_failed'}});
+ await visible();
+ expect(count('home_result_displayed')).toBe(1);
+});
+
+test('home reports an expired preview grant without reporting a display',async()=>{
+ downloadError=true;
+ render(<UploadTool apiFetcher={api} trackHomeFlow/>);
+ await submit();
+ await waitFor(()=>expect(count('home_result_not_displayed')).toBe(1));
+ expect(screen.queryByRole('img',{name:'Restored photo'})).toBeNull();
+ expect(homeEvents()).toEqual(['home_restoration_started','home_result_not_displayed']);
+ expect(win.plausible).toHaveBeenCalledWith('home_result_not_displayed',{props:{test_mode:'true',reason:'result_unavailable'}});
+});
+
+test('home does not classify an unconfirmed status or leaving as a failure',async()=>{
+ unknownStatus=true;
+ const view=render(<UploadTool apiFetcher={api} trackHomeFlow/>);
+ await submit();
+ await waitFor(()=>expect(screen.getByTestId('upload-tool')).toHaveAttribute('data-view','unknown'));
+ view.unmount();
+ expect(homeEvents()).toEqual(['home_restoration_started']);
+});
+
+test('home counts a confirmed saved-job cancellation without inventing a start',async()=>{
+ recover=true;
+ terminal={...job,state:'queued',phase:'waiting',cancelable:true};
+ render(<UploadTool apiFetcher={api} trackHomeFlow/>);
+ const button=await screen.findByRole('button',{name:'Cancel waiting job'});
+ await act(async()=>{fireEvent.click(button);});
+ expect(homeEvents()).toEqual(['home_result_not_displayed']);
+ expect(win.plausible).toHaveBeenCalledWith('home_result_not_displayed',{props:{test_mode:'true',reason:'cancelled'}});
+});
+
+test('home visit and restoration events are blocked without Plausible consent',async()=>{
+ localStorage.removeItem('restorephoto-plausible-flow-consent-v1');
+ const home=render(<HomeBody/>);
+ home.unmount();
+ render(<UploadTool apiFetcher={api} trackHomeFlow/>);
+ await submit();await visible();
+ expect(win.plausible).not.toHaveBeenCalled();
+});
+
+test('home collector failure does not interrupt the restoration or repeat event attempts',async()=>{
+ win.plausible=jest.fn(()=>{throw Error('collector unavailable');});
+ render(<UploadTool apiFetcher={api} trackHomeFlow/>);
+ await submit();await visible();
+ await act(async()=>{fireEvent.click(screen.getByRole('button',{name:'Download result'}));});
+ expect(window.open).toHaveBeenCalledTimes(1);
+ expect(homeEvents()).toEqual(['home_restoration_started','home_result_displayed']);
+});
