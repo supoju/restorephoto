@@ -264,7 +264,10 @@ export function UploadTool({
   const [resumeError, setResumeError] = React.useState<string | null>(null);
   const [resumeNeedsRefresh, setResumeNeedsRefresh] = React.useState(false);
   const [actionBusy, setActionBusy] = React.useState(false);
-  const [originalPreview, setOriginalPreview] = React.useState<string | null>(null);
+  const [preview, setPreview] = React.useState<{ file: File; url: string } | null>(null);
+  const previewFile = !localPhotoFlow || (localCheck === 'passed' && !issue) ? selectedFile : null;
+  const originalPreview = preview && preview.file === previewFile ? preview.url : null;
+  const homeActionRef = React.useRef<HTMLButtonElement>(null);
   const [deletedNotice, setDeletedNotice] = React.useState(false);
   const [quoteConfirming, setQuoteConfirming] = React.useState(false);
   const [live, setLive] = React.useState<LiveState>(initialLiveState);
@@ -329,11 +332,21 @@ export function UploadTool({
   const inputRef = React.useRef<HTMLInputElement | null>(null);
   const liveRegionRef = React.useRef<HTMLDivElement | null>(null);
   React.useEffect(() => {
-    if (!selectedFile || typeof URL.createObjectURL !== 'function') { setOriginalPreview(null); return; }
-    const url = URL.createObjectURL(selectedFile);
-    setOriginalPreview(url);
+    if (!previewFile || typeof URL.createObjectURL !== 'function') { setPreview(null); return; }
+    let url: string;
+    try {
+      url = URL.createObjectURL(previewFile);
+    } catch {
+      setPreview(null);
+      if (localPhotoFlow) {
+        setIssue({ code: 'UPLOAD_REJECTED' });
+        setLocalCheck('idle');
+      }
+      return;
+    }
+    setPreview({ file: previewFile, url });
     return () => URL.revokeObjectURL(url);
-  }, [selectedFile]);
+  }, [previewFile, localPhotoFlow]);
   React.useEffect(() => {
     const open = () => inputRef.current?.click();
     window.addEventListener('restorephoto:choose-file', open);
@@ -375,6 +388,8 @@ export function UploadTool({
       setRecovery(null);
       setHandoffError(null);
       setLocalCheck('idle');
+      setPreview(null);
+      setResizeConsent(false);
       setPhotoSession(restored ? 'signed-in' : 'unknown');
       setLive(initialLiveState);
       setUpgradeOpen(false);
@@ -430,7 +445,7 @@ export function UploadTool({
     const file = e.currentTarget.files?.[0];
     // Allow choosing the same file again after an error or after clearing.
     e.currentTarget.value = '';
-    if (file && !savingPhotoLock.current) selectFile(file);
+    if (file && !savingPhotoLock.current && !prepareLock.current) selectFile(file);
   };
 
   const recoverPhoto = async () => {
@@ -731,7 +746,8 @@ export function UploadTool({
   // The home check and sign-in do not depend on provider availability.
   // Only the existing authenticated prepare path is subject to that gate.
   const submitDisabled = preparing || !submitAllowed || !!issue || !fileName || live.view !== 'upload' ||
-    (localPhotoFlow && (localCheck !== 'passed' || photoSession !== 'signed-in' || savingPhoto || recovery === 'loading'));
+    (localPhotoFlow && (localCheck !== 'passed' || photoSession !== 'signed-in' || savingPhoto || !!recovery ||
+      (live.errorCode === 'NORMALIZATION_CONSENT_REQUIRED' && !resizeConsent)));
 
   // Reset file input when the user clicks "Try another photo".
   const reset = () => {
@@ -1066,7 +1082,7 @@ export function UploadTool({
     // belongs to this saved job. Never present an unrelated image as before.
     setSelectedFile(null);
     setFileName(null);
-    setOriginalPreview(null);
+    setPreview(null);
     setLive({ ...initialLiveState, view: stateToView(job.state, job.phase), jobId: job.job_id, job, pollAfterMs: job.poll_after_ms,
       ...(job.state === 'expired' ? { errorCode: 'ASSET_EXPIRED', errorMessage: 'This result is no longer available for download. Upload the photo again to start a new restoration.' } : {})
     });
@@ -1288,13 +1304,63 @@ export function UploadTool({
     );
   }
 
+  // The home picker, local check, sign-in and explicit prepare share one control.
+  // Only the verified review step is a submit button.
+  const recovering = recovery === 'loading';
+  const retryRecovery = recovery === 'retry';
+  const savedLogin = recovery === 'signed-out';
+  const pickPhoto = !recovering && !retryRecovery && !savedLogin && (!selectedFile || !!issue || recovery === 'expired' || recovery === 'missing');
+  const checking = !pickPhoto && !recovery && (localCheck === 'checking' || photoSession === 'unknown');
+  const signIn = savedLogin || (!recovery && !issue && localCheck === 'passed' && photoSession === 'signed-out');
+  const retrySession = !recovery && !issue && !!selectedFile && photoSession === 'error';
+  const review = !recovery && !issue && !!selectedFile && localCheck === 'passed' && photoSession === 'signed-in';
+  const homeBusy = preparing || savingPhoto || recovering || checking;
+  const homeLabel = savingPhoto ? 'Opening sign-in…'
+    : preparing ? 'Preparing your photo…'
+    : recovering ? 'Recovering your photo…'
+    : retryRecovery ? 'Retry recovery'
+    : pickPhoto ? issue ? ctaLabel : restorationType === 'old_photo' ? 'Choose an old photo' : 'Choose a photo'
+    : checking ? localCheck === 'checking' ? 'Checking your photo…' : 'Checking sign-in…'
+    : signIn ? 'Sign in with Google to continue'
+    : retrySession ? 'Retry sign-in check'
+    : 'Continue to review restoration';
+  const homeAction = localPhotoFlow && (
+    <div className="home-photo-actions">
+      <button ref={homeActionRef} type={review ? 'submit' : 'button'}
+        className="archival-hero-cta" data-primary-action="upload" data-testid="upload-cta"
+        data-analytics-cta={pickPhoto ? 'hero' : undefined} data-analytics-destination={pickPhoto ? 'generator' : undefined}
+        aria-describedby={`${inputId}-conditions ${inputId}-rights`} aria-busy={homeBusy}
+        disabled={homeBusy || (review && submitDisabled)}
+        onClick={review ? undefined : () => {
+          if (pickPhoto) inputRef.current?.click();
+          else if (retryRecovery) void recoverPhoto();
+          else if (signIn) void beginPhotoLogin(savedLogin);
+          else if (retrySession) selectFile(selectedFile);
+        }}>{homeLabel}</button>
+      {(selectedFile || recovery || handoffError) && <div className="home-photo-secondary">
+        {!pickPhoto && <button type="button" className="upload-tool-link" disabled={preparing || savingPhoto} onClick={() => inputRef.current?.click()}>Change photo</button>}
+        {savedLogin && <button type="button" className="upload-tool-link" disabled={savingPhoto} onClick={() => void recoverPhoto()}>Retry recovery</button>}
+        <button type="button" className="upload-tool-link" disabled={preparing || savingPhoto} onClick={() => {
+          selectFile(null);
+          onRestoreHomeMode?.('old_photo');
+          requestAnimationFrame(() => homeActionRef.current?.focus());
+        }}>{checking || recovering ? 'Cancel' : 'Clear photo'}</button>
+      </div>}
+    </div>
+  );
+
   // Default: interactive form (live.view === 'upload')
   return (
     <section className="upload-tool" data-testid="upload-tool" data-view="upload" data-restoration-type={restorationType} data-selected={String(!!selectedFile)}>
       {deletedNotice && <p role="status">Photo deletion requested. This result is no longer available here. Your payment and usage records are retained separately.</p>}
       <form className="upload-tool-form" onSubmit={onSubmit} noValidate>
-        {(pickerPlacement==='inline'||selectedFile||(localPhotoFlow && recovery))&&<button type="button" className="upload-tool-picker" data-testid="upload-picker" disabled={preparing || savingPhoto} onClick={()=>inputRef.current?.click()}>{selectedFile?'Change photo':restorationType==='old_photo'?'Upload an old photo':'Upload a photo'}</button>}
-        {localPhotoFlow && (selectedFile || recovery || handoffError) && <button type="button" className="upload-tool-link" disabled={preparing || savingPhoto} onClick={() => selectFile(null)}>Clear photo</button>}
+        {!localPhotoFlow && (pickerPlacement==='inline'||selectedFile)&&<button type="button" className="upload-tool-picker" data-testid="upload-picker" disabled={preparing || savingPhoto} onClick={()=>inputRef.current?.click()}>{selectedFile?'Change photo':restorationType==='old_photo'?'Upload an old photo':'Upload a photo'}</button>}
+        {localPhotoFlow && <div className="home-photo-conditions" id={`${inputId}-conditions`}>
+          <p>{PRODUCT_FACTS.freeLogin}</p>
+          <p>Both tools share this allowance. It renews 30 days after a successful free result and does not accumulate. Daily availability is limited.</p>
+          <p>We check and preview your photo in this browser. Nothing is uploaded and no free photo or credits are used during this check.</p>
+          <p>Only upload photos you own or have permission to use.</p>
+        </div>}
         <input
           ref={inputRef}
           id={inputId}
@@ -1308,12 +1374,13 @@ export function UploadTool({
           onChange={onChange}
         />
         <p className="upload-tool-helper">{PRODUCT_FACTS.upload}</p>
-        <p className="upload-tool-cost-note">{restorationType==='old_photo'?'Old Photo Restoration: 4 credits per successful paid photo.':'Face Enhancer: 1 credit per successful paid photo.'} Your available free photo is applied automatically.</p>
-        <p className="photo-free-note">Photos above 4,096 pixels on the longest side are resized proportionally. Smaller photos keep their actual input dimensions. Review the details before you confirm.</p>
+        {localPhotoFlow && !selectedFile && !recovery && homeAction}
+        {(!localPhotoFlow || !!selectedFile) && <><p className="upload-tool-cost-note">{restorationType==='old_photo'?'Old Photo Restoration: 4 credits per successful paid photo.':'Face Enhancer: 1 credit per successful paid photo.'} Your available free photo is applied automatically.</p>
+        <p className="photo-free-note">Photos above 4,096 pixels on the longest side are resized proportionally. Smaller photos keep their actual input dimensions. Review the details before you confirm.</p></>}
         {live.errorCode === 'NORMALIZATION_CONSENT_REQUIRED' && <div className="upload-tool-consent" role="status"><p>{live.errorMessage}</p>{live.resizeProposal && <p>Proposed processing size: {live.resizeProposal.width} × {live.resizeProposal.height} px.</p>}<label><input type="checkbox" checked={resizeConsent} onChange={(event) => setResizeConsent(event.target.checked)} /> I agree to proportional resizing to the processing dimensions shown above.</label><p>Continue to prepare your photo. No restoration has started yet.</p></div>}
         {live.errorMessage && live.errorCode !== 'NORMALIZATION_CONSENT_REQUIRED' && <p role="alert">{live.errorMessage}</p>}
-        {quota && <aside className="upload-tool-quota" aria-live="polite">
-          {quota.free?.available ? <p>Your free restoration is ready to use.</p> : <p>Your next free restoration{quota.free?.next_eligible_at ? ` is available ${formatUtc(quota.free.next_eligible_at)}` : ' is not available yet'}. <a href="/pricing/">Explore plans</a> to keep going.</p>}
+        {quota && (!localPhotoFlow || (selectedFile && photoSession === 'signed-in')) && <aside className="upload-tool-quota" aria-live="polite">
+          {quota.free?.available ? <p>Your free restoration is ready to use.</p> : <p>Your next free restoration{quota.free?.next_eligible_at ? ` is available ${formatUtc(quota.free.next_eligible_at)}` : ' is not available yet'}.{!localPhotoFlow && <> <a href="/pricing/">Explore plans</a> to keep going.</>}</p>}
           {(quota.balances_by_version?.find(balance=>balance.catalog_version===R12_CATALOG_VERSION)?.spendable??0)>0&&<p>Available credits: {quota.balances_by_version.find(balance=>balance.catalog_version===R12_CATALOG_VERSION)?.spendable}.</p>}
           {quota.balances_by_version?.some(balance => balance.catalog_version !== R12_CATALOG_VERSION && balance.spendable > 0) && <p>Your earlier purchase balance is preserved. <a href="/contact/">Contact support to use it</a>.</p>}
           {quota.reconciliation_required && <p role="status">Your balance is being checked. Do not submit a duplicate restoration.</p>}
@@ -1323,7 +1390,7 @@ export function UploadTool({
         </aside>}
         {!submitAllowed && guard?.provider_submit_paused === true && <div role="status">
           <p>{PRICING_COPY['status.restoration_paused']}</p>
-          <a href="/contact/" className="upload-tool-cta">Contact support</a>
+          <a href="/contact/" className={localPhotoFlow ? 'upload-tool-link' : 'upload-tool-cta'}>Contact support</a>
         </div>}
         {fileName && (
           <p className="upload-tool-filename" data-testid="upload-filename">
@@ -1343,11 +1410,12 @@ export function UploadTool({
         {localPhotoFlow && <>
           {localCheck === 'checking' && selectedFile && <p role="status">Checking your photo in this browser…</p>}
           {localCheck === 'passed' && selectedFile && <>
-            {originalPreview && <img src={originalPreview} alt="Selected original photo" width={192} />}
+            {originalPreview && <img className="home-photo-preview" src={originalPreview} alt="Selected original photo" width={192} data-clarity-mask="true" />}
             <p role="status">Photo checked in this browser. This check does not upload your photo or use a restoration.</p>
             {photoSession === 'unknown' && <p role="status">Checking whether you’re signed in…</p>}
             {photoSession === 'signed-out' && <p>Sign in with Google so we can check your free allowance or saved credit balance. We’ll keep this original in this browser for up to 10 minutes so you can return and continue yourself.</p>}
-            {photoSession === 'error' && <p role="alert">We couldn’t check your sign-in. Try checking the photo again. Nothing was uploaded.</p>}
+            {photoSession === 'error' && <p role="alert">We couldn’t check your sign-in. Try again. Nothing was uploaded.</p>}
+            {photoSession === 'signed-in' && <p>Continue to upload this photo for review. Restoration starts only after you confirm the details.</p>}
           </>}
           {recovery === 'loading' && <p role="status">Checking your sign-in and looking for your saved photo…</p>}
           {recovery === 'signed-out' && <p role="status">Sign-in wasn’t confirmed. Sign in with Google again to check your allowance and recover the photo saved in this browser.</p>}
@@ -1357,24 +1425,20 @@ export function UploadTool({
           {handoffError && <p role="alert">{handoffError}</p>}
         </>}
         <div className="upload-tool-rights" id={`${inputId}-rights`}><span>By continuing:</span><p>{SafeHatUpload}</p></div>
-        <div className="upload-tool-actions">
-          {localPhotoFlow && (recovery === 'retry' || recovery === 'signed-out') && <button type="button" className="upload-tool-link" disabled={savingPhoto} onClick={() => void recoverPhoto()}>Retry recovery</button>}
-          {localPhotoFlow && photoSession === 'error' && selectedFile && <button type="button" className="upload-tool-link" onClick={() => selectFile(selectedFile)}>Check again</button>}
-          {localPhotoFlow && (recovery === 'signed-out' || (selectedFile && localCheck === 'passed' && photoSession === 'signed-out')) ? (
-            <button type="button" className="upload-tool-cta" data-testid="upload-cta" disabled={savingPhoto || preparing} onClick={() => void beginPhotoLogin(recovery === 'signed-out')}>{savingPhoto ? 'Opening sign-in…' : 'Sign in with Google to continue'}</button>
-          ) : <button
-            type={!localPhotoFlow && needsLogin?'button':'submit'}
-            onClick={!localPhotoFlow && needsLogin?()=>location.assign(`/api/auth/google/begin?return_to=${encodeURIComponent(location.pathname+location.hash)}`):undefined}
+        {localPhotoFlow ? ((selectedFile || recovery) ? homeAction : null) : <div className="upload-tool-actions">
+          <button
+            type={needsLogin?'button':'submit'}
+            onClick={needsLogin?()=>location.assign(`/api/auth/google/begin?return_to=${encodeURIComponent(location.pathname+location.hash)}`):undefined}
             className="upload-tool-cta"
             data-testid="upload-cta"
             disabled={submitDisabled}
             aria-disabled={submitDisabled}
             aria-describedby={`${inputId}-rights`}
           >
-            {localPhotoFlow && localCheck === 'passed' && photoSession === 'signed-in' && !issue && !preparing ? 'Continue to review restoration' : !localPhotoFlow && needsLogin ? 'Sign in with Google to continue' : preparing ? 'Checking your photo…' : ctaLabel}
-          </button>}
+            {needsLogin ? 'Sign in with Google to continue' : preparing ? 'Checking your photo…' : ctaLabel}
+          </button>
           <a href="/pricing/" className="upload-tool-link">View plans</a>
-        </div>
+        </div>}
       </form>
       {upgradeOpen&&<UpgradePrompt onClose={()=>setUpgradeOpen(false)} nextFreeAt={quota?.free?.next_eligible_at}/>}
           {(resumeLoading || resumeError || resumeNeedsRefresh || resumeJobs.length > 0) && <section className="upload-tool-resume" aria-labelledby="resume-jobs-heading"><div className="upload-tool-resume-heading"><h3 id="resume-jobs-heading">Your restorations</h3><button type="button" className="upload-tool-link" onClick={() => void refreshJobs()} disabled={actionBusy || resumeLoading}>{resumeLoading ? 'Loading status…' : 'Refresh status'}</button></div>{resumeLoading && <p role="status">Loading your saved restoration status…</p>}{resumeError && <p role="alert">{resumeError}</p>}{resumeJobs.map((job) => <article key={job.job_id}><p>{job.state === 'expired' ? 'Result expired' : job.state === 'canceled' ? 'Canceled' : job.phase === 'waiting' ? 'Waiting to process' : job.phase === 'dispatching' ? 'Preparing your restoration' : job.phase === 'restoring' ? 'Restoring' : job.phase === 'reconciling' ? 'Result not confirmed — please do not submit it again.' : job.phase === 'complete' || job.state === 'succeeded' ? 'Complete' : 'Restoration status available.'}</p><div className="upload-tool-actions"><button type="button" className="upload-tool-link" onClick={() => resumeJob(job)}>Check restoration status</button>{job.cancelable && <button type="button" className="upload-tool-link" disabled={actionBusy} onClick={() => void mutateJob(job, 'cancel')}>Cancel waiting job</button>}{job.retryable && <button type="button" className="upload-tool-link" disabled={actionBusy} onClick={() => void mutateJob(job, 'retry')}>Try again</button>}<button type="button" className="upload-tool-link" disabled={actionBusy} onClick={() => void mutateJob(job, 'delete')}>Delete</button></div></article>)}</section>}

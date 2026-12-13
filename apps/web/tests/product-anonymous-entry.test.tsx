@@ -6,7 +6,7 @@ import { UploadTool } from '@/components/UploadTool';
 import { AuthCompletionPage } from '@/pages/AuthCompletion';
 import { PRODUCT_FACTS } from '@/lib/product-facts';
 import type { FetchLike } from '@/lib/api-client';
-jest.mock('@/lib/service-guard', () => ({ useServiceGuard: () => ({ guard: { provider_submit_paused:false, checkout_paused:false }, loaded:true }) }));
+jest.mock('@/lib/service-guard', () => ({ COMMERCIAL_RELEASE_APPROVED:true, useServiceGuard: () => ({ guard: { provider_submit_paused:false, checkout_paused:false }, loaded:true }) }));
 test('anonymous 401 is a sign-in entry state, never a failed restoration queue',async()=>{
  const calls:string[]=[];
  const fetcher:FetchLike=async(url)=>{calls.push(String(url));return new Response(JSON.stringify({error_code:'AUTH_REQUIRED',user_message_key:'error.auth_required'}),{status:401,headers:{'content-type':'application/json'}});};
@@ -32,6 +32,65 @@ beforeEach(() => {
   jest.mocked(decodePhotoLocally).mockResolvedValue(undefined);
   jest.mocked(clearPendingPhoto).mockResolvedValue(undefined);
   jest.mocked(pendingPhotoTicket).mockReturnValue(null);
+});
+
+test('home checks only the latest selection, releases previews and never mutates the API before review', async () => {
+  const requests: {path:string; method:string; body:unknown}[]=[];
+  const fetcher:FetchLike=async (url,init)=>{
+    requests.push({path:String(url),method:init?.method || 'GET',body:init?.body});
+    return json({authenticated:false,jobs:[]});
+  };
+  const previousCreate=Object.getOwnPropertyDescriptor(URL,'createObjectURL');
+  const previousRevoke=Object.getOwnPropertyDescriptor(URL,'revokeObjectURL');
+  const create=jest.fn().mockReturnValueOnce('blob:replacement').mockReturnValueOnce('blob:reselected');
+  const revoke=jest.fn();
+  Object.defineProperty(URL,'createObjectURL',{configurable:true,value:create});
+  Object.defineProperty(URL,'revokeObjectURL',{configurable:true,value:revoke});
+  try {
+    let finishOld!:()=>void;
+    let finishCancelled!:()=>void;
+    jest.mocked(decodePhotoLocally).mockImplementationOnce(()=>new Promise<void>(resolve=>{finishOld=resolve;}));
+    const {unmount}=render(<UploadTool apiFetcher={fetcher} restorationType="old_photo" pickerPlacement="hero" onRestoreHomeMode={jest.fn()}/>);
+    const input=screen.getByTestId('upload-input');
+    const select=(file:File)=>fireEvent.change(input,{target:{files:[file]}});
+    select(new File(['bad'],'bad.pdf',{type:'application/pdf'}));
+    expect(screen.getByTestId('upload-issue')).toHaveTextContent('UNSUPPORTED_MEDIA_TYPE');
+    expect(screen.getByRole('button',{name:'Choose a different file'})).toBeEnabled();
+    expect(decodePhotoLocally).not.toHaveBeenCalled();
+    expect(create).not.toHaveBeenCalled();
+    select(photo);
+    expect(screen.getByRole('button',{name:'Checking your photo…'})).toBeDisabled();
+    expect(screen.getByRole('button',{name:'Change photo'})).toBeEnabled();
+    fireEvent.submit(input.closest('form')!);
+    const replacement=new File(['replacement'],'replacement.png',{type:'image/png'});
+    select(replacement);
+    await screen.findByRole('button',{name:'Sign in with Google to continue'});
+    await act(async()=>{finishOld();});
+    expect(screen.getByAltText('Selected original photo')).toHaveAttribute('src','blob:replacement');
+    expect(screen.getByTestId('upload-filename')).toHaveTextContent(replacement.name);
+    expect(create).toHaveBeenCalledTimes(1);
+    expect(create).toHaveBeenCalledWith(replacement);
+    expect(requests.filter(r=>r.path==='/api/auth/account')).toHaveLength(1);
+    jest.mocked(decodePhotoLocally).mockImplementationOnce(()=>new Promise<void>(resolve=>{finishCancelled=resolve;}));
+    select(replacement);
+    expect(revoke).toHaveBeenCalledWith('blob:replacement');
+    expect(screen.queryByAltText('Selected original photo')).toBeNull();
+    fireEvent.click(screen.getByRole('button',{name:'Cancel'}));
+    await act(async()=>{finishCancelled();});
+    expect(screen.getByRole('button',{name:'Choose an old photo'})).toBeEnabled();
+    expect(screen.queryByTestId('upload-filename')).toBeNull();
+    select(replacement);
+    await screen.findByRole('button',{name:'Sign in with Google to continue'});
+    expect(screen.getByAltText('Selected original photo')).toHaveAttribute('src','blob:reselected');
+    expect(screen.getAllByTestId('upload-cta')).toHaveLength(1);
+    expect(savePendingPhoto).not.toHaveBeenCalled();
+    expect(requests.every(r=>r.method==='GET' && !r.body && ['/api/jobs','/api/quota','/api/auth/account'].includes(r.path))).toBe(true);
+    unmount();
+    expect(revoke).toHaveBeenCalledWith('blob:reselected');
+  } finally {
+    if(previousCreate)Object.defineProperty(URL,'createObjectURL',previousCreate);else Reflect.deleteProperty(URL,'createObjectURL');
+    if(previousRevoke)Object.defineProperty(URL,'revokeObjectURL',previousRevoke);else Reflect.deleteProperty(URL,'revokeObjectURL');
+  }
 });
 
 test('home decodes before presenting sign-in, retries failed saves, and supports replacing and clearing', async () => {

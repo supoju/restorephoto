@@ -1227,9 +1227,19 @@ button.hero-cta-primary[aria-disabled="true"] {
 @media(max-width:800px){.photo-value-grid,.photo-plan-grid{grid-template-columns:1fr 1fr}.photo-hero-actions{gap:10px 20px}.photo-example-gallery{margin-top:8px}}
 @media(max-width:480px){.photo-value-grid,.photo-plan-grid{grid-template-columns:1fr}.photo-value-grid article,.photo-plan-grid article{padding:20px}.photo-eyebrow{font-size:.7rem}.photo-result-note{text-align:left}.photo-example-gallery h3{font-size:1.1rem}}
 
-.home-restoration .restoration-hero-mode{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 10px;margin:0 auto 12px;font-size:.875rem}
-.home-restoration .restoration-hero-mode select{max-width:100%;min-height:44px;padding:6px 10px;border:1px solid #a8846f;border-radius:6px;background:#211e1c;color:#f9f1e8;font:inherit}
-.home-restoration .restoration-hero-mode select:focus-visible{outline:2px solid #ffc49e;outline-offset:2px}
+.home-restoration .restoration-hero #restore-photo{margin:0 auto;padding:0;border:0;background:transparent;min-width:0}
+.home-restoration .home-photo-conditions{max-width:62ch;margin:0 auto 12px;font-size:.875rem;line-height:1.5;color:#d4c5b8}
+.home-restoration .home-photo-conditions p{margin:0 0 6px}
+.home-restoration .home-photo-conditions p:first-child{color:#f9f1e8;font-weight:600}
+.home-restoration .home-photo-actions{margin:12px auto;max-width:100%}
+.home-restoration .home-photo-actions .archival-hero-cta{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.home-restoration .home-photo-actions .archival-hero-cta:disabled{opacity:.65;cursor:wait}
+.home-restoration .home-photo-secondary{display:flex;flex-wrap:wrap;justify-content:center;gap:0 16px;margin-top:4px}
+.home-restoration .home-photo-secondary button{background:transparent;border:0;min-height:44px;padding:6px;cursor:pointer;text-underline-offset:3px}
+.home-restoration .home-photo-secondary button:focus-visible{outline:2px solid #ffc49e;outline-offset:2px}
+.home-restoration .home-photo-preview{margin:12px auto;max-height:240px;object-fit:contain;border-radius:8px}
+.home-restoration .upload-tool-filename{overflow-wrap:anywhere}
+.home-restoration .restoration-hero .upload-tool-resume,.home-restoration .restoration-hero .restoration-quote{text-align:left}
 .home-archival #restore-photo{scroll-margin-top:90px}
 @media(max-width:899px){.home-archival .photo-example-gallery{order:-1}.home-archival #restore-photo{scroll-margin-top:140px}}
 .home-archival .upload-tool-processing{border:1px solid #59413c;border-radius:10px;padding:10px 14px;margin:12px 0}
