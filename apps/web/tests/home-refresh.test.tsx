@@ -11,15 +11,17 @@ test('home exposes both restoration types in the hero alongside a single upload 
  const {container}=render(<HomePage/>);
  expect(container.querySelectorAll('[data-primary-action="upload"]')).toHaveLength(1);
  const hero=container.querySelector<HTMLElement>('[data-block="hero"]')!;
- const mode=within(hero).getByRole('combobox',{name:'Restoration mode'});
+ const mode=within(hero).getByRole('group',{name:'Restoration mode'});
+ const oldPhoto=within(mode).getByRole('button',{name:'Old Photo Restoration',pressed:true});
+ const face=within(mode).getByRole('button',{name:'Face Enhancer',pressed:false});
  expect(hero.textContent).not.toMatch(/\bcredit/i);
  expect(hero).toHaveTextContent('face photo restorer');
- expect(mode).toHaveValue('old_photo');
- expect(within(hero).getByRole('option',{name:'Face Enhancer'})).toHaveValue('face');
  expect(within(hero).getByRole('button',{name:'Upload an old photo'})).toHaveAttribute('data-primary-action','upload');
  const input=screen.getByTestId('upload-input');
  expect(screen.getByTestId('upload-tool')).toHaveAttribute('data-restoration-type','old_photo');
- fireEvent.change(mode,{target:{value:'face'}});
+ fireEvent.click(face);
+ expect(face).toHaveAttribute('aria-pressed','true');
+ expect(oldPhoto).toHaveAttribute('aria-pressed','false');
  expect(screen.getByTestId('upload-tool')).toHaveAttribute('data-restoration-type','face');
  expect(screen.getAllByTestId('upload-input')).toEqual([input]);
  expect(screen.queryByTestId('upload-picker')).toBeNull();
@@ -28,8 +30,11 @@ test('home exposes both restoration types in the hero alongside a single upload 
   fireEvent.click(within(hero).getByRole('button',{name:'Upload a photo'}));
   expect(openPicker).toHaveBeenCalledTimes(1);
  } finally { openPicker.mockRestore(); }
- expect(screen.getByText('Keep your original and compare facial features against it. AI cannot guarantee recovery of missing details.')).toBeInTheDocument();
- expect(container.querySelectorAll('[data-example^="old-photo-"]')).toHaveLength(3);
+ const comparison=screen.getByRole('complementary',{name:'What to check after face enhancement'});
+ expect(comparison).toHaveTextContent('Keep your original and compare the eyes, nose, and mouth');
+ expect(comparison).toHaveTextContent('cannot reliably reconstruct missing features');
+ expect(within(comparison).queryByRole('img')).not.toBeInTheDocument();
+ expect(container.querySelectorAll('[data-block="before-after"] [data-example^="old-photo-"]')).toHaveLength(3);
  expect(screen.queryByRole('radio')).toBeNull();
 });
 test('header exposes the five primary items and two native menus with separate tools',()=>{
