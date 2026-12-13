@@ -25,7 +25,7 @@
 
 import * as React from 'react';
 import {trackEvent} from '@/lib/analytics';
-import {flowReason, trackPlausibleFlow} from '@/lib/photo-flow-analytics';
+import {flowReason, recordHomeRestorationStarted, recordHomeResult} from '@/lib/photo-flow-analytics';
 import { PRODUCT_FACTS } from '@/lib/product-facts';
 import { MAX_BYTES_DEFAULT } from '@/lib/upload-validation';
 import { COMMERCIAL_RELEASE_APPROVED, useServiceGuard } from '@/lib/service-guard';
@@ -128,6 +128,11 @@ function detectFileIssue(
 }
 
 const allowedMime = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+
+function isAcceptedRestoration(job: R12Job) {
+  return typeof job.job_id === 'string' && !!job.job_id.trim() &&
+    ['queued', 'processing', 'succeeded', 'downloaded'].includes(job.state);
+}
 
 // ─── Live state machine (interactive mode only) ──────────────────────────
 
@@ -260,21 +265,14 @@ export function UploadTool({
   const mounted = React.useRef(true);
   const telemetry = React.useRef({startedAt:0,retries:0,selection:0,resumed:false});
   const flowId = React.useRef(generateIdempotencyKey());
-  const homeEvents = React.useRef({
-    home_restoration_started: new Set<string>(),
-    home_result_displayed: new Set<string>(),
-    home_result_not_displayed: new Set<string>()
-  });
-  const recordHomeJob = React.useCallback((event: keyof typeof homeEvents.current, jobId: string, reason?: string) => {
-    if (!trackHomeFlow || simulatedState || !mounted.current) return;
-    const recorded = homeEvents.current;
-    if (recorded[event].has(jobId)) return;
-    // Once displayed, a later expiry or failed reload cannot undo the display.
-    if (event === 'home_result_not_displayed' && recorded.home_result_displayed.has(jobId)) return;
-    // IDs are used only in memory; neither the payload nor the transport receives them.
-    recorded[event].add(jobId);
-    trackPlausibleFlow(event, reason ? { reason } : {});
+  const recordHomeJob = React.useCallback((event: 'home_result_displayed' | 'home_result_not_displayed', jobId: string, reason?: string) => {
+    if (trackHomeFlow && !simulatedState && mounted.current) recordHomeResult(event, jobId, reason);
   }, [trackHomeFlow, simulatedState]);
+  const recordHomeStart = (job: R12Job, retry = false) => {
+    if (trackHomeFlow && !simulatedState && mounted.current && isAcceptedRestoration(job)) {
+      recordHomeRestorationStarted(job.job_id, retry);
+    }
+  };
   const failed=(stage:string,code:unknown,id=live.jobId||flowId.current)=>{
     trackEvent('tool_error',{stage,reason:flowReason(code),error_code:code},`failed:${stage}:${id}`);
   };
@@ -291,8 +289,9 @@ export function UploadTool({
   React.useEffect(() => {
     const { job, jobId, errorCode } = live;
     if (!job || !jobId || job.phase === 'reconciling') return;
-    const code = errorCode || (job as { error?: { error_code?: string } }).error?.error_code;
-    let reason: string;
+    const error = job as { error?: { error_code?: string }; error_code?: string | null };
+    const code = errorCode || error.error?.error_code || error.error_code;
+    let reason: string | undefined;
     switch (job.state) {
       case 'canceled': reason = 'cancelled'; break;
       case 'expired':
@@ -300,16 +299,16 @@ export function UploadTool({
       case 'timed_out': reason = 'timeout'; break;
       case 'moderation_rejected': reason = 'moderation_rejected'; break;
       case 'blocked_at_output':
-        reason = code === 'PROVIDER_DISABLED_LICENSE_GATE' ? 'service_unavailable' : 'moderation_rejected';
+      case 'failed':
+        reason = code === 'PROVIDER_DISABLED_LICENSE_GATE' ? 'service_unavailable' : code ? flowReason(code) : undefined;
         break;
-      case 'failed': reason = code ? flowReason(code) : 'provider_error'; break;
       default: return;
     }
     recordHomeJob('home_result_not_displayed', jobId, reason);
   }, [live.job, live.jobId, live.errorCode, recordHomeJob]);
   const resultVisible=(image:HTMLImageElement)=>{
     if(!live.jobId||image.naturalWidth<=0||!live.job||!['succeeded','downloaded'].includes(live.job.state))return;
-    if (live.view === 'comparison') recordHomeJob('home_result_displayed', live.jobId);
+    if (live.view === 'comparison' && image.isConnected) recordHomeJob('home_result_displayed', live.jobId);
     trackEvent('tool_complete',{resumed:telemetry.current.resumed,...(telemetry.current.startedAt?{duration_ms:Date.now()-telemetry.current.startedAt}:{})},`complete:${live.jobId}`);
   };
 
@@ -432,7 +431,8 @@ export function UploadTool({
         const code = (result.kind !== 'ok' ? result.envelope?.error_code : null) ||
           (result.kind === 'network_error' ? 'NETWORK_ERROR' : 'RESULT_UNAVAILABLE');
         failed('result_fetch', code, jobId);
-        recordHomeJob('home_result_not_displayed', jobId, result.kind === 'ok' ? 'invalid_response' : flowReason(code));
+        const reason = result.kind === 'ok' ? 'invalid_response' : result.kind === 'network_error' ? 'network_error' : flowReason(result.envelope?.error_code);
+        recordHomeJob('home_result_not_displayed', jobId, reason);
       }
       setLive(previous => {
         if (previous.jobId !== jobId || previous.view !== 'comparison') return previous;
@@ -728,7 +728,7 @@ export function UploadTool({
     if (result.kind !== 'ok') { if(result.kind==='error'&&result.envelope?.error_code&&result.envelope.error_code!=='STATUS_UNCONFIRMED')failed('processing',result.envelope.error_code,quote.quote_id);setQuoteConfirming(false); setLive(mapErrorToLive(result)); return; }
     const job = result.body as R12Job | null;
     if (!job?.job_id) { setQuoteConfirming(false); setLive({ ...initialLiveState, view: 'unknown', errorMessage: UNKNOWN_RESULT }); return; }
-    recordHomeJob('home_restoration_started', job.job_id);
+    recordHomeStart(job);
     setQuoteConfirming(false);
     const next = { ...initialLiveState, view: 'progress' as LiveView, jobId: job.job_id, job, pollAfterMs: job.poll_after_ms, pollCount: 0 };
     setLive(next);
@@ -932,7 +932,7 @@ export function UploadTool({
       return;
     }
     const next = (result.body || job) as R12Job;
-    if (action === 'retry' && result.body && next.job_id) recordHomeJob('home_restoration_started', next.job_id);
+    if (action === 'retry' && result.body) recordHomeStart(next, true);
     setResumeJobs((items) => items.map((item) => item.job_id === job.job_id ? next : item).filter((item) => item.state !== 'deleted'));
     resumeJob(next);
   };

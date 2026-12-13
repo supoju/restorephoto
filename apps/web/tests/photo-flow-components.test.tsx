@@ -46,7 +46,7 @@ test('unmarked automation/dev sends no business events',async()=>{delete win.__f
 
 test('lost submission response remains unconfirmed, not a final processing failure',async()=>{
  const lost:FetchLike=async(i,o)=>{if(String(i)==='/api/uploads')throw new Error('network disconnected');return api(i,o);};
- render(<UploadTool apiFetcher={lost}/>);await submit();expect(screen.getByTestId('upload-tool')).toHaveAttribute('data-view','unknown');expect(count('photo_upload_success')).toBe(1);expect(count('tool_error')).toBe(0);
+ render(<UploadTool apiFetcher={lost} trackHomeFlow/>);await submit();expect(screen.getByTestId('upload-tool')).toHaveAttribute('data-view','unknown');expect(count('photo_upload_success')).toBe(1);expect(count('tool_error')).toBe(0);expect(count('home_restoration_started')).toBe(0);
 });
 test('a new user task has a new quote/job and counts separately in the same tab',async()=>{
  for(const suffix of ['1','2']){const q={...quote,quote_id:'private-quote'+suffix},j={...job,job_id:'private-job'+suffix};const next:FetchLike=async(i,o)=>{const p=String(i);if(p==='/api/uploads/prepare')return json(q,201);if(p==='/api/uploads')return json({...j,state:'queued',phase:'waiting'},202);if(p==='/api/jobs/'+j.job_id)return json(j);return api(i,o);};const v=render(<UploadTool apiFetcher={next}/>);await submit();await visible();await act(async()=>{fireEvent.click(screen.getByRole('button',{name:'Download result'}));});v.unmount();}
@@ -125,14 +125,51 @@ test('home does not classify an unconfirmed status or leaving as a failure',asyn
  expect(homeEvents()).toEqual(['home_restoration_started']);
 });
 
-test('home counts a confirmed saved-job cancellation without inventing a start',async()=>{
+test('home does not attribute an unrelated saved job to its restoration funnel',async()=>{
  recover=true;
  terminal={...job,state:'queued',phase:'waiting',cancelable:true};
  render(<UploadTool apiFetcher={api} trackHomeFlow/>);
  const button=await screen.findByRole('button',{name:'Cancel waiting job'});
  await act(async()=>{fireEvent.click(button);});
- expect(homeEvents()).toEqual(['home_result_not_displayed']);
- expect(win.plausible).toHaveBeenCalledWith('home_result_not_displayed',{props:{test_mode:'true',reason:'cancelled'}});
+ expect(count('photo_flow_cancelled')).toBe(1);
+ expect(homeEvents()).toEqual([]);
+});
+
+test('home resumes an undisplayed attempt once and does not replay its display on another mount',async()=>{
+ const source=render(<UploadTool apiFetcher={api} trackHomeFlow/>);
+ await submit();
+ await screen.findByRole('img',{name:'Restored photo'});
+ expect(homeEvents()).toEqual(['home_restoration_started']);
+ source.unmount();
+ recover=true;
+ for(let mount=0;mount<2;mount++){
+  const view=render(<UploadTool apiFetcher={api} trackHomeFlow/>);
+  fireEvent.click(await screen.findByRole('button',{name:'Check restoration status'}));
+  await visible();
+  view.unmount();
+ }
+ expect(homeEvents()).toEqual(['home_restoration_started','home_result_displayed']);
+});
+
+test('home retry starts a new attempt even if the server reuses the job ID',async()=>{
+ terminal={...job,state:'failed',phase:'terminal',result_available:false,retryable:true};
+ const fetcher:FetchLike=async(i,o)=>{
+  if(String(i).endsWith('/retry')){
+   terminal=job;
+   return json({...job,state:'queued',phase:'waiting',result_available:false},202);
+  }
+  return api(i,o);
+ };
+ const view=render(<UploadTool apiFetcher={fetcher} trackHomeFlow/>);
+ await submit();
+ await waitFor(()=>expect(count('home_result_not_displayed')).toBe(1));
+ expect(win.plausible).toHaveBeenCalledWith('home_result_not_displayed',{props:{test_mode:'true'}});
+ view.unmount();
+ recover=true;
+ render(<UploadTool apiFetcher={fetcher} trackHomeFlow/>);
+ await act(async()=>{fireEvent.click(await screen.findByRole('button',{name:'Try again'}));});
+ await visible();
+ expect(homeEvents()).toEqual(['home_restoration_started','home_result_not_displayed','home_restoration_started','home_result_displayed']);
 });
 
 test('home visit and restoration events are blocked without Plausible consent',async()=>{
