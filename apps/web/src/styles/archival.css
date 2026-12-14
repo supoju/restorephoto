@@ -1016,6 +1016,9 @@ body {
 .home-restoration .restoration-hero .archival-hero-subhead{max-width:630px;margin:0 auto 18px;font-size:18px;line-height:1.55}
 .home-restoration .restoration-hero .archival-hero-cta{font-size:18px;min-height:52px;padding:14px 30px;margin:0 auto;display:inline-flex;align-items:center;justify-content:center;border:0;cursor:pointer}
 .home-restoration .photo-free-note{font-size:13px;line-height:1.5}
+.home-restoration .restoration-hero .upload-tool[data-selected="false"] .home-photo-notes p{max-width:48ch;margin:0 auto 14px;line-height:1.45;text-wrap:balance}
+.home-restoration .restoration-hero .tool-workspace-footnote a{color:var(--archival-text-muted)}
+.home-restoration .restoration-hero .tool-workspace-footnote a:hover{color:var(--archival-accent-coral-soft)}
 .restoration-workspace{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:32px;align-items:start;padding:12px 0 30px}
 .restoration-workspace .archival-upload-card{margin:0;padding:24px;background:#211c18;border:1px solid #625044;border-radius:12px;min-width:0;scroll-margin-top:100px}
 .restoration-workspace .upload-tool{width:100%;max-width:none;margin:0}
@@ -1069,6 +1072,14 @@ body {
  .archival-shell .site-brand-wordmark{display:none}
  .archival-shell .site-account-cta{font-size:11px;padding:8px 6px}
  .home-restoration .restoration-hero .archival-hero-h1{font-size:33px}
+}
+@media(max-width:800px) and (max-height:740px){
+ .home-restoration .restoration-hero{padding:14px 0 12px}
+ .home-restoration .restoration-hero .photo-eyebrow{margin-bottom:6px}
+ .home-restoration .restoration-hero .archival-hero-h1{font-size:clamp(28px,8.5vw,36px);margin:6px 0 10px}
+ .home-restoration .restoration-hero .archival-hero-subhead{margin-bottom:12px;line-height:1.4}
+ .home-restoration .restoration-hero .archival-upload-card{padding:12px;gap:6px}
+ .home-restoration .restoration-hero .upload-tool[data-selected="false"] .home-photo-notes p{margin-bottom:10px}
 }
 /* English-only file controls and expanded top navigation. */
 .upload-tool-input[hidden]{display:none!important}

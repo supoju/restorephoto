@@ -12,7 +12,9 @@ test('home has one English upload chooser and a hidden native file input',()=>{
  expect(screen.getByTestId('upload-input')).toHaveAttribute('hidden');
  expect(container.querySelectorAll('[data-primary-action="upload"]')).toHaveLength(1);
  expect(screen.queryByTestId('upload-picker')).toBeNull();
- expect(screen.getByText('I confirm I have the right to upload and process this image.')).toBeInTheDocument();
+ expect(screen.getByRole('button',{name:'Restore your photo'})).toHaveAttribute('type','button');
+ expect(screen.getByTestId('upload-input')).not.toHaveAttribute('multiple');
+ expect(screen.queryByText('I confirm I have the right to upload and process this image.')).toBeNull();
  expect(screen.queryByTestId('upload-consent')).toBeNull();
  expect(screen.queryByRole('checkbox')).toBeNull();
  expect(container.textContent).not.toMatch(/[\u3400-\u9fff]/);
