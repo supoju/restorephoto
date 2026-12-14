@@ -56,9 +56,10 @@ test('provider timeout handled by internal retry is not a terminal failure or ne
 
 const homeEvents=()=>names().filter((name:string)=>name.startsWith('home_'));
 
-test('home visit is once per mount, including Strict Mode and mode changes', async()=>{
+test('home visit is once per mount, including Strict Mode and chooser rerenders', async()=>{
  const view=render(<React.StrictMode><HomeBody/></React.StrictMode>);
- await act(async()=>{fireEvent.change(screen.getByRole('combobox',{name:'Restoration mode'}),{target:{value:'face'}});});
+ expect(screen.queryByRole('combobox',{name:'Restoration mode'})).toBeNull();
+ await act(async()=>{view.rerender(<React.StrictMode><HomeBody/></React.StrictMode>);});
  expect(homeEvents()).toEqual(['home_visit']);
  view.unmount();
  await act(async()=>{render(<HomeBody/>);});

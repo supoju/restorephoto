@@ -2,6 +2,7 @@ import * as React from 'react';
 import { AccountRestorations } from '@/components/AccountRestorations';
 import { FetchLike } from '@/lib/api-client';
 import { accountIdentity, AccountIdentity } from '@/lib/account-identity';
+import { HOME_PHOTO_RETURN, pendingPhotoTicket, sweepPendingPhotos } from '@/lib/pending-photo';
 
 export interface AuthCompletionPageProps {
   /** Test-only seam; production uses same-origin browser fetch. */
@@ -12,6 +13,7 @@ const browserFetcher: FetchLike = (input, init) => fetch(input, init);
 
 export function AuthCompletionPage({ apiFetcher }: AuthCompletionPageProps = {}) {
   const [state, setState] = React.useState<'loading' | 'signed-in' | 'signed-out'>('loading');
+  const [hasPhotoHandoff, setHasPhotoHandoff] = React.useState(false);
   const [logoutPending, setLogoutPending] = React.useState(false);
   const [logoutError, setLogoutError] = React.useState(false);
   const [identity, setIdentity] = React.useState<AccountIdentity | null>(null);
@@ -24,6 +26,11 @@ export function AuthCompletionPage({ apiFetcher }: AuthCompletionPageProps = {})
 
   React.useEffect(() => {
     mounted.current = true;
+    try {
+      const ticket = pendingPhotoTicket();
+      setHasPhotoHandoff(!!ticket);
+      if (ticket) void sweepPendingPhotos();
+    } catch { /* A storage failure must not break account access. */ }
     return () => { mounted.current = false; };
   }, []);
 
@@ -99,7 +106,7 @@ export function AuthCompletionPage({ apiFetcher }: AuthCompletionPageProps = {})
       {state === 'signed-in' && <AccountRestorations authenticated apiFetcher={apiFetcher}/> }
       <div className="auth-completion-actions">
         {state === 'signed-in' && <button type="button" disabled={logoutPending} onClick={signOut}>{logoutPending ? 'Signing out…' : 'Sign out'}</button>}
-        <a className="button-link" href="/">Return home</a>
+        <a className="button-link" href={hasPhotoHandoff ? HOME_PHOTO_RETURN : '/'}>{hasPhotoHandoff ? 'Return to photo workspace' : 'Return home'}</a>
       </div>
       {logoutError && <p role="alert">Sign out could not be confirmed. Please try again.</p>}
     </section>
