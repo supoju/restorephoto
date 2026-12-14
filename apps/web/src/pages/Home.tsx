@@ -11,7 +11,6 @@ import { PhotoComparison } from '@/components/PhotoComparison';
 export { RESTORATION_EXAMPLES } from '@/lib/restoration-examples';
 export function HomePage() { return <HomeBody />; }
 export function HomeBody() {
-  const [restorationType, setRestorationType] = React.useState<'old_photo' | 'face'>('old_photo');
   const visitRecorded = React.useRef(false);
   React.useEffect(() => {
     if (visitRecorded.current) return;
@@ -22,16 +21,14 @@ export function HomeBody() {
     <section className="restoration-hero" aria-labelledby="hero-h1" data-block="hero">
       <p className="photo-eyebrow">OLD PHOTOS. REAL CONNECTIONS.</p>
       <h1 id="hero-h1" className="archival-hero-h1">Restore old photos.<br/>Keep the memories.</h1>
-      <p className="archival-hero-subhead">Repair fading and scratches, or use our face photo restorer to sharpen a recognizable face.</p>
-      <div className="restoration-hero-mode" role="group" aria-label="Restoration mode">
-        <button type="button" aria-pressed={restorationType === 'old_photo'} onClick={()=>setRestorationType('old_photo')}>Old Photo Restoration</button>
-        <button type="button" aria-pressed={restorationType === 'face'} onClick={()=>setRestorationType('face')}>Face Enhancer</button>
+      <p className="archival-hero-subhead">Repair visible damage, fading and scratches in old family photographs.</p>
+      <div id="restore-photo" className="archival-upload-card" data-block="upload-card">
+        <UploadTool restorationType="old_photo" pickerPlacement="hero" trackHomeFlow/>
+        <p className="tool-workspace-footnote">Review the details before confirming restoration. <a href="/privacy/">Photo privacy</a></p>
       </div>
-      <button type="button" data-analytics-cta="hero" data-analytics-destination="generator" className="archival-hero-cta" data-primary-action="upload" onClick={()=>window.dispatchEvent(new Event('restorephoto:choose-file'))}>{restorationType === 'face' ? 'Upload a photo' : 'Upload an old photo'}</button>
-      <p className="photo-free-note">One photo free every 30 days · Google sign-in · No card required</p>
     </section>
     <section className="restoration-workspace" aria-label="Old photo restoration">
-      <div id="restore-photo" className="archival-upload-card" data-block="upload-card"><h2 className="archival-upload-h2">Your photo, ready for another look</h2><UploadTool restorationType={restorationType} pickerPlacement="hero" trackHomeFlow/><p className="tool-workspace-footnote">Choose your photo, review the details, then confirm. Selecting a file does not start processing. <a href="/privacy/">Photo privacy</a></p></div>
+      <div><h2 className="archival-upload-h2">Your photo, ready for another look</h2><p className="tool-workspace-footnote">Keep an untouched copy of your original. Compare the restored photo with it before sharing.</p></div>
       {/* Use this comparison slot for the real portrait only once its provenance is verified. */}
       <aside className="restoration-featured-example" aria-labelledby="portrait-comparison-title">
         <h2 id="portrait-comparison-title" className="archival-section-h2">What to check after face enhancement</h2>

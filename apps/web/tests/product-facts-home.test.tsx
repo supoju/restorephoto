@@ -34,7 +34,13 @@ test('new synthetic demos bind each real model input/output and public derivativ
 test('home has one AI caution, product-first hero, and real expandable comparisons', () => {
  const s=html(HomePage);expect(s).toContain('Restore old photos.');expect(s.split(PRODUCT_FACTS.caution)).toHaveLength(2);
  expect(s).not.toMatch(/forensic|immigration|identity preservation|best-effort|Honest limits|noindex stub/i);
- expect(s).toContain('Upload an old photo');expect(s).toContain('restoration-gallery');
+ expect(s).toContain('Choose a photo');expect(s).toContain('restoration-gallery');
+ expect(s).toContain(PRODUCT_FACTS.freeLogin);
+ const hero=new DOMParser().parseFromString(s,'text/html').querySelector('[data-block="hero"]')!;
+ expect(hero.querySelectorAll('button')).toHaveLength(1);
+ expect(hero.querySelectorAll('[data-primary-action="upload"]')).toHaveLength(1);
+ expect(hero.querySelector('[aria-pressed],input[type="checkbox"],a[href^="/pricing"]')).toBeNull();
+ expect(hero.textContent).not.toMatch(/Check my photo|View plans/);
  expect(RESTORATION_EXAMPLES.length).toBeGreaterThan(0);
  for(const e of OLD_PHOTO_EXAMPLES){expect(s).toContain(e.caption);for(const side of ['before','after'])expect(readFileSync(resolve(__dirname,'../public'+e.base+side+'-960.webp')).length).toBeGreaterThan(1000);}
 });

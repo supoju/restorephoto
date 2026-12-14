@@ -24,6 +24,7 @@
 import { render, screen, cleanup, fireEvent, act } from '@testing-library/react';
 import * as React from 'react';
 import { UploadTool } from '@/components/UploadTool';
+import { HomePage } from '@/pages/Home';
 import { PricingPage } from '@/pages/Pricing';
 import { ContactPage } from '@/pages/Contact';
 
@@ -57,6 +58,16 @@ function setViewport(width: number, height: number): void {
 
 describe('responsive — 390×844 no-horizontal-overflow', () => {
   beforeEach(() => setViewport(VIEWPORT_WIDTH, 844));
+
+  test('homepage at 390px keeps one named primary action and no authorization gate', () => {
+    const { container } = render(<HomePage />);
+    const chooser = screen.getByRole('button', { name: 'Choose a photo' });
+    expect(chooser).toHaveAttribute('type', 'button');
+    expect(chooser).toHaveAccessibleDescription(/permission to use/);
+    expect(container.querySelectorAll('[data-primary-action="upload"]')).toHaveLength(1);
+    expect(chooser.closest('form')!.querySelector('input[type="checkbox"]')).toBeNull();
+    expect(document.body.scrollWidth).toBeLessThanOrEqual(VIEWPORT_WIDTH + 1);
+  });
 
   test('UploadTool at 390px does not introduce horizontal overflow', () => {
     render(<UploadTool />);
