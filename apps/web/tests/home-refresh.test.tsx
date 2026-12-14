@@ -7,27 +7,29 @@ jest.mock('@/lib/service-guard',()=>({COMMERCIAL_RELEASE_APPROVED:true,useServic
 afterEach(cleanup);
 const json=(b:unknown,s=200)=>new Response(JSON.stringify(b),{status:s});
 const quota=(free=true,credits=0)=>({credits,balances_by_version:[{catalog_version:'r12_20260911',spendable:credits}],free:{state:free?'eligible':'cooldown',available:free,daily_state:'available',next_eligible_at:null}});
-test('home exposes both restoration types in the hero alongside a single upload entry and keeps the whole-photo demos',()=>{
+test('home has one old-photo chooser, local-check guidance and whole-photo demos',()=>{
  const {container}=render(<HomePage/>);
  expect(container.querySelectorAll('[data-primary-action="upload"]')).toHaveLength(1);
  const hero=container.querySelector<HTMLElement>('[data-block="hero"]')!;
- const mode=within(hero).getByRole('group',{name:'Restoration mode'});
- const oldPhoto=within(mode).getByRole('button',{name:'Old Photo Restoration',pressed:true});
- const face=within(mode).getByRole('button',{name:'Face Enhancer',pressed:false});
+ expect(within(hero).queryByRole('group',{name:'Restoration mode'})).toBeNull();
  expect(hero.textContent).not.toMatch(/\bcredit/i);
- expect(hero).toHaveTextContent('face photo restorer');
- expect(within(hero).getByRole('button',{name:'Upload an old photo'})).toHaveAttribute('data-primary-action','upload');
+ expect(hero).toHaveTextContent('Repair visible damage');
+ expect(hero).toHaveTextContent('Sign in with Google');
+ expect(hero).toHaveTextContent('30 days after your successful result');
+ expect(hero).toHaveTextContent('No upload, no processing and no allowance used');
+ expect(hero).toHaveTextContent('Only upload photos you own or have permission to use');
+ const chooser=within(hero).getByRole('button',{name:'Choose a photo'});
+ expect(chooser).toHaveAttribute('data-primary-action','upload');
+ expect(within(hero).getAllByRole('button')).toEqual([chooser]);
+ expect(within(hero).queryByRole('checkbox')).toBeNull();
+ expect(hero.querySelector('a[href^="/pricing"]')).toBeNull();
  const input=screen.getByTestId('upload-input');
  expect(screen.getByTestId('upload-tool')).toHaveAttribute('data-restoration-type','old_photo');
- fireEvent.click(face);
- expect(face).toHaveAttribute('aria-pressed','true');
- expect(oldPhoto).toHaveAttribute('aria-pressed','false');
- expect(screen.getByTestId('upload-tool')).toHaveAttribute('data-restoration-type','face');
  expect(screen.getAllByTestId('upload-input')).toEqual([input]);
  expect(screen.queryByTestId('upload-picker')).toBeNull();
  const openPicker=jest.spyOn(input,'click').mockImplementation(()=>{});
  try {
-  fireEvent.click(within(hero).getByRole('button',{name:'Upload a photo'}));
+  fireEvent.click(chooser);
   expect(openPicker).toHaveBeenCalledTimes(1);
  } finally { openPicker.mockRestore(); }
  const comparison=screen.getByRole('complementary',{name:'What to check after face enhancement'});

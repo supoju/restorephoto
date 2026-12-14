@@ -27,7 +27,9 @@ import * as React from 'react';
 import {trackEvent} from '@/lib/analytics';
 import {flowReason, recordHomeRestorationStarted, recordHomeResult} from '@/lib/photo-flow-analytics';
 import { PRODUCT_FACTS } from '@/lib/product-facts';
-import { MAX_BYTES_DEFAULT } from '@/lib/upload-validation';
+import { ALLOWED_TYPES, MAX_BYTES_DEFAULT, validateUpload } from '@/lib/upload-validation';
+import { checkDimensions, imageHeaderDimensions } from '@/lib/local-photo-editor';
+import { HOME_PHOTO_RETURN, clearPendingPhoto, pendingPhotoTicket, readPendingPhoto, savePendingPhoto, sweepPendingPhotos, type PhotoTicket } from '@/lib/pending-photo';
 import { COMMERCIAL_RELEASE_APPROVED, useServiceGuard } from '@/lib/service-guard';
 import { PRICING_COPY } from '@/lib/pricing-copy';
 import { R12Quote, R12Job, R12Quota, R12_CATALOG_VERSION, R12_SPEC_VERSION, formatUtc } from '@/lib/r12-contract';
@@ -118,16 +120,11 @@ function detectFileIssue(
   allowedMime: ReadonlyArray<string>
 ): FileIssue | null {
   if (file.size === 0) return { code: 'EMPTY_FILE' };
-  if (file.size > maxBytes) {
-    return { code: 'UPLOAD_TOO_LARGE' };
-  }
-  if (!allowedMime.includes(file.type)) {
-    return { code: 'UNSUPPORTED_MEDIA_TYPE' };
-  }
-  return null;
+  const result = validateUpload(file, { maxBytes, allowedTypes: allowedMime });
+  return result.ok ? null : { code: result.errorCode };
 }
 
-const allowedMime = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+const allowedMime = ALLOWED_TYPES;
 
 function isAcceptedRestoration(job: R12Job) {
   return typeof job.job_id === 'string' && !!job.job_id.trim() &&
@@ -232,16 +229,28 @@ export function UploadTool({
   showDevBlock = false,
   apiFetcher,
   initialFile,
-  restorationType = 'face',
+  restorationType: defaultType = 'face',
   pickerPlacement = 'inline',
   trackHomeFlow = false
 }: UploadToolProps = {}) {
   const { guard } = useServiceGuard(apiFetcher, !simulatedState);
   const submitAllowed = COMMERCIAL_RELEASE_APPROVED && guard?.provider_submit_paused === false;
   const [fileName, setFileName] = React.useState(null as string | null);
-  // Keep the selected File across the consent-required re-render. Reading the
-  // native file input again can lose its selection in a restored tab.
+  // The native input is reset after picking so the same file can be selected again.
   const [selectedFile, setSelectedFile] = React.useState<File | null>(null);
+  const localPhotoFlow = pickerPlacement === 'hero' && !simulatedState;
+  const [restoredType, setRestoredType] = React.useState<'face' | 'old_photo' | null>(null);
+  const restorationType = localPhotoFlow && restoredType ? restoredType : defaultType;
+  const [handoff, setHandoff] = React.useState<'idle' | 'saving' | 'leaving' | 'loading' | 'retry'>('idle');
+  const [handoffNotice, setHandoffNotice] = React.useState<string | null>(null);
+  const saving = React.useRef(false);
+  const returning = React.useRef<PhotoTicket | null>(null);
+  const [recoveryAttempt, setRecoveryAttempt] = React.useState(0);
+  const [selectionVersion, setSelectionVersion] = React.useState(0);
+  const [localCheck, setLocalCheck] = React.useState<'idle' | 'checking' | 'passed'>('idle');
+  const [photoSession, setPhotoSession] = React.useState<'unknown' | 'google' | 'anonymous' | 'error'>('unknown');
+  const [sessionAttempt, setSessionAttempt] = React.useState(0);
+  const primaryRef = React.useRef<HTMLButtonElement>(null);
   const [issue, setIssue] = React.useState(null as FileIssue | null);
   const [mode, setMode] = React.useState<'free' | 'paid'>('free');
   const [upgradeOpen, setUpgradeOpen] = React.useState(false);
@@ -316,11 +325,90 @@ export function UploadTool({
   const inputRef = React.useRef<HTMLInputElement | null>(null);
   const liveRegionRef = React.useRef<HTMLDivElement | null>(null);
   React.useEffect(() => {
-    if (!selectedFile || typeof URL.createObjectURL !== 'function') { setOriginalPreview(null); return; }
-    const url = URL.createObjectURL(selectedFile);
-    setOriginalPreview(url);
-    return () => URL.revokeObjectURL(url);
-  }, [selectedFile]);
+    if (!selectedFile || issue) { setOriginalPreview(null); return; }
+    if (!localPhotoFlow) {
+      if (typeof URL.createObjectURL !== 'function') return;
+      const url = URL.createObjectURL(selectedFile);
+      setOriginalPreview(url);
+      return () => URL.revokeObjectURL(url);
+    }
+    const version = selectionVersion;
+    let active = true;
+    let url: string | null = null;
+    let image: HTMLImageElement | null = null;
+    const current = () => active && version === preparationVersion.current;
+    const release = () => {
+      if (image) { image.removeAttribute('src'); image = null; }
+      if (url) { URL.revokeObjectURL(url); url = null; }
+    };
+    void (async () => {
+      try {
+        // Inspect bounded headers before allowing the browser to decode the image.
+        await imageHeaderDimensions(selectedFile);
+        if (!current()) return;
+        url = URL.createObjectURL(selectedFile);
+        image = new Image();
+        image.src = url;
+        await image.decode();
+        if (!current()) return;
+        checkDimensions({ width: image.naturalWidth, height: image.naturalHeight });
+        const ticket = returning.current;
+        if (ticket) {
+          if (ticket.expiresAt <= Date.now() || pendingPhotoTicket()?.id !== ticket.id) {
+            clearPendingPhoto(ticket);
+            returning.current = null;
+            release();
+            selectFile(null);
+            setHandoffNotice('The saved photo expired or was cleared. Choose it again to continue.');
+            return;
+          }
+          // Only consume the handoff after the original passed both checks.
+          clearPendingPhoto(ticket);
+          returning.current = null;
+          setHandoffNotice('Your photo is back. Review it before uploading.');
+        }
+        setOriginalPreview(url);
+        setLocalCheck('passed');
+      } catch {
+        if (!current()) return;
+        release();
+        setOriginalPreview(null);
+        setLocalCheck('idle');
+        setIssue({ code: 'UPLOAD_REJECTED' });
+        if (returning.current) {
+          setHandoff('retry');
+          setHandoffNotice('The saved photo could not be opened. Retry recovery or choose another photo.');
+        }
+      }
+    })();
+    return () => { active = false; release(); };
+  }, [selectedFile, selectionVersion, localPhotoFlow, issue]);
+
+  // Session lookup is read-only and deliberately separate from local decoding.
+  // A successful lookup never submits the file or prepares a quote.
+  React.useEffect(() => {
+    if (!localPhotoFlow || localCheck !== 'passed' || !selectedFile || live.view !== 'upload') return;
+    let active = true;
+    const controller = new AbortController();
+    const version = selectionVersion;
+    const timer = window.setTimeout(() => controller.abort(), 10000);
+    void (async () => {
+      try {
+        // Like Header and AuthCompletion, never bootstrap an anonymous session on an identity read.
+        const result = await resolveFetcher(apiFetcher)('/api/auth/account', {
+          method: 'GET', credentials: 'include', cache: 'no-store', signal: controller.signal
+        });
+        const account = result.ok ? await result.json() : null;
+        if (!active || version !== preparationVersion.current) return;
+        if (result.status === 401 || account?.authenticated === false) setPhotoSession('anonymous');
+        else if (account?.authenticated === true && account.provider === 'google') setPhotoSession('google');
+        else setPhotoSession('error');
+      } catch {
+        if (active && version === preparationVersion.current) setPhotoSession('error');
+      } finally { window.clearTimeout(timer); }
+    })();
+    return () => { active = false; window.clearTimeout(timer); controller.abort(); };
+  }, [apiFetcher, localPhotoFlow, localCheck, selectedFile, selectionVersion, sessionAttempt, live.view]);
   React.useEffect(() => {
     const open = () => inputRef.current?.click();
     window.addEventListener('restorephoto:choose-file', open);
@@ -344,10 +432,38 @@ export function UploadTool({
     setResumeLoading(false);
   };
 
-  const selectFile = (file: File | null | undefined) => {
-    preparationVersion.current++;
+  const discardHandoff = () => {
+    saving.current = false;
+    returning.current = null;
+    setHandoff('idle');
+    setHandoffNotice(null);
+    setRestoredType(null);
+    try { clearPendingPhoto(); } catch {
+      setHandoffNotice('Browser storage is unavailable. Check your storage settings before signing in.');
+    }
+  };
+  const selectFile = (file: File | null | undefined, restored?: { ticket: PhotoTicket; mode: 'face' | 'old_photo' }) => {
+    if (localPhotoFlow) {
+      if (!restored) discardHandoff();
+      else {
+        returning.current = restored.ticket;
+        setRestoredType(restored.mode);
+        setHandoff('idle');
+      }
+    }
+    const version = ++preparationVersion.current;
     // Stop synchronously before private state/preview, including programmatic handoff.
     window.dispatchEvent(new Event('restorephoto:private-preview'));
+    setSelectionVersion(version);
+    setOriginalPreview(null);
+    setLocalCheck('idle');
+    setPhotoSession('unknown');
+    if (localPhotoFlow) {
+      setLive(initialLiveState);
+      setUpgradeOpen(false);
+      setNeedsLogin(false);
+      setResizeConsent(false);
+    }
     if (!file) {
       setFileName(null);
       setSelectedFile(null);
@@ -356,19 +472,127 @@ export function UploadTool({
     }
     flowId.current=generateIdempotencyKey();
     telemetry.current={startedAt:0,retries:0,selection:telemetry.current.selection+1,resumed:false};
-    trackEvent('tool_start',{input_type:'file',input_size:file.size,input_format:file.type});
+    if (!restored) trackEvent('tool_start',{input_type:'file',input_size:file.size,input_format:file.type});
     setFileName(file.name);
     setDeletedNotice(false);
     setSelectedFile(file);
     setResizeConsent(false);
     setNeedsLogin(false);
-    setIssue(detectFileIssue(file, maxBytes, allowedMime));
+    const fileIssue = detectFileIssue(file, maxBytes, allowedMime);
+    setIssue(fileIssue);
+    if (localPhotoFlow && !fileIssue) setLocalCheck('checking');
     inputRef.current?.closest('.upload-tool')?.scrollIntoView?.({block:'center',behavior:'instant' as ScrollBehavior});
   };
-  const onChange = (e: React.ChangeEvent<HTMLInputElement>) => selectFile(e.target.files?.[0]);
+  const onChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.currentTarget.files?.[0];
+    if (localPhotoFlow) {
+      e.currentTarget.value = '';
+      // Dismissing the native replacement dialog keeps the current selection.
+      if (!file || prepareLock.current) return;
+    }
+    selectFile(file);
+  };
   React.useEffect(() => {
     if (initialFile) { selectFile(initialFile); setResizeConsent(false); }
   }, [initialFile]);
+
+  // The handoff only fills this form. Session verification is started by the
+  // existing preview effect, never by a redirect parameter or stored identity.
+  React.useEffect(() => {
+    if (!localPhotoFlow || initialFile) return;
+    let active = true;
+    void sweepPendingPhotos();
+    const recover = async () => {
+      let version = preparationVersion.current;
+      const current = () => active && version === preparationVersion.current;
+      try {
+        const ticket = pendingPhotoTicket();
+        if (!ticket) {
+          if (recoveryAttempt) {
+            setHandoff('idle');
+            setHandoffNotice('There is no saved photo to restore. Choose a photo to continue.');
+          }
+          return;
+        }
+        version = ++preparationVersion.current;
+        setHandoff('loading');
+        setHandoffNotice('Restoring your photo from this browser…');
+        const record = await readPendingPhoto(ticket);
+        if (!current()) return;
+        if (!record || ticket.expiresAt <= Date.now() || pendingPhotoTicket()?.id !== ticket.id || detectFileIssue(record.file, maxBytes, allowedMime)) {
+          clearPendingPhoto(ticket);
+          setHandoff('idle');
+          setHandoffNotice(ticket.expiresAt <= Date.now() ? 'Your saved photo expired. Choose it again to continue.' : 'The saved photo is missing or damaged. Choose it again to continue.');
+          return;
+        }
+        setHandoffNotice(null);
+        selectFile(record.file, { ticket, mode: record.mode });
+      } catch {
+        if (!current()) return;
+        setHandoff('retry');
+        setHandoffNotice('We could not read your saved photo. Check browser storage and retry, or choose a photo again.');
+      }
+    };
+    void recover();
+    return () => { active = false; };
+  }, [localPhotoFlow, initialFile, recoveryAttempt]);
+
+  React.useEffect(() => {
+    if (!localPhotoFlow) return;
+    const refresh = () => {
+      setPhotoSession('unknown');
+      setNeedsLogin(false);
+      setSessionAttempt(n => n + 1);
+    };
+    const back = (event: PageTransitionEvent) => {
+      if (!event.persisted && !saving.current) return;
+      if (saving.current || returning.current) {
+        // A BFCache snapshot can predate a clear/replacement on another page.
+        // Drop its in-memory File before consulting the live tab ticket.
+        saving.current = false;
+        returning.current = null;
+        ++preparationVersion.current;
+        setSelectedFile(null);
+        setFileName(null);
+        setOriginalPreview(null);
+        setLocalCheck('idle');
+        setIssue(null);
+        setRestoredType(null);
+        setHandoff('idle');
+        setRecoveryAttempt(n => n + 1);
+      }
+      refresh();
+    };
+    window.addEventListener('pageshow', back);
+    window.addEventListener('fpr:auth-changed', refresh);
+    return () => {
+      window.removeEventListener('pageshow', back);
+      window.removeEventListener('fpr:auth-changed', refresh);
+    };
+  }, [localPhotoFlow]);
+
+  const signInWithPhoto = async () => {
+    if (saving.current || prepareLock.current || !selectedFile || issue || localCheck !== 'passed' || !originalPreview || selectionVersion !== preparationVersion.current) return;
+    const version = selectionVersion;
+    saving.current = true;
+    setHandoff('saving');
+    setHandoffNotice(null);
+    try {
+      const ticket = await savePendingPhoto(selectedFile, restorationType);
+      if (!mounted.current || version !== preparationVersion.current || !saving.current) {
+        clearPendingPhoto(ticket);
+        return;
+      }
+      setHandoff('leaving');
+      setHandoffNotice('Your photo is saved in this browser for up to 10 minutes. If sign-in does not open, cancel and retry.');
+      window.location.assign(`/api/auth/google/begin?return_to=${encodeURIComponent(HOME_PHOTO_RETURN)}`);
+    } catch {
+      if (!mounted.current || version !== preparationVersion.current) return;
+      saving.current = false;
+      setHandoff('idle');
+      setHandoffNotice('We could not save your photo or open Google sign-in. Your selection is still here. Allow browser storage and try signing in again.');
+    }
+  };
 
   // Cancel any pending poll on unmount.
   React.useEffect(() => {
@@ -566,7 +790,7 @@ export function UploadTool({
       : issue?.code === 'UNSUPPORTED_MEDIA_TYPE'
       ? UNSUPPORTED_FORMAT_MESSAGE
       : issue?.code === 'UPLOAD_REJECTED'
-      ? UPLOAD_REJECTED_MESSAGE
+      ? localPhotoFlow ? 'This photo could not be opened safely in this browser. Choose a smaller, still JPG, PNG or WebP copy and try again. Reference: UPLOAD_REJECTED.' : UPLOAD_REJECTED_MESSAGE
       : null;
   const ctaLabel = issue
     ? issue.code === 'UPLOAD_TOO_LARGE'
@@ -578,10 +802,29 @@ export function UploadTool({
 
   // Submit is gated on: a valid file, no validation issue, explicit
   // consent, and the live view is still `upload` (not currently busy).
-  const submitDisabled = preparing || !submitAllowed || !!issue || !fileName || live.view !== 'upload';
+  const handoffBusy = handoff === 'saving' || handoff === 'leaving' || handoff === 'loading';
+  const homeReady = !handoffBusy && localCheck === 'passed' && !!originalPreview && photoSession === 'google' && !needsLogin;
+  const submitDisabled = preparing || !submitAllowed || !!issue || !fileName || live.view !== 'upload' ||
+    (localPhotoFlow && (!homeReady || (live.errorCode === 'NORMALIZATION_CONSENT_REQUIRED' && !resizeConsent)));
+  const choosePhoto = !selectedFile || !!issue;
+  const checkingPhoto = localCheck === 'checking';
+  const checkingAccount = localCheck === 'passed' && photoSession === 'unknown';
+  const signInRequired = needsLogin || photoSession === 'anonymous';
+  const homeLabel = handoff === 'saving' ? 'Saving in this browser…'
+    : handoff === 'leaving' ? 'Opening Google sign-in…'
+    : handoff === 'loading' ? 'Restoring your photo…'
+    : choosePhoto ? (issue ? ctaLabel : 'Choose a photo')
+    : checkingPhoto ? 'Checking your photo…'
+    : checkingAccount ? 'Checking sign-in…'
+    : signInRequired ? 'Sign in with Google to continue'
+    : photoSession === 'error' ? 'Retry sign-in check'
+    : preparing ? 'Preparing your photo…' : 'Upload and review details';
+  const homeDisabled = handoffBusy || preparing || checkingPhoto || checkingAccount ||
+    (!choosePhoto && !signInRequired && photoSession !== 'error' && submitDisabled);
 
   // Reset file input when the user clicks "Try another photo".
   const reset = () => {
+    if (localPhotoFlow) discardHandoff();
     preparationVersion.current++;
     if (abortRef.current) {
       try {
@@ -593,19 +836,42 @@ export function UploadTool({
     abortRef.current = null;
     setFileName(null);
     setSelectedFile(null);
+    setOriginalPreview(null);
     setIssue(null);
+    setLocalCheck('idle');
+    setPhotoSession('unknown');
+    setNeedsLogin(false);
+    setUpgradeOpen(false);
     setResizeConsent(false);
     setLive(initialLiveState);
+    if (inputRef.current) inputRef.current.value = '';
   };
 
   const onSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (submitDisabled || prepareLock.current) return;
+    if (localPhotoFlow && (selectionVersion !== preparationVersion.current || !homeReady || saving.current || returning.current)) return;
     prepareLock.current=true;setPreparing(true);
     try {
     const file = selectedFile;
     const snapshotVersion=preparationVersion.current;
     if (!file || issue) return;
+    if (localPhotoFlow) {
+      // A restored tab may have lost its session since preview. Never send the
+      // photo on the strength of a cached login or a successful OAuth redirect.
+      try {
+        const response = await resolveFetcher(apiFetcher)('/api/auth/account', { method: 'GET', credentials: 'include', cache: 'no-store' });
+        const account = response.ok ? await response.json() : null;
+        if (!mounted.current || preparationVersion.current !== snapshotVersion) return;
+        if (account?.authenticated !== true || account.provider !== 'google') {
+          setPhotoSession(response.status === 401 || account?.authenticated === false ? 'anonymous' : 'error');
+          return;
+        }
+      } catch {
+        if (mounted.current && preparationVersion.current === snapshotVersion) setPhotoSession('error');
+        return;
+      }
+    }
 
     // Multipart POST /api/uploads. The api-client attaches an
     // Idempotency-Key when one is not already on the request, per
@@ -657,6 +923,10 @@ export function UploadTool({
     }
     if (submitResult.kind === 'network_error') {
       failed('upload','NETWORK_ERROR',flowId.current);
+      if (localPhotoFlow) {
+        setLive({ ...initialLiveState, errorMessage: 'We could not prepare your photo. Check your connection and upload again. No restoration has started.' });
+        return;
+      }
       setLive({
         ...initialLiveState,
         view: 'unknown',
@@ -686,6 +956,10 @@ export function UploadTool({
           errorMessage: 'No restoration was started. This photo could not be prepared. Save a smaller JPG, PNG or WebP (up to 20 MB) and choose it below.' });
         return;
       }
+      if (localPhotoFlow && (submitResult.status === 429 || submitResult.status >= 500 || submitResult.envelope?.retryable) && errorCodeToView(submitResult.envelope?.error_code || '') === 'unknown') {
+        setLive({ ...initialLiveState, errorMessage: 'Your photo could not be prepared. Wait a moment and upload again. No restoration has started.' });
+        return;
+      }
       setLive(mapErrorToLive(submitResult));
       return;
     }
@@ -694,6 +968,10 @@ export function UploadTool({
     const quote = submitResult.body as R12Quote | null;
     if (!quote?.quote_id || quote.catalog_version !== R12_CATALOG_VERSION || quote.spec_version !== R12_SPEC_VERSION) {
       failed('upload','BAD_RESPONSE',flowId.current);
+      if (localPhotoFlow) {
+        setLive({ ...initialLiveState, errorMessage: 'We could not verify the photo details. Upload again to request a new review.' });
+        return;
+      }
       setLive({
         ...initialLiveState,
         view: 'unknown',
@@ -898,9 +1176,14 @@ export function UploadTool({
   };
 
   const resumeJob = (job: R12Job) => {
+    if (localPhotoFlow) discardHandoff();
     telemetry.current.resumed=true;telemetry.current.startedAt=0;
     // A file currently selected in the upload form is not evidence that it
     // belongs to this saved job. Never present an unrelated image as before.
+    preparationVersion.current++;
+    setLocalCheck('idle');
+    setPhotoSession('unknown');
+    setIssue(null);
     setSelectedFile(null);
     setFileName(null);
     setOriginalPreview(null);
@@ -925,9 +1208,7 @@ export function UploadTool({
     if (action === 'delete') {
       if (live.jobId === job.job_id) recordHomeJob('home_result_not_displayed', job.job_id, 'result_unavailable');
       setResumeJobs(items => items.filter(item => item.job_id !== job.job_id));
-      setLive(initialLiveState);
-      setSelectedFile(null);
-      setFileName(null);
+      reset();
       setDeletedNotice(true);
       return;
     }
@@ -1130,7 +1411,12 @@ export function UploadTool({
     <section className="upload-tool" data-testid="upload-tool" data-view="upload" data-restoration-type={restorationType} data-selected={String(!!selectedFile)}>
       {deletedNotice && <p role="status">Photo deletion requested. This result is no longer available here. Your payment and usage records are retained separately.</p>}
       <form className="upload-tool-form" onSubmit={onSubmit} noValidate>
-        {(pickerPlacement==='inline'||selectedFile)&&<button type="button" className="upload-tool-picker" data-testid="upload-picker" disabled={preparing} onClick={()=>inputRef.current?.click()}>{selectedFile?'Change photo':restorationType==='old_photo'?'Upload an old photo':'Upload a photo'}</button>}
+        {!localPhotoFlow && (pickerPlacement==='inline'||selectedFile)&&<button type="button" className="upload-tool-picker" data-testid="upload-picker" disabled={preparing} onClick={()=>inputRef.current?.click()}>{selectedFile?'Change photo':restorationType==='old_photo'?'Upload an old photo':'Upload a photo'}</button>}
+        {localPhotoFlow && <div className="home-photo-notes" id={`${inputId}-instructions`}>
+          <p className="photo-free-note">{PRODUCT_FACTS.freeLogin} The free photo is shared across both tools and renews 30 days after your successful result. Unused photos do not accumulate. Daily availability applies.</p>
+          <p className="upload-tool-helper">We check and preview your photo in this browser. No upload, no processing and no allowance used.</p>
+          <p className="upload-tool-helper">Only upload photos you own or have permission to use.</p>
+        </div>}
         <input
           ref={inputRef}
           id={inputId}
@@ -1144,12 +1430,24 @@ export function UploadTool({
           onChange={onChange}
         />
         <p className="upload-tool-helper">{PRODUCT_FACTS.upload}</p>
-        <p className="upload-tool-cost-note">{restorationType==='old_photo'?'Old Photo Restoration: 4 credits per successful paid photo.':'Face Enhancer: 1 credit per successful paid photo.'} Your available free photo is applied automatically.</p>
-        <p className="photo-free-note">Photos above 4,096 pixels on the longest side are resized proportionally. Smaller photos keep their actual input dimensions. Review the details before you confirm.</p>
+        {localPhotoFlow && <div className="home-photo-preview" data-clarity-mask="true">
+          <div role="status" aria-live="polite" aria-atomic="true">
+            {handoffNotice && <p>{handoffNotice}</p>}
+            {checkingPhoto && <p>Checking your photo in this browser…</p>}
+            {localCheck === 'passed' && originalPreview && <p>Photo checked in this browser. Nothing has been uploaded.</p>}
+            {photoSession === 'error' && <p>We could not verify your sign-in. Retry without selecting the photo again.</p>}
+            {localCheck === 'passed' && signInRequired && <p>Sign in with Google to check your free allowance or saved credit balance. We keep a local copy for up to 10 minutes during sign-in. If you canceled, you can sign in again or clear the photo.</p>}
+          </div>
+          {localCheck === 'passed' && originalPreview && <img src={originalPreview} alt="Local preview of your selected photo" />}
+        </div>}
+        {(!localPhotoFlow || localCheck === 'passed') && <>
+          <p className="upload-tool-cost-note">{restorationType==='old_photo'?'Old Photo Restoration: 4 credits per successful paid photo.':'Face Enhancer: 1 credit per successful paid photo.'} Your available free photo is applied automatically.</p>
+          <p className="photo-free-note">Photos above 4,096 pixels on the longest side are resized proportionally. Smaller photos keep their actual input dimensions. Review the details before you confirm.</p>
+        </>}
         {live.errorCode === 'NORMALIZATION_CONSENT_REQUIRED' && <div className="upload-tool-consent" role="status"><p>{live.errorMessage}</p>{live.resizeProposal && <p>Proposed processing size: {live.resizeProposal.width} × {live.resizeProposal.height} px.</p>}<label><input type="checkbox" checked={resizeConsent} onChange={(event) => setResizeConsent(event.target.checked)} /> I agree to proportional resizing to the processing dimensions shown above.</label><p>Continue to prepare your photo. No restoration has started yet.</p></div>}
         {live.errorMessage && live.errorCode !== 'NORMALIZATION_CONSENT_REQUIRED' && <p role="alert">{live.errorMessage}</p>}
-        {quota && <aside className="upload-tool-quota" aria-live="polite">
-          {quota.free?.available ? <p>Your free restoration is ready to use.</p> : <p>Your next free restoration{quota.free?.next_eligible_at ? ` is available ${formatUtc(quota.free.next_eligible_at)}` : ' is not available yet'}. <a href="/pricing/">Explore plans</a> to keep going.</p>}
+        {quota && (!localPhotoFlow || homeReady) && <aside className="upload-tool-quota" aria-live="polite">
+          {quota.free?.available ? <p>Your free restoration is ready to use.</p> : <p>Your next free restoration{quota.free?.next_eligible_at ? ` is available ${formatUtc(quota.free.next_eligible_at)}` : ' is not available yet'}.{!localPhotoFlow && <> <a href="/pricing/">Explore plans</a> to keep going.</>}</p>}
           {(quota.balances_by_version?.find(balance=>balance.catalog_version===R12_CATALOG_VERSION)?.spendable??0)>0&&<p>Available credits: {quota.balances_by_version.find(balance=>balance.catalog_version===R12_CATALOG_VERSION)?.spendable}.</p>}
           {quota.balances_by_version?.some(balance => balance.catalog_version !== R12_CATALOG_VERSION && balance.spendable > 0) && <p>Your earlier purchase balance is preserved. <a href="/contact/">Contact support to use it</a>.</p>}
           {quota.reconciliation_required && <p role="status">Your balance is being checked. Do not submit a duplicate restoration.</p>}
@@ -1159,10 +1457,10 @@ export function UploadTool({
         </aside>}
         {!submitAllowed && guard?.provider_submit_paused === true && <div role="status">
           <p>{PRICING_COPY['status.restoration_paused']}</p>
-          <a href="/contact/" className="upload-tool-cta">Contact support</a>
+          <a href="/contact/" className={localPhotoFlow ? 'upload-tool-link' : 'upload-tool-cta'}>Contact support</a>
         </div>}
         {fileName && (
-          <p className="upload-tool-filename" data-testid="upload-filename">
+          <p className="upload-tool-filename" data-testid="upload-filename" data-clarity-mask="true">
             {fileName}
           </p>
         )}
@@ -1176,8 +1474,46 @@ export function UploadTool({
             {issueMessage}
           </p>
         )}
-        <div className="upload-tool-rights" id={`${inputId}-rights`}><span>By continuing:</span><p>{SafeHatUpload}</p></div>
-        <div className="upload-tool-actions">
+        <div className="upload-tool-rights" id={`${inputId}-rights`}><span>{localPhotoFlow ? 'By uploading:' : 'By continuing:'}</span><p>{SafeHatUpload}</p></div>
+        {localPhotoFlow ? <div className="home-photo-actions">
+          <button
+            ref={primaryRef}
+            type={homeReady && !choosePhoto ? 'submit' : 'button'}
+            className="archival-hero-cta"
+            data-primary-action="upload"
+            data-analytics-cta={choosePhoto ? 'hero' : undefined}
+            data-analytics-destination={choosePhoto ? 'generator' : undefined}
+            data-testid="upload-cta"
+            disabled={homeDisabled}
+            aria-busy={handoffBusy || checkingPhoto || checkingAccount || preparing}
+            aria-describedby={`${inputId}-instructions ${inputId}-rights`}
+            onClick={event => {
+              if (homeReady && !choosePhoto) return;
+              event.preventDefault();
+              if (choosePhoto) { inputRef.current?.click(); return; }
+              if (signInRequired) {
+                void signInWithPhoto();
+              } else if (photoSession === 'error') {
+                setPhotoSession('unknown');
+                setSessionAttempt(value => value + 1);
+              }
+            }}
+          >{homeLabel}</button>
+          {(selectedFile || handoff === 'retry' || handoff === 'loading') && <div className="home-photo-secondary">
+            {handoff === 'retry' && <button type="button" className="upload-tool-link" onClick={() => setRecoveryAttempt(n => n + 1)}>Retry recovery</button>}
+            {selectedFile && !issue && <button type="button" className="upload-tool-link" disabled={preparing} onClick={() => inputRef.current?.click()}>Replace photo</button>}
+            <button type="button" className="upload-tool-link" disabled={preparing} onClick={() => {
+              if (saving.current) {
+                // Invalidate the pending write while keeping the checked File in memory.
+                saving.current = false;
+                try { clearPendingPhoto(); } catch { /* storage may already be unavailable */ }
+                setHandoff('idle');
+                setHandoffNotice('Sign-in canceled. Your photo is still selected.');
+              } else reset();
+              window.requestAnimationFrame?.(() => primaryRef.current?.focus());
+            }}>{handoffBusy || checkingPhoto || checkingAccount ? 'Cancel' : 'Clear photo'}</button>
+          </div>}
+        </div> : <div className="upload-tool-actions">
           <button
             type={needsLogin?'button':'submit'}
             onClick={needsLogin?()=>location.assign(`/api/auth/google/begin?return_to=${encodeURIComponent(location.pathname+location.hash)}`):undefined}
@@ -1190,7 +1526,7 @@ export function UploadTool({
             {needsLogin?'Sign in with Google to continue':preparing?'Checking your photo…':ctaLabel}
           </button>
           <a href="/pricing/" className="upload-tool-link">View plans</a>
-        </div>
+        </div>}
       </form>
       {upgradeOpen&&<UpgradePrompt onClose={()=>setUpgradeOpen(false)} nextFreeAt={quota?.free?.next_eligible_at}/>}
           {(resumeLoading || resumeError || resumeNeedsRefresh || resumeJobs.length > 0) && <section className="upload-tool-resume" aria-labelledby="resume-jobs-heading"><div className="upload-tool-resume-heading"><h3 id="resume-jobs-heading">Your restorations</h3><button type="button" className="upload-tool-link" onClick={() => void refreshJobs()} disabled={actionBusy || resumeLoading}>{resumeLoading ? 'Loading status…' : 'Refresh status'}</button></div>{resumeLoading && <p role="status">Loading your saved restoration status…</p>}{resumeError && <p role="alert">{resumeError}</p>}{resumeJobs.map((job) => <article key={job.job_id}><p>{job.state === 'expired' ? 'Result expired' : job.state === 'canceled' ? 'Canceled' : job.phase === 'waiting' ? 'Waiting to process' : job.phase === 'dispatching' ? 'Preparing your restoration' : job.phase === 'restoring' ? 'Restoring' : job.phase === 'reconciling' ? 'Result not confirmed — please do not submit it again.' : job.phase === 'complete' || job.state === 'succeeded' ? 'Complete' : 'Restoration status available.'}</p><div className="upload-tool-actions"><button type="button" className="upload-tool-link" onClick={() => resumeJob(job)}>Check restoration status</button>{job.cancelable && <button type="button" className="upload-tool-link" disabled={actionBusy} onClick={() => void mutateJob(job, 'cancel')}>Cancel waiting job</button>}{job.retryable && <button type="button" className="upload-tool-link" disabled={actionBusy} onClick={() => void mutateJob(job, 'retry')}>Try again</button>}<button type="button" className="upload-tool-link" disabled={actionBusy} onClick={() => void mutateJob(job, 'delete')}>Delete</button></div></article>)}</section>}

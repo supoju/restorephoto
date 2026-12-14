@@ -5,6 +5,7 @@
 // checked-in TS artifact drift, or pin drift aborts the build with a
 // non-zero exit code (Stage 09E §5.2).
 import { spawn } from 'node:child_process';
+import { stat } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 
@@ -28,7 +29,22 @@ await run('generate:legal-freeze:check', 'node', ['./scripts/generate-legal-free
 await run('restoration-offers:check', 'node', ['./scripts/generate-restoration-plans.mjs', '--check']);
 await run('build:client', 'node', ['./scripts/build-client.mjs']);
 await run('build:server', 'node', ['./scripts/build-server.mjs']);
-// The Worker resolves ../web/dist-static relative to apps/site-worker.
-// Produce it in the standard build for both preview and release.
-await run('prerender', 'node', ['./scripts/prerender.mjs']);
-console.log('build OK');
+// Run the repository-local renderer in this build process after both bundles
+// are ready. Preview and release consume the same static asset directory.
+await import('./prerender.mjs');
+
+// A successful bundle alone is not a deployable site. Fail closed if any
+// essential page or hydration asset is missing from the Worker output.
+const staticRoot = resolve(root, 'dist-static');
+for (const relativePath of [
+  'index.html', '404.html', 'auth/complete/index.html',
+  'privacy/index.html', 'terms/index.html', 'refund/index.html',
+  'cookies/index.html', 'about/index.html', 'contact/index.html',
+  'pricing/index.html', 'build/client.js', 'build/styles.css'
+]) {
+  const output = await stat(resolve(staticRoot, relativePath));
+  if (!output.isFile() || output.size === 0) {
+    throw new Error(`build: invalid Worker asset dist-static/${relativePath}`);
+  }
+}
+console.log('build OK: dist-static is ready');
