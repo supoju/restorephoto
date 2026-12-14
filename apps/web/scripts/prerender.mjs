@@ -36,7 +36,7 @@
 // developer adds it to entry-server.tsx's ROUTES map and the prerender
 // picks it up automatically (the drift test fails if they desync).
 
-import { mkdir, copyFile, writeFile, readdir, stat, rm } from 'node:fs/promises';
+import { mkdir, copyFile, writeFile, readFile, readdir, rm } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
@@ -89,7 +89,6 @@ function isAcceptedPath(pathname) {
  * we just sniff the keys, which is enough for drift detection.
  */
 async function readServerRegistryKeys() {
-  const { readFile } = await import('node:fs/promises');
   const src = await readFile(resolve(root, 'src/entry-server.tsx'), 'utf8');
   const re = /^\s*['"](\/[a-z0-9_\-/]*)['"]\s*:\s*\{/gim;
   const keys = new Set();
@@ -102,7 +101,6 @@ async function readServerRegistryKeys() {
  * Same as above for the client registry in src/entry-client.tsx.
  */
 async function readClientRegistryKeys() {
-  const { readFile } = await import('node:fs/promises');
   const src = await readFile(resolve(root, 'src/entry-client.tsx'), 'utf8');
   const re = /^\s*['"](\/[a-z0-9_\-/]*)['"]\s*:\s*\{/gim;
   const keys = new Set();
@@ -121,7 +119,8 @@ async function copyDir(src, dst) {
     const s = resolve(src, e.name);
     const d = resolve(dst, e.name);
     if (e.isDirectory()) await copyDir(s, d);
-    else await copyFile(s, d);
+    else if (e.isFile()) await copyFile(s, d);
+    else throw new Error(`prerender: unsupported public asset entry: ${e.name}`);
   }
 }
 
@@ -207,26 +206,12 @@ for (const opsPath of ['robots.txt', 'sitemap.xml', 'llms.txt', 'favicon.ico']) 
   await copyFile(resolve(publicDir, opsPath), resolve(outDir, opsPath));
 }
 
-// 8. Copy built client JS, CSS, OG assets, public/assets/ from public/.
-async function copyIfExists(srcRelative) {
-  const src = resolve(publicDir, srcRelative);
-  const dst = resolve(outDir, srcRelative);
-  try {
-    const s = await stat(src);
-    if (s.isDirectory()) {
-      await copyDir(src, dst);
-    } else {
-      await mkdir(dirname(dst), { recursive: true });
-      await copyFile(src, dst);
-    }
-  } catch (e) {
-    if (e.code !== 'ENOENT') throw e;
-  }
+// 8. All published assets come from this application's public directory.
+// The client build supplies build/; og/ and assets/ are checked into source.
+// Missing inputs must fail the build rather than silently omit site assets.
+for (const directory of ['build', 'og', 'assets']) {
+  await copyDir(resolve(publicDir, directory), resolve(outDir, directory));
 }
-
-await copyIfExists('build');
-await copyIfExists('og');
-await copyIfExists('assets');
 
 console.log('prerender: wrote', accepted.size, 'routes + 404.html to', outDir);
 for (const r of accepted) console.log('  -', r);
