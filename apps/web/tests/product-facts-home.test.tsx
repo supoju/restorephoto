@@ -34,9 +34,12 @@ test('new synthetic demos bind each real model input/output and public derivativ
 test('home has one AI caution, product-first hero, and real expandable comparisons', () => {
  const s=html(HomePage);expect(s).toContain('Restore old photos.');expect(s.split(PRODUCT_FACTS.caution)).toHaveLength(2);
  expect(s).not.toMatch(/forensic|immigration|identity preservation|best-effort|Honest limits|noindex stub/i);
- expect(s).toContain('Choose a photo');expect(s).toContain('restoration-gallery');
- expect(s).toContain(PRODUCT_FACTS.freeLogin);
+ expect(s).toContain('Restore your photo');expect(s).toContain('restoration-gallery');
  const hero=new DOMParser().parseFromString(s,'text/html').querySelector('[data-block="hero"]')!;
+ expect(hero.textContent).toContain('Preview on your device without uploading. Sign in with Google to restore your photo.');
+ expect(hero.textContent).not.toContain(PRODUCT_FACTS.freeLogin);
+ expect(hero.textContent).not.toContain(PRODUCT_FACTS.upload);
+ expect(hero.querySelector('button')?.textContent).toBe('Restore your photo');
  expect(hero.querySelectorAll('button')).toHaveLength(1);
  expect(hero.querySelectorAll('[data-primary-action="upload"]')).toHaveLength(1);
  expect(hero.querySelector('[aria-pressed],input[type="checkbox"],a[href^="/pricing"]')).toBeNull();

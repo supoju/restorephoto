@@ -15,15 +15,16 @@ test.each([390,1280])('home first view at %ipx has one keyboard-operable primary
   const {container}=render(<HomePage/>);
   const hero=container.querySelector('[data-block="hero"]')!;
   const form=hero.querySelector('form')!;
-  const button=screen.getByRole('button',{name:'Choose a photo'});
+  const button=screen.getByRole('button',{name:'Restore your photo'});
+  expect(button).toHaveAttribute('type','button');
+  expect(screen.getByTestId('upload-input')).not.toHaveAttribute('multiple');
   expect(form.querySelectorAll('button')).toHaveLength(1);
   expect(container.querySelectorAll('[data-primary-action="upload"]')).toHaveLength(1);
   expect(form.querySelector('input[type=checkbox], [aria-pressed], a[href^="/pricing"]')).toBeNull();
-  expect(form).toHaveTextContent(PRODUCT_FACTS.freeLogin);
-  expect(form).toHaveTextContent(/shared across both tools/);
-  expect(form).toHaveTextContent(/no allowance used/i);
-  expect(form).toHaveTextContent(/own or have permission/);
-  expect(button).toHaveAccessibleDescription(/Sign in with Google/);
+  expect(form).not.toHaveTextContent(PRODUCT_FACTS.freeLogin);
+  expect(form).not.toHaveTextContent(PRODUCT_FACTS.upload);
+  expect(form).not.toHaveTextContent(/30 days|daily availability|permission|right to upload|credits/i);
+  expect(button).toHaveAccessibleDescription('Preview on your device without uploading. Sign in with Google to restore your photo.');
   expect(button).toBeEnabled();
   const open=jest.spyOn(screen.getByTestId('upload-input'),'click').mockImplementation(()=>{});
   try {button.focus();await user.keyboard('{Enter}');expect(open).toHaveBeenCalledTimes(1);}

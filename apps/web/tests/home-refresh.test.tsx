@@ -15,10 +15,10 @@ test('home has one old-photo chooser, local-check guidance and whole-photo demos
  expect(hero.textContent).not.toMatch(/\bcredit/i);
  expect(hero).toHaveTextContent('Repair visible damage');
  expect(hero).toHaveTextContent('Sign in with Google');
- expect(hero).toHaveTextContent('30 days after your successful result');
- expect(hero).toHaveTextContent('No upload, no processing and no allowance used');
- expect(hero).toHaveTextContent('Only upload photos you own or have permission to use');
- const chooser=within(hero).getByRole('button',{name:'Choose a photo'});
+ expect(hero).toHaveTextContent('Preview on your device without uploading.');
+ expect(hero).not.toHaveTextContent(/30 days|allowance|permission|right to upload|20 MB/i);
+ expect(within(hero).getAllByRole('heading')).toHaveLength(1);
+ const chooser=within(hero).getByRole('button',{name:'Restore your photo'});
  expect(chooser).toHaveAttribute('data-primary-action','upload');
  expect(within(hero).getAllByRole('button')).toEqual([chooser]);
  expect(within(hero).queryByRole('checkbox')).toBeNull();
