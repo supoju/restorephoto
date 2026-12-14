@@ -66,8 +66,14 @@ describe('homepage local photo preparation',()=>{
  }
  test('anonymous selection checks and previews locally before sign-in, never preparing an upload',async()=>{
   const {input,pick,localOnly,unmount}=workspace();
-  expect(screen.getByText(PRODUCT_FACTS.upload)).toBeInTheDocument();
-  const primary=screen.getByRole('button',{name:'Choose a photo'});
+  expect(screen.queryByText(PRODUCT_FACTS.upload)).toBeNull();
+  expect(screen.queryByText(PRODUCT_FACTS.freeLogin)).toBeNull();
+  expect(screen.queryByText(/right to upload/)).toBeNull();
+  const primary=screen.getByRole('button',{name:'Restore your photo'});
+  expect(input.multiple).toBe(false);
+  const open=jest.spyOn(input,'click').mockImplementation(()=>{});
+  try {fireEvent.click(primary);expect(open).toHaveBeenCalledTimes(1);localOnly();}
+  finally {open.mockRestore();}
   const file=photo();pick(file);
   expect(primary).toHaveTextContent('Checking your photo');expect(primary).toBeDisabled();
   expect(header).toHaveBeenCalledWith(file);
@@ -75,12 +81,18 @@ describe('homepage local photo preparation',()=>{
   expect(await screen.findByRole('button',{name:'Sign in with Google to continue'})).toBe(primary);
   expect(screen.getByRole('img',{name:/Local preview/})).toHaveAttribute('src','blob:local-original.png');
   expect(screen.getByText(/Photo checked in this browser/)).toBeInTheDocument();
+  expect(screen.getByText(PRODUCT_FACTS.upload)).toBeVisible();
+  expect(screen.getByText(PRODUCT_FACTS.freeLogin)).toBeVisible();
+  expect(screen.getByText(/Daily availability applies/)).toHaveTextContent(PRODUCT_FACTS.freeCycle);
+  expect(screen.getAllByText(/right to upload|own or have permission/i)).toHaveLength(1);
   expect(screen.queryByRole('checkbox')).toBeNull();
   fireEvent.submit(input.closest('form')!);localOnly();
   fireEvent.click(screen.getByRole('button',{name:'Clear photo'}));
   expect(screen.queryByRole('img')).toBeNull();expect(screen.queryByTestId('upload-filename')).toBeNull();
   expect(revoke).toHaveBeenCalledWith('blob:local-original.png');
-  expect(primary).toHaveTextContent('Choose a photo');
+  expect(primary).toHaveTextContent('Restore your photo');
+  expect(screen.queryByText(PRODUCT_FACTS.freeLogin)).toBeNull();
+  expect(screen.queryByText(/right to upload/)).toBeNull();
   pick(file);await screen.findByRole('img');expect(header).toHaveBeenCalledTimes(2);
   unmount();expect(revoke).toHaveBeenCalledTimes(2);localOnly();
  });
@@ -88,6 +100,13 @@ describe('homepage local photo preparation',()=>{
   const {pick,localOnly,unmount}=workspace(true);pick(photo());
   const confirm=await screen.findByRole('button',{name:'Upload and review details'});
   expect(confirm).toBeEnabled();expect(confirm).toHaveAttribute('type','submit');
+  expect(confirm).toHaveAccessibleDescription(/30 days after your successful result/);
+  expect(screen.getByText(PRODUCT_FACTS.freeLogin)).toBeVisible();
+  expect(screen.getByText(/Daily availability applies/)).toHaveTextContent(PRODUCT_FACTS.freeCycle);
+  expect(screen.getByText(/4,096 pixels/)).toBeVisible();
+  expect(screen.getByText(/4 credits per successful paid photo/)).toBeVisible();
+  expect(screen.getAllByText(/right to upload|own or have permission/i)).toHaveLength(1);
+  expect(screen.queryByRole('checkbox')).toBeNull();
   expect(screen.getByRole('img')).toBeInTheDocument();localOnly();unmount();
  });
  test('replacement and cancellation invalidate outstanding checks and release stale previews',async()=>{
@@ -109,12 +128,14 @@ describe('homepage local photo preparation',()=>{
   await act(async()=>{reject(new Error('late decode failure'));});
   expect(revoke).toHaveBeenCalledWith('blob:local-cancel.png');
   expect(screen.queryByTestId('upload-issue')).toBeNull();expect(screen.queryByRole('img')).toBeNull();
-  expect(screen.getByRole('button',{name:'Choose a photo'})).toBeEnabled();localOnly();unmount();
+  expect(screen.getByRole('button',{name:'Restore your photo'})).toBeEnabled();localOnly();unmount();
  });
  test('invalid formats and decode failures are recoverable without submitting the form',async()=>{
   const {pick,localOnly,unmount}=workspace();
   pick(new File(['bad'],'bad.pdf',{type:'application/pdf'}));
   expect(screen.getByTestId('upload-issue')).toHaveTextContent('UNSUPPORTED_MEDIA_TYPE');
+  expect(screen.getByText(PRODUCT_FACTS.upload)).toBeVisible();
+  expect(screen.queryByText(/right to upload/)).toBeNull();
   expect(screen.getByTestId('upload-issue')).toHaveAttribute('aria-live','polite');
   expect(header).not.toHaveBeenCalled();expect(create).not.toHaveBeenCalled();
   expect(screen.getByRole('button',{name:'Choose a different file'})).toBeEnabled();

@@ -27,6 +27,7 @@ import * as React from 'react';
 import {trackEvent} from '@/lib/analytics';
 import {flowReason, recordHomeRestorationStarted, recordHomeResult} from '@/lib/photo-flow-analytics';
 import { PRODUCT_FACTS } from '@/lib/product-facts';
+import { labelForCta } from '@/lib/cta-labels';
 import { ALLOWED_TYPES, MAX_BYTES_DEFAULT, validateUpload } from '@/lib/upload-validation';
 import { checkDimensions, imageHeaderDimensions } from '@/lib/local-photo-editor';
 import { HOME_PHOTO_RETURN, clearPendingPhoto, pendingPhotoTicket, readPendingPhoto, savePendingPhoto, sweepPendingPhotos, type PhotoTicket } from '@/lib/pending-photo';
@@ -813,7 +814,7 @@ export function UploadTool({
   const homeLabel = handoff === 'saving' ? 'Saving in this browser…'
     : handoff === 'leaving' ? 'Opening Google sign-in…'
     : handoff === 'loading' ? 'Restoring your photo…'
-    : choosePhoto ? (issue ? ctaLabel : 'Choose a photo')
+    : choosePhoto ? (issue ? ctaLabel : labelForCta({ surface: 'home', state: 'idle' }))
     : checkingPhoto ? 'Checking your photo…'
     : checkingAccount ? 'Checking sign-in…'
     : signInRequired ? 'Sign in with Google to continue'
@@ -1292,7 +1293,7 @@ export function UploadTool({
 
           </p>
         )}
-        <p className="upload-tool-safehat">{SafeHatUpload}</p>
+        {!localPhotoFlow && <p className="upload-tool-safehat">{SafeHatUpload}</p>}
         <p>For help removing an uploaded photo, <a href="/contact/">contact support</a>.</p>
       </section>
     );
@@ -1304,7 +1305,7 @@ export function UploadTool({
         <h2 className="upload-tool-title">Restoration did not complete</h2>
         <p>
           This restoration did not complete. Confirmed failed or safety-rejected restorations do not use restorations. Contact support if your balance looks wrong.{' '}
-          {SafeHatUpload}
+          {!localPhotoFlow && SafeHatUpload}
         </p>
         <p>{PRICING_COPY.statusUnverified}</p>
         {live.errorCode && (
@@ -1323,7 +1324,7 @@ export function UploadTool({
         <h2 className="upload-tool-title">Timed out</h2>
         <p>
           This restoration did not complete. Confirmed failed or safety-rejected restorations do not use restorations. Contact support if your balance looks wrong.{' '}
-          {SafeHatUpload}
+          {!localPhotoFlow && SafeHatUpload}
         </p>
         {live.errorCode && (
           <p className="upload-tool-codes">Reference code: {live.errorCode}</p>
@@ -1341,7 +1342,7 @@ export function UploadTool({
         <h2 className="upload-tool-title">This photo was held by safety review</h2>
         <p>
           This restoration did not complete. Confirmed failed or safety-rejected restorations do not use restorations. Contact support if your balance looks wrong.{' '}
-          {SafeHatUpload}
+          {!localPhotoFlow && SafeHatUpload}
         </p>
         {live.errorCode && (
           <p className="upload-tool-codes">Reference code: {live.errorCode}</p>
@@ -1363,7 +1364,7 @@ export function UploadTool({
         {live.errorCode && (
           <p className="upload-tool-codes">Reference code: {live.errorCode}</p>
         )}
-        <p className="upload-tool-safehat">{SafeHatUpload}</p>
+        {!localPhotoFlow && <p className="upload-tool-safehat">{SafeHatUpload}</p>}
         <div className="upload-tool-actions">
           <a href="/contact/" className="upload-tool-link">Contact us</a>
         </div>
@@ -1391,7 +1392,7 @@ export function UploadTool({
     return (
       <section className="upload-tool upload-tool--download-error" data-testid="upload-tool" data-view="download_error">
         <h2 className="upload-tool-title">Download link unavailable</h2>
-        <p>{live.errorMessage || UNKNOWN_DOWNLOAD} {SafeHatUpload}</p>
+        <p>{live.errorMessage || UNKNOWN_DOWNLOAD} {!localPhotoFlow && SafeHatUpload}</p>
         {live.errorCode && (
           <p className="upload-tool-codes">Reference code: {live.errorCode}</p>
         )}
@@ -1412,10 +1413,8 @@ export function UploadTool({
       {deletedNotice && <p role="status">Photo deletion requested. This result is no longer available here. Your payment and usage records are retained separately.</p>}
       <form className="upload-tool-form" onSubmit={onSubmit} noValidate>
         {!localPhotoFlow && (pickerPlacement==='inline'||selectedFile)&&<button type="button" className="upload-tool-picker" data-testid="upload-picker" disabled={preparing} onClick={()=>inputRef.current?.click()}>{selectedFile?'Change photo':restorationType==='old_photo'?'Upload an old photo':'Upload a photo'}</button>}
-        {localPhotoFlow && <div className="home-photo-notes" id={`${inputId}-instructions`}>
-          <p className="photo-free-note">{PRODUCT_FACTS.freeLogin} The free photo is shared across both tools and renews 30 days after your successful result. Unused photos do not accumulate. Daily availability applies.</p>
-          <p className="upload-tool-helper">We check and preview your photo in this browser. No upload, no processing and no allowance used.</p>
-          <p className="upload-tool-helper">Only upload photos you own or have permission to use.</p>
+        {localPhotoFlow && localCheck !== 'passed' && <div className="home-photo-notes" id={`${inputId}-instructions`}>
+          <p className="upload-tool-helper">Preview on your device without uploading. Sign in with Google to restore your photo.</p>
         </div>}
         <input
           ref={inputRef}
@@ -1429,7 +1428,7 @@ export function UploadTool({
           accept={allowedMime.join(',')}
           onChange={onChange}
         />
-        <p className="upload-tool-helper">{PRODUCT_FACTS.upload}</p>
+        {(!localPhotoFlow || selectedFile) && <p className="upload-tool-helper">{PRODUCT_FACTS.upload}</p>}
         {localPhotoFlow && <div className="home-photo-preview" data-clarity-mask="true">
           <div role="status" aria-live="polite" aria-atomic="true">
             {handoffNotice && <p>{handoffNotice}</p>}
@@ -1439,6 +1438,10 @@ export function UploadTool({
             {localCheck === 'passed' && signInRequired && <p>Sign in with Google to check your free allowance or saved credit balance. We keep a local copy for up to 10 minutes during sign-in. If you canceled, you can sign in again or clear the photo.</p>}
           </div>
           {localCheck === 'passed' && originalPreview && <img src={originalPreview} alt="Local preview of your selected photo" />}
+        </div>}
+        {localPhotoFlow && localCheck === 'passed' && <div className="home-photo-notes" id={`${inputId}-instructions`}>
+          <p className="photo-free-note">{PRODUCT_FACTS.freeLogin}</p>
+          <p className="photo-free-note">{PRODUCT_FACTS.freeCycle} Daily availability applies.</p>
         </div>}
         {(!localPhotoFlow || localCheck === 'passed') && <>
           <p className="upload-tool-cost-note">{restorationType==='old_photo'?'Old Photo Restoration: 4 credits per successful paid photo.':'Face Enhancer: 1 credit per successful paid photo.'} Your available free photo is applied automatically.</p>
@@ -1474,7 +1477,7 @@ export function UploadTool({
             {issueMessage}
           </p>
         )}
-        <div className="upload-tool-rights" id={`${inputId}-rights`}><span>{localPhotoFlow ? 'By uploading:' : 'By continuing:'}</span><p>{SafeHatUpload}</p></div>
+        {(!localPhotoFlow || localCheck === 'passed') && <div className="upload-tool-rights" id={`${inputId}-rights`}><span>{localPhotoFlow ? 'By uploading:' : 'By continuing:'}</span><p>{SafeHatUpload}</p></div>}
         {localPhotoFlow ? <div className="home-photo-actions">
           <button
             ref={primaryRef}
@@ -1486,7 +1489,7 @@ export function UploadTool({
             data-testid="upload-cta"
             disabled={homeDisabled}
             aria-busy={handoffBusy || checkingPhoto || checkingAccount || preparing}
-            aria-describedby={`${inputId}-instructions ${inputId}-rights`}
+            aria-describedby={localCheck === 'passed' ? `${inputId}-instructions ${inputId}-rights` : `${inputId}-instructions`}
             onClick={event => {
               if (homeReady && !choosePhoto) return;
               event.preventDefault();

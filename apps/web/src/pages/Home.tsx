@@ -24,7 +24,7 @@ export function HomeBody() {
       <p className="archival-hero-subhead">Repair visible damage, fading and scratches in old family photographs.</p>
       <div id="restore-photo" className="archival-upload-card" data-block="upload-card">
         <UploadTool restorationType="old_photo" pickerPlacement="hero" trackHomeFlow/>
-        <p className="tool-workspace-footnote">Review the details before confirming restoration. <a href="/privacy/">Photo privacy</a></p>
+        <p className="tool-workspace-footnote"><a href="/privacy/">Photo privacy</a></p>
       </div>
     </section>
     <section className="restoration-workspace" aria-label="Old photo restoration">
