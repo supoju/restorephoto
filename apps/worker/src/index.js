@@ -345,7 +345,9 @@ async function uploadFile(request) {
   finally { reader.releaseLock(); }
   const file = form.get('file'); if (!(file instanceof Blob)) return { error: 'INVALID_REQUEST' };
   if (file.size > MAX_UPLOAD_BYTES) return { error: 'UPLOAD_TOO_LARGE' };
-  if (form.get('consent') !== 'true') return { error: 'INVALID_REQUEST' };
+  // Older clients may still send an explicit refusal. Never require an
+  // attestation from current clients or infer one when the field is absent.
+  if (form.has('consent') && (form.getAll('consent').length !== 1 || form.get('consent') !== 'true')) return { error: 'INVALID_REQUEST' };
   if (!['image/jpeg','image/png','image/webp'].includes(file.type)) return { error: 'UNSUPPORTED_MEDIA_TYPE' };
   const bytes = new Uint8Array(await file.arrayBuffer());
   if (!magic(bytes, file.type)) {
@@ -766,7 +768,7 @@ export function createApp({ store = new MemoryStore(), providerEnabled = false, 
       const exactPrepareCombination = originalPolicy || (mode === 'free' && version === 'r12_20260911' && rawTarget === '512')
         || (mode === 'paid' && version === 'r12_20260911' && (rawTarget === String(PAID_PROCESSING_LONG_SIDE) || historicalSizeAllowed))
         || (mode === 'paid' && version === 'legacy_r11' && rawTarget === 'legacy');
-      if ([...parsed.form.keys()].some((field) => !allowedPrepareFields.has(field)) || parsed.form.getAll('file').length !== 1 || parsed.form.getAll('consent').length !== 1 || parsed.form.getAll('mode').length !== 1 || parsed.form.getAll('entitlement_version').length !== 1 || parsed.form.getAll('target_long_side').length !== 1 || parsed.form.getAll('resize_consent').length !== 1 || parsed.form.get('consent') !== 'true' || !['true','false'].includes(rawResizeConsent) || !exactPrepareCombination) return error('INVALID_REQUEST', rid);
+      if ([...parsed.form.keys()].some((field) => !allowedPrepareFields.has(field)) || parsed.form.getAll('file').length !== 1 || parsed.form.getAll('mode').length !== 1 || parsed.form.getAll('entitlement_version').length !== 1 || parsed.form.getAll('target_long_side').length !== 1 || parsed.form.getAll('resize_consent').length !== 1 || !['true','false'].includes(rawResizeConsent) || !exactPrepareCombination) return error('INVALID_REQUEST', rid);
       // Legacy paid jobs retain their historical spec and cannot be safely
       // inferred from the R12 pixel contract. Do not normalize them as R12 or
       // silently reinterpret the sentinel target as a new resolution tier.
@@ -786,7 +788,7 @@ export function createApp({ store = new MemoryStore(), providerEnabled = false, 
       const bytes = new Uint8Array(await parsed.file.arrayBuffer());
       const requestHash = await r12BodySha256({
         file_sha256: [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))].map((value) => value.toString(16).padStart(2, '0')).join(''),
-        consent: parsed.form.get('consent'), mode, entitlement_version: version, restoration_type: restorationType,
+        mode, entitlement_version: version, restoration_type: restorationType,
         target_long_side: rawTarget, resize_consent: parsed.form.get('resize_consent'),
       });
       const quoteId = `quote_${crypto.randomUUID().replaceAll('-', '')}`;

@@ -10,7 +10,7 @@
 //     disabled / progress / succeeded / moderation / paywall views.
 //     No network is touched in this mode.
 //   - default (real interactive upload): renders a single <form onSubmit>
-//     with consent gate, multipart POST, Idempotency-Key, 202 polling,
+//     with explicit submission, multipart POST, Idempotency-Key, 202 polling,
 //     state-mapping, comparison + signed-download request. The api
 //     client is injected via `apiFetcher` (defaults to global fetch).
 //
@@ -71,12 +71,6 @@ export interface UploadToolProps {
    */
   apiFetcher?: FetchLike;
 }
-
-const SafeHatUpload =
-  'I confirm I have the right to upload and process this image.';
-
-const HelperLine =
-  'Free face preview or paid credits: face enhancement 1 credit; whole-photo restoration 4 credits.';
 
 // ────────────────────────────────────────────────────────────────────────────
 // Per-validation error copy. Each validation error owns a unique user-visible
@@ -156,6 +150,7 @@ interface LiveState {
   errorCode: string | null;
   errorMessage: string | null;
   downloadUrl: string | null;
+  visibleResultUrl?: string | null;
   downloadExpiresAt: string | null;
   /** Allowed actions per state-machine map. */
   canRetry: boolean;
@@ -318,7 +313,11 @@ export function UploadTool({
   }, [live.job, live.jobId, live.errorCode, recordHomeJob]);
   const resultVisible=(image:HTMLImageElement)=>{
     if(!live.jobId||image.naturalWidth<=0||!live.job||!['succeeded','downloaded'].includes(live.job.state))return;
-    if (live.view === 'comparison' && image.isConnected) recordHomeJob('home_result_displayed', live.jobId);
+    if (live.view !== 'comparison' || !image.isConnected || !live.downloadUrl) return;
+    const url = live.downloadUrl;
+    setLive(previous => previous.view === 'comparison' && previous.jobId === live.jobId && previous.downloadUrl === url && previous.visibleResultUrl !== url
+      ? { ...previous, visibleResultUrl: url } : previous);
+    recordHomeJob('home_result_displayed', live.jobId);
     trackEvent('tool_complete',{resumed:telemetry.current.resumed,...(telemetry.current.startedAt?{duration_ms:Date.now()-telemetry.current.startedAt}:{})},`complete:${live.jobId}`);
   };
 
@@ -486,6 +485,7 @@ export function UploadTool({
   };
   const onChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.currentTarget.files?.[0];
+    if (saving.current) return;
     if (localPhotoFlow) {
       e.currentTarget.value = '';
       // Dismissing the native replacement dialog keeps the current selection.
@@ -573,7 +573,8 @@ export function UploadTool({
   }, [localPhotoFlow]);
 
   const signInWithPhoto = async () => {
-    if (saving.current || prepareLock.current || !selectedFile || issue || localCheck !== 'passed' || !originalPreview || selectionVersion !== preparationVersion.current) return;
+    if (saving.current || prepareLock.current || !selectedFile || issue || selectionVersion !== preparationVersion.current) return;
+    if (localPhotoFlow && (localCheck !== 'passed' || !originalPreview)) return;
     const version = selectionVersion;
     saving.current = true;
     setHandoff('saving');
@@ -681,7 +682,6 @@ export function UploadTool({
           <p className="upload-tool-provider-disabled" data-testid="provider-disabled">
             Provider unavailable. The restoration provider is temporarily unavailable; please try again later. No charge was made.
           </p>
-          <p className="upload-tool-safehat">{SafeHatUpload}</p>
           <p className="upload-tool-codes" data-testid="codes">
             Reference code: PROCESSING_UNAVAILABLE
           </p>
@@ -720,7 +720,7 @@ export function UploadTool({
       return (
         <section className="upload-tool upload-tool--failure" data-testid="upload-tool" data-state={simulatedState} data-view={view}>
           <h2 className="upload-tool-title">Try another photo</h2>
-          <p>The restoration failed. You were not charged. Failed jobs are never charged. {SafeHatUpload}</p>
+          <p>The restoration failed. You were not charged. Failed jobs are never charged.</p>
           <div className="upload-tool-actions">
             <button className="upload-tool-cta" type="button" onClick={() => undefined}>Try another photo</button>
           </div>
@@ -735,7 +735,7 @@ export function UploadTool({
       return (
         <section className="upload-tool upload-tool--timeout" data-testid="upload-tool" data-state={simulatedState} data-view={view}>
           <h2 className="upload-tool-title">Timed out</h2>
-          <p>The model took too long. You were not charged. {SafeHatUpload}</p>
+          <p>The model took too long. You were not charged.</p>
           <div className="upload-tool-actions">
             <button className="upload-tool-cta" type="button">Try another photo</button>
           </div>
@@ -765,7 +765,7 @@ export function UploadTool({
       return (
         <section className="upload-tool upload-tool--moderation" data-testid="upload-tool" data-state={simulatedState} data-view={view}>
           <h2 className="upload-tool-title">This photo was held by safety review</h2>
-          <p>We could not process this image. You were not charged. If you believe this is a mistake, contact us. {SafeHatUpload}</p>
+          <p>We could not process this image. You were not charged. If you believe this is a mistake, contact us.</p>
           <div className="upload-tool-actions">
             <a href="/contact/" className="upload-tool-cta">Contact us</a>
             <a href="/" className="upload-tool-link">Try another photo</a>
@@ -801,12 +801,12 @@ export function UploadTool({
     ? 'Restore this photo'
     : 'Check my photo';
 
-  // Submit is gated on: a valid file, no validation issue, explicit
-  // consent, and the live view is still `upload` (not currently busy).
+  // Only an explicit submit can prepare a quote. A server-proposed resize
+  // requires its own approval, independently of the photo selection.
   const handoffBusy = handoff === 'saving' || handoff === 'leaving' || handoff === 'loading';
   const homeReady = !handoffBusy && localCheck === 'passed' && !!originalPreview && photoSession === 'google' && !needsLogin;
-  const submitDisabled = preparing || !submitAllowed || !!issue || !fileName || live.view !== 'upload' ||
-    (localPhotoFlow && (!homeReady || (live.errorCode === 'NORMALIZATION_CONSENT_REQUIRED' && !resizeConsent)));
+  const submitDisabled = preparing || handoffBusy || !submitAllowed || !!issue || !fileName || live.view !== 'upload' ||
+    (localPhotoFlow && !homeReady) || (live.errorCode === 'NORMALIZATION_CONSENT_REQUIRED' && !resizeConsent);
   const choosePhoto = !selectedFile || !!issue;
   const checkingPhoto = localCheck === 'checking';
   const checkingAccount = localCheck === 'passed' && photoSession === 'unknown';
@@ -850,7 +850,7 @@ export function UploadTool({
 
   const onSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (submitDisabled || prepareLock.current) return;
+    if (submitDisabled || prepareLock.current || needsLogin || saving.current) return;
     if (localPhotoFlow && (selectionVersion !== preparationVersion.current || !homeReady || saving.current || returning.current)) return;
     prepareLock.current=true;setPreparing(true);
     try {
@@ -904,13 +904,12 @@ export function UploadTool({
     setMode(selectedMode);
     const fd = new FormData();
     fd.append('file', file);
-    fd.append('consent', 'true');
     fd.append('mode', selectedMode);
     fd.append('restoration_type', restorationType);
     fd.append('entitlement_version', R12_CATALOG_VERSION);
     fd.append('target_long_side', '4096');
-    // Explicit submit follows the visible 4K resize/rights notice; selection alone never uploads.
-    fd.append('resize_consent', 'true');
+    // Approval of a proposed resize is separate from asking for a quote.
+    fd.append('resize_consent', String(resizeConsent));
     const fetcher = resolveFetcher(apiFetcher);
     setLive({ ...initialLiveState, view: 'submitting' });
     const submitResult = await withSession(fetcher, '/api/uploads/prepare', {
@@ -1278,10 +1277,12 @@ export function UploadTool({
         {live.downloadUrl && (
           <div className="upload-tool-comparison">
           {originalPreview ? <figure><img src={originalPreview} alt="Original photo" style={{ maxWidth: '100%', height: 'auto' }} /><figcaption>Original — available only in this browser session.</figcaption></figure> : <p>Your original photo is not available in this browser session. Compare this result with the original you saved on your device.</p>}
-          <figure className="upload-tool-result"><img src={live.downloadUrl} onLoad={e=>resultVisible(e.currentTarget)} onError={() => {
+          <figure className="upload-tool-result"><img key={live.downloadUrl} src={live.downloadUrl} onLoad={e=>resultVisible(e.currentTarget)} onError={() => {
+            setLive(previous => previous.jobId === live.jobId && previous.downloadUrl === live.downloadUrl
+              ? { ...previous, visibleResultUrl: null } : previous);
             failed('result_fetch', 'RESULT_UNAVAILABLE');
             if (live.jobId) recordHomeJob('home_result_not_displayed', live.jobId, 'image_load_failed');
-          }} alt="Restored photo" style={{ maxWidth: '100%', height: 'auto' }} /><figcaption>Review the restored photo before saving or sharing.</figcaption></figure>
+          }} alt="Restored photo" style={{ maxWidth: '100%', height: 'auto' }} />{live.visibleResultUrl === live.downloadUrl && <figcaption>Check each face against the original before saving or sharing. AI can change facial details.</figcaption>}</figure>
           </div>
         )}
         {live.downloadUrl && (
@@ -1293,7 +1294,6 @@ export function UploadTool({
 
           </p>
         )}
-        {!localPhotoFlow && <p className="upload-tool-safehat">{SafeHatUpload}</p>}
         <p>For help removing an uploaded photo, <a href="/contact/">contact support</a>.</p>
       </section>
     );
@@ -1304,8 +1304,7 @@ export function UploadTool({
       <section className="upload-tool upload-tool--failure" data-testid="upload-tool" data-view="failure">
         <h2 className="upload-tool-title">Restoration did not complete</h2>
         <p>
-          This restoration did not complete. Confirmed failed or safety-rejected restorations do not use restorations. Contact support if your balance looks wrong.{' '}
-          {!localPhotoFlow && SafeHatUpload}
+          This restoration did not complete. Confirmed failed or safety-rejected restorations do not use restorations. Contact support if your balance looks wrong.
         </p>
         <p>{PRICING_COPY.statusUnverified}</p>
         {live.errorCode && (
@@ -1323,8 +1322,7 @@ export function UploadTool({
       <section className="upload-tool upload-tool--timeout" data-testid="upload-tool" data-view="timeout">
         <h2 className="upload-tool-title">Timed out</h2>
         <p>
-          This restoration did not complete. Confirmed failed or safety-rejected restorations do not use restorations. Contact support if your balance looks wrong.{' '}
-          {!localPhotoFlow && SafeHatUpload}
+          This restoration did not complete. Confirmed failed or safety-rejected restorations do not use restorations. Contact support if your balance looks wrong.
         </p>
         {live.errorCode && (
           <p className="upload-tool-codes">Reference code: {live.errorCode}</p>
@@ -1341,8 +1339,7 @@ export function UploadTool({
       <section className="upload-tool upload-tool--moderation" data-testid="upload-tool" data-view="moderation_failure">
         <h2 className="upload-tool-title">This photo was held by safety review</h2>
         <p>
-          This restoration did not complete. Confirmed failed or safety-rejected restorations do not use restorations. Contact support if your balance looks wrong.{' '}
-          {!localPhotoFlow && SafeHatUpload}
+          This restoration did not complete. Confirmed failed or safety-rejected restorations do not use restorations. Contact support if your balance looks wrong.
         </p>
         {live.errorCode && (
           <p className="upload-tool-codes">Reference code: {live.errorCode}</p>
@@ -1364,7 +1361,6 @@ export function UploadTool({
         {live.errorCode && (
           <p className="upload-tool-codes">Reference code: {live.errorCode}</p>
         )}
-        {!localPhotoFlow && <p className="upload-tool-safehat">{SafeHatUpload}</p>}
         <div className="upload-tool-actions">
           <a href="/contact/" className="upload-tool-link">Contact us</a>
         </div>
@@ -1392,7 +1388,7 @@ export function UploadTool({
     return (
       <section className="upload-tool upload-tool--download-error" data-testid="upload-tool" data-view="download_error">
         <h2 className="upload-tool-title">Download link unavailable</h2>
-        <p>{live.errorMessage || UNKNOWN_DOWNLOAD} {!localPhotoFlow && SafeHatUpload}</p>
+        <p>{live.errorMessage || UNKNOWN_DOWNLOAD}</p>
         {live.errorCode && (
           <p className="upload-tool-codes">Reference code: {live.errorCode}</p>
         )}
@@ -1412,10 +1408,7 @@ export function UploadTool({
     <section className="upload-tool" data-testid="upload-tool" data-view="upload" data-restoration-type={restorationType} data-selected={String(!!selectedFile)}>
       {deletedNotice && <p role="status">Photo deletion requested. This result is no longer available here. Your payment and usage records are retained separately.</p>}
       <form className="upload-tool-form" onSubmit={onSubmit} noValidate>
-        {!localPhotoFlow && (pickerPlacement==='inline'||selectedFile)&&<button type="button" className="upload-tool-picker" data-testid="upload-picker" disabled={preparing} onClick={()=>inputRef.current?.click()}>{selectedFile?'Change photo':restorationType==='old_photo'?'Upload an old photo':'Upload a photo'}</button>}
-        {localPhotoFlow && localCheck !== 'passed' && <div className="home-photo-notes" id={`${inputId}-instructions`}>
-          <p className="upload-tool-helper">Preview on your device without uploading. Sign in with Google to restore your photo.</p>
-        </div>}
+        {!localPhotoFlow && (pickerPlacement==='inline'||selectedFile)&&<button type="button" className="upload-tool-picker" data-testid="upload-picker" disabled={preparing || handoffBusy} onClick={()=>inputRef.current?.click()}>{selectedFile?'Change photo':restorationType==='old_photo'?'Upload an old photo':'Upload a photo'}</button>}
         <input
           ref={inputRef}
           id={inputId}
@@ -1429,7 +1422,7 @@ export function UploadTool({
           onChange={onChange}
         />
         {(!localPhotoFlow || selectedFile) && <p className="upload-tool-helper">{PRODUCT_FACTS.upload}</p>}
-        {localPhotoFlow && <div className="home-photo-preview" data-clarity-mask="true">
+        {localPhotoFlow && (selectedFile || handoffNotice) && <div className="home-photo-preview" data-clarity-mask="true">
           <div role="status" aria-live="polite" aria-atomic="true">
             {handoffNotice && <p>{handoffNotice}</p>}
             {checkingPhoto && <p>Checking your photo in this browser…</p>}
@@ -1439,17 +1432,16 @@ export function UploadTool({
           </div>
           {localCheck === 'passed' && originalPreview && <img src={originalPreview} alt="Local preview of your selected photo" />}
         </div>}
-        {localPhotoFlow && localCheck === 'passed' && <div className="home-photo-notes" id={`${inputId}-instructions`}>
+        {!localPhotoFlow && handoffNotice && <p role="status">{handoffNotice}</p>}
+        {selectedFile && !issue && (!localPhotoFlow || localCheck === 'passed') && <div className="home-photo-notes" id={`${inputId}-instructions`}>
           <p className="photo-free-note">{PRODUCT_FACTS.freeLogin}</p>
           <p className="photo-free-note">{PRODUCT_FACTS.freeCycle} Daily availability applies.</p>
-        </div>}
-        {(!localPhotoFlow || localCheck === 'passed') && <>
           <p className="upload-tool-cost-note">{restorationType==='old_photo'?'Old Photo Restoration: 4 credits per successful paid photo.':'Face Enhancer: 1 credit per successful paid photo.'} Your available free photo is applied automatically.</p>
           <p className="photo-free-note">Photos above 4,096 pixels on the longest side are resized proportionally. Smaller photos keep their actual input dimensions. Review the details before you confirm.</p>
-        </>}
+        </div>}
         {live.errorCode === 'NORMALIZATION_CONSENT_REQUIRED' && <div className="upload-tool-consent" role="status"><p>{live.errorMessage}</p>{live.resizeProposal && <p>Proposed processing size: {live.resizeProposal.width} × {live.resizeProposal.height} px.</p>}<label><input type="checkbox" checked={resizeConsent} onChange={(event) => setResizeConsent(event.target.checked)} /> I agree to proportional resizing to the processing dimensions shown above.</label><p>Continue to prepare your photo. No restoration has started yet.</p></div>}
         {live.errorMessage && live.errorCode !== 'NORMALIZATION_CONSENT_REQUIRED' && <p role="alert">{live.errorMessage}</p>}
-        {quota && (!localPhotoFlow || homeReady) && <aside className="upload-tool-quota" aria-live="polite">
+        {quota && (localPhotoFlow ? homeReady : (!!selectedFile && !issue) || resumeJobs.length > 0) && <aside className="upload-tool-quota" aria-live="polite">
           {quota.free?.available ? <p>Your free restoration is ready to use.</p> : <p>Your next free restoration{quota.free?.next_eligible_at ? ` is available ${formatUtc(quota.free.next_eligible_at)}` : ' is not available yet'}.{!localPhotoFlow && <> <a href="/pricing/">Explore plans</a> to keep going.</>}</p>}
           {(quota.balances_by_version?.find(balance=>balance.catalog_version===R12_CATALOG_VERSION)?.spendable??0)>0&&<p>Available credits: {quota.balances_by_version.find(balance=>balance.catalog_version===R12_CATALOG_VERSION)?.spendable}.</p>}
           {quota.balances_by_version?.some(balance => balance.catalog_version !== R12_CATALOG_VERSION && balance.spendable > 0) && <p>Your earlier purchase balance is preserved. <a href="/contact/">Contact support to use it</a>.</p>}
@@ -1477,7 +1469,6 @@ export function UploadTool({
             {issueMessage}
           </p>
         )}
-        {(!localPhotoFlow || localCheck === 'passed') && <div className="upload-tool-rights" id={`${inputId}-rights`}><span>{localPhotoFlow ? 'By uploading:' : 'By continuing:'}</span><p>{SafeHatUpload}</p></div>}
         {localPhotoFlow ? <div className="home-photo-actions">
           <button
             ref={primaryRef}
@@ -1489,7 +1480,7 @@ export function UploadTool({
             data-testid="upload-cta"
             disabled={homeDisabled}
             aria-busy={handoffBusy || checkingPhoto || checkingAccount || preparing}
-            aria-describedby={localCheck === 'passed' ? `${inputId}-instructions ${inputId}-rights` : `${inputId}-instructions`}
+            aria-describedby={`${inputId}-instructions`}
             onClick={event => {
               if (homeReady && !choosePhoto) return;
               event.preventDefault();
@@ -1502,6 +1493,9 @@ export function UploadTool({
               }
             }}
           >{homeLabel}</button>
+          {localCheck !== 'passed' && <small id={`${inputId}-instructions`} className="upload-tool-helper" style={{display:'block',textAlign:'center'}}>
+            Preview on your device without uploading. Sign in with Google to restore your photo.
+          </small>}
           {(selectedFile || handoff === 'retry' || handoff === 'loading') && <div className="home-photo-secondary">
             {handoff === 'retry' && <button type="button" className="upload-tool-link" onClick={() => setRecoveryAttempt(n => n + 1)}>Retry recovery</button>}
             {selectedFile && !issue && <button type="button" className="upload-tool-link" disabled={preparing} onClick={() => inputRef.current?.click()}>Replace photo</button>}
@@ -1519,14 +1513,14 @@ export function UploadTool({
         </div> : <div className="upload-tool-actions">
           <button
             type={needsLogin?'button':'submit'}
-            onClick={needsLogin?()=>location.assign(`/api/auth/google/begin?return_to=${encodeURIComponent(location.pathname+location.hash)}`):undefined}
+            onClick={needsLogin ? () => void signInWithPhoto() : undefined}
             className="upload-tool-cta"
             data-testid="upload-cta"
             disabled={submitDisabled}
             aria-disabled={submitDisabled}
-            aria-describedby={`${inputId}-rights`}
+            aria-describedby={selectedFile && !issue ? `${inputId}-instructions` : undefined}
           >
-            {needsLogin?'Sign in with Google to continue':preparing?'Checking your photo…':ctaLabel}
+            {handoffBusy ? 'Saving in this browser…' : needsLogin?'Sign in with Google to continue':preparing?'Checking your photo…':ctaLabel}
           </button>
           <a href="/pricing/" className="upload-tool-link">View plans</a>
         </div>}
