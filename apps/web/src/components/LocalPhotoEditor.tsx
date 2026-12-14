@@ -76,6 +76,6 @@ export function LocalPhotoEditor(){
   </>}
   {(s||error||busy)&&<button type="button" className="local-reset" onClick={reset}>Reset and choose another</button>}
   {output&&<section className="local-export" aria-label="Exported local copy"><p>Your edited copy is ready. Download it before leaving or signing in.</p><a className="growth-cta" href={output.url} download={output.file.name}>Download edited copy</a><p>AI enhancement is optional and sends a photo to our processing services only after the usual upload and confirmation steps.</p><button type="button" onClick={()=>{window.dispatchEvent(new Event('restorephoto:private-preview'));setHandoff(output.file);}}>Use this copy for AI enhancement</button></section>}
-  {handoff&&<section id="restore-photo" className="local-ai-handoff"><h2>Optional AI enhancement</h2><p>No restoration has started. Review the existing consent and preparation steps below. After signing in or reloading, select your downloaded copy again; photos are not saved in browser storage.</p><UploadTool initialFile={handoff}/></section>}
+  {handoff&&<section id="restore-photo" className="local-ai-handoff"><h2>Optional AI enhancement</h2><p>No restoration has started. Review your copy and the cost below. If you need to sign in, your copy is saved in this browser for up to 10 minutes.</p><UploadTool initialFile={handoff}/></section>}
  </section>;
 }

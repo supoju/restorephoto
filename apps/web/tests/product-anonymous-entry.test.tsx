@@ -13,7 +13,7 @@ test('anonymous 401 is a sign-in entry state, never a failed restoration queue',
  const fetcher:FetchLike=async(url)=>{calls.push(String(url));return new Response(JSON.stringify({error_code:'AUTH_REQUIRED',user_message_key:'error.auth_required'}),{status:401,headers:{'content-type':'application/json'}});};
  await act(async()=>{render(<UploadTool apiFetcher={fetcher}/>);});
  expect(calls).toContain('/api/jobs');expect(screen.queryByText('Your restorations')).toBeNull();
- expect(screen.queryByRole('alert')).toBeNull();expect(screen.getByText(/Your available free photo is applied automatically/)).toBeInTheDocument();
+ expect(screen.queryByRole('alert')).toBeNull();expect(screen.queryByText(/Your available free photo is applied automatically/)).toBeNull();
  expect(screen.getByRole('button',{name:'Check my photo'})).toBeDisabled();
 });
 
@@ -69,7 +69,9 @@ describe('homepage local photo preparation',()=>{
   expect(screen.queryByText(PRODUCT_FACTS.upload)).toBeNull();
   expect(screen.queryByText(PRODUCT_FACTS.freeLogin)).toBeNull();
   expect(screen.queryByText(/right to upload/)).toBeNull();
-  const primary=screen.getByRole('button',{name:'Restore your photo'});
+  const primary=screen.getByRole('button',{name:'Choose a photo'});
+  expect(primary).toHaveAccessibleDescription(/Preview on your device without uploading.*Sign in with Google/i);
+  expect(screen.getByTestId('upload-tool')).not.toHaveTextContent(/credits|free restoration|check each face/i);
   expect(input.multiple).toBe(false);
   const open=jest.spyOn(input,'click').mockImplementation(()=>{});
   try {fireEvent.click(primary);expect(open).toHaveBeenCalledTimes(1);localOnly();}
@@ -84,13 +86,14 @@ describe('homepage local photo preparation',()=>{
   expect(screen.getByText(PRODUCT_FACTS.upload)).toBeVisible();
   expect(screen.getByText(PRODUCT_FACTS.freeLogin)).toBeVisible();
   expect(screen.getByText(/Daily availability applies/)).toHaveTextContent(PRODUCT_FACTS.freeCycle);
-  expect(screen.getAllByText(/right to upload|own or have permission/i)).toHaveLength(1);
+  expect(screen.queryByText(/right to upload|own or have permission|check each face/i)).toBeNull();
+  expect(screen.queryByRole('dialog')).toBeNull();
   expect(screen.queryByRole('checkbox')).toBeNull();
   fireEvent.submit(input.closest('form')!);localOnly();
   fireEvent.click(screen.getByRole('button',{name:'Clear photo'}));
   expect(screen.queryByRole('img')).toBeNull();expect(screen.queryByTestId('upload-filename')).toBeNull();
   expect(revoke).toHaveBeenCalledWith('blob:local-original.png');
-  expect(primary).toHaveTextContent('Restore your photo');
+  expect(primary).toHaveTextContent('Choose a photo');
   expect(screen.queryByText(PRODUCT_FACTS.freeLogin)).toBeNull();
   expect(screen.queryByText(/right to upload/)).toBeNull();
   pick(file);await screen.findByRole('img');expect(header).toHaveBeenCalledTimes(2);
@@ -105,7 +108,8 @@ describe('homepage local photo preparation',()=>{
   expect(screen.getByText(/Daily availability applies/)).toHaveTextContent(PRODUCT_FACTS.freeCycle);
   expect(screen.getByText(/4,096 pixels/)).toBeVisible();
   expect(screen.getByText(/4 credits per successful paid photo/)).toBeVisible();
-  expect(screen.getAllByText(/right to upload|own or have permission/i)).toHaveLength(1);
+  expect(screen.queryByText(/right to upload|own or have permission|check each face/i)).toBeNull();
+  expect(screen.queryByRole('dialog')).toBeNull();
   expect(screen.queryByRole('checkbox')).toBeNull();
   expect(screen.getByRole('img')).toBeInTheDocument();localOnly();unmount();
  });
@@ -128,7 +132,7 @@ describe('homepage local photo preparation',()=>{
   await act(async()=>{reject(new Error('late decode failure'));});
   expect(revoke).toHaveBeenCalledWith('blob:local-cancel.png');
   expect(screen.queryByTestId('upload-issue')).toBeNull();expect(screen.queryByRole('img')).toBeNull();
-  expect(screen.getByRole('button',{name:'Restore your photo'})).toBeEnabled();localOnly();unmount();
+  expect(screen.getByRole('button',{name:'Choose a photo'})).toBeEnabled();localOnly();unmount();
  });
  test('invalid formats and decode failures are recoverable without submitting the form',async()=>{
   const {pick,localOnly,unmount}=workspace();

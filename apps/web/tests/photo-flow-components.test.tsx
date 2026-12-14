@@ -7,6 +7,7 @@ import {act,fireEvent,render,screen,cleanup,waitFor} from '@testing-library/reac
 import {UploadTool} from '@/components/UploadTool';
 import {HomeBody} from '@/pages/Home';
 import {GA_CONSENT_KEY} from '@/lib/analytics';
+import {PRODUCT_FACTS} from '@/lib/product-facts';
 import type {FetchLike} from '@/lib/api-client';
 jest.mock('@/lib/service-guard',()=>({COMMERCIAL_RELEASE_APPROVED:true,useServiceGuard:()=>({guard:{provider_submit_paused:false}})}));
 const win=window as any;
@@ -23,6 +24,44 @@ afterEach(()=>{const events=win.plausible?.mock?.calls?.map((c:any)=>({event:c[0
 async function upload(){await act(async()=>{fireEvent.change(screen.getByTestId('upload-input'),{target:{files:[new File(['fixture'],'private.png',{type:'image/png'})]}});});await act(async()=>{fireEvent.submit(document.querySelector('form')!);});}
 async function submit(){await upload();await act(async()=>{fireEvent.click(screen.getByRole('button',{name:'Confirm restoration'}));});}
 async function visible(){const image=await screen.findByRole('img',{name:'Restored photo'});Object.defineProperty(image,'naturalWidth',{value:512,configurable:true});fireEvent.load(image);fireEvent.load(image);return image;}
+test.each([['free','old_photo',0],['paid','old_photo',4],['paid','face',1]] as const)('explicit %s %s quote and successful display are separate steps',async(mode,restorationType,cost)=>{
+ const writes:{path:string;body:RequestInit['body']}[]=[];
+ const fetcher:FetchLike=async(input,init)=>{
+  const path=String(input);
+  if(init?.method==='POST')writes.push({path,body:init.body});
+  if(path==='/api/quota')return json({free:{state:mode==='free'?'eligible':'cooldown',available:mode==='free'},balances_by_version:[{catalog_version:quote.catalog_version,spendable:8}]});
+  if(path==='/api/uploads/prepare')return json({...quote,mode,restoration_type:restorationType,cost_credits:cost},201);
+  return api(input,init);
+ };
+ const {container}=render(<UploadTool apiFetcher={fetcher} restorationType={restorationType}/>);
+ const beforeResult=()=>{
+  expect(container).not.toHaveTextContent(/right to upload|own or have permission|check each face/i);
+  expect(container.querySelector('[name="consent"],.upload-tool-rights,[role="dialog"]')).toBeNull();
+ };
+ beforeResult();
+ const file=new File(['fixture'],'fixture.png',{type:'image/png'});
+ fireEvent.change(screen.getByTestId('upload-input'),{target:{files:[file]}});
+ await screen.findByText(/Available credits: 8/);
+ beforeResult();expect(writes).toEqual([]);
+ fireEvent.click(screen.getByTestId('upload-cta'));
+ const panel=await screen.findByTestId('r12-quote');
+ expect(writes.map(w=>w.path)).toEqual(['/api/uploads/prepare']);
+ const form=writes[0].body as FormData;
+ expect(form.has('consent')).toBe(false);expect(form.get('mode')).toBe(mode);
+ expect(form.get('restoration_type')).toBe(restorationType);
+ expect(panel).toHaveTextContent(mode==='free'?'No credits will be charged.':`Use ${cost} ${cost===1?'credit':'credits'}.`);
+ expect(panel).toHaveTextContent(PRODUCT_FACTS.freeCycle);
+ expect(panel).toHaveTextContent('Failed restorations are not charged.');
+ beforeResult();
+ await act(async()=>{fireEvent.click(screen.getByRole('button',{name:'Confirm restoration'}));});
+ expect(writes.map(w=>w.path)).toEqual(['/api/uploads/prepare','/api/uploads']);
+ expect(JSON.parse(String(writes[1].body))).toEqual({quote_id:quote.quote_id,quote_version:1,confirm:true});
+ beforeResult();
+ const image=await screen.findByRole('img',{name:'Restored photo'});
+ beforeResult();fireEvent.error(image);beforeResult();
+ await visible();expect(screen.getByText(/Check each face against the original/)).toBeVisible();
+});
+
 test('full flow: actual prepare success, result usable, duplicate callbacks/downloads and refresh recovery dedup',async()=>{
  const view=render(<UploadTool apiFetcher={api}/>);await submit();await visible();
  await act(async()=>{fireEvent.click(screen.getByRole('button',{name:'Download result'}));});
@@ -36,7 +75,7 @@ test('full flow: actual prepare success, result usable, duplicate callbacks/down
  expect(names().filter((name:string)=>name.startsWith('home_'))).toEqual([]);
 });
 test('upload failure reports upload reason, never upload success',async()=>{prepareError='RATE_LIMITED';render(<UploadTool apiFetcher={api}/>);await upload();expect(count('photo_upload_success')).toBe(0);expect(win.plausible).toHaveBeenCalledWith('tool_error',{props:{stage:'upload',reason:'rate_limited',test_mode:'true'}});});
-test('terminal provider failure reports processing once',async()=>{terminal={...job,state:'failed',phase:'terminal',result_available:false,error:{error_code:'PROVIDER_ERROR'}};render(<UploadTool apiFetcher={api}/>);await submit();await waitFor(()=>expect(screen.getByTestId('upload-tool')).toHaveAttribute('data-view','failure'));expect(count('tool_complete')).toBe(0);expect(count('tool_error')).toBe(1);expect(win.plausible).toHaveBeenCalledWith('tool_error',{props:{stage:'processing',reason:'provider_error',test_mode:'true'}});});
+test('terminal provider failure reports processing once',async()=>{terminal={...job,state:'failed',phase:'terminal',result_available:false,error:{error_code:'PROVIDER_ERROR'}};render(<UploadTool apiFetcher={api}/>);await submit();await waitFor(()=>expect(screen.getByTestId('upload-tool')).toHaveAttribute('data-view','failure'));expect(screen.getByTestId('upload-tool')).not.toHaveTextContent(/check each face|right to upload/i);expect(count('tool_complete')).toBe(0);expect(count('tool_error')).toBe(1);expect(win.plausible).toHaveBeenCalledWith('tool_error',{props:{stage:'processing',reason:'provider_error',test_mode:'true'}});});
 
 test('poll timeout then status retry success is not final failure',async()=>{unknownStatus=true;render(<UploadTool apiFetcher={api}/>);await submit();await waitFor(()=>expect(screen.getByTestId('upload-tool')).toHaveAttribute('data-view','unknown'));expect(count('tool_error')).toBe(0);unknownStatus=false;const b=screen.getByRole('button',{name:'Check restoration status'});await act(async()=>{fireEvent.click(b);});await visible();expect(count('tool_complete')).toBe(1);expect(count('photo_upload_success')).toBe(1);expect(count('tool_error')).toBe(0);});
 test('result grant and manual download failures are separate stages',async()=>{downloadError=true;render(<UploadTool apiFetcher={api}/>);await submit();await waitFor(()=>expect(count('tool_error')).toBe(1));expect(win.plausible).toHaveBeenCalledWith('tool_error',{props:{stage:'result_fetch',reason:'result_unavailable',test_mode:'true'}});await act(async()=>{fireEvent.click(screen.getByRole('button',{name:'Download result'}));});expect(count('tool_error')).toBe(2);expect(win.plausible).toHaveBeenCalledWith('tool_error',{props:{stage:'download',reason:'result_unavailable',test_mode:'true'}});expect(count('tool_complete')).toBe(0);expect(count('result_download')).toBe(0);});
