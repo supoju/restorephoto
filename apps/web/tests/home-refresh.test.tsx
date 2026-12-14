@@ -13,12 +13,13 @@ test('home has one old-photo chooser, local-check guidance and whole-photo demos
  const hero=container.querySelector<HTMLElement>('[data-block="hero"]')!;
  expect(within(hero).queryByRole('group',{name:'Restoration mode'})).toBeNull();
  expect(hero.textContent).not.toMatch(/\bcredit/i);
- expect(hero).toHaveTextContent('Repair visible damage');
+ expect(within(hero).getByRole('heading',{level:1,name:'Restore old photos'})).toBeInTheDocument();
+ expect(hero).not.toHaveTextContent(/Repair visible damage|real connections|keep the memories|keep your original/i);
  expect(hero).toHaveTextContent('Sign in with Google');
  expect(hero).toHaveTextContent('Preview on your device without uploading.');
  expect(hero).not.toHaveTextContent(/30 days|allowance|permission|right to upload|20 MB/i);
  expect(within(hero).getAllByRole('heading')).toHaveLength(1);
- const chooser=within(hero).getByRole('button',{name:'Restore your photo'});
+ const chooser=within(hero).getByRole('button',{name:'Choose a photo'});
  expect(chooser).toHaveAttribute('data-primary-action','upload');
  expect(within(hero).getAllByRole('button')).toEqual([chooser]);
  expect(within(hero).queryByRole('checkbox')).toBeNull();
@@ -32,10 +33,18 @@ test('home has one old-photo chooser, local-check guidance and whole-photo demos
   fireEvent.click(chooser);
   expect(openPicker).toHaveBeenCalledTimes(1);
  } finally { openPicker.mockRestore(); }
- const comparison=screen.getByRole('complementary',{name:'What to check after face enhancement'});
- expect(comparison).toHaveTextContent('Keep your original and compare the eyes, nose, and mouth');
- expect(comparison).toHaveTextContent('cannot reliably reconstruct missing features');
- expect(within(comparison).queryByRole('img')).not.toBeInTheDocument();
+ const comparison=screen.getByRole('region',{name:'Before and after'});
+ expect(hero.nextElementSibling).toBe(comparison);
+ expect(comparison).not.toHaveTextContent(/credits|keep your original|right to upload|permission/i);
+ expect(container).not.toHaveTextContent(/What to check after face enhancement|compare the eyes|compare faces|compare carefully and keep your original/i);
+ expect(within(comparison).getAllByRole('slider')).toHaveLength(3);
+ const images=within(comparison).getAllByRole('img');
+ expect(images).toHaveLength(6);
+ images.forEach((image,index)=>{
+  expect(image).toHaveAttribute('loading',index<2?'eager':'lazy');
+  expect(image).toHaveAccessibleName(index%2===0?/^Before:/:/^After:/);
+ });
+ expect(comparison.querySelector('.photo-example-note')).toBeNull();
  expect(container.querySelectorAll('[data-block="before-after"] [data-example^="old-photo-"]')).toHaveLength(3);
  expect(screen.queryByRole('radio')).toBeNull();
 });
@@ -57,21 +66,23 @@ test.each(['face','old_photo'] as const)('%s automatically uses eligible free al
   return json({});
  };
  render(<UploadTool restorationType={restorationType} apiFetcher={fetcher}/>);
- await screen.findByText(/Your free restoration is ready to use/);
  expect(screen.queryByRole('radio')).toBeNull();
  fireEvent.change(screen.getByTestId('upload-input'),{target:{files:[new File(['test'],'old.png',{type:'image/png'})]}});
+ await waitFor(()=>expect(screen.getByTestId('upload-cta')).toBeEnabled());
  expect(body).toBeUndefined();expect(screen.queryByRole('checkbox')).toBeNull();
- expect(screen.getByText('I confirm I have the right to upload and process this image.')).toBeInTheDocument();
+ expect(screen.queryByText(/right to upload|own or have permission/i)).toBeNull();
+ expect(screen.queryByRole('dialog')).toBeNull();
  fireEvent.submit(screen.getByTestId('upload-input').closest('form')!);
  await screen.findByTestId('r12-quote');
- expect(body!.get('mode')).toBe('free');expect(body!.get('restoration_type')).toBe(restorationType);expect(body!.get('target_long_side')).toBe('4096');expect(body!.get('consent')).toBe('true');expect(body!.get('resize_consent')).toBe('true');
+ expect(body!.get('mode')).toBe('free');expect(body!.get('restoration_type')).toBe(restorationType);expect(body!.get('target_long_side')).toBe('4096');expect(body!.get('consent')).not.toBe('true');expect(body!.get('resize_consent')).toBe('true');
 });
 test('no allowance opens dismissible upgrade without uploading or losing the selected photo',async()=>{
  let uploads=0;
  const fetcher=async(u:any)=>{if(String(u)==='/api/quota')return json(quota(false));if(String(u)==='/api/uploads/prepare')uploads++;return json({jobs:[]});};
  render(<UploadTool restorationType="old_photo" apiFetcher={fetcher}/>);
- await screen.findByText(/Your next free restoration/);
  fireEvent.change(screen.getByTestId('upload-input'),{target:{files:[new File(['test'],'kept.png',{type:'image/png'})]}});
+ await waitFor(()=>expect(screen.getByTestId('upload-cta')).toBeEnabled());
+ expect(uploads).toBe(0);
 
  fireEvent.submit(screen.getByTestId('upload-input').closest('form')!);
  expect(await screen.findByRole('dialog')).toBeInTheDocument();expect(uploads).toBe(0);
