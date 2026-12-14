@@ -4,8 +4,8 @@
 import { labelForCta } from '@/lib/cta-labels';
 
 describe('CTA labels (matches site-copy-freeze.md §5)', () => {
-  test('idle home CTA = Restore your photo', () => {
-    expect(labelForCta({ surface: 'home', state: 'idle' })).toBe('Restore your photo');
+  test('idle home CTA = Choose a photo', () => {
+    expect(labelForCta({ surface: 'home', state: 'idle' })).toBe('Choose a photo');
   });
 
   test('file_selected_valid home CTA = Restore this photo', () => {

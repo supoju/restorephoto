@@ -20,8 +20,11 @@ function fixture(){
 }
 test('preparation locks the file, change-photo and submit controls until fresh quota resolves',async()=>{
  const f=fixture();const append=jest.spyOn(FormData.prototype,'append');const a=new File(['A'],'A.png',{type:'image/png'});render(<UploadTool apiFetcher={f.fetcher} restorationType="old_photo"/>);
+ await waitFor(()=>expect(f.reads()).toBe(1));
+ expect(screen.queryByText(/Your free restoration is ready/)).toBeNull();
+ fireEvent.change(screen.getByTestId('upload-input'),{target:{files:[a]}});
  await screen.findByText(/Your free restoration is ready/);
- fireEvent.change(screen.getByTestId('upload-input'),{target:{files:[a]}});fireEvent.submit(screen.getByTestId('upload-input').closest('form')!);
+ fireEvent.submit(screen.getByTestId('upload-input').closest('form')!);
  await waitFor(()=>expect(f.reads()).toBe(2));
  expect(screen.getByTestId('upload-input')).toBeDisabled();expect(screen.getByRole('button',{name:'Change photo'})).toBeDisabled();expect(screen.getByTestId('upload-cta')).toBeDisabled();
  await act(async()=>f.release());await screen.findByTestId('r12-quote');expect(f.prepared).toHaveLength(1);expect(append).toHaveBeenCalledWith('file',a);append.mockRestore();
@@ -125,6 +128,9 @@ describe('home sign-in handoff',()=>{
   await screen.findByTestId('r12-quote');
   expect(append).toHaveBeenCalledWith('file',original);
   expect(append).toHaveBeenCalledWith('restoration_type','face');
+  expect(append.mock.calls.some(([key])=>key==='consent')).toBe(false);
+  expect(screen.getByTestId('r12-quote')).toHaveTextContent('No credits will be charged.');
+  expect(screen.getByTestId('r12-quote')).not.toHaveTextContent(/right to upload|permission|check each face/i);
   expect(calls.filter(c=>c.startsWith('POST'))).toEqual(['POST /api/uploads/prepare','POST /api/uploads/prepare']);
   expect(screen.getByRole('button',{name:'Confirm restoration'})).toBeEnabled();
  });
