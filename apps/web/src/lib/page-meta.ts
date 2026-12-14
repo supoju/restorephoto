@@ -138,7 +138,7 @@ export function homeMeta(): PageMeta {
     description:
       'Restore old portraits and faded family photos with AI. Try a free preview, compare before and after, and save a photo worth sharing.',
     canonical: absoluteUrl('/'),
-    h1: 'Restore old photos. Keep the memories.',
+    h1: 'Restore old photos',
     jsonLd: jsonGraph([
       {
         '@type': 'Organization',

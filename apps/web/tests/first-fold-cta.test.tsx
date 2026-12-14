@@ -15,7 +15,11 @@ test.each([390,1280])('home first view at %ipx has one keyboard-operable primary
   const {container}=render(<HomePage/>);
   const hero=container.querySelector('[data-block="hero"]')!;
   const form=hero.querySelector('form')!;
-  const button=screen.getByRole('button',{name:'Restore your photo'});
+  expect(screen.getAllByRole('heading',{level:1})).toHaveLength(1);
+  expect(screen.getByRole('heading',{level:1,name:'Restore old photos'})).toBeInTheDocument();
+  expect(hero.querySelector('.photo-eyebrow,.archival-hero-subhead')).toBeNull();
+  expect(hero.nextElementSibling).toHaveAttribute('data-block','before-after');
+  const button=screen.getByRole('button',{name:'Choose a photo'});
   expect(button).toHaveAttribute('type','button');
   expect(screen.getByTestId('upload-input')).not.toHaveAttribute('multiple');
   expect(form.querySelectorAll('button')).toHaveLength(1);
@@ -30,6 +34,13 @@ test.each([390,1280])('home first view at %ipx has one keyboard-operable primary
   try {button.focus();await user.keyboard('{Enter}');expect(open).toHaveBeenCalledTimes(1);}
   finally {open.mockRestore();}
  } finally {Object.defineProperty(window,'innerWidth',{configurable:true,writable:true,value:previous});}
+});
+test('home keeps direct privacy and terms links in the shared footer',()=>{
+ const {container}=render(<Layout currentPath="/" jsonLd="{}"><HomePage/></Layout>);
+ const footer=screen.getByRole('contentinfo');
+ expect(footer.querySelector('a[href="/privacy/"]')).toHaveTextContent('Privacy');
+ expect(footer.querySelector('a[href="/terms/"]')).toHaveTextContent('Terms');
+ expect(container.querySelectorAll('main [data-primary-action]')).toHaveLength(1);
 });
 test('informational pages have one explicit first-view primary action without a new article',()=>{render(<Layout currentPath="/about" jsonLd="{}"><h1>About</h1></Layout>);expect(document.querySelector('[data-primary-action]')).toHaveTextContent('Upload a photo');});
 test('compact cookie prompt still defaults optional analytics off; acknowledging does not grant',async()=>{render(<AnalyticsConsent/>);const banner=await screen.findByTestId('cookie-banner');expect(banner).toHaveAttribute('data-mode','notice');expect(localStorage.getItem(CLARITY_CHOICE_KEY)).not.toBe('granted');fireEvent.click(screen.getByRole('button',{name:'Got it'}));await waitFor(()=>expect(localStorage.getItem(COOKIE_CHOICE_KEY)).toBe('saved'));expect(localStorage.getItem(CLARITY_CHOICE_KEY)).toBe('denied');expect(localStorage.getItem(GA_CONSENT_KEY)).toBe('denied');fireEvent.click(screen.getByRole('button',{name:'Cookie settings'}));expect(await screen.findByTestId('cookie-banner')).toHaveAttribute('data-mode','settings');expect(screen.getAllByRole('checkbox').every((e:any)=>!e.checked)).toBe(true);});
