@@ -38,6 +38,7 @@
 
 import { mkdir, copyFile, writeFile, readFile, readdir, rm } from 'node:fs/promises';
 import { createRequire } from 'node:module';
+import { buildEnv } from './analytics-release-config.mjs';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 
@@ -171,6 +172,11 @@ const ROUTE_TITLES = {
 
 for (const route of accepted) {
   const html = render(route, { referrerChannel: 'direct' });
+  // Canonical and JSON-LD production URLs are metadata, not analytics.
+  // Reject executable tracker injection rather than rewriting rendered HTML.
+  if (buildEnv !== 'production' && /<script\b[^>]*(?:data-site-analytics|googletagmanager\.com|google-analytics\.com|clarity\.ms|cloudflareinsights\.com|plausible\.shipsolo\.io)/i.test(html)) {
+    throw new Error(`prerender: analytics script in isolated build at ${route}`);
+  }
   const outPath = route === '/'
     ? resolve(outDir, 'index.html')
     : resolve(outDir, route.replace(/^\//, ''), 'index.html');

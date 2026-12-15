@@ -49,6 +49,19 @@ function addHtmlSecurityHeaders(headers) {
 const PUBLIC_PATHS = ['/', '/pricing/', '/about/', '/contact/', '/privacy/', '/terms/', '/refund/', '/cookies/', '/faq/', '/examples/', '/guides/', '/restore-blurry-face-photo/', '/restore-old-family-photos/', '/guides/how-to-scan-old-photos/', '/guides/how-to-restore-old-photos/', '/guides/restorephoto/', '/tools/crop-rotate-photo/', '/restore-scratched-photos/', '/restore-faded-photos/', '/restore-old-wedding-photos/'];
 const HTML_PATHS = new Set([...PUBLIC_PATHS, '/auth/complete/']);
 const ORIGIN = 'https://restorephoto.org';
+const PRODUCTION_HOSTS = new Set(['restorephoto.org', 'www.restorephoto.org']);
+
+// Match the production Wrangler routes AND its explicit runtime flag. Never
+// infer the environment from a binding's presence or forwarded request headers.
+// A staging hold overrides a conflicting production flag. No isolated preview
+// binding is declared, so preview and unknown hosts must fail closed.
+function canForwardToProduction(url, env) {
+  return (url.protocol === 'https:' || url.protocol === 'http:')
+    && PRODUCTION_HOSTS.has(url.host)
+    && env.public_indexing === 'true'
+    && env.staging_hold === undefined;
+}
+
 function publicIndexing(url, env) {
   return env.public_indexing === 'true' && url.origin === ORIGIN;
 }
@@ -206,11 +219,11 @@ export default {
     const url = new URL(request.url);
     const path = url.pathname;
 
-    // 1. Exact /api and /api/* → Service Binding. No external URL, no CORS,
-    //    no body rewrite, no header filter — the binding sees the original
-    //    Request and streams the response back.
+    // 1. Gate every API route before accessing the binding, redirecting or
+    //    serving assets. Never fall back to a network URL or static HTML.
+    //    Authorized requests retain their original method, headers and body.
     if (isApiPath(path)) {
-      if (!env.API || typeof env.API.fetch !== 'function') {
+      if (!canForwardToProduction(url, env) || typeof env.API?.fetch !== 'function') {
         return new Response(
           JSON.stringify({ error: { code: 'API_BINDING_UNAVAILABLE', message: 'Service binding is not configured' } }),
           { status: 503, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'X-Robots-Tag': 'noindex' } }
@@ -225,7 +238,7 @@ export default {
     // Redirect only site traffic, never API/OAuth business requests. Exact hosts
     // avoid turning arbitrary preview/attacker hosts into production aliases.
     const target = new URL(url);
-    if (['restorephoto.org', 'www.restorephoto.org'].includes(url.hostname)) {
+    if (PRODUCTION_HOSTS.has(url.hostname)) {
       target.protocol = 'https:';
       target.host = 'restorephoto.org';
     }

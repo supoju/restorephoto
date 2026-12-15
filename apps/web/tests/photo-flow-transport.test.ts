@@ -1,10 +1,19 @@
-import {runInNewContext} from 'node:vm';
-import {ANALYTICS_HEAD} from '@/lib/analytics-head';
+const oldBuildEnv=process.env.NEXT_PUBLIC_BUILD_ENV;
 import {trackEvent,GA_CONSENT_KEY} from '@/lib/analytics';
 import {trackPlausibleFlow,PLAUSIBLE_FLOW_CONSENT_KEY} from '@/lib/photo-flow-analytics';
 const win=window as any;
-beforeEach(()=>{localStorage.clear();sessionStorage.clear();win.plausible=jest.fn();win.__fprAnalyticsTest=true;win.__fprGaReady=false;localStorage.setItem(GA_CONSENT_KEY,'granted');localStorage.setItem('restorephoto-plausible-flow-consent-v1','granted');history.replaceState({},'','/');});
-afterEach(()=>{delete win.plausible;delete win.__fprAnalyticsTest;});
+beforeEach(()=>{process.env.NEXT_PUBLIC_BUILD_ENV='production';localStorage.clear();sessionStorage.clear();win.plausible=jest.fn();win.__fprAnalyticsTest=true;win.__fprGaReady=false;localStorage.setItem(GA_CONSENT_KEY,'granted');localStorage.setItem('restorephoto-plausible-flow-consent-v1','granted');history.replaceState({},'','/');});
+afterEach(()=>{delete win.plausible;delete win.__fprAnalyticsTest;delete win.gtag;if(oldBuildEnv===undefined)delete process.env.NEXT_PUBLIC_BUILD_ENV;else process.env.NEXT_PUBLIC_BUILD_ENV=oldBuildEnv;});
+
+test.each(['preview','staging',''])('isolated build %s blocks both transports despite consent and test marker',env=>{
+ process.env.NEXT_PUBLIC_BUILD_ENV=env;
+ win.gtag=jest.fn();win.__fprGaReady=true;
+ expect(trackEvent('tool_complete',{},'preview-attempt')).toBe(false);
+ expect(trackPlausibleFlow('home_result_displayed',{},'preview-result')).toBe(false);
+ expect(win.plausible).not.toHaveBeenCalled();
+ expect(win.gtag).not.toHaveBeenCalled();
+ expect(sessionStorage.getItem('fpr-plausible-flow:home_result_displayed:preview-result')).toBeNull();
+});
 test('business event reaches Plausible independently of GA configuration, once with local-only key',()=>{
  delete process.env.GA4_MEASUREMENT_ID;
  expect(trackEvent('tool_complete',{},'complete:private-task')).toBe(true);

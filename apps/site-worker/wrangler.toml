@@ -39,6 +39,6 @@ binding = "API"
 service = "restorephoto-staging-api"
 
 [vars]
-# The site Worker adds X-Robots-Tag: noindex,follow to all HTML responses;
-# analytics/payment are not bound here so the staging surface stays inert.
+# Keep production-only behavior disabled explicitly in this standalone config.
+public_indexing = "false"
 staging_hold = "true"

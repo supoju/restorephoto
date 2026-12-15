@@ -30,7 +30,8 @@ export function flowReason(code:unknown):string{
  }
 }
 export function analyticsTestMode(){
- if(typeof window==='undefined')return null;
+ // A browser test marker must never override an isolated build.
+ if(process.env.NEXT_PUBLIC_BUILD_ENV!=='production'||typeof window==='undefined')return null;
  const w=window as any;
  if(w.__fprAnalyticsTest===true)return 'true';
  if(process.env.NODE_ENV!=='production'||!['restorephoto.org','www.restorephoto.org'].includes(location.hostname)||navigator.webdriver||w.Cypress||w._phantom||w.__nightmare)return null;
