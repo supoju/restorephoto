@@ -15,6 +15,20 @@ async function readObject(bucket, key) {
   return bytesFrom(await object.arrayBuffer());
 }
 function isTransient(error) { return Boolean(error?.retryable || ['timeout','R2_UNAVAILABLE','D1_UNAVAILABLE','QUEUE_UNAVAILABLE','MODERATION_UNAVAILABLE','PROVIDER_TIMEOUT'].includes(error?.code)); }
+// Only fixed local categories may enter job diagnostics. The original error
+// still controls submission ambiguity and retry policy, never its message.
+const diagnosticCodes = new Set([
+  'GENERATION_FAILED', 'PROVIDER_TIMEOUT', 'PROVIDER_SUBMISSION_AMBIGUOUS',
+  'PROVIDER_REQUEST_PERSISTENCE_FAILED', 'R2_UNAVAILABLE', 'D1_UNAVAILABLE',
+  'QUEUE_UNAVAILABLE', 'MODERATION_UNAVAILABLE', 'OUTPUT_INVALID',
+  'OUTPUT_VALIDATION_UNAVAILABLE', 'INVALID_REQUEST',
+]);
+function diagnosticCode(error) {
+  if (error?.code === 'timeout') return 'PROVIDER_TIMEOUT';
+  if (error?.code === 'unknown_state') return 'GENERATION_OUTCOME_UNKNOWN';
+  if (error?.code === 'moderation_unavailable') return 'MODERATION_UNAVAILABLE';
+  return diagnosticCodes.has(error?.code) ? error.code : 'GENERATION_FAILED';
+}
 function attemptOf(message) { return Number(message.attempts ?? message.retry_count ?? message.metadata?.attempts ?? 0); }
 function positiveNumber(value, fallback) { const number = Number(value); return Number.isFinite(number) && number > 0 ? number : fallback; }
 function defaultSleep(ms) { return new Promise((resolve) => setTimeout(resolve, ms)); }
@@ -280,12 +294,14 @@ export async function processQueueMessage(message, env) {
   let result;
   try { result = await runJob(job, env); }
   catch (error) {
-    console.error(JSON.stringify({ event: 'job_processing_error', job_id: job.job_id, code: String(error?.code || 'GENERATION_FAILED').slice(0, 80), name: String(error?.name || 'Error').slice(0, 80), message: String(error?.message || 'generation failed').slice(0, 160) }));
+    const code = diagnosticCode(error);
+    const reference = typeof job.job_id === 'string' && /^job_[a-f0-9]{32}$/.test(job.job_id) ? job.job_id : undefined;
+    console.error(JSON.stringify({ event: 'job_processing_error', job_id: reference, code }));
     if (['unknown_state', 'PROVIDER_SUBMISSION_AMBIGUOUS', 'PROVIDER_REQUEST_PERSISTENCE_FAILED'].includes(error.code) || await submissionStarted(repository, job)) {
       const unknown = await holdUnknown(repository, job, env.R12_SCHEDULER); message.ack?.(); return unknown;
     }
-    if (isTransient(error) && attemptOf(message) <= 1) { await repository.updateJob?.(job.job_id, { state: 'queued', debit_outcome: 'zero' }); message.retry?.({ delaySeconds: 1 }); return { retrying: true, error_code: error.code || 'GENERATION_FAILED' }; }
-    result = { state: error.code === 'timeout' ? 'timed_out' : 'failed', error_code: error.code || 'GENERATION_FAILED' };
+    if (isTransient(error) && attemptOf(message) <= 1) { await repository.updateJob?.(job.job_id, { state: 'queued', debit_outcome: 'zero' }); message.retry?.({ delaySeconds: 1 }); return { retrying: true, error_code: code }; }
+    result = { state: error.code === 'timeout' ? 'timed_out' : 'failed', error_code: code };
   }
   if (result.held) {
     if (result.error_code === 'GENERATION_OUTCOME_UNKNOWN') await holdUnknown(repository, job, env.R12_SCHEDULER);

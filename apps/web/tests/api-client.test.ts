@@ -28,6 +28,7 @@
 
 import {
   withSession,
+  readRestorationStatus,
   generateIdempotencyKey,
   parseErrorEnvelope,
   coarseReferrerHost,
@@ -59,6 +60,18 @@ function makeFetcher(plan: Array<{
   };
   return { fetcher, calls };
 }
+
+describe('read-only restoration recovery', () => {
+  test.each([null, 'job_saved'])('never starts a session or repeats a status request on 401: %s', async jobId => {
+    const {fetcher,calls}=makeFetcher([{status:401,body:'{}'}]);
+    const result=await readRestorationStatus(fetcher,jobId);
+    expect(result.status).toBe(401);
+    expect(calls).toHaveLength(1);
+    expect(calls[0].input).toBe(jobId ? '/api/jobs/job_saved' : '/api/jobs');
+    expect(calls[0].init).toMatchObject({method:'GET',cache:'no-store',credentials:'include'});
+    expect(calls[0].init?.body).toBeUndefined();
+  });
+});
 
 describe('api-client.generateIdempotencyKey', () => {
   test('produces keys with length 16..128 inclusive', () => {
