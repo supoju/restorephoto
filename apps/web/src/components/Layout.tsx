@@ -8,6 +8,7 @@ import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
 import { AnalyticsConsent } from '@/components/AnalyticsConsent';
 import { AnalyticsTags } from '@/components/AnalyticsTags';
+import { SiteEvents } from '@/components/SiteEvents';
 
 export interface LayoutProps {
   /** Current path; passed to the header so it can mark active nav items. */
@@ -35,6 +36,7 @@ export function Layout({ currentPath, children }: LayoutProps) {
       <Footer />
       <AnalyticsTags />
       <AnalyticsConsent />
+      <SiteEvents />
       {/*
         Per-page JSON-LD is emitted ONCE in the <head> by entry-server.tsx
         so crawlers see it without executing client JS. Emitting a second
