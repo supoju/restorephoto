@@ -252,7 +252,9 @@ test('production home permits configured analytics scripts and collection withou
   const scripts = directives.get('script-src');
   const connections = directives.get('connect-src');
   for (const source of ["'self'", 'https://www.googletagmanager.com', 'https://*.clarity.ms', 'https://static.cloudflareinsights.com', plausible]) assert.ok(scripts.includes(source), source);
-  for (const source of ["'self'", 'https://*.google-analytics.com', 'https://*.clarity.ms', 'https://cloudflareinsights.com', plausible]) assert.ok(connections.includes(source), source);
+  for (const source of ["'self'", 'https://www.googletagmanager.com', 'https://*.google-analytics.com', 'https://*.analytics.google.com', 'https://*.clarity.ms', 'https://c.bing.com', 'https://cloudflareinsights.com', plausible]) assert.ok(connections.includes(source), source);
+  assert.ok(!scripts.includes('https://c.bing.com'));
+  assert.ok(!scripts.includes('https://*.analytics.google.com'));
   assert.ok(!scripts.includes('https://cloudflareinsights.com'));
   assert.ok(!connections.includes('https://static.cloudflareinsights.com'));
   for (const source of ['*', 'https:', "'unsafe-inline'", "'unsafe-eval'"]) {
@@ -277,6 +279,9 @@ test('production extends existing CSP without losing unrelated restrictions or i
   assert.ok(sources('connect-src').includes('https://cloudflareinsights.com'));
   assert.ok(sources('img-src').includes("'self'"));
   assert.ok(sources('img-src').includes('https://*.google-analytics.com'));
+  assert.ok(sources('img-src').includes('https://*.clarity.ms'));
+  assert.ok(sources('img-src').includes('https://c.bing.com'));
+  assert.ok(sources('connect-src').includes('https://*.analytics.google.com'));
   assert.deepEqual(sources('default-src'), ["'self'"]);
   assert.deepEqual(sources('object-src'), ["'none'"]);
   assert.deepEqual(sources('frame-ancestors'), ["'none'"]);

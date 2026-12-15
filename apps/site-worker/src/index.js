@@ -59,13 +59,13 @@ function analyticsSources(tags) {
   const images = [];
   if (tags?.ga4 || tags?.gtm) {
     scripts.push('https://www.googletagmanager.com');
-    connections.push('https://www.googletagmanager.com', 'https://*.google-analytics.com');
+    connections.push('https://www.googletagmanager.com', 'https://*.google-analytics.com', 'https://*.analytics.google.com');
     images.push('https://www.googletagmanager.com', 'https://*.google-analytics.com');
   }
   if (tags?.clarity) {
     scripts.push('https://*.clarity.ms');
-    connections.push('https://*.clarity.ms');
-    images.push('https://*.clarity.ms');
+    connections.push('https://*.clarity.ms', 'https://c.bing.com');
+    images.push('https://*.clarity.ms', 'https://c.bing.com');
   }
   if (tags?.cloudflare) {
     scripts.push('https://static.cloudflareinsights.com');
