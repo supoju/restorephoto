@@ -1,11 +1,11 @@
 import {RESTORATION_EXAMPLES} from './restoration-examples';
 import type {PageMeta} from './page-meta';
 export const GROWTH_PAGES={
- '/guides/how-to-restore-old-photos':{title:'How to Restore Old Photos: A Practical Guide | RestorePhoto',h1:'How to Restore Old Photos',description:'Learn how to digitize old photos, choose face enhancement or whole-photo repair, compare AI results, and preserve an untouched master.'},
+ '/guides/how-to-restore-old-photos':{title:'How to Restore Old Photos: Scan, Repair, and Save | RestorePhoto',h1:'How to Restore Old Photos',description:'Learn how to restore old photos without altering the originals: make a clear digital copy, choose the right repair, and compare the result before saving.'},
  '/examples':{title:'AI Photo Restoration Before & After Examples | RestorePhoto',h1:'See what changes. Keep what matters.',description:'Compare three synthetic portrait, family, and wedding photos with actual AI restoration outputs. Drag each divider to inspect facial details and limitations.'},
  '/guides':{title:'Photo Restoration Guides & Practical Tips | RestorePhoto',h1:'A little care. A better starting photo.',description:'Practical guides to scanning, scratched and faded prints, wedding photographs, blurry faces, and reviewing AI restoration results.'},
  '/restore-blurry-face-photo':{title:'Restore Blurry Face Photos Online | RestorePhoto',h1:'Restore Blurry Face Photos',description:'Try restoring a recognizable blurry face photo online, learn where AI can help, and compare the result carefully.'},
- '/restore-old-family-photos':{title:'Restore Old Family Photos — Review Every Face | RestorePhoto',h1:'Restore Old Family Photos',description:'Try whole-photo restoration on family snapshots and group portraits. Prepare an album copy, compare every face, and keep the unedited scan.'},
+ '/restore-old-family-photos':{title:'Restore Old Family Photos — Review Every Face | RestorePhoto',h1:'Restore Old Family Photos',description:'Use the old photo restoration tool below to try one faded family group photo. Compare the result with your original scan and check every face before sharing.'},
  '/guides/how-to-scan-old-photos':{title:'How to Scan Old Photos for AI Restoration | RestorePhoto',h1:'A better scan is the best first step.',description:'Scan old photographs safely: choose resolution and file formats, avoid glare, keep an archival master, and prepare a separate copy for AI restoration.'}
 } as const;
 export type GrowthPath=keyof typeof GROWTH_PAGES;

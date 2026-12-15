@@ -20,7 +20,7 @@ export const PRODUCT_FAQ=[
 ];
 export const HOME_FAQ=[
  question('Can I restore an old photo for free?','Yes. Sign in with Google to restore one photo free, available again 30 days after your successful result. The same free allowance covers either tool; no card is required.'),
- question('Will AI change the person’s face?','AI can change facial details, colors and textures. Compare the result with your original and keep the version you like. Restored details are not historical evidence.'),
+ question('Can AI recover every detail?','AI can reconstruct missing areas, but colors and textures may differ from the original. Restored details are not historical evidence.'),
  question('What photo formats are supported?',PRODUCT_FACTS.upload),
  question('How long are uploaded photos stored?','Photo access expires 24 hours after upload. Results may be available for less than 24 hours; save them promptly. Physical deletion may take longer. See Privacy for details.'),
  question('What happens if restoration fails?','Confirmed failed restorations do not use your free allowance or paid credits. If the result is not yet confirmed, check the existing job before starting again.')

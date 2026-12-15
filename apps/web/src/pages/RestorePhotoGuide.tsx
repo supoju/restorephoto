@@ -2,6 +2,45 @@ import * as React from 'react';
 import { RESTORE_PHOTO_GUIDE_HEADING } from '@/lib/page-meta';
 import { PRODUCT_FACTS } from '@/lib/product-facts';
 
+export function OldPhotoRestorationGuide() {
+  return (
+    <>
+      <section className="growth-copy" aria-labelledby="old-photo-answer">
+        <h2 id="old-photo-answer">Quick answer</h2>
+        <p>Here’s how to scan and restore old photos without risking the original:</p>
+        <ol>
+          <li><strong>Keep the original.</strong> Put the print back in safe storage after scanning or photographing it, and keep an untouched digital master.</li>
+          <li><strong>Check the copy.</strong> Look for glare, blur, or clipped edges before uploading a separate working copy.</li>
+          <li><strong>Restore and compare.</strong> Choose a repair that matches the problem, then compare the result with the untouched copy before deciding whether to save it.</li>
+        </ol>
+      </section>
+      <section className="growth-copy" aria-labelledby="old-photo-prepare">
+        <h2 id="old-photo-prepare">1. Protect and digitize the original</h2>
+        <p>The safest way to restore old photos is to work on a digital copy, not the paper. Use a flatbed scanner for a loose, stable print. If a photo is stuck in an album, don’t peel it off or press the binding flat. If the page can be supported safely, photograph it from directly above in even, indirect light without flash. Keep the entire print in frame and put the original back in safe storage. See the <a href="/guides/how-to-scan-old-photos/">guide to scanning old photos</a> for more preparation tips.</p>
+        <p>Before uploading, open the digital copy and check for glare from lights or windows. Zoom in to make sure faces and fine details look sharp, then check all four edges for accidental cropping. If glare hides details, the copy is blurry, or part of the print is cut off, scan or photograph it again.</p>
+      </section>
+      <section className="growth-copy" aria-labelledby="old-photo-copy">
+        <h2 id="old-photo-copy">2. Make a separate working copy</h2>
+        <p>Save the best scan or capture as an untouched master and back it up. Make a separate working copy in JPG, PNG, or WebP. If the working copy is larger than 20 MB, save a smaller copy for upload without changing the master. If you need to crop a scanner border or rotate the image, edit only the working copy. Keep the master at its original resolution so you can compare the result or start over later.</p>
+      </section>
+      <section className="growth-copy" aria-labelledby="old-photo-modes">
+        <h2 id="old-photo-modes">3. Choose a repair that matches the problem</h2>
+        <ul>
+          <li><strong>Face Enhancer:</strong> Try this when a recognizable face is soft or blurry but the rest of the picture is in good shape. Use the <a href="/restore-blurry-face-photo/">blurry-face guide</a> to see what to check in the result.</li>
+          <li><strong>Old Photo Restoration:</strong> Choose this when the whole photo has faded or when scratches or creases affect more than just the face. For a group portrait, the <a href="/restore-old-family-photos/">family photo guide</a> explains how to review each person separately.</li>
+        </ul>
+        <p>AI can make an old photo look clearer, but it cannot recover authentic details that are already lost. A sharper eye, a fabric pattern, or a filled-in patch may be generated and may differ from what was actually there.</p>
+      </section>
+      <section className="growth-copy" aria-labelledby="old-photo-review">
+        <h2 id="old-photo-review">4. Restore one photo, compare it, and save it separately</h2>
+        <p>Open the tool, choose your repair mode, and select your working copy. Selecting a file does not start processing. Follow the prompts and confirm when you’re ready, then open the result when it’s ready.</p>
+        <p><a className="growth-cta" data-primary-action="upload" data-analytics-cta="hero" data-analytics-destination="generator" href="/#restore-photo">Open the upload tool and restore one photo</a></p>
+        <p>Compare the result with your untouched digital master at the same zoom. Look at facial features such as the eyes and mouth, then check clothing patterns and background edges for changes. Decide whether to keep the result only after making that comparison. If it looks right to you, select <strong>Download result</strong> and save it under a new filename. Either way, keep the untouched master.</p>
+      </section>
+    </>
+  );
+}
+
 export function RestorePhotoGuide() {
   return (
     <article className="growth-page">

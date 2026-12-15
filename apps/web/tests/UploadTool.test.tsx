@@ -23,9 +23,10 @@ describe('UploadTool', () => {
     expect(container.textContent).toContain('JPG, PNG or WebP · Max 20 MB');
   });
 
-  test('upload rights confirmation appears once; risk detail belongs to the page', () => {
+  test('idle has no rights declaration, checkbox or advance pricing', () => {
     const { container } = render(<UploadTool />);
-    expect(container.textContent?.match(/I confirm I have the right to upload and process this image\./g)).toHaveLength(1);
+    expect(container.textContent).not.toMatch(/right to upload|own or have permission|credits per successful|check each face/i);
+    expect(container.querySelector('.upload-tool-rights, [name="consent"]')).toBeNull();
     expect(screen.queryByRole('checkbox')).toBeNull();
     expect(screen.getByTestId('upload-input')).toHaveAttribute('hidden');
     expect(screen.getByRole('button', { name: /check my photo/i })).toBeDisabled();

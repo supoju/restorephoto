@@ -28,7 +28,7 @@ export interface CtaContext {
 }
 
 const HOME_LABELS: Record<string, string> = {
-  idle: 'Try a free restoration',
+  idle: 'Choose a photo',
   file_selected_valid: 'Restore this photo',
   file_rejected: 'Choose a JPG / PNG / WEBP under 20 MB',
   mid_generation: 'Restoring…',

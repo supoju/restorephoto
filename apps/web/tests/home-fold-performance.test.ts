@@ -6,14 +6,23 @@ const home = () => readFileSync(join(WEB, 'src/pages/Home.tsx'), 'utf8');
 const css = () => readFileSync(join(WEB, 'src/styles/archival.css'), 'utf8');
 
 describe('Home fold and image-performance contract', () => {
-  test('places a visible primary jump CTA before the comparison/upload area', () => {
+  test('places the shared picker directly before the priority comparison, ahead of costs', () => {
     const source = home();
     const heroIndex = source.indexOf('className="restoration-hero"');
-    const ctaIndex = source.indexOf('data-primary-action="upload"');
     const uploadIndex = source.indexOf('id="restore-photo"');
+    const pickerIndex = source.indexOf('<UploadTool');
+    const galleryIndex = source.indexOf('data-block="before-after"');
+    const comparisonIndex = source.indexOf('<PhotoComparison');
     expect(heroIndex).toBeGreaterThanOrEqual(0);
-    expect(ctaIndex).toBeGreaterThan(heroIndex);
-    expect(uploadIndex).toBeGreaterThan(ctaIndex);
+    expect(uploadIndex).toBeGreaterThan(heroIndex);
+    expect(pickerIndex).toBeGreaterThan(uploadIndex);
+    expect(galleryIndex).toBeGreaterThan(pickerIndex);
+    expect(comparisonIndex).toBeGreaterThan(galleryIndex);
+    expect(source.indexOf('<ToolCreditGuide')).toBeGreaterThan(comparisonIndex);
+    expect(source.match(/<UploadTool\b/g)).toHaveLength(1);
+    expect(source).toContain('pickerPlacement="hero"');
+    expect(source).toContain('priority={index===0}');
+    expect(source.slice(heroIndex,comparisonIndex)).not.toMatch(/<button|photo-eyebrow|archival-hero-subhead|restoration-workspace|keep your original|credits/i);
   });
 
   test('loads the true portrait input and output without fabricated degradation', () => {
@@ -27,7 +36,10 @@ describe('Home fold and image-performance contract', () => {
 
   test('keeps comparison media visually compact without shrinking the 44px slider handle', () => {
     const source = css();
-    expect(source).toContain('grid-template-columns: minmax(0, 1fr) minmax(0, 1fr)');
+    expect(source).toMatch(/\.home-restoration \.restoration-gallery-grid \.archival-portrait-guide\s*\{[^}]*max-width:\s*560px/);
+    expect(source).toMatch(/\.home-restoration \.restoration-gallery-grid\s*\{[^}]*grid-template-columns:\s*minmax\(0,1fr\)/);
+    expect(source).toMatch(/\.photo-divider-handle\s*\{[^}]*touch-action:\s*none/);
+    expect(source).toContain('.photo-divider-handle:focus-visible .photo-divider-grip');
     expect(source).toMatch(/\.photo-divider-handle\s*\{[^}]*width:\s*48px/s);
   });
 

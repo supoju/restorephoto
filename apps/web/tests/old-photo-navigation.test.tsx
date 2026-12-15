@@ -4,7 +4,9 @@ import {HomePage} from '@/pages/Home';
 import {Header} from '@/components/Header';
 test('homepage exposes only old-photo processing with one primary upload',async()=>{
  await act(async()=>{render(<HomePage/>);});
- expect(screen.getByRole('button',{name:'Upload an old photo'})).toBeInTheDocument();
+ expect(screen.getByRole('button',{name:'Choose a photo'})).toHaveAttribute('data-primary-action','upload');
+ expect(screen.getByTestId('upload-tool')).toHaveAttribute('data-restoration-type','old_photo');
+ expect(screen.queryByRole('button',{name:/Face Enhancer|Old Photo Restoration|Check my photo/})).toBeNull();
  expect(screen.queryByRole('radio')).toBeNull();expect(screen.queryByRole('link',{name:'Face Enhancer'})).toBeNull();
 });
 

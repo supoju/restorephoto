@@ -16,7 +16,7 @@ test('refund introductory banner distinguishes definitive failures from unresolv
 test('home hero has one old-photo upload action, never competing face or credit CTA',()=>{
  const doc=new DOMParser().parseFromString(renderToStaticMarkup(<HomePage/>),'text/html');
  const hero=doc.querySelector('[data-block="hero"]')!;
- expect(hero.querySelectorAll('button')).toHaveLength(1);expect(hero.querySelector('button')?.textContent).toBe('Upload an old photo');expect(hero.textContent).not.toMatch(/credit|Face Enhancer/i);
+ expect(hero.querySelectorAll('button')).toHaveLength(1);expect(hero.querySelector('button')?.textContent).toBe('Choose a photo');expect(hero.textContent).not.toMatch(/credit|Face Enhancer/i);
 });
 test('crawler facts advertise current credits, costs and shared free eligibility',()=>{
  const text=readFileSync(resolve(__dirname,'../public/llms.txt'),'utf8');
