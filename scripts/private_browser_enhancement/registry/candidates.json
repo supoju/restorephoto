@@ -1,0 +1,226 @@
+{
+  "schemaVersion": 1,
+  "scope": "private-browser-enhancement-only",
+  "evidenceStatus": "repository-snapshot-only",
+  "screenshotAvailable": false,
+  "policy": {
+    "unknownMeansAllowed": false,
+    "requireCommercialUse": true,
+    "requireRedistribution": true,
+    "requireVerifiedIdentity": true,
+    "requireReviewedDependencies": true,
+    "allowRemoteInference": false,
+    "allowRuntimeDownloads": false,
+    "allowProductionDistribution": false
+  },
+  "sources": {
+    "nomos-conversion": {
+      "url": "https://huggingface.co/Tomoali/4xNomosUni_span_multijpg-onnx",
+      "scope": "指定转换仓库及模型卡；仓库和文件名来自任务说明，尚未取得卡片正文、原始发布链接或摘要。",
+      "reviewed": false
+    },
+    "nomos-files": {
+      "url": "https://huggingface.co/Tomoali/4xNomosUni_span_multijpg-onnx/tree/main",
+      "scope": "转换权重目录定位入口；main 不是固定版本，不是加载地址。",
+      "reviewed": false
+    },
+    "realesrgan-release": {
+      "url": "https://github.com/xinntao/Real-ESRGAN/releases/tag/v0.1.0",
+      "scope": "高清替代候选的原始发布页，待核对资产和权重授权。",
+      "reviewed": false
+    },
+    "realesrgan-code": {
+      "url": "https://github.com/xinntao/Real-ESRGAN/blob/master/LICENSE",
+      "scope": "上游项目代码许可入口，不能单独证明发布权重或 ONNX 导出授权。",
+      "reviewed": false
+    },
+    "gfpgan-release": {
+      "url": "https://github.com/TencentARC/GFPGAN/releases/tag/v1.3.0",
+      "scope": "腾讯 ARC 人脸修复候选发布页；非截图身份确认。",
+      "reviewed": false
+    },
+    "gfpgan-code": {
+      "url": "https://github.com/TencentARC/GFPGAN/blob/master/LICENSE",
+      "scope": "GFPGAN 项目代码许可入口；需另核权重、配套组件及转换产物。",
+      "reviewed": false
+    },
+    "gfpgan-pipeline": {
+      "url": "https://github.com/TencentARC/GFPGAN/blob/master/gfpgan/utils.py",
+      "scope": "人脸辅助处理依赖的核对入口，不是权重许可。",
+      "reviewed": false
+    },
+    "facexlib-releases": {
+      "url": "https://github.com/xinntao/facexlib/releases",
+      "scope": "检测及解析权重发布入口，需按实际版本分别取证。",
+      "reviewed": false
+    },
+    "facexlib-code": {
+      "url": "https://github.com/xinntao/facexlib",
+      "scope": "人脸检测、关键点、几何对齐和回贴代码及依赖核对入口。",
+      "reviewed": false
+    },
+    "ort-web": {
+      "url": "https://onnxruntime.ai/docs/get-started/with-javascript/web.html",
+      "scope": "拟用浏览器运行时的接口文档，不证明模型兼容性。",
+      "reviewed": false
+    },
+    "ort-license": {
+      "url": "https://github.com/microsoft/onnxruntime/blob/main/LICENSE",
+      "scope": "运行时代码许可入口，需核对实际 npm 版本、WASM 文件和第三方声明。",
+      "reviewed": false
+    },
+    "ort-notices": {
+      "url": "https://github.com/microsoft/onnxruntime/blob/main/ThirdPartyNotices.txt",
+      "scope": "运行时第三方声明入口，需绑定到实际发行版本。",
+      "reviewed": false
+    },
+    "qualcomm-catalog": {
+      "url": "https://aihub.qualcomm.com/models",
+      "scope": "仅为查找入口；缺截图、具体模型页、编译任务、目标平台、下载包和对应条款，不能据此判断授权。",
+      "reviewed": false
+    }
+  },
+  "licenses": {
+    "nomos-code": {"subject":"上游架构及转换脚本代码","license":null,"commercialUse":"unknown","redistribution":"unknown","attribution":null,"evidence":["nomos-conversion"]},
+    "nomos-original": {"subject":"原作者的 4xNomosUni_span_multijpg 原始权重","license":null,"commercialUse":"unknown","redistribution":"unknown","attribution":null,"evidence":["nomos-conversion"]},
+    "nomos-onnx": {"subject":"Tomoali 仓库指定 purephoto ONNX 转换权重","license":null,"commercialUse":"unknown","redistribution":"unknown","attribution":null,"evidence":["nomos-conversion","nomos-files"]},
+    "realesrgan-code": {"subject":"Real-ESRGAN 项目代码","license":null,"commercialUse":"unknown","redistribution":"unknown","attribution":null,"evidence":["realesrgan-code"]},
+    "realesrgan-original": {"subject":"RealESRGAN_x4plus.pth 发布权重","license":null,"commercialUse":"unknown","redistribution":"unknown","attribution":null,"evidence":["realesrgan-release","realesrgan-code"]},
+    "realesrgan-onnx": {"subject":"尚未生成或选定的 RealESRGAN_x4plus ONNX 导出","license":null,"commercialUse":"unknown","redistribution":"unknown","attribution":null,"evidence":[]},
+    "gfpgan-code": {"subject":"TencentARC GFPGAN 代码","license":null,"commercialUse":"unknown","redistribution":"unknown","attribution":null,"evidence":["gfpgan-code"]},
+    "gfpgan-original": {"subject":"GFPGANv1.4.pth 人脸修复权重","license":null,"commercialUse":"unknown","redistribution":"unknown","attribution":null,"evidence":["gfpgan-release","gfpgan-code"]},
+    "gfpgan-onnx": {"subject":"未选定的 GFPGAN 浏览器转换权重","license":null,"commercialUse":"unknown","redistribution":"unknown","attribution":null,"evidence":[]},
+    "facexlib-code": {"subject":"facexlib 辅助处理及几何对齐代码","license":null,"commercialUse":"unknown","redistribution":"unknown","attribution":null,"evidence":["facexlib-code"]},
+    "retinaface-original": {"subject":"RetinaFace 检测和关键点权重，不含修复模型","license":null,"commercialUse":"unknown","redistribution":"unknown","attribution":null,"evidence":["facexlib-releases"]},
+    "parsenet-original": {"subject":"ParseNet 人脸解析权重，不含修复模型","license":null,"commercialUse":"unknown","redistribution":"unknown","attribution":null,"evidence":["facexlib-releases"]},
+    "face-aux-export": {"subject":"未选定的配套检测或解析转换产物，选定后须逐文件独立核查","license":null,"commercialUse":"unknown","redistribution":"unknown","attribution":null,"evidence":[]},
+    "ort-code": {"subject":"ONNX Runtime Web 代码","license":null,"commercialUse":"unknown","redistribution":"unknown","attribution":null,"evidence":["ort-license"]},
+    "ort-bundle": {"subject":"实际使用的 JS、WASM 及第三方依赖发行包","license":null,"commercialUse":"unknown","redistribution":"unknown","attribution":null,"evidence":["ort-license","ort-notices"]},
+    "qualcomm-code": {"subject":"未识别的高通候选示例及导出代码","license":null,"commercialUse":"unknown","redistribution":"unknown","attribution":null,"evidence":[]},
+    "qualcomm-original": {"subject":"未识别的高通候选基础权重","license":null,"commercialUse":"unknown","redistribution":"unknown","attribution":null,"evidence":[]},
+    "qualcomm-compiled": {"subject":"特定高通编译二进制及随包协议；不继承示例代码许可","license":null,"commercialUse":"unknown","redistribution":"unknown","attribution":null,"evidence":[]}
+  },
+  "dependencies": {
+    "ort-web": {
+      "purpose": "浏览器执行 ONNX，拟优先使用 WASM 后端",
+      "package": "onnxruntime-web",
+      "version": null,
+      "sources": ["ort-web","ort-license","ort-notices"],
+      "licenses": ["ort-code","ort-bundle"],
+      "reviewed": false,
+      "blocker": "待绑定实验实际使用的版本和本地 JS/WASM 发行文件、校验值与第三方声明。"
+    },
+    "face-alignment": {
+      "purpose": "使用关键点估计几何变换、对齐裁脸、逆变换回贴；不修复、不生成纹理",
+      "package": "facexlib",
+      "version": null,
+      "sources": ["facexlib-code","gfpgan-pipeline"],
+      "licenses": ["facexlib-code"],
+      "reviewed": false,
+      "blocker": "未锁定辅助代码版本、实际几何运算依赖及浏览器实现；不假定有单独对齐权重。"
+    }
+  },
+  "candidates": {
+    "light-nomos-purephoto": {
+      "purpose": "whole-photo-super-resolution",
+      "tier": "light",
+      "identityBasis": "owner-specified-file",
+      "original": {"name":"4xNomosUni_span_multijpg","author":null,"file":null,"version":null,"source":null},
+      "artifact": {"publisher":"Tomoali","file":"purephoto_nchw_256x256_fp32.onnx","format":"onnx","version":null,"sha256":null,"source":"nomos-conversion"},
+      "sources": ["nomos-conversion","nomos-files"],
+      "licenses": {"code":"nomos-code","original":"nomos-original","derived":"nomos-onnx"},
+      "dependencies": ["ort-web"],
+      "credit": {"original":null,"conversion":"Tomoali / 4xNomosUni_span_multijpg-onnx","complete":false},
+      "proposedIO": {"layout":"NCHW","dtype":"float32","tile":[256,256],"scale":4,"stitch":"overlap-crop","verified":false},
+      "commercialUse": "unknown",
+      "redistribution": "unknown",
+      "enabled": false,
+      "blockers": ["尚未取得指定文件的模型卡 SHA-256 和固定仓库修订。","原作者、原始发布页、原权重和转换权重的许可正文及署名要求待核。","输入输出名称、色序、归一化、边界填充和实际输出尺寸须按卡片及图核实；文件名推断不是加载规范。"]
+    },
+    "hd-realesrgan-x4plus": {
+      "purpose": "whole-photo-super-resolution",
+      "tier": "hd",
+      "identityBasis": "independent-alternative-not-screenshot",
+      "original": {"name":"Real-ESRGAN x4plus","publisher":"xinntao/Real-ESRGAN","file":"RealESRGAN_x4plus.pth","version":"v0.1.0","source":"realesrgan-release"},
+      "artifact": null,
+      "sources": ["realesrgan-release","realesrgan-code"],
+      "licenses": {"code":"realesrgan-code","original":"realesrgan-original","derived":"realesrgan-onnx"},
+      "dependencies": ["ort-web"],
+      "offlineDependenciesToReview": ["PyTorch","BasicSR","ONNX exporter"],
+      "credit": {"original":"xinntao/Real-ESRGAN","conversion":null,"complete":false},
+      "proposedIO": {"format":"onnx","scale":4,"stitch":"overlap-crop","verified":false},
+      "commercialUse": "unknown",
+      "redistribution": "unknown",
+      "enabled": false,
+      "blockers": ["独立备选，不代表截图中的高清模型。尚未核实发布资产的权重授权及派生权。","没有可核实许可且绑定该原始权重的浏览器 ONNX 文件、转换工具版本、摘要或 I/O 契约。不得直接加载 PTH 或按名称选用第三方转换。","待验证浏览器算子支持、分块内存和实际性能；高清仅为实验分组，不是画质结论。"]
+    },
+    "tencent-gfpgan-v14": {
+      "purpose": "face-restoration",
+      "tier": "face",
+      "identityBasis": "independent-tencent-reference-not-screenshot",
+      "original": {"name":"GFPGAN v1.4","publisher":"TencentARC/GFPGAN","file":"GFPGANv1.4.pth","version":"v1.4","releaseTag":"v1.3.0","source":"gfpgan-release"},
+      "artifact": null,
+      "sources": ["gfpgan-release","gfpgan-code","gfpgan-pipeline"],
+      "licenses": {"code":"gfpgan-code","original":"gfpgan-original","derived":"gfpgan-onnx"},
+      "dependencies": ["ort-web","face-alignment"],
+      "componentCandidates": ["retinaface-resnet50","parsenet"],
+      "offlineDependenciesToReview": ["PyTorch","BasicSR","facexlib","OpenCV"],
+      "credit": {"original":"TencentARC/GFPGAN","conversion":null,"complete":false},
+      "commercialUse": "unknown",
+      "redistribution": "unknown",
+      "enabled": false,
+      "blockers": ["候选模型版本与发布标签分开记录，需在发布资产中复核；不能确认截图使用了此版本。","未取得原权重与具体转换文件的许可、摘要和浏览器加载规范。","整照处理还须核准检测、关键点、对齐、掩膜和回贴链路；不能把检测或整照放大计作人脸修复。"]
+    },
+    "retinaface-resnet50": {
+      "purpose": "face-detection-and-landmarks",
+      "tier": "auxiliary",
+      "identityBasis": "reference-pipeline-component",
+      "original": {"name":"RetinaFace ResNet50","file":"detection_Resnet50_Final.pth","version":null,"source":"facexlib-releases"},
+      "artifact": null,
+      "sources": ["facexlib-releases","facexlib-code"],
+      "licenses": {"code":"facexlib-code","original":"retinaface-original","derived":"face-aux-export"},
+      "dependencies": ["ort-web"],
+      "credit": {"original":null,"conversion":null,"complete":false},
+      "commercialUse": "unknown",
+      "redistribution": "unknown",
+      "enabled": false,
+      "blockers": ["候选检测权重的具体发布版本、原始授权、转换授权及摘要未确认。仅输出位置和关键点，不恢复人脸。"]
+    },
+    "parsenet": {
+      "purpose": "face-segmentation-for-blending",
+      "tier": "auxiliary",
+      "identityBasis": "reference-pipeline-component",
+      "original": {"name":"ParseNet","file":"parsing_parsenet.pth","version":null,"source":"facexlib-releases"},
+      "artifact": null,
+      "sources": ["facexlib-releases","facexlib-code"],
+      "licenses": {"code":"facexlib-code","original":"parsenet-original","derived":"face-aux-export"},
+      "dependencies": ["ort-web"],
+      "credit": {"original":null,"conversion":null,"complete":false},
+      "commercialUse": "unknown",
+      "redistribution": "unknown",
+      "enabled": false,
+      "blockers": ["尚未确定实际流程是否使用解析掩膜；权重版本、原始及转换授权待核。掩膜不是修复结果。"]
+    },
+    "qualcomm-unidentified": {
+      "purpose": "unidentified-compiled-artifact",
+      "tier": "unclassified",
+      "identityBasis": "missing-screenshot",
+      "original": null,
+      "artifact": null,
+      "sources": ["qualcomm-catalog"],
+      "licenses": {"code":"qualcomm-code","original":"qualcomm-original","derived":"qualcomm-compiled"},
+      "dependencies": [],
+      "credit": {"original":null,"conversion":null,"complete":false},
+      "commercialUse": "unknown",
+      "redistribution": "unknown",
+      "enabled": false,
+      "blockers": ["未取得截图，不推测轻量、高清或人脸模型身份。","缺具体下载包、版本、目标芯片、编译格式、运行时及该产物的商用和再分发协议。代码许可和上游权重许可均不能代替高通编译文件许可。"]
+    }
+  },
+  "unresolvedScreenshotSlots": [
+    {"slot":"light","candidateId":null,"reason":"未提供截图，不把任务指定文件视为截图核验结果。"},
+    {"slot":"hd","candidateId":null,"reason":"未提供截图，独立高清候选不代替截图身份。"},
+    {"slot":"tencent-face","candidateId":null,"reason":"未提供截图，GFPGAN 仅作为可定位的腾讯研究候选。"}
+  ],
+  "allowlist": {}
+}
