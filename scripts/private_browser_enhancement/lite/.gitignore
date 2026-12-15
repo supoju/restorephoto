@@ -1,0 +1,13 @@
+# Private experiment dependencies and downloaded artifacts only
+.venv/
+.browser/
+.cache/
+*.onnx
+*.onnx.data
+*.wasm
+*.tgz
+__pycache__/
+# Keep the small, public-domain experiment inputs and measured outputs trackable.
+!runs/**/*.png
+!runs/**/*.jpg
+!runs/**/*.jpeg
