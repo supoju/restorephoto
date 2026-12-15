@@ -32,6 +32,21 @@ for(const [width,height]of [[1366,768],[1440,900],[390,844],[360,640]]){
      const legal=['/privacy/','/terms/'].every(path=>[...document.querySelectorAll('footer a')].some(a=>a.getAttribute('href')===path));
      return visible&&usable&&legal&&document.documentElement.scrollWidth<=innerWidth&&document.querySelectorAll('h1').length===1&&hero.querySelector('h1')?.textContent.trim()==='Restore old photos';
     })()`);
+    row.homePickerMetrics=await b.value(`(()=>{
+     const hero=document.querySelector('[data-block="hero"]');
+     const button=hero?.querySelector('button[data-primary-action="upload"]');
+     if(!button)return null;
+     const rect=button.getBoundingClientRect();
+     const contentWidth=hero.getBoundingClientRect().width;
+     const header=document.querySelector('.site-header')?.getBoundingClientRect();
+     return {width:rect.width,height:rect.height,fontSize:parseFloat(getComputedStyle(button).fontSize),
+      left:rect.left,top:rect.top,bottom:rect.bottom,contentWidth,headerBottom:header?.bottom??0,
+      textFits:button.scrollWidth<=button.clientWidth+1&&button.scrollHeight<=button.clientHeight+1};
+    })()`);
+    const metrics=row.homePickerMetrics;
+    row.homePickerLayout=!!metrics&&metrics.height>=72&&metrics.fontSize>=22&&metrics.textFits&&
+     metrics.top>=metrics.headerBottom&&metrics.bottom<=height&&
+     metrics.width>=(width<=600?metrics.contentWidth*.95:Math.min(480,metrics.contentWidth));
     row.homePicker=await b.value(`(()=>{
      const hero=document.querySelector('[data-block="hero"]');
      const form=hero?.querySelector('form');
@@ -39,7 +54,7 @@ for(const [width,height]of [[1366,768],[1440,900],[390,844],[360,640]]){
      const input=form?.querySelector('input[type="file"]');
      if(!button||!input||button.disabled||input.disabled)return false;
      const rect=button.getBoundingClientRect();
-     const fullyVisible=scrollY===0&&rect.left>=0&&rect.right<=innerWidth&&rect.top>=0&&rect.bottom<=innerHeight&&rect.height>=52&&rect.width>0&&
+     const fullyVisible=scrollY===0&&rect.left>=0&&rect.right<=innerWidth&&rect.top>=0&&rect.bottom<=innerHeight&&rect.height>=72&&rect.width>0&&
       [rect.top+4,rect.top+rect.height/2,rect.bottom-4].every(y=>[rect.left+6,rect.left+rect.width/2,rect.right-6].every(x=>button.contains(document.elementFromPoint(x,y))));
      const unique=document.querySelectorAll('main [data-primary-action]').length===1&&hero.querySelectorAll('button').length===1&&hero.querySelectorAll('input[type="file"]').length===1;
      const centered=Math.abs(rect.left+rect.width/2-document.documentElement.clientWidth/2)<=2;
@@ -59,5 +74,5 @@ for(const [width,height]of [[1366,768],[1440,900],[390,844],[360,640]]){
  }
 }
 await writeFile(out+'/report.json',JSON.stringify({rows,requests:b.requests,errors:b.errors,exceptions:b.exceptions},null,2));
-const failures=rows.filter(r=>!r.visible||!r.hit||r.overflow||!r.cookieFits||!r.cookieAckHit||(r.path==='/'&&(r.homePicker!==true||r.homeComparison!==true)));console.log(JSON.stringify({states:rows.length,failures},null,2));if(process.env.ASSERT_FOLD==='1')assert.deepEqual(failures,[]);
+const failures=rows.filter(r=>!r.visible||!r.hit||r.overflow||!r.cookieFits||!r.cookieAckHit||(r.path==='/'&&(r.homePicker!==true||r.homePickerLayout!==true||r.homeComparison!==true)));console.log(JSON.stringify({states:rows.length,failures},null,2));if(process.env.ASSERT_FOLD==='1')assert.deepEqual(failures,[]);
 }finally{await b.close();}
