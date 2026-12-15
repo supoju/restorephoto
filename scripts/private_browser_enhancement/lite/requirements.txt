@@ -1,0 +1,6 @@
+# CPython 3.11; install into the experiment's own virtual environment.
+playwright==1.51.0
+pyee==12.1.1
+greenlet==3.1.1
+typing_extensions==4.12.2
+Pillow==11.1.0
