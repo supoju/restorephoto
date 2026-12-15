@@ -7,9 +7,9 @@
 // real HTTP, and assert status, MIME, and a non-empty body. We also
 // check query-string requests are pathname-mapped to the same body.
 
-import { spawn, ChildProcess } from 'node:child_process';
+import { spawn, spawnSync, ChildProcess } from 'node:child_process';
 import { resolve } from 'node:path';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import http from 'node:http';
 
 const REPO_ROOT = resolve(__dirname, '..', '..', '..');
@@ -73,6 +73,52 @@ function fetchHttp(
   });
 }
 
+describe('analytics release boundary', () => {
+  const cwd = resolve(REPO_ROOT, 'apps/web');
+  function resolveConfig(buildEnv: string, extra: Record<string,string> = {}, check = '') {
+    const env = { ...process.env, NEXT_PUBLIC_BUILD_ENV: buildEnv };
+    delete env.GA4_MEASUREMENT_ID;
+    delete env.GA4_ENHANCED_MEASUREMENT_DISABLED;
+    return spawnSync(process.execPath, ['--input-type=module', '-e',
+      `import {buildEnv,validateProductionAnalytics} from './scripts/analytics-release-config.mjs';${check}console.log(buildEnv);`],
+      {cwd,env:{...env,...extra},encoding:'utf8'});
+  }
+
+  test('preview resolves without production credentials and ignores legacy release values',()=>{
+    expect(resolveConfig('preview').status).toBe(0);
+    const preview=resolveConfig('preview',{GA4_MEASUREMENT_ID:'G-CONFLICT',GA4_ENHANCED_MEASUREMENT_DISABLED:'false'});
+    expect(preview.status).toBe(0);
+    expect(preview.stdout.trim()).toBe('preview');
+  });
+
+  test('production rejects missing settings and conflicting release values',()=>{
+    expect(resolveConfig('production').status).toBe(0);
+    const missing=resolveConfig('production',{},'validateProductionAnalytics({});');
+    expect(missing.status).not.toBe(0);
+    expect(missing.stderr).toContain('Invalid or incomplete production analytics settings');
+    const conflict=resolveConfig('production',{GA4_MEASUREMENT_ID:'G-CONFLICT'});
+    expect(conflict.status).not.toBe(0);
+    expect(conflict.stderr).toContain('Conflicting production GA4');
+    const unsafe=resolveConfig('production',{GA4_ENHANCED_MEASUREMENT_DISABLED:'false'});
+    expect(unsafe.status).not.toBe(0);
+    expect(unsafe.stderr).toContain('enhanced measurement must be disabled');
+  });
+
+  test('the full web build emits a hydratable homepage without injected tracker scripts',()=>{
+    const html=readFileSync(resolve(cwd,'dist-static/index.html'),'utf8');
+    expect(html).toContain('<div id="app">');
+    expect(html).toContain('<script src="/build/client.js" defer></script>');
+    expect(html).not.toMatch(/<script\b[^>]*(?:data-site-analytics|googletagmanager\.com|google-analytics\.com|clarity\.ms|cloudflareinsights\.com|plausible\.shipsolo\.io)/i);
+    if(process.env.NEXT_PUBLIC_BUILD_ENV!=='production') {
+      const client=readFileSync(resolve(cwd,'dist-static/build/client.js'),'utf8');
+      const settings=JSON.parse(readFileSync(resolve(REPO_ROOT,'lib/site-config.json'),'utf8')).analyticsTags;
+      for(const value of [settings.ga4,settings.clarity,settings.cloudflare,settings.gtm,settings.plausible.src]) {
+        if(value)expect(client).not.toContain(value);
+      }
+    }
+  });
+});
+
 describe('preview server ops resources (SEO-RISK-09B-R1-01)', () => {
   let server: ChildProcess | null = null;
   let port = 0;
@@ -108,6 +154,14 @@ describe('preview server ops resources (SEO-RISK-09B-R1-01)', () => {
       await new Promise((r) => setTimeout(r, 200));
       if (!server.killed) server.kill('SIGKILL');
     }
+  });
+
+  test('GET / serves the homepage without executable analytics tags', async () => {
+    const r = await fetchHttp(port, '/');
+    expect(r.status).toBe(200);
+    expect(r.contentType).toMatch(/^text\/html/);
+    expect(r.body).toContain('<div id="app">');
+    expect(r.body).not.toMatch(/<script\b[^>]*(?:data-site-analytics|googletagmanager\.com|google-analytics\.com|clarity\.ms|cloudflareinsights\.com|plausible\.shipsolo\.io)/i);
   });
 
   test('GET /robots.txt -> 200 + text/plain; non-empty body', async () => {

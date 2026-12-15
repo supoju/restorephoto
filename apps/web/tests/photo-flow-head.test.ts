@@ -1,6 +1,19 @@
-import {runInNewContext} from 'node:vm';
-import {ANALYTICS_HEAD} from '@/lib/analytics-head';
-function options(test=true,consent='granted',host='restorephoto.org',webdriver=false){const g:any={URL,location:{origin:'https://'+host,hostname:host},navigator:{webdriver},localStorage:{getItem:()=>consent}};g.window=g;if(test)g.__fprAnalyticsTest=true;runInNewContext(ANALYTICS_HEAD.match(/<script>\s*([\s\S]*?)<\/script>/)![1],g);return g.plausible.o;}
+import { configurePlausible } from '@/lib/analytics-head';
+
+const oldEnv = process.env.NEXT_PUBLIC_BUILD_ENV;
+afterEach(() => {
+  if (oldEnv === undefined) delete process.env.NEXT_PUBLIC_BUILD_ENV;
+  else process.env.NEXT_PUBLIC_BUILD_ENV = oldEnv;
+});
+
+function options(test=true,consent='granted',host='restorephoto.org',webdriver=false) {
+  process.env.NEXT_PUBLIC_BUILD_ENV = 'production';
+  const g:any = {location:{origin:'https://'+host,hostname:host,pathname:'/'},navigator:{webdriver},localStorage:{getItem:()=>consent}};
+  if(test)g.__fprAnalyticsTest=true;
+  expect(configurePlausible(g)).toBe(true);
+  return g.plausible.o;
+}
+
 test('head preserves only fixed failure enums and enforced test marker on the wire',()=>{
  const o=options();
  const out=o.transformRequest({n:'tool_error',u:'https://restorephoto.org/?token=private',p:{stage:'processing',reason:'provider_error',test_mode:'false',filename:'private.png',job_id:'private'}});
@@ -13,4 +26,10 @@ test('unmarked dev, automation even on production, denied business consent and u
  expect(options(false,'granted','restorephoto.org',true).transformRequest({...event})).toBeNull();
  expect(options(false,'denied').transformRequest({...event})).toBeNull();
  expect(options().transformRequest({...event,n:'private-event'})).toBeNull();
+});
+test.each(['preview','staging',''])('build %s cannot configure a tracker even with a test marker',env=>{
+ process.env.NEXT_PUBLIC_BUILD_ENV=env;
+ const g:any={__fprAnalyticsTest:true,location:{hostname:'restorephoto.org',pathname:'/'},navigator:{}};
+ expect(configurePlausible(g)).toBe(false);
+ expect(g.plausible).toBeUndefined();
 });

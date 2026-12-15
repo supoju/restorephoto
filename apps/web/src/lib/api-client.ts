@@ -138,6 +138,21 @@ function isSessionStart(path: string): boolean {
   return path === '/api/session/start';
 }
 
+// Preview requests must be root-relative API paths. Reject absolute URLs,
+// network-path references and normalized escapes before invoking the fetcher.
+// This also applies to session recovery and every retry.
+function fetchApi(fetcher: FetchLike, path: string, init: RequestInit): Promise<Response> {
+  if (process.env.NEXT_PUBLIC_BUILD_ENV === 'production') return fetcher(path, init);
+  if (!/^\/api(?:[/?#]|$)/.test(path) || /[\\\u0000-\u001f\u007f]/.test(path)) {
+    throw new TypeError('Preview requires a same-origin API path');
+  }
+  const parsed = new URL(path, 'https://preview.invalid');
+  if (parsed.origin !== 'https://preview.invalid' || !(parsed.pathname === '/api' || parsed.pathname.startsWith('/api/'))) {
+    throw new TypeError('Invalid preview API path');
+  }
+  return fetcher(path, { ...init, mode: 'same-origin', redirect: 'error' });
+}
+
 export async function withSession(
   fetcher: FetchLike,
   path: string,
@@ -146,7 +161,7 @@ export async function withSession(
   const finalInit = withIdempotencyKeyIfNeeded(path, init);
   let response: Response;
   try {
-    response = await fetcher(path, finalInit);
+    response = await fetchApi(fetcher, path, finalInit);
   } catch (cause) {
     // Network failure / DNS / abort / CORS preflight abort. Never
     // throw — surface a structured result so the caller decides how
@@ -171,7 +186,7 @@ export async function withSession(
   // and could resurrect a dead session).
   let sessionOk = false;
   try {
-    const sres = await fetcher('/api/session/start', {
+    const sres = await fetchApi(fetcher, '/api/session/start', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: '{}',
@@ -186,7 +201,7 @@ export async function withSession(
   }
   let retry: Response;
   try {
-    retry = await fetcher(path, finalInit);
+    retry = await fetchApi(fetcher, path, finalInit);
   } catch (cause) {
     return {
       kind: 'network_error',
@@ -204,7 +219,7 @@ export async function withSession(
 export async function readRestorationStatus(fetcher: FetchLike, jobId?: string | null, signal?: AbortSignal): Promise<ApiFetchResult> {
   const path = jobId ? `/api/jobs/${encodeURIComponent(jobId)}` : '/api/jobs';
   try {
-    const response = await fetcher(path, { method: 'GET', credentials: 'include', cache: 'no-store', signal });
+    const response = await fetchApi(fetcher, path, { method: 'GET', credentials: 'include', cache: 'no-store', signal });
     return await buildResult(response);
   } catch (cause) {
     return { kind: 'network_error', status: 0, envelope: null, rawBody: '', response: null, cause };

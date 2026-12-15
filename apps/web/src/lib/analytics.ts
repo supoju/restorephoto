@@ -2,7 +2,7 @@
 // account IDs, provider errors, signed URLs, OAuth parameters or payment IDs.
 import {FLOW_SCHEMA,analyticsTestMode,trackPlausibleFlow} from '@/lib/photo-flow-analytics';
 import {CATALOG_TIERS} from '@/lib/pricing-copy';
-import siteConfig from '../../../../lib/site-config.json';
+import type siteConfig from '../../../../lib/site-config.json';
 export const GA_CONSENT_KEY='restorephoto-ga4-consent-v2';
 const PATHS=['/examples','/guides','/restore-blurry-face-photo','/restore-old-family-photos','/guides/how-to-scan-old-photos','/guides/how-to-restore-old-photos','/tools/crop-rotate-photo','/restore-scratched-photos','/restore-faded-photos','/restore-old-wedding-photos','/','/pricing','/about','/faq','/privacy','/terms','/refund','/cookies','/contact','/auth/complete'];
 const EVENTS=['page_view','impression','cta_click','photo_upload_success','photo_flow_cancelled','tool_start','tool_submit','tool_complete','tool_error','tool_retry','result_download','signup_start','signup_complete','upgrade_click','checkout_start','checkout_error','billing_portal_open'];
@@ -12,7 +12,9 @@ const ALIASES:Record<string,string>={signup_complete:'login',checkout_start:'beg
 const SCHEMA:Record<string,string[]>={page_view:[],impression:['above_the_fold_time'],cta_click:['location','destination'],tool_start:['input_type','input_size','input_format'],tool_submit:['input_size','mode'],tool_complete:['duration_ms','resumed'],tool_error:['error_code','error_message','stage'],tool_retry:['retry_count'],result_download:['file_format','download_stage'],signup_start:['signup_location'],signup_complete:['auth_method'],upgrade_click:['location','plan'],checkout_start:['plan','price'],checkout_error:['plan','error_code'],billing_portal_open:[]};
 const ENUMS:Record<string,string[]>={location:['hero','pricing','footer','tool','header'],signup_location:['hero','pricing','footer','tool','header','account'],destination:['generator','pricing','checkout'],input_type:['file'],input_format:['image/jpeg','image/jpg','image/png','image/webp'],mode:['free','paid'],stage:['validation','upload','processing','result_fetch','download'],file_format:['png','jpeg','webp','unknown'],download_stage:['clicked'],auth_method:['google'],error_message:['validation_failed','status_unconfirmed','processing_failed','download_failed','service_unavailable']};
 const NUMBERS:Record<string,number>={input_size:536870912,duration_ms:86400000,above_the_fold_time:86400000,retry_count:1000,price:100000};
-const gaId=()=>(siteConfig.analyticsTags as {ga4?:string}|undefined)?.ga4;
+const gaId=()=>process.env.NEXT_PUBLIC_BUILD_ENV==='production'
+ ? ((require('../../../../lib/site-config.json') as typeof siteConfig).analyticsTags as {ga4?:string}|undefined)?.ga4
+ : undefined;
 export function gaConfigured(){return process.env.NEXT_PUBLIC_BUILD_ENV==='production'&&Boolean(gaId());}
 function w():any{return typeof window==='undefined'?null:window;}
 export function hasAnalyticsConsent(){try{return gaConfigured()&&w()?.navigator.globalPrivacyControl!==true&&localStorage.getItem(GA_CONSENT_KEY)==='granted';}catch{return false;}}
