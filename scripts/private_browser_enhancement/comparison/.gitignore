@@ -1,0 +1,8 @@
+__pycache__/
+.venv/
+.cache/
+*.onnx
+*.onnx.data
+*.wasm
+*.tgz
+runs/
