@@ -47,6 +47,25 @@ test('absent keys produce no tags or bootstraps', () => {
   expect(w.dataLayer).toBeUndefined();
 });
 
+test('GTM can load alone without GA4 and initializes its queue only once', () => {
+  config.analyticsTags = { gtm: 'GTM-ONLY' };
+  const first = render(<React.StrictMode><AnalyticsTags /></React.StrictMode>);
+  first.unmount();
+  render(<AnalyticsTags />);
+  expect(tags()).toHaveLength(1);
+  expect(tag('gtm')?.src).toBe('https://www.googletagmanager.com/gtm.js?id=GTM-ONLY');
+  expect(w.dataLayer).toEqual([{ 'gtm.start': expect.any(Number), event: 'gtm.js' }]);
+  expect(w.gtag).toBeUndefined();
+});
+
+test('missing GTM and incomplete Plausible settings skip only those tags', () => {
+  config.analyticsTags = { ga4: 'G-TEST12345', cloudflare: 'test-beacon-token', plausible: { domain: 'example.test' } };
+  render(<AnalyticsTags />);
+  expect(tags().map(script => script.dataset.siteAnalytics)).toEqual(['ga4', 'cloudflare']);
+  expect(tag('gtm')).toBeUndefined();
+  expect(tag('plausible')).toBeUndefined();
+});
+
 test('production uses the config values and remounts do not duplicate scripts or bootstraps', async () => {
   localStorage.setItem('restorephoto-clarity-consent-v2', 'granted');
   window.fetch = jest.fn(async () => ({ ok: true, json: async () => ({ authenticated: false }) }) as Response);

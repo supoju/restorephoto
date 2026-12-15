@@ -41,8 +41,8 @@ export function AnalyticsTags() {
 
     if (ga4 && !loaded('ga4')) {
       w.dataLayer = w.dataLayer || [];
-      const dataLayer = w.dataLayer;
-      const gtag = w.gtag = function () { dataLayer.push(arguments); };
+      const gtag: NonNullable<AnalyticsWindow['gtag']> = function () { w.dataLayer!.push(arguments); };
+      w.gtag = gtag;
       w[`ga-disable-${ga4}`] = true;
       gtag('consent', 'default', { analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
       gtag('js', new Date());

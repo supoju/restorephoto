@@ -1,6 +1,8 @@
 import { FLOW_SCHEMA, PLAUSIBLE_FLOW_CONSENT_KEY } from './photo-flow-analytics';
 
 const clarityDocuments = new WeakSet<Document>();
+const recordingDocuments = new WeakSet<Document>();
+export const clarityActive = (doc: Document) => recordingDocuments.has(doc);
 const clarityPaths = ['/examples','/guides','/restore-blurry-face-photo','/restore-old-family-photos','/guides/how-to-scan-old-photos','/','/pricing','/about','/faq','/privacy','/terms','/refund','/cookies'];
 const publicClarityPath = (path: string) => clarityPaths.includes(path.replace(/\/$/, '') || '/');
 
@@ -24,6 +26,7 @@ export function installClarityConsent(w: Window & { clarity?: (...args: unknown[
     try { return w.localStorage.getItem(key); } catch { return null; }
   };
   const stop = () => {
+    recordingDocuments.delete(document);
     stopped = true;
     revision++;
     if (started && w.clarity) {
@@ -41,6 +44,7 @@ export function installClarityConsent(w: Window & { clarity?: (...args: unknown[
     } catch { return; }
     started = true;
     load();
+    if (!stopped) recordingDocuments.add(document);
   };
   const sync = () => {
     if ((navigator as Navigator & { globalPrivacyControl?: boolean }).globalPrivacyControl === true) stop();
@@ -90,7 +94,7 @@ export function configurePlausible(): boolean {
       const page = new URL(event.u, location.origin);
       if (page.pathname.startsWith('/api') || page.pathname.startsWith('/auth/')) return null;
       const path = page.pathname.replace(/\/$/, '') || '/';
-      const allowed = ['/','/pricing','/about','/faq','/terms','/privacy','/refund','/cookies','/contact','/examples','/guides','/restore-blurry-face-photo','/restore-old-family-photos','/guides/how-to-scan-old-photos','/guides/how-to-restore-old-photos','/tools/crop-rotate-photo','/restore-scratched-photos','/restore-faded-photos','/restore-old-wedding-photos'];
+      const allowed = ['/','/guides/restorephoto','/pricing','/about','/faq','/terms','/privacy','/refund','/cookies','/contact','/examples','/guides','/restore-blurry-face-photo','/restore-old-family-photos','/guides/how-to-scan-old-photos','/guides/how-to-restore-old-photos','/tools/crop-rotate-photo','/restore-scratched-photos','/restore-faded-photos','/restore-old-wedding-photos'];
       const clean = new URL(allowed.includes(path) ? path : '/404', location.origin);
       for (const key of ['utm_source','utm_medium','utm_campaign','utm_content','utm_term']) {
         const value = page.searchParams.get(key);
