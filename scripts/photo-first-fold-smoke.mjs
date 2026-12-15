@@ -73,6 +73,53 @@ for(const [width,height]of [[1366,768],[1440,900],[390,844],[360,640]]){
   }
  }
 }
-await writeFile(out+'/report.json',JSON.stringify({rows,requests:b.requests,errors:b.errors,exceptions:b.exceptions},null,2));
+// Exercise the hydrated homepage, not a static replica. Only the loopback
+// adapter may run these synthetic status checks; never send a business write.
+const recoveryRows=[];
+if(await b.value(`['localhost','127.0.0.1'].includes(location.hostname)`)){
+ const key='restorephoto:pending-status:v1';
+ const jobId='job_0123456789abcdef0123456789abcdef';
+ for(const [width,height] of [[360,640],[390,844],[1366,768]]){
+  await b.viewport(width,height);
+  for(const [view,state,code] of [['unknown','processing','GENERATION_OUTCOME_UNKNOWN'],['timeout','timed_out','PROVIDER_TIMEOUT'],['failure','failed','GENERATION_FAILED'],['moderation_failure','moderation_rejected','MODERATION_REJECTED'],['paywall','failed','INSUFFICIENT_CREDITS']]){
+   await b.value(`sessionStorage.setItem('${key}','${jobId}');localStorage.removeItem('restorephoto-cookie-choice-v3')`);
+   await b.navigate('/');
+   await b.until(()=>b.value(`!!document.querySelector('[data-view="unknown"] [data-primary-action="recovery"]')`),'pending result recovery');
+   await b.value(`(()=>{
+    const original=window.fetch.bind(window); window.__recoveryReads=[];
+    window.fetch=async(url,init)=>{
+     const path=String(url);const method=init?.method||'GET';
+     if(path==='/api/jobs/${jobId}'){
+      window.__recoveryReads.push(method);
+      return new Response(JSON.stringify({job_id:'${jobId}',state:'${state}',phase:'${view==='unknown'?'reconciling':'terminal'}',error_code:'${code}',poll_after_ms:250,retryable:false,cancelable:false,result_available:false}),{headers:{'content-type':'application/json'}});
+     }
+     if(path.startsWith('/api/uploads')||path.startsWith('/api/jobs/')){window.__recoveryReads.push('unexpected');throw Error('unexpected fixture request');}
+     return original(url,init);
+    };
+    const button=document.querySelector('[data-primary-action="recovery"]');button.click();button.click();
+   })()`);
+   await b.until(()=>b.value(`window.__recoveryReads?.length>0 && !!document.querySelector('[data-view="${view}"] [data-primary-action="recovery"]:not(:disabled)')`),'recovery '+view);
+   const result=await b.value(`(()=>{
+    const button=document.querySelector('[data-primary-action="recovery"]');const r=button.getBoundingClientRect();
+    const support=button.parentElement.querySelector('a[href="/contact/"]');button.focus({preventScroll:true});
+    const hit=[r.top+6,r.top+r.height/2,r.bottom-6].every(y=>[r.left+12,r.left+r.width/2,r.right-12].every(x=>button.contains(document.elementFromPoint(x,y))));
+    const visible=r.top>=0&&r.bottom<=innerHeight&&r.left>=0&&r.right<=innerWidth&&r.height>=72&&parseFloat(getComputedStyle(button).fontSize)>=22;
+    const accessible=button.tabIndex===0&&document.activeElement===button&&['BUTTON','A'].includes(button.tagName);
+    const secondary=support?.classList.contains('upload-tool-link')&&!support.classList.contains('upload-tool-cta');
+    const readOnly=window.__recoveryReads.join(',')==='GET';
+    const action=button.tagName==='A'?button.getAttribute('href')==='/auth/complete/':button.type==='button';
+    return {visible,hit,accessible,secondary,readOnly,action};
+   })()`);
+   if(view==='failure'||view==='moderation_failure'){
+    await b.value(`document.querySelector('[data-primary-action="recovery"]').click()`);
+    await b.until(()=>b.value(`!!document.querySelector('[data-primary-action="upload"]:not(:disabled)')`),'return to picker');
+   }
+   recoveryRows.push({width,height,view,...result});
+   await b.value(`sessionStorage.removeItem('${key}')`);
+  }
+ }
+}
+await writeFile(out+'/report.json',JSON.stringify({rows,recoveryRows,requests:b.requests,errors:b.errors,exceptions:b.exceptions},null,2));
+if(process.env.ASSERT_FOLD==='1')assert.deepEqual(recoveryRows.filter(r=>!r.visible||!r.hit||!r.accessible||!r.secondary||!r.readOnly||!r.action),[]);
 const failures=rows.filter(r=>!r.visible||!r.hit||r.overflow||!r.cookieFits||!r.cookieAckHit||(r.path==='/'&&(r.homePicker!==true||r.homePickerLayout!==true||r.homeComparison!==true)));console.log(JSON.stringify({states:rows.length,failures},null,2));if(process.env.ASSERT_FOLD==='1')assert.deepEqual(failures,[]);
 }finally{await b.close();}
