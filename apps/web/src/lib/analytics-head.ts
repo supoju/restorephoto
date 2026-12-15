@@ -6,6 +6,7 @@ const publicClarityPath = (path: string) => clarityPaths.includes(path.replace(/
 
 // A privacy stop applies for the lifetime of the document, including layout remounts.
 export function installClarityConsent(w: Window & { clarity?: (...args: unknown[]) => void }, load: () => void) {
+  if (process.env.NEXT_PUBLIC_BUILD_ENV !== 'production') return;
   const { document, location, navigator } = w;
   if (clarityDocuments.has(document)) return;
   if (!publicClarityPath(location.pathname) || location.search || (location.hash && !/^#[a-zA-Z0-9_-]{1,80}$/.test(location.hash))) return;
@@ -61,8 +62,10 @@ export function installClarityConsent(w: Window & { clarity?: (...args: unknown[
 }
 
 // Keep the existing Plausible request filtering for clients supporting init options.
-export function configurePlausible(): boolean {
-  const w = window as any;
+export function configurePlausible(target: Window = window): boolean {
+  if (process.env.NEXT_PUBLIC_BUILD_ENV !== 'production') return false;
+  const w = target as any;
+  const { location } = w;
   const test = w.__fprAnalyticsTest === true;
   if (w.navigator.globalPrivacyControl === true || location.pathname.startsWith('/auth/') || location.pathname.startsWith('/api')) return false;
   w.plausible = w.plausible || function () { (w.plausible.q = w.plausible.q || []).push(arguments); };
@@ -74,13 +77,13 @@ export function configurePlausible(): boolean {
     outboundLinks: false,
     transformRequest(event: { n: string; u: string; r?: string | null; p?: Record<string, string>; $?: unknown }) {
       const nav = w.navigator;
-      if (nav.globalPrivacyControl === true) return null;
+      if (process.env.NEXT_PUBLIC_BUILD_ENV !== 'production' || nav.globalPrivacyControl === true) return null;
       if (!test && (!['restorephoto.org', 'www.restorephoto.org'].includes(location.hostname) || nav.webdriver || w.Cypress || w._phantom || w.__nightmare)) return null;
       const schema = FLOW_SCHEMA[event.n];
       if (!schema && !['pageview', 'engagement'].includes(event.n)) return null;
       if (schema) {
         try {
-          if (localStorage.getItem('restorephoto-ga4-consent-v2') !== 'granted' || localStorage.getItem(PLAUSIBLE_FLOW_CONSENT_KEY) !== 'granted') return null;
+          if (w.localStorage.getItem('restorephoto-ga4-consent-v2') !== 'granted' || w.localStorage.getItem(PLAUSIBLE_FLOW_CONSENT_KEY) !== 'granted') return null;
         } catch { return null; }
       }
       const props: Record<string, string> = { test_mode: test ? 'true' : 'false' };

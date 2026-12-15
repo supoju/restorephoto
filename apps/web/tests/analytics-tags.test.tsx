@@ -35,9 +35,16 @@ afterEach(() => {
 test.each(['preview', 'staging', '', undefined])('does not load any tags in build %s', env => {
   if (env === undefined) delete process.env.NEXT_PUBLIC_BUILD_ENV;
   else process.env.NEXT_PUBLIC_BUILD_ENV = env;
+  localStorage.setItem('restorephoto-clarity-consent-v2', 'granted');
+  localStorage.setItem('restorephoto-ga4-consent-v2', 'granted');
+  window.fetch = jest.fn();
   render(<AnalyticsTags />);
   expect(tags()).toHaveLength(0);
   expect(w.dataLayer).toBeUndefined();
+  expect(w.plausible).toBeUndefined();
+  expect(w.gtag).toBeUndefined();
+  expect(w.clarity).toBeUndefined();
+  expect(window.fetch).not.toHaveBeenCalled();
 });
 
 test('absent keys produce no tags or bootstraps', () => {

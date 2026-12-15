@@ -61,6 +61,40 @@ function makeFetcher(plan: Array<{
   return { fetcher, calls };
 }
 
+describe('isolated preview API boundary', () => {
+  const previous = process.env.NEXT_PUBLIC_BUILD_ENV;
+  beforeEach(() => { process.env.NEXT_PUBLIC_BUILD_ENV = 'preview'; });
+  afterEach(() => {
+    if (previous === undefined) delete process.env.NEXT_PUBLIC_BUILD_ENV;
+    else process.env.NEXT_PUBLIC_BUILD_ENV = previous;
+  });
+
+  test.each([
+    'https://restorephoto.org/api', 'https://restorephoto.org/api/jobs',
+    'https://www.restorephoto.org/api/session/start', '//restorephoto.org/api/jobs',
+    '/\\restorephoto.org/api/jobs', '/api/../outside', '/api/%2e%2e/outside'
+  ])('rejects %s before any request or fallback', async path => {
+    const {fetcher,calls}=makeFetcher([{status:200}]);
+    expect((await withSession(fetcher,path)).kind).toBe('network_error');
+    expect(calls).toHaveLength(0);
+  });
+
+  test.each(['/api','/api/jobs'])('keeps %s and recovery attempts same-origin',async path=>{
+    const {fetcher,calls}=makeFetcher([{status:401},{status:200},{status:503}]);
+    const result=await withSession(fetcher,path,{redirect:'follow',mode:'cors'});
+    expect(result.kind).toBe('error');
+    expect(calls.map(c=>c.input)).toEqual([path,'/api/session/start',path]);
+    for(const call of calls)expect(call.init).toMatchObject({mode:'same-origin',redirect:'error'});
+  });
+
+  test('a failed status request never falls back to a production URL',async()=>{
+    const fetcher=jest.fn(async()=>{throw new TypeError('unavailable');});
+    expect((await readRestorationStatus(fetcher,'job')).kind).toBe('network_error');
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    expect(fetcher).toHaveBeenCalledWith('/api/jobs/job',expect.objectContaining({mode:'same-origin',redirect:'error'}));
+  });
+});
+
 describe('read-only restoration recovery', () => {
   test.each([null, 'job_saved'])('never starts a session or repeats a status request on 401: %s', async jobId => {
     const {fetcher,calls}=makeFetcher([{status:401,body:'{}'}]);

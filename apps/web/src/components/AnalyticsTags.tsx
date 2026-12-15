@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from 'react';
-import siteConfig from '../../../../lib/site-config.json';
+import type siteConfig from '../../../../lib/site-config.json';
 import { gaPageConfig } from '@/lib/analytics';
 import { configurePlausible, installClarityConsent } from '@/lib/analytics-head';
 
@@ -23,7 +23,8 @@ type AnalyticsWindow = Window & {
 export function AnalyticsTags() {
   useEffect(() => {
     if (process.env.NEXT_PUBLIC_BUILD_ENV !== 'production') return;
-    const tags: AnalyticsTagsConfig | undefined = siteConfig.analyticsTags;
+    // Keep the owner settings out of the preview bundle, not just out of the DOM.
+    const tags: AnalyticsTagsConfig | undefined = (require('../../../../lib/site-config.json') as typeof siteConfig).analyticsTags;
     if (!tags) return;
     const { ga4, clarity, gtm, cloudflare: token, plausible } = tags;
     const w = window as AnalyticsWindow;
