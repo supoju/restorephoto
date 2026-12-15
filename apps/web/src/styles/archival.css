@@ -1038,6 +1038,14 @@ body {
   text-wrap: balance;
 }
 /* Recovery views share the picker geometry without changing queue or result controls. */
+.home-restoration .restoration-hero .upload-tool--recovery { scroll-margin-block: 120px; min-width: 0; }
+.home-restoration .restoration-hero .upload-tool--recovery > p { max-width: 48ch; margin: 0 auto; line-height: 1.45; text-wrap: balance; }
+.upload-tool--recovery .upload-tool-codes { max-width: 100%; margin: 0; overflow-wrap: anywhere; }
+.upload-tool--recovery .upload-tool-actions > button.upload-tool-link { background: transparent; border: 0; min-height: 44px; cursor: pointer; overflow-wrap: anywhere; }
+@media(max-height:740px) {
+  .home-restoration .restoration-hero .upload-tool--recovery .upload-tool-title { font-size: 19px; margin-bottom: 6px; }
+  .home-restoration .restoration-hero .upload-tool--recovery > p { font-size: 15px; }
+}
 :is(.home-restoration .restoration-hero, .tool-workspace-input) .upload-tool:is([data-view="failure"], [data-view="timeout"], [data-view="moderation_failure"], [data-view="unknown"], [data-view="paywall"], [data-view="provider_disabled"], [data-view="download_error"]) > .upload-tool-actions {
   display: flex;
   flex-direction: column;
