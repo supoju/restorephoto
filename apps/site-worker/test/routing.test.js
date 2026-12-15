@@ -41,9 +41,9 @@ test('API precedes redirects; original Request and every response field except r
   assert.equal(unavailable.headers.get('x-robots-tag'), 'noindex');
 });
 
-test('event-shaped POST requests retain the original API binding response on production and preview', async () => {
+test('event-shaped POST requests retain the original API binding response on both production hosts', async () => {
   const fixture = { name: 'page_view', path: '/', props: { probe: 1 }, sid: '' };
-  for (const origin of ['https://restorephoto.org', 'https://preview.workers.dev']) {
+  for (const origin of ['https://restorephoto.org', 'https://www.restorephoto.org']) {
     const request = new Request(`${origin}/api/_site/events`, {
       method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(fixture)
     });
@@ -60,6 +60,93 @@ test('event-shaped POST requests retain the original API binding response on pro
     assert.equal(response.status, 401);
     assert.deepEqual(await response.json(), { error_code: 'AUTH_REQUIRED' });
     assert.equal(response.headers.get('content-security-policy'), null);
+  }
+});
+
+test('API isolation rejects preview, unknown hosts and conflicting environments before any fallback', async (t) => {
+  const network = t.mock.method(globalThis, 'fetch', () => {
+    throw new Error('API isolation must never fall back to the network');
+  });
+  let productionCalls = 0;
+  let assetCalls = 0;
+  const API = { fetch() { productionCalls++; return new Response('production'); } };
+  const ASSETS = { fetch() { assetCalls++; return new Response('<html>home</html>'); } };
+  const headers = {
+    host: 'restorephoto.org',
+    forwarded: 'host=restorephoto.org;proto=https',
+    'x-forwarded-host': 'www.restorephoto.org',
+    'x-original-host': 'restorephoto.org',
+    'x-forwarded-proto': 'https',
+    origin: 'https://restorephoto.org',
+    referer: 'https://restorephoto.org/',
+    accept: 'text/html',
+    'content-type': 'application/json'
+  };
+  const cases = [];
+  for (const host of ['preview.workers.dev', 'preview.pages.dev', 'staging.example.com', 'unknown.example', 'restorephoto.org.evil.test', 'evilrestorephoto.org', 'preview.restorephoto.org', 'www.restorephoto.org.evil.test', 'restorephoto.org:8443']) {
+    cases.push([host, { staging_hold: 'true' }], [host, { public_indexing: 'true' }]);
+  }
+  for (const host of ['restorephoto.org', 'www.restorephoto.org']) {
+    for (const flags of [{}, { staging_hold: 'true' }, { public_indexing: 'true', staging_hold: 'true' }, { public_indexing: 'false' }, { public_indexing: true }, { public_indexing: 'TRUE' }]) {
+      cases.push([host, flags]);
+    }
+  }
+  for (const [host, flags] of cases) {
+    for (const path of ['/api', '/api/', '/api/health', '/api/_site/events', '/api/auth/google/callback?state=a%2Bb', '/api/private-grants/test', '/api/uploads/prepare']) {
+      const label = `${host}${path} ${JSON.stringify(flags)}`;
+      const request = new Request(`https://${host}${path}`, { method: 'POST', headers, body: '{}' });
+      const response = await worker.fetch(request, { ...flags, API, ASSETS });
+      assert.equal(productionCalls, 0, label);
+      assert.equal(assetCalls, 0, label);
+      assert.equal(network.mock.callCount(), 0, label);
+      assert.equal(response.status, 503, label);
+      assert.equal(response.headers.get('location'), null, label);
+      assert.equal(response.headers.get('cache-control'), 'no-store', label);
+      assert.equal(response.headers.get('x-robots-tag'), 'noindex', label);
+      assert.match(response.headers.get('content-type'), /^application\/json/, label);
+      assert.equal((await response.json()).error.code, 'API_BINDING_UNAVAILABLE', label);
+    }
+  }
+});
+
+test('preview without an isolated binding refuses API root and subpaths even for GET', async () => {
+  const env = {
+    staging_hold: 'true',
+    ASSETS: { fetch() { throw new Error('API requests must not fall through to assets'); } }
+  };
+  for (const path of ['/api', '/api/', '/api/safety-status', '/api/_site/events']) {
+    const response = await worker.fetch(new Request(`https://preview.workers.dev${path}`), env);
+    assert.equal(response.status, 503, path);
+    assert.equal(response.headers.get('location'), null);
+    assert.equal((await response.json()).error.code, 'API_BINDING_UNAVAILABLE');
+  }
+});
+
+test('production API root and subpaths forward exactly once with method, query, body and response intact', async () => {
+  for (const origin of ['https://restorephoto.org', 'https://www.restorephoto.org', 'http://restorephoto.org', 'http://www.restorephoto.org']) {
+    for (const path of ['/api', '/api/', '/api/upload', '/api/_site/events']) {
+      const url = `${origin}${path}?state=a%2Bb&next=%2Fpricing%2F`;
+      const request = new Request(url, { method: 'POST', headers: { 'x-test': 'preserve' }, body: 'original payload' });
+      let calls = 0;
+      const response = await worker.fetch(request, {
+        public_indexing: 'true',
+        API: { async fetch(actual) {
+          calls++;
+          assert.equal(actual, request);
+          assert.equal(actual.url, url);
+          assert.equal(actual.method, 'POST');
+          assert.equal(actual.headers.get('x-test'), 'preserve');
+          assert.equal(await actual.text(), 'original payload');
+          return new Response('accepted', { status: 202, headers: { 'x-backend': 'preserve' } });
+        } },
+        ASSETS: { fetch() { throw new Error('production API must precede assets'); } }
+      });
+      assert.equal(calls, 1, url);
+      assert.equal(response.status, 202, url);
+      assert.equal(response.headers.get('x-backend'), 'preserve');
+      assert.equal(response.headers.get('x-robots-tag'), 'noindex');
+      assert.equal(await response.text(), 'accepted');
+    }
   }
 });
 

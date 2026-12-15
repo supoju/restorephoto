@@ -148,9 +148,9 @@ test('Worker forwards /api and /api/* to Service Binding with original method/he
     ['/api/health', new Response(JSON.stringify({ ok: true }), { status: 200, headers: { 'content-type': 'application/json; charset=utf-8' } })]
   ]));
   const assets = new FakeAssets();
-  const env = { API: api, ASSETS: assets };
+  const env = { API: api, ASSETS: assets, public_indexing: 'true' };
 
-  const req = new Request('https://staging.example.com/api/health', {
+  const req = new Request('https://restorephoto.org/api/health', {
     method: 'GET',
     headers: { 'cookie': '__Host-fpr_session=abc', 'accept': 'application/json' }
   });
@@ -173,9 +173,9 @@ test('Worker forwards POST /api/upload stream body byte-exact to Service Binding
     return origFetch(request);
   };
   const assets = new FakeAssets();
-  const env = { API: api, ASSETS: assets };
+  const env = { API: api, ASSETS: assets, public_indexing: 'true' };
 
-  const req = new Request('https://staging.example.com/api/upload', {
+  const req = new Request('https://restorephoto.org/api/upload', {
     method: 'POST',
     headers: { 'content-type': 'application/octet-stream', 'x-test': '1' },
     body: bodyBytes
@@ -201,13 +201,39 @@ test('Worker forwards Set-Cookie from API binding verbatim, including multiple c
     })]
   ]));
   const assets = new FakeAssets();
-  const env = { API: api, ASSETS: assets };
+  const env = { API: api, ASSETS: assets, public_indexing: 'true' };
 
-  const req = new Request('https://staging.example.com/api/session/start', { method: 'POST' });
+  const req = new Request('https://restorephoto.org/api/session/start', { method: 'POST' });
   const res = await worker.fetch(req, env, {});
   assert.equal(res.status, 200);
   // Single Set-Cookie is preserved
   assert.equal(res.headers.get('set-cookie'), '__Host-fpr_session=abc; Path=/; HttpOnly; Secure');
+});
+
+test('preview home and static resources remain available without backend access', async () => {
+  const api = new FakeBinding();
+  const assets = new FakeAssets(new Map([
+    ['/index.html', htmlResponse('<html><head></head><body>Preview home</body></html>')],
+    ['/build/client.js', new Response('console.log(1)')],
+    ['/build/styles.css', new Response('body{}')]
+  ]));
+  const env = { staging_hold: 'true', API: api, ASSETS: assets };
+  for (const [path, type, content] of [
+    ['/', 'text/html; charset=utf-8', 'Preview home'],
+    ['/build/client.js', 'text/javascript; charset=utf-8', 'console.log(1)'],
+    ['/build/styles.css', 'text/css; charset=utf-8', 'body{}']
+  ]) {
+    const response = await worker.fetch(new Request(`https://preview.workers.dev${path}`), env);
+    assert.equal(response.status, 200, path);
+    assert.equal(response.headers.get('content-type'), type);
+    assert.ok((await response.text()).includes(content));
+    if (path === '/') {
+      assert.equal(response.headers.get('x-robots-tag'), 'noindex,follow');
+      assert.equal(response.headers.get('content-security-policy'), null);
+    }
+  }
+  assert.equal(assets.calls.length, 3);
+  assert.equal(api.calls.length, 0);
 });
 
 test('Worker never forwards non-API paths to Service Binding', async () => {
@@ -342,9 +368,10 @@ test('Worker preserves JS, CSS, and image MIME under nosniff', async () => {
 
 test('Worker returns 503 when API binding missing for /api path', async () => {
   const assets = new FakeAssets();
-  const env = { ASSETS: assets }; // no API
-  const res = await worker.fetch(new Request('https://staging.example.com/api/health'), env, {});
+  const env = { ASSETS: assets, public_indexing: 'true' }; // no API
+  const res = await worker.fetch(new Request('https://restorephoto.org/api/health'), env, {});
   assert.equal(res.status, 503);
+  assert.equal(assets.calls.length, 0);
 });
 
 test('Worker returns 500 when ASSETS binding missing for non-/api path', async () => {
