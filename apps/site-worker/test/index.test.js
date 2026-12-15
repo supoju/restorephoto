@@ -237,6 +237,66 @@ test('Worker serves prerendered HTML with X-Robots-Tag: noindex,follow appended'
   assert.match(await res.text(), /<h1>Pricing<\/h1>/);
 });
 
+test('production home permits configured analytics scripts and collection without broad sources', async () => {
+  const config = JSON.parse(await readFile(new URL('../../../lib/site-config.json', import.meta.url), 'utf8'));
+  const plausible = new URL(config.analyticsTags.plausible.src).origin;
+  const assets = new FakeAssets(new Map([['/index.html', htmlResponse('<html><head></head></html>')]]));
+  const res = await worker.fetch(new Request('https://restorephoto.org/'), { ASSETS: assets, public_indexing: 'true' });
+  assert.equal(res.status, 200);
+  const policy = res.headers.get('content-security-policy');
+  assert.ok(policy);
+  const directives = new Map(policy.split(';').map(value => {
+    const [name, ...sources] = value.trim().split(/\s+/);
+    return [name, sources];
+  }));
+  const scripts = directives.get('script-src');
+  const connections = directives.get('connect-src');
+  for (const source of ["'self'", 'https://www.googletagmanager.com', 'https://*.clarity.ms', 'https://static.cloudflareinsights.com', plausible]) assert.ok(scripts.includes(source), source);
+  for (const source of ["'self'", 'https://*.google-analytics.com', 'https://*.clarity.ms', 'https://cloudflareinsights.com', plausible]) assert.ok(connections.includes(source), source);
+  assert.ok(!scripts.includes('https://cloudflareinsights.com'));
+  assert.ok(!connections.includes('https://static.cloudflareinsights.com'));
+  for (const source of ['*', 'https:', "'unsafe-inline'", "'unsafe-eval'"]) {
+    assert.ok(!scripts.includes(source));
+    assert.ok(!connections.includes(source));
+  }
+  assert.ok(!policy.includes(config.analyticsTags.plausible.src));
+});
+
+test('production extends existing CSP without losing unrelated restrictions or inherited sources', async () => {
+  const policy = "default-src 'self'; script-src 'self' 'nonce-abc'; script-src-elem 'self'; connect-src 'self' https://api.example.org; object-src 'none'; frame-ancestors 'none'; base-uri 'self'";
+  const assets = new FakeAssets(new Map([['/index.html', htmlResponse('<html></html>', 200, { 'content-security-policy': policy })]]));
+  const res = await worker.fetch(new Request('https://restorephoto.org/'), { ASSETS: assets, public_indexing: 'true' });
+  const updated = res.headers.get('content-security-policy').split('; ').map(value => value.split(/\s+/));
+  const sources = name => updated.find(parts => parts[0] === name).slice(1);
+  for (const name of ['script-src', 'script-src-elem']) {
+    assert.ok(sources(name).includes('https://static.cloudflareinsights.com'));
+    assert.ok(sources(name).includes("'self'"));
+  }
+  assert.ok(sources('script-src').includes("'nonce-abc'"));
+  assert.ok(sources('connect-src').includes('https://api.example.org'));
+  assert.ok(sources('connect-src').includes('https://cloudflareinsights.com'));
+  assert.ok(sources('img-src').includes("'self'"));
+  assert.ok(sources('img-src').includes('https://*.google-analytics.com'));
+  assert.deepEqual(sources('default-src'), ["'self'"]);
+  assert.deepEqual(sources('object-src'), ["'none'"]);
+  assert.deepEqual(sources('frame-ancestors'), ["'none'"]);
+  assert.deepEqual(sources('base-uri'), ["'self'"]);
+});
+
+test('preview, disabled production flag and non-public HTML retain their original CSP', async () => {
+  const policy = "default-src 'self'; connect-src 'none'";
+  for (const [url, flag] of [['https://preview.workers.dev/', 'true'], ['https://restorephoto.org/', 'false'], ['https://restorephoto.org/auth/complete/', 'true']]) {
+    const path = new URL(url).pathname;
+    const assets = new FakeAssets(new Map([[path, htmlResponse('<html></html>', 200, { 'content-security-policy': policy })]]));
+    const res = await worker.fetch(new Request(url), { ASSETS: assets, public_indexing: flag });
+    assert.equal(res.status, 200);
+    assert.equal(res.headers.get('content-security-policy'), policy);
+  }
+  const assets = new FakeAssets(new Map([['/index.html', htmlResponse('<html></html>')]]));
+  const preview = await worker.fetch(new Request('https://preview.workers.dev/'), { ASSETS: assets, staging_hold: 'true' });
+  assert.equal(preview.headers.get('content-security-policy'), null);
+});
+
 test('Worker returns 404 with prerendered /404.html body for unknown HTML routes', async () => {
   const api = new FakeBinding();
   const assets = new FakeAssets(new Map([

@@ -6,8 +6,55 @@ import React from 'react';
 import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { BeforeAfterSlider } from '@/components/BeforeAfterSlider';
+import { PhotoComparison } from '@/components/PhotoComparison';
+import { OLD_PHOTO_EXAMPLES } from '@/lib/old-photo-demos';
 
 afterEach(cleanup);
+
+describe('Home PhotoComparison', () => {
+  test.each(['mouse','touch'])('%s drag updates the divider and stops on release', pointerType => {
+    render(<PhotoComparison example={OLD_PHOTO_EXAMPLES[0]} priority/>);
+    const slider=screen.getByRole('slider',{name:/Compare original and restored/});
+    const frame=slider.closest('.r9-comparison')!;
+    Object.defineProperty(frame,'getBoundingClientRect',{value:()=>({left:20,width:200})});
+    const capture=jest.fn();
+    Object.defineProperty(slider,'setPointerCapture',{value:capture});
+    const pointer=(type:string,clientX:number)=>{
+      const event=new MouseEvent(type,{bubbles:true,cancelable:true,button:0,clientX});
+      Object.defineProperties(event,{pointerType:{value:pointerType},pointerId:{value:7}});
+      fireEvent(slider,event);
+    };
+    pointer('pointerdown',120);
+    expect(capture).toHaveBeenCalledWith(7);
+    expect(slider).toHaveFocus();
+    pointer('pointermove',170);
+    expect(slider).toHaveAttribute('aria-valuenow','75');
+    expect(slider).toHaveStyle({left:'75%'});
+    expect((frame.querySelector('.r9-comparison-after') as HTMLElement).style.clipPath).toContain('75%');
+    pointer('pointermove',250);
+    expect(slider).toHaveAttribute('aria-valuenow','100');
+    pointer('pointerup',250);
+    pointer('pointermove',20);
+    expect(slider).toHaveAttribute('aria-valuenow','100');
+    pointer('pointerdown',70);
+    pointer('pointercancel',70);
+    pointer('pointermove',180);
+    expect(slider).toHaveAttribute('aria-valuenow','25');
+  });
+
+  test('keyboard steps, bounds and accessible instructions stay in sync',()=>{
+    render(<PhotoComparison example={OLD_PHOTO_EXAMPLES[0]} priority/>);
+    const slider=screen.getByRole('slider');
+    expect(slider).toHaveAttribute('tabindex','0');
+    expect(slider).toHaveAttribute('aria-orientation','horizontal');
+    expect(slider).toHaveAccessibleDescription(/Use arrow keys when focused/);
+    for(const [key,value] of [['ArrowRight',55],['ArrowLeft',50],['ArrowUp',55],['ArrowDown',50],['PageUp',60],['PageDown',50],['End',100],['ArrowRight',100],['Home',0],['ArrowLeft',0]] as const){
+      fireEvent.keyDown(slider,{key});
+      expect(slider).toHaveAttribute('aria-valuenow',String(value));
+      expect(slider).toHaveAttribute('aria-valuetext',`${value}% original visible`);
+    }
+  });
+});
 
 describe('BeforeAfterSlider', () => {
   const beforeImg = { src: '/before-aligned.png', label: 'Original' };

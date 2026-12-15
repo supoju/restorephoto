@@ -200,6 +200,17 @@ export async function withSession(
   return await buildResult(retry);
 }
 
+/** Recovery must not bootstrap a session or replay a mutation, even on 401. */
+export async function readRestorationStatus(fetcher: FetchLike, jobId?: string | null, signal?: AbortSignal): Promise<ApiFetchResult> {
+  const path = jobId ? `/api/jobs/${encodeURIComponent(jobId)}` : '/api/jobs';
+  try {
+    const response = await fetcher(path, { method: 'GET', credentials: 'include', cache: 'no-store', signal });
+    return await buildResult(response);
+  } catch (cause) {
+    return { kind: 'network_error', status: 0, envelope: null, rawBody: '', response: null, cause };
+  }
+}
+
 async function buildResult(response: Response): Promise<ApiFetchResult> {
   const rawBody = await safeReadBody(response);
   if (response.ok) {

@@ -41,6 +41,28 @@ test('API precedes redirects; original Request and every response field except r
   assert.equal(unavailable.headers.get('x-robots-tag'), 'noindex');
 });
 
+test('event-shaped POST requests retain the original API binding response on production and preview', async () => {
+  const fixture = { name: 'page_view', path: '/', props: { probe: 1 }, sid: '' };
+  for (const origin of ['https://restorephoto.org', 'https://preview.workers.dev']) {
+    const request = new Request(`${origin}/api/_site/events`, {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(fixture)
+    });
+    let calls = 0;
+    const API = { async fetch(actual) {
+      calls++;
+      assert.equal(actual, request);
+      assert.equal(actual.method, 'POST');
+      assert.deepEqual(await actual.json(), fixture);
+      return Response.json({ error_code: 'AUTH_REQUIRED' }, { status: 401 });
+    } };
+    const response = await worker.fetch(request, { API, public_indexing: 'true' });
+    assert.equal(calls, 1);
+    assert.equal(response.status, 401);
+    assert.deepEqual(await response.json(), { error_code: 'AUTH_REQUIRED' });
+    assert.equal(response.headers.get('content-security-policy'), null);
+  }
+});
+
 test('production enables exact string flag without enabling preview endpoints', async () => {
   const config = await readFile(new URL('../wrangler.production.toml', import.meta.url), 'utf8');
   for (const line of ['public_indexing = "true"', 'workers_dev = false', 'preview_urls = false', 'run_worker_first = true', 'not_found_handling = "none"']) assert.ok(config.includes(line), line);

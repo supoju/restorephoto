@@ -1,6 +1,19 @@
 import * as React from 'react';
 import { render, screen, waitFor } from '@testing-library/react';
 import { Header } from '@/components/Header';
+import * as pending from '@/lib/pending-photo';
+
+test('completion keeps the fixed workspace return even when Google sign-in was canceled', async () => {
+  const { AuthCompletionPage } = await import('@/pages/AuthCompletion');
+  const ticket = jest.spyOn(pending, 'pendingPhotoTicket').mockReturnValue({ id: 'a'.repeat(32), expiresAt: Date.now() + 60000, key: Array(32).fill(0) });
+  try {
+    const fetcher = jest.fn().mockResolvedValue(new Response(null, { status: 401 }));
+    render(<AuthCompletionPage apiFetcher={fetcher}/>);
+    await screen.findByText('Sign-in is not active.');
+    expect(screen.getByRole('link', { name: 'Return to photo workspace' })).toHaveAttribute('href', '/#restore-photo');
+    expect(fetcher.mock.calls.every(([path]) => path === '/api/auth/account')).toBe(true);
+  } finally { ticket.mockRestore(); }
+});
 
 test('Google sign-in is a direct, standard OAuth button with no human-verification modal', () => {
   render(<Header currentPath="/" />);

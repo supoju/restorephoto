@@ -12,7 +12,12 @@ test('home has one English upload chooser and a hidden native file input',()=>{
  expect(screen.getByTestId('upload-input')).toHaveAttribute('hidden');
  expect(container.querySelectorAll('[data-primary-action="upload"]')).toHaveLength(1);
  expect(screen.queryByTestId('upload-picker')).toBeNull();
- expect(screen.getByText('I confirm I have the right to upload and process this image.')).toBeInTheDocument();
+ const choose=screen.getByRole('button',{name:'Choose a photo'});
+ expect(choose).toHaveAttribute('type','button');
+ expect(choose).toHaveAccessibleDescription(/Preview on your device without uploading.*Sign in with Google/i);
+ expect(choose.nextElementSibling).toHaveTextContent(/Preview on your device without uploading/);
+ expect(screen.getByTestId('upload-input')).not.toHaveAttribute('multiple');
+ expect(screen.queryByText('I confirm I have the right to upload and process this image.')).toBeNull();
  expect(screen.queryByTestId('upload-consent')).toBeNull();
  expect(screen.queryByRole('checkbox')).toBeNull();
  expect(container.textContent).not.toMatch(/[\u3400-\u9fff]/);
@@ -32,7 +37,9 @@ test('standalone tool uses one English chooser, then Change photo, without a con
  expect(screen.getByTestId('upload-cta')).toBeEnabled();
  expect(prepared).toHaveLength(0);
  fireEvent.submit(screen.getByTestId('upload-input').closest('form')!);
- await screen.findByTestId('r12-quote');expect(screen.getByTestId('r12-quote')).toHaveFocus();expect(prepared).toHaveLength(1);expect(prepared[0].get('consent')).toBe('true');
+ await screen.findByTestId('r12-quote');expect(screen.getByTestId('r12-quote')).toHaveFocus();expect(prepared).toHaveLength(1);expect(prepared[0].has('consent')).toBe(false);
+ expect(prepared[0].get('resize_consent')).toBe('false');
+ expect(screen.getByTestId('r12-quote')).not.toHaveTextContent(/right to upload|permission|check each face/i);
 });
 test('top navigation exposes pricing and content pages, with additional support links accessible at the top',()=>{
  render(<Header currentPath="/"/>);

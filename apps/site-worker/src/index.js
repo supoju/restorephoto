@@ -1,3 +1,5 @@
+import siteConfig from '../../../lib/site-config.json' with { type: 'json' };
+
 // RestorePhoto site edge: the sole production indexing release layer.
 // Static HTML remains noindex. Only the explicit string flag, canonical HTTPS
 // origin, nine public paths, and a successful HTML response permit indexing.
@@ -51,10 +53,72 @@ function publicIndexing(url, env) {
   return env.public_indexing === 'true' && url.origin === ORIGIN;
 }
 
+function analyticsSources(tags) {
+  const scripts = [];
+  const connections = [];
+  const images = [];
+  if (tags?.ga4 || tags?.gtm) {
+    scripts.push('https://www.googletagmanager.com');
+    connections.push('https://www.googletagmanager.com', 'https://*.google-analytics.com');
+    images.push('https://www.googletagmanager.com', 'https://*.google-analytics.com');
+  }
+  if (tags?.clarity) {
+    scripts.push('https://*.clarity.ms');
+    connections.push('https://*.clarity.ms');
+    images.push('https://*.clarity.ms');
+  }
+  if (tags?.cloudflare) {
+    scripts.push('https://static.cloudflareinsights.com');
+    connections.push('https://cloudflareinsights.com');
+  }
+  if (tags?.plausible?.src) {
+    try {
+      const url = new URL(tags.plausible.src);
+      if (url.protocol === 'https:' && !url.username && !url.password && /^[a-z0-9.-]+$/i.test(url.hostname)) {
+        scripts.push(url.origin);
+        connections.push(url.origin);
+      }
+    } catch { /* An invalid optional vendor URL must not break the site. */ }
+  }
+  return { 'script-src': scripts, 'script-src-elem': scripts, 'connect-src': connections, 'img-src': images };
+}
+
+const ANALYTICS_SOURCES = analyticsSources(siteConfig.analyticsTags);
+
+function productionCsp(policy) {
+  // Each policy is enforced independently. Preserve existing sources, including
+  // nonces and hashes, and inherit default-src when adding a missing directive.
+  return policy.split(',').map(part => {
+    const directives = part.split(';').map(value => value.trim()).filter(Boolean);
+    const names = directives.map(value => value.split(/\s+/, 1)[0].toLowerCase());
+    const defaults = directives[names.indexOf('default-src')]?.split(/\s+/).slice(1);
+    for (const [name, additions] of Object.entries(ANALYTICS_SOURCES)) {
+      if (!additions.length) continue;
+      const index = names.indexOf(name);
+      if (index < 0 && name === 'script-src-elem') continue;
+      if (index < 0 && !defaults && part.trim()) continue;
+      // Without an upstream policy, constrain only scripts and connections.
+      // Keep the site's same-origin client, API and Turnstile available.
+      if (index < 0 && !defaults && name === 'img-src') continue;
+      const existing = index >= 0 ? directives[index].split(/\s+/).slice(1)
+        : defaults ?? ["'self'", 'https://challenges.cloudflare.com'];
+      const sources = new Set([...existing.filter(value => value.toLowerCase() !== "'none'"), ...additions]);
+      const updated = `${name} ${[...sources].join(' ')}`;
+      if (index >= 0) directives[index] = updated;
+      else directives.push(updated);
+    }
+    return directives.join('; ');
+  }).join(', ');
+}
+
 // Only trusted constant directives are injected; parse HTML with the edge runtime,
 // never regex-replace HTML (which could corrupt script strings or verification).
-function htmlRobots(response, directive) {
+function htmlRobots(response, directive, production = false) {
   const headers = addHtmlSecurityHeaders(withoutContentLength(response.headers));
+  if (production) {
+    const policy = productionCsp(headers.get('Content-Security-Policy') || '');
+    if (policy) headers.set('Content-Security-Policy', policy);
+  }
   // No runtime parser means no production release. Static HTML is always noindex.
   if (typeof HTMLRewriter === 'undefined' && directive === 'index,follow') directive = 'noindex,follow';
   headers.set('X-Robots-Tag', directive);
@@ -65,6 +129,10 @@ function htmlRobots(response, directive) {
     .on('head meta', { element(element) {
       const name = (element.getAttribute('name') || '').toLowerCase();
       if (['robots', 'googlebot', 'bingbot'].includes(name)) element.remove();
+      if (production && element.getAttribute('http-equiv')?.trim().toLowerCase() === 'content-security-policy') {
+        const policy = element.getAttribute('content');
+        if (policy) element.setAttribute('content', productionCsp(policy));
+      }
     } })
     .on('head link', { element(element) {
       if (directive === 'noindex,noarchive' && (element.getAttribute('rel') || '').toLowerCase() === 'canonical') element.remove();
@@ -227,7 +295,7 @@ export default {
     // Non-HTML resources retain the existing MIME/cache/security behavior.
     if (!(finalResponse.headers.get('content-type') || '').toLowerCase().startsWith('text/html')) return finalResponse;
     const index = publicIndexing(url, env) && PUBLIC_PATHS.includes(path) && finalResponse.status === 200;
-    return htmlRobots(finalResponse, index ? 'index,follow' : 'noindex,follow');
+    return htmlRobots(finalResponse, index ? 'index,follow' : 'noindex,follow', index);
   }
 };
 

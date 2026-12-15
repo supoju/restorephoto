@@ -17,12 +17,16 @@ test('business event reaches Plausible independently of GA configuration, once w
 
 test('home result outcomes send only allowed fields and enum values',()=>{
  const privateInput={filename:'private.png',image_url:'https://example.test/private.png',task_id:'private-task',account_id:'private-account',error_message:'private error',test_mode:'false'};
+ expect(trackPlausibleFlow('home_restoration_started',{...privateInput,reason:'network_error'})).toBe(true);
  expect(trackPlausibleFlow('home_result_displayed',{...privateInput,reason:'network_error'})).toBe(true);
  expect(trackPlausibleFlow('home_result_not_displayed',{...privateInput,reason:'image_load_failed'})).toBe(true);
  expect(trackPlausibleFlow('home_result_not_displayed',{reason:'private error'})).toBe(true);
+ expect(trackPlausibleFlow('home_result_not_displayed',{reason:'unknown'})).toBe(true);
  expect(win.plausible.mock.calls).toEqual([
+  ['home_restoration_started',{props:{test_mode:'true'}}],
   ['home_result_displayed',{props:{test_mode:'true'}}],
   ['home_result_not_displayed',{props:{test_mode:'true',reason:'image_load_failed'}}],
+  ['home_result_not_displayed',{props:{test_mode:'true'}}],
   ['home_result_not_displayed',{props:{test_mode:'true'}}]
  ]);
 });

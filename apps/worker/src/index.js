@@ -250,8 +250,32 @@ async function r12BodySha256(body) {
 function validR12IdempotencyKey(value) { return typeof value === 'string' && /^[\x20-\x7e]{16,128}$/.test(value); }
 function error(code, requestId = crypto.randomUUID(), details = {}) { const spec = ERROR_CODES[code] === 'PAYMENT_DISABLED' ? { http: 503, retryable: false, message_key: 'error.payment_disabled', debit: 'zero' } : ERROR_CODES[code]; return json({ error_code: code, http_status: spec?.http || 500, retryable: spec?.retryable ?? false, user_message_key: spec?.message_key || 'error.internal', debit_outcome: spec?.debit || 'zero', request_id: requestId, details }, spec?.http || 500); }
 
+// Job rows may contain historical adapter codes. Never reflect arbitrary
+// exception strings or provider payloads into the owner-visible status API.
+const publicJobCodes = new Set([
+  'GENERATION_FAILED', 'GENERATION_OUTCOME_UNKNOWN', 'PROVIDER_TIMEOUT',
+  'MODERATION_REJECTED', 'PROVIDER_DISABLED_LICENSE_GATE', 'INVALID_REQUEST',
+  'INSUFFICIENT_CREDITS', 'TRIAL_EXHAUSTED', 'ASSET_EXPIRED', 'NO_FACE_DETECTED',
+  'ENTITLEMENT_UNAVAILABLE', 'ENTITLEMENT_OR_BUDGET_UNAVAILABLE', 'QUEUE_UNAVAILABLE',
+  'R2_UNAVAILABLE', 'D1_UNAVAILABLE', 'MODERATION_UNAVAILABLE', 'OUTPUT_INVALID',
+  'OUTPUT_VALIDATION_UNAVAILABLE', 'SAFETY_BUDGET_UNAVAILABLE', 'NEW_PROVIDER_SUBMIT_PAUSED',
+]);
+function publicJobError(job) {
+  if (job.state === 'processing' && (job.phase === 'reconciling' || job.reservation_state === 'unknown' || job.error_code === 'GENERATION_OUTCOME_UNKNOWN')) return 'GENERATION_OUTCOME_UNKNOWN';
+  if (publicJobCodes.has(job.error_code)) return job.error_code;
+  if (job.state === 'moderation_rejected') return 'MODERATION_REJECTED';
+  if (job.state === 'timed_out') return 'PROVIDER_TIMEOUT';
+  if (job.state === 'failed') return 'GENERATION_FAILED';
+  return null;
+}
+
 function r12JobResponse(job) {
-  const phase = job.phase || (job.state === 'succeeded' ? 'complete' : ['failed','timed_out','canceled','deleted','expired'].includes(job.state) ? 'terminal' : job.state === 'queued' ? 'waiting' : 'restoring');
+  const code = publicJobError(job);
+  // A single-job read can lack the reservation join even after the consumer
+  // stored an ambiguous submission or poll. This is an observation, not a
+  // financial transition: leave the actual reservation field untouched.
+  const unresolved = job.state === 'processing' && code === 'GENERATION_OUTCOME_UNKNOWN';
+  const phase = unresolved ? 'reconciling' : job.phase || (job.state === 'succeeded' ? 'complete' : ['failed','timed_out','moderation_rejected','blocked_at_output','canceled','deleted','expired'].includes(job.state) ? 'terminal' : job.state === 'queued' ? 'waiting' : 'restoring');
   // Single-job reads do not join the reservation table. Derive only the
   // terminal outcomes that are unambiguous from the job state; never invent a
   // processing/unknown reservation (that distinction is financial evidence).
@@ -266,7 +290,7 @@ function r12JobResponse(job) {
     cancelable: job.state === 'queued' && phase === 'waiting' && !reconciliation, poll_after_ms: 1000,
     created_at: Number(job.created_at) || 0, retention_deadline_at: Number(job.retention_deadline_at) || 0,
     waiting_expires_at: job.waiting_expires_at ?? null, completed_at: job.completed_at ?? null,
-    result_available: job.state === 'succeeded' && Boolean(job.output_object_key), reconciliation_required: reconciliation, error_code: job.error_code || null,
+    result_available: job.state === 'succeeded' && Boolean(job.output_object_key), reconciliation_required: reconciliation, error_code: code,
   };
   // Keep malformed/corrupt durable rows from leaking a recursively invalid
   // strict-wire envelope. This is deliberately local and fail-closed: callers
@@ -345,7 +369,9 @@ async function uploadFile(request) {
   finally { reader.releaseLock(); }
   const file = form.get('file'); if (!(file instanceof Blob)) return { error: 'INVALID_REQUEST' };
   if (file.size > MAX_UPLOAD_BYTES) return { error: 'UPLOAD_TOO_LARGE' };
-  if (form.get('consent') !== 'true') return { error: 'INVALID_REQUEST' };
+  // Older clients may still send an explicit refusal. Never require an
+  // attestation from current clients or infer one when the field is absent.
+  if (form.has('consent') && (form.getAll('consent').length !== 1 || form.get('consent') !== 'true')) return { error: 'INVALID_REQUEST' };
   if (!['image/jpeg','image/png','image/webp'].includes(file.type)) return { error: 'UNSUPPORTED_MEDIA_TYPE' };
   const bytes = new Uint8Array(await file.arrayBuffer());
   if (!magic(bytes, file.type)) {
@@ -766,7 +792,7 @@ export function createApp({ store = new MemoryStore(), providerEnabled = false, 
       const exactPrepareCombination = originalPolicy || (mode === 'free' && version === 'r12_20260911' && rawTarget === '512')
         || (mode === 'paid' && version === 'r12_20260911' && (rawTarget === String(PAID_PROCESSING_LONG_SIDE) || historicalSizeAllowed))
         || (mode === 'paid' && version === 'legacy_r11' && rawTarget === 'legacy');
-      if ([...parsed.form.keys()].some((field) => !allowedPrepareFields.has(field)) || parsed.form.getAll('file').length !== 1 || parsed.form.getAll('consent').length !== 1 || parsed.form.getAll('mode').length !== 1 || parsed.form.getAll('entitlement_version').length !== 1 || parsed.form.getAll('target_long_side').length !== 1 || parsed.form.getAll('resize_consent').length !== 1 || parsed.form.get('consent') !== 'true' || !['true','false'].includes(rawResizeConsent) || !exactPrepareCombination) return error('INVALID_REQUEST', rid);
+      if ([...parsed.form.keys()].some((field) => !allowedPrepareFields.has(field)) || parsed.form.getAll('file').length !== 1 || parsed.form.getAll('mode').length !== 1 || parsed.form.getAll('entitlement_version').length !== 1 || parsed.form.getAll('target_long_side').length !== 1 || parsed.form.getAll('resize_consent').length !== 1 || !['true','false'].includes(rawResizeConsent) || !exactPrepareCombination) return error('INVALID_REQUEST', rid);
       // Legacy paid jobs retain their historical spec and cannot be safely
       // inferred from the R12 pixel contract. Do not normalize them as R12 or
       // silently reinterpret the sentinel target as a new resolution tier.
@@ -786,7 +812,7 @@ export function createApp({ store = new MemoryStore(), providerEnabled = false, 
       const bytes = new Uint8Array(await parsed.file.arrayBuffer());
       const requestHash = await r12BodySha256({
         file_sha256: [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))].map((value) => value.toString(16).padStart(2, '0')).join(''),
-        consent: parsed.form.get('consent'), mode, entitlement_version: version, restoration_type: restorationType,
+        mode, entitlement_version: version, restoration_type: restorationType,
         target_long_side: rawTarget, resize_consent: parsed.form.get('resize_consent'),
       });
       const quoteId = `quote_${crypto.randomUUID().replaceAll('-', '')}`;
@@ -927,8 +953,13 @@ export function createApp({ store = new MemoryStore(), providerEnabled = false, 
           const envelope = r12JobResponse(j);
           return envelope ? json(envelope) : error('DURABLE_ROUTE_UNAVAILABLE', rid, { reason: 'invalid_r12_job_envelope' });
         }
-        const e = j.error_code ? { error_code: j.error_code, http_status: 503, retryable: false, user_message_key: 'error.provider_unavailable', debit_outcome: 'zero', request_id: rid, details: {} } : undefined;
-        return json({ job_id: id, state: j.state, debit_outcome: j.debit_outcome || store.settlements?.get(id)?.debit_outcome || 'zero', retryable: ['failed','timed_out'].includes(j.state), ...(e ? { error: e } : {}) });
+        const code = publicJobError(j);
+        const spec = code === 'GENERATION_OUTCOME_UNKNOWN'
+          ? { http: 503, retryable: false, message_key: 'error.generation_outcome_unknown', debit: 'not_applicable' }
+          : ERROR_CODES[code] || ERROR_CODES.DURABLE_ROUTE_UNAVAILABLE;
+        const retryable = ['failed','timed_out'].includes(j.state) && Number(j.retry_count ?? 0) < 1 && spec.retryable && j.reservation_state !== 'unknown';
+        const e = code ? { error_code: code, http_status: spec.http, retryable, user_message_key: spec.message_key, debit_outcome: spec.debit, request_id: rid, details: {} } : undefined;
+        return json({ job_id: id, state: j.state, debit_outcome: j.debit_outcome || store.settlements?.get(id)?.debit_outcome || 'zero', retryable, ...(e ? { error: e } : {}) });
       }
       if (!action && request.method === 'DELETE') {
         if (durable) {
