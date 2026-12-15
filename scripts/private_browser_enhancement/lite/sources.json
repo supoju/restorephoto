@@ -1,0 +1,21 @@
+{
+  "archives": {
+    "portrait": {
+      "title": "File:Abraham Lincoln O-77 matte collodion print.jpg",
+      "subject": "Abraham Lincoln, Alexander Gardner, 1863",
+      "basis": "Historical US photograph published before 1930; require the Commons file's public-domain declaration as well.",
+      "source": "https://commons.wikimedia.org/wiki/File:Abraham_Lincoln_O-77_matte_collodion_print.jpg"
+    },
+    "group": {
+      "title": "File:Yalta Conference (Churchill, Roosevelt, Stalin) (B&W).jpg",
+      "subject": "Churchill, Roosevelt and Stalin at Yalta, 1945",
+      "basis": "US government photograph, US National Archives 80-G-268031; require the Commons file's public-domain declaration as well.",
+      "source": "https://commons.wikimedia.org/wiki/File:Yalta_Conference_(Churchill,_Roosevelt,_Stalin)_(B%26W).jpg"
+    }
+  },
+  "cases": [
+    {"id":"single","archive":"portrait","longEdge":383,"resample":"LANCZOS","blurRadius":0,"format":"PNG"},
+    {"id":"group","archive":"group","longEdge":431,"resample":"LANCZOS","blurRadius":0,"format":"PNG"},
+    {"id":"blur-jpeg","archive":"portrait","longEdge":383,"resample":"LANCZOS","blurRadius":1.6,"format":"JPEG","quality":30,"subsampling":2,"progressive":false,"optimize":false}
+  ]
+}
