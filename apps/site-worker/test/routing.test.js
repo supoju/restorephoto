@@ -19,6 +19,40 @@ test('known aliases and production www/http converge in one 308 with query prese
   }
 });
 
+test('slashless restoration URL serves its directory index internally and normalizes aliases once', async () => {
+  const route = '/ai-photo-restoration';
+  const query = '?utm_source=album&next=%2Fpricing%2F';
+  for (const origin of ['https://restorephoto.org', 'https://preview.workers.dev']) {
+    for (const method of ['GET', 'HEAD']) {
+      let calls = 0;
+      const response = await worker.fetch(new Request(`${origin}${route}${query}`, { method }), {
+        ASSETS: { async fetch(request) {
+          calls++;
+          assert.equal(request.url, `${origin}${route}/${query}`);
+          assert.equal(request.method, method);
+          return new Response(method === 'HEAD' ? null : '<h1>AI Photo Restoration</h1>', { headers: { 'content-type': 'text/html' } });
+        } }
+      });
+      assert.equal(calls, 1);
+      assert.equal(response.status, 200);
+      assert.equal(response.headers.get('location'), null);
+      if (method === 'GET') assert.match(await response.text(), /AI Photo Restoration/);
+    }
+  }
+  for (const origin of ['https://restorephoto.org', 'http://www.restorephoto.org', 'https://preview.workers.dev']) {
+    const destination = origin.includes('restorephoto.org') ? 'https://restorephoto.org' : origin;
+    for (const alias of [`${route}/`, `${route}/index.html`, route]) {
+      if (origin === destination && alias === route) continue;
+      const response = await worker.fetch(new Request(`${origin}${alias}${query}`), {
+        ASSETS: { fetch() { throw new Error('redirect must precede ASSETS'); } }
+      });
+      assert.equal(response.status, 308);
+      assert.equal(new URL(response.headers.get('location'), origin).href, `${destination}${route}${query}`);
+      assert.equal(response.headers.get('x-robots-tag'), null);
+    }
+  }
+});
+
 test('API precedes redirects; original Request and every response field except robots survive', async () => {
   for (const path of ['/api', '/api/', '/api/upload', '/api/oauth/callback?state=a%2Bb']) {
     for (const status of [200, 201, 302, 401, 500]) {

@@ -8,6 +8,7 @@ import * as React from 'react';
 import { hydrateRoot, createRoot } from 'react-dom/client';
 import { Layout } from '@/components/Layout';
 import { HomePage } from '@/pages/Home';
+import { AiPhotoRestoration } from '@/pages/AiPhotoRestoration';
 import { GrowthPage } from '@/pages/Growth';
 import { RestorePhotoGuide } from '@/pages/RestorePhotoGuide';
 import { ScenarioPage } from '@/pages/Scenario';
@@ -25,6 +26,7 @@ import { AuthCompletionPage } from '@/pages/AuthCompletion';
 import { PhotoPreparationPage } from '@/pages/PhotoPreparation';
 import {
   homeMeta,
+  aiPhotoRestorationMeta,
   restorePhotoGuideMeta,
   pricingMeta,
   privacyMeta,
@@ -47,6 +49,7 @@ function normalizePath(p: string): string {
 }
 
 const ROUTES: Record<string, RouteDef> = {
+  '/ai-photo-restoration': { body: () => <AiPhotoRestoration />, jsonLd: aiPhotoRestorationMeta().jsonLd },
   '/restore-scratched-photos': { body: () => <ScenarioPage path="/restore-scratched-photos" />, jsonLd: scenarioMeta('/restore-scratched-photos').jsonLd },
   '/restore-faded-photos': { body: () => <ScenarioPage path="/restore-faded-photos" />, jsonLd: scenarioMeta('/restore-faded-photos').jsonLd },
   '/restore-old-wedding-photos': { body: () => <ScenarioPage path="/restore-old-wedding-photos" />, jsonLd: scenarioMeta('/restore-old-wedding-photos').jsonLd },

@@ -2,7 +2,7 @@ import siteConfig from '../../../lib/site-config.json' with { type: 'json' };
 
 // RestorePhoto site edge: the sole production indexing release layer.
 // Static HTML remains noindex. Only the explicit string flag, canonical HTTPS
-// origin, nine public paths, and a successful HTML response permit indexing.
+// origin, an explicit public path, and a successful HTML response permit indexing.
 // API forwarding takes precedence and preserves the original Request and every
 // response field except X-Robots-Tag. No external proxy or CORS fallback.
 // Canonical site redirects, dynamic robots/sitemap, and hard HTML 404s run before
@@ -46,7 +46,7 @@ function addHtmlSecurityHeaders(headers) {
  * Existing X-Robots-Tag is replaced so a stale prerendered header cannot
  * override the staging hold.
  */
-const PUBLIC_PATHS = ['/', '/pricing/', '/about/', '/contact/', '/privacy/', '/terms/', '/refund/', '/cookies/', '/faq/', '/examples/', '/guides/', '/restore-blurry-face-photo/', '/restore-old-family-photos/', '/guides/how-to-scan-old-photos/', '/guides/how-to-restore-old-photos/', '/guides/restorephoto/', '/tools/crop-rotate-photo/', '/restore-scratched-photos/', '/restore-faded-photos/', '/restore-old-wedding-photos/'];
+const PUBLIC_PATHS = ['/', '/pricing/', '/about/', '/contact/', '/privacy/', '/terms/', '/refund/', '/cookies/', '/faq/', '/examples/', '/guides/', '/restore-blurry-face-photo/', '/restore-old-family-photos/', '/guides/how-to-scan-old-photos/', '/guides/how-to-restore-old-photos/', '/guides/restorephoto/', '/tools/crop-rotate-photo/', '/restore-scratched-photos/', '/restore-faded-photos/', '/restore-old-wedding-photos/', '/ai-photo-restoration'];
 const HTML_PATHS = new Set([...PUBLIC_PATHS, '/auth/complete/']);
 const ORIGIN = 'https://restorephoto.org';
 const PRODUCTION_HOSTS = new Set(['restorephoto.org', 'www.restorephoto.org']);
@@ -243,7 +243,11 @@ export default {
       target.host = 'restorephoto.org';
     }
     for (const route of HTML_PATHS) {
-      if (path === `${route}index.html` || (route !== '/' && path === route.slice(0, -1))) target.pathname = route;
+      const directory = route.endsWith('/') ? route : `${route}/`;
+      if (path === `${directory}index.html` || path === directory || path === directory.slice(0, -1)) {
+        target.pathname = route;
+        break;
+      }
     }
     if (target.href !== url.href) {
       const location = target.origin === url.origin ? target.pathname + target.search : target.href;
@@ -281,7 +285,16 @@ export default {
       return request.method === 'HEAD' ? new Response(null, response) : response;
     };
     if (['/404', '/404.html', '/404/'].includes(path)) return notFound();
-    const assetResponse = await env.ASSETS.fetch(request);
+    // Prerender emits directory indexes even for a slashless public canonical.
+    // Resolve that directory internally so Static Assets cannot redirect the
+    // public URL to its trailing-slash alias.
+    let assetRequest = request;
+    if (HTML_PATHS.has(path) && !path.endsWith('/')) {
+      const assetUrl = new URL(url);
+      assetUrl.pathname = `${path}/`;
+      assetRequest = new Request(assetUrl, request);
+    }
+    const assetResponse = await env.ASSETS.fetch(assetRequest);
 
     const requestAccept = (request.headers.get('accept') || '').toLowerCase();
     const wantsHtml = requestAccept.includes('text/html') || requestAccept === '*/*' || requestAccept === '';

@@ -18,6 +18,7 @@ import * as React from 'react';
 import { renderToString } from 'react-dom/server';
 import { Layout } from '@/components/Layout';
 import { HomePage } from '@/pages/Home';
+import { AiPhotoRestoration } from '@/pages/AiPhotoRestoration';
 import { GrowthPage } from '@/pages/Growth';
 import { RestorePhotoGuide } from '@/pages/RestorePhotoGuide';
 import { ScenarioPage } from '@/pages/Scenario';
@@ -35,6 +36,7 @@ import { AuthCompletionPage } from '@/pages/AuthCompletion';
 import { PhotoPreparationPage } from '@/pages/PhotoPreparation';
 import {
   homeMeta,
+  aiPhotoRestorationMeta,
   restorePhotoGuideMeta,
   pricingMeta,
   privacyMeta,
@@ -56,6 +58,7 @@ interface RouteRender {
 }
 
 const ROUTES: Record<string, RouteRender> = {
+  '/ai-photo-restoration': { meta: aiPhotoRestorationMeta(), body: () => <AiPhotoRestoration />, robots: 'noindex,follow' },
   '/restore-scratched-photos': { meta: scenarioMeta('/restore-scratched-photos'), body: () => <ScenarioPage path="/restore-scratched-photos" />, robots: 'noindex,follow' },
   '/restore-faded-photos': { meta: scenarioMeta('/restore-faded-photos'), body: () => <ScenarioPage path="/restore-faded-photos" />, robots: 'noindex,follow' },
   '/restore-old-wedding-photos': { meta: scenarioMeta('/restore-old-wedding-photos'), body: () => <ScenarioPage path="/restore-old-wedding-photos" />, robots: 'noindex,follow' },
