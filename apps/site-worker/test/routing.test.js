@@ -19,6 +19,58 @@ test('known aliases and production www/http converge in one 308 with query prese
   }
 });
 
+test('enhancer aliases converge on the slashless canonical without redirecting preview to production', async () => {
+  const route = '/photo-quality-enhancer';
+  const query = '?utm_source=guide&return_to=%2Fpricing%2F';
+  for (const origin of ['https://restorephoto.org', 'http://restorephoto.org', 'https://www.restorephoto.org', 'http://www.restorephoto.org', 'https://preview.workers.dev']) {
+    const destination = origin.includes('restorephoto.org') ? 'https://restorephoto.org' : origin;
+    for (const alias of [route, `${route}/`, `${route}/index.html`]) {
+      if (origin === destination && alias === route) continue;
+      const response = await worker.fetch(new Request(`${origin}${alias}${query}`), {
+        ASSETS: { fetch() { throw new Error('alias must redirect before fetching assets'); } }
+      });
+      assert.equal(response.status, 308);
+      assert.equal(new URL(response.headers.get('location'), origin).href, `${destination}${route}${query}`);
+      assert.equal(response.headers.get('x-robots-tag'), null);
+    }
+  }
+});
+
+test('direct enhancer requests and refreshes use the directory asset internally without an external redirect', async () => {
+  for (const origin of ['https://restorephoto.org', 'https://preview.workers.dev']) {
+    for (const method of ['GET', 'HEAD']) {
+      const url = `${origin}/photo-quality-enhancer?source=guide`;
+      const request = new Request(url, { method, headers: { accept: 'text/html', 'cache-control': 'no-cache' } });
+      let calls = 0;
+      const response = await worker.fetch(request, { public_indexing: 'true', ASSETS: { async fetch(asset) {
+        calls++;
+        assert.equal(asset.url, `${origin}/photo-quality-enhancer/?source=guide`);
+        assert.equal(asset.method, method);
+        assert.equal(asset.headers.get('cache-control'), 'no-cache');
+        return new Response(method === 'HEAD' ? null : '<h1>Photo Quality Enhancer</h1>', { headers: { 'content-type': 'text/html' } });
+      } } });
+      assert.equal(calls, 1);
+      assert.equal(response.status, 200);
+      assert.equal(response.headers.get('location'), null);
+      assert.equal(await response.text(), method === 'HEAD' ? '' : '<h1>Photo Quality Enhancer</h1>');
+    }
+  }
+});
+
+test('a missing enhancer asset remains a hard 404 instead of a homepage fallback', async () => {
+  const response = await worker.fetch(new Request('https://restorephoto.org/photo-quality-enhancer'), {
+    public_indexing: 'true', ASSETS: { async fetch(request) {
+      const path = new URL(request.url).pathname;
+      if (path === '/404.html') return new Response('<h1>Page not found</h1>', { headers: { 'content-type': 'text/html' } });
+      assert.equal(path, '/photo-quality-enhancer/');
+      return new Response(null, { status: 404 });
+    } }
+  });
+  assert.equal(response.status, 404);
+  assert.equal(response.headers.get('x-robots-tag'), 'noindex,noarchive');
+  assert.match(await response.text(), /Page not found/);
+});
+
 test('API precedes redirects; original Request and every response field except robots survive', async () => {
   for (const path of ['/api', '/api/', '/api/upload', '/api/oauth/callback?state=a%2Bb']) {
     for (const status of [200, 201, 302, 401, 500]) {

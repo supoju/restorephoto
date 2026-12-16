@@ -71,6 +71,7 @@ describe('Stage 11C-FE2 prerender drift', () => {
     const clientSrc = await readFile(ENTRY_CLIENT, 'utf8');
     const serverKeys = extractRouteKeys(serverSrc);
     const clientKeys = extractRouteKeys(clientSrc);
+    expect(serverKeys).toContain('/photo-quality-enhancer');
     expect(serverKeys).toEqual(clientKeys);
   });
 
@@ -109,6 +110,18 @@ describe('Stage 11C-FE2 prerender drift', () => {
     expect(robots).toMatch(/^Allow: \/$/m);
     expect(robots).not.toMatch(/^Disallow: \/(?:build|assets)/m);
     expect(robots.split('\n').filter(l => l.startsWith('Disallow:'))).toEqual(['Disallow: /api$', 'Disallow: /api/']);
+  });
+
+  it('the built sitemap contains the exact enhancer canonical once and the built robots file permits crawling it', async () => {
+    const sitemap = await readFile(path.join(PRERENDER_DIR, 'sitemap.xml'), 'utf8');
+    const robots = await readFile(path.join(PRERENDER_DIR, 'robots.txt'), 'utf8');
+    expect(sitemap).toBe(await readFile(SITEMAP, 'utf8'));
+    expect(robots).toBe(await readFile(ROBOTS, 'utf8'));
+    const canonical = 'https://restorephoto.org/photo-quality-enhancer';
+    const urls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1].trim());
+    expect(urls.filter(url => url === canonical || url === `${canonical}/`)).toEqual([canonical]);
+    expect(robots).toMatch(/^Allow: \/$/m);
+    expect(robots).not.toMatch(/^Disallow: \/photo-quality-enhancer/m);
   });
 
   it('sitemap.xml is either empty (under hold) or contains exactly the prerendered set', async () => {
