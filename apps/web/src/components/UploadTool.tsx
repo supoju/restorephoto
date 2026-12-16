@@ -55,6 +55,8 @@ import {
 export interface UploadToolProps {
   restorationType?: 'face' | 'old_photo';
   pickerPlacement?: 'inline' | 'hero';
+  /** Allow choosing the repair on the checked photo in the quality workspace. */
+  qualityEnhancer?: boolean;
   /** Opt in only for the homepage workspace. */
   trackHomeFlow?: boolean;
   /** Explicit user-initiated handoff; never auto-submits. */
@@ -263,6 +265,7 @@ export function UploadTool({
   initialFile,
   restorationType: defaultType = 'face',
   pickerPlacement = 'inline',
+  qualityEnhancer = false,
   trackHomeFlow = false
 }: UploadToolProps = {}) {
   const { guard } = useServiceGuard(apiFetcher, !simulatedState);
@@ -271,6 +274,7 @@ export function UploadTool({
   // The native input is reset after picking so the same file can be selected again.
   const [selectedFile, setSelectedFile] = React.useState<File | null>(null);
   const localPhotoFlow = pickerPlacement === 'hero' && !simulatedState;
+  const qualityFlow = qualityEnhancer && localPhotoFlow;
   const [restoredType, setRestoredType] = React.useState<'face' | 'old_photo' | null>(null);
   const restorationType = localPhotoFlow && restoredType ? restoredType : defaultType;
   const [handoff, setHandoff] = React.useState<'idle' | 'saving' | 'leaving' | 'loading' | 'retry'>('idle');
@@ -664,7 +668,8 @@ export function UploadTool({
       }
       setHandoff('leaving');
       setHandoffNotice('Your photo is saved in this browser for up to 10 minutes. If sign-in does not open, cancel and retry.');
-      window.location.assign(`/api/auth/google/begin?return_to=${encodeURIComponent(HOME_PHOTO_RETURN)}`);
+      const returnTo = qualityFlow ? '/photo-quality-enhancer/#restore-photo' : HOME_PHOTO_RETURN;
+      window.location.assign(`/api/auth/google/begin?return_to=${encodeURIComponent(returnTo)}`);
     } catch {
       if (!mounted.current || version !== preparationVersion.current) return;
       saving.current = false;
@@ -1317,7 +1322,19 @@ export function UploadTool({
     </section>;
   }
   if (live.view === 'quote' && live.quote) {
-    return <RestorationQuote quote={live.quote} confirming={quoteConfirming} resizeConsent={resizeConsent} onResizeConsentChange={setResizeConsent} onConfirm={() => void confirmQuote()} />;
+    const review = <RestorationQuote quote={live.quote} confirming={quoteConfirming} resizeConsent={resizeConsent} onResizeConsentChange={setResizeConsent} onConfirm={() => void confirmQuote()} />;
+    if (!qualityFlow) return review;
+    return <div className="quality-review">
+      {review}
+      <button type="button" className="upload-tool-link" disabled={quoteConfirming} onClick={() => {
+        if (confirmLock.current || prepareLock.current || mutationLock.current || statusLock.current) return;
+        // Drop the old quote and resize approval, not the checked File or its preview.
+        setResizeConsent(false);
+        setPhotoSession('unknown');
+        setLive(initialLiveState);
+      }}>Change tool</button>
+      <p>Changing tools keeps your original photo. Upload it again for a new review before confirming.</p>
+    </div>;
   }
   if (live.view === 'submitting' || live.view === 'progress') {
     return (
@@ -1420,13 +1437,33 @@ export function UploadTool({
           <div role="status" aria-live="polite" aria-atomic="true">
             {handoffNotice && <p>{handoffNotice}</p>}
             {checkingPhoto && <p>Checking your photo in this browser…</p>}
-            {localCheck === 'passed' && originalPreview && <p>Photo checked in this browser. Nothing has been uploaded.</p>}
+            {localCheck === 'passed' && originalPreview && <p>{qualityFlow ? 'Preview of your selected photo. Switching tools does not upload it.' : 'Photo checked in this browser. Nothing has been uploaded.'}</p>}
             {photoSession === 'error' && <p>We could not verify your sign-in. Retry without selecting the photo again.</p>}
             {localCheck === 'passed' && signInRequired && <p>Sign in with Google to check your free allowance or saved credit balance. We keep a local copy for up to 10 minutes during sign-in. If you canceled, you can sign in again or clear the photo.</p>}
           </div>
           {localCheck === 'passed' && originalPreview && <img src={originalPreview} alt="Local preview of your selected photo" />}
         </div>}
         {!localPhotoFlow && handoffNotice && <p role="status">{handoffNotice}</p>}
+        {qualityFlow && selectedFile && !issue && localCheck === 'passed' && originalPreview && (
+          <fieldset className="quality-choices" disabled={preparing || handoffBusy || actionBusy}>
+            <legend>What would you like to improve?</legend>
+            {([
+              ['old_photo', 'The whole photo looks faded', 'Old Photo Restoration'],
+              ['face', 'A recognizable face looks blurry', 'Face Enhancer']
+            ] as const).map(([type, problem, tool]) => (
+              <label key={type} className={restorationType === type ? 'is-selected' : undefined}>
+                <input type="radio" name={`${inputId}-quality-tool`} value={type} checked={restorationType === type} onChange={() => {
+                  if (prepareLock.current || confirmLock.current || mutationLock.current || statusLock.current || saving.current || returning.current) return;
+                  setRestoredType(type);
+                  setResizeConsent(false);
+                  setUpgradeOpen(false);
+                  setLive(initialLiveState);
+                }} />
+                <span><strong>{problem}</strong><small>{tool}</small></span>
+              </label>
+            ))}
+          </fieldset>
+        )}
         {selectedFile && !issue && (!localPhotoFlow || localCheck === 'passed') && <div className="home-photo-notes" id={`${inputId}-instructions`}>
           <p className="photo-free-note">{PRODUCT_FACTS.freeLogin}</p>
           <p className="photo-free-note">{PRODUCT_FACTS.freeCycle} Daily availability applies.</p>
@@ -1464,6 +1501,7 @@ export function UploadTool({
           </p>
         )}
         {localPhotoFlow ? <div className="home-photo-actions">
+          {qualityFlow && homeReady && !choosePhoto && <p className="quality-upload-notice">I confirm I have the right to upload and process this image.</p>}
           <button
             ref={primaryRef}
             type={homeReady && !choosePhoto ? 'submit' : 'button'}
@@ -1489,6 +1527,7 @@ export function UploadTool({
           >{homeLabel}</button>
           {localCheck !== 'passed' && <small id={`${inputId}-instructions`} className="upload-tool-helper" style={{display:'block',textAlign:'center'}}>
             Preview on your device without uploading. Sign in with Google to restore your photo.
+            {qualityFlow && !selectedFile && <span className="quality-formats">{PRODUCT_FACTS.upload}</span>}
           </small>}
           {(selectedFile || handoff === 'retry' || handoff === 'loading') && <div className="home-photo-secondary">
             {handoff === 'retry' && <button type="button" className="upload-tool-link" onClick={() => setRecoveryAttempt(n => n + 1)}>Retry recovery</button>}

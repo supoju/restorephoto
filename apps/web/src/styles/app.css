@@ -1206,6 +1206,100 @@ button.hero-cta-primary[aria-disabled="true"] {
   .site-account-note { display: none; }
   .site-brand-wordmark { display: none; }
 }
+/* Photo quality workspace: one checked original, two repair choices. */
+.quality-enhancer {
+  width: min(100%, 1160px);
+  margin: 0 auto;
+  padding: clamp(20px, 4vw, 48px) clamp(16px, 4vw, 40px);
+  color: var(--archival-text-primary);
+  overflow-wrap: anywhere;
+}
+.quality-enhancer .quality-heading { max-width: 760px; margin: 0 0 24px; }
+.quality-enhancer .quality-heading h1 { font-size: clamp(2rem, 5vw, 3.5rem); line-height: 1.08; margin: 0 0 12px; }
+.quality-enhancer .quality-heading p { font-size: clamp(1rem, 1.8vw, 1.16rem); margin: 0; }
+.quality-enhancer .quality-workspace,
+.quality-enhancer .quality-information {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(20px, 4vw, 48px);
+  margin: 0;
+  width: 100%;
+}
+.quality-enhancer .quality-workspace > *, .quality-enhancer .quality-information > * { min-width: 0; }
+.quality-enhancer .quality-workspace .tool-workspace-input { order: 0; scroll-margin-top: 120px; }
+.quality-enhancer .quality-workspace .upload-tool,
+.quality-enhancer .quality-workspace .restoration-quote {
+  padding: clamp(16px, 3vw, 28px);
+  background: var(--archival-surface-container-low);
+  border: 1px solid var(--archival-border-outline-variant);
+  border-radius: 14px;
+  min-width: 0;
+}
+.quality-enhancer .quality-workspace .upload-tool-input[hidden] { display: none; }
+.quality-enhancer .home-photo-preview img { max-height: min(38vh, 320px); width: 100%; object-fit: contain; margin: 12px auto 20px; border-radius: 8px; }
+.quality-enhancer .home-photo-preview p,
+.quality-enhancer .home-photo-notes p,
+.quality-enhancer .quality-review > p,
+.quality-enhancer .quality-upload-notice { font-size: .875rem; line-height: 1.5; margin: 8px 0; }
+.quality-enhancer .home-photo-actions { display: grid; justify-items: center; gap: 10px; min-width: 0; }
+.quality-enhancer .home-photo-actions .archival-hero-cta {
+  border: 0;
+  border-radius: 8px;
+  background: var(--archival-accent-coral);
+  color: var(--archival-surface-container-lowest);
+  min-height: 48px;
+  width: 100%;
+  max-width: 380px;
+  padding: 12px 16px;
+  font-size: 1rem;
+  font-weight: 700;
+  white-space: normal;
+  cursor: pointer;
+}
+.quality-enhancer .home-photo-actions .archival-hero-cta:disabled { opacity: .65; cursor: not-allowed; }
+.quality-enhancer .quality-formats { display: block; margin-top: 6px; }
+.quality-enhancer .home-photo-secondary { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 12px; }
+.quality-enhancer button.upload-tool-link { min-height: 44px; padding: 8px; border: 0; background: transparent; color: var(--archival-accent-coral-soft); cursor: pointer; }
+.quality-enhancer .quality-choices { margin: 16px 0; padding: 0; border: 0; min-width: 0; }
+.quality-enhancer .quality-choices legend { font-size: 1.05rem; font-weight: 600; padding: 0; }
+.quality-enhancer .quality-choices label {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  min-height: 60px;
+  padding: 12px;
+  margin-top: 10px;
+  border: 1px solid var(--archival-outline);
+  border-radius: 10px;
+  cursor: pointer;
+}
+.quality-enhancer .quality-choices label.is-selected { border-color: var(--archival-accent-coral); background: #382420; }
+.quality-enhancer .quality-choices input { width: 20px; height: 20px; flex: 0 0 auto; accent-color: var(--archival-accent-coral); }
+.quality-enhancer .quality-choices small { display: block; color: var(--archival-accent-coral-soft); }
+.quality-enhancer .quality-choices label:focus-within,
+.quality-enhancer button:focus-visible { outline: 2px solid var(--archival-accent-coral-deep); outline-offset: 3px; }
+.quality-enhancer .quality-guide h2, .quality-enhancer .quality-information h2, .quality-enhancer .quality-limits h2 { font-size: clamp(1.4rem, 2.5vw, 1.85rem); }
+.quality-enhancer .quality-guide h3 { margin: 20px 0 6px; font-size: 1.15rem; color: var(--archival-accent-coral-soft); }
+.quality-enhancer .quality-guide-note { border-top: 1px solid var(--archival-border-outline-variant); padding-top: 16px; font-size: .9rem; }
+.quality-enhancer .quality-information, .quality-enhancer .quality-limits { margin-top: 36px; border-top: 1px solid var(--archival-border-outline-variant); padding-top: 28px; }
+.quality-enhancer .quality-limits { max-width: 78ch; }
+.quality-enhancer .upload-tool-comparison { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 20px 0; }
+.quality-enhancer .upload-tool-comparison figure { min-width: 0; margin: 0; }
+.quality-enhancer .upload-tool-comparison img { width: 100%; object-fit: contain; }
+.quality-enhancer .upload-tool-comparison figcaption { font-size: .82rem; margin-top: 8px; }
+@media (max-width: 800px) {
+  .quality-enhancer .quality-heading { margin-bottom: 16px; }
+  .quality-enhancer .quality-workspace, .quality-enhancer .quality-information { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .quality-enhancer .quality-workspace .tool-workspace-input { scroll-margin-top: 144px; }
+  .quality-enhancer .home-photo-preview img { max-height: 240px; }
+}
+@media (max-width: 480px) {
+  .quality-enhancer .upload-tool-comparison { grid-template-columns: minmax(0, 1fr); }
+  .quality-enhancer .quality-choices label { padding: 10px; gap: 8px; }
+  .quality-enhancer .quality-workspace .upload-tool-cta { width: 100%; white-space: normal; }
+}
+
 /* Product-first photo home; gallery grows from verified example records. */
 .photo-eyebrow{font-size:.78rem;letter-spacing:.09em;text-transform:uppercase;color:#d4b7a4;margin:0 0 12px}
 .photo-hero-actions{display:flex;gap:20px;justify-content:center;align-items:center;flex-wrap:wrap}
