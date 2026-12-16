@@ -174,6 +174,24 @@ export function homeMeta(): PageMeta {
   };
 }
 
+export function aiPhotoRestorationMeta(): PageMeta {
+  const canonical = absoluteUrl('/ai-photo-restoration');
+  const title = `AI Photo Restoration: Does It Still Look Like Them? | ${BRAND}`;
+  const description = 'Restore an old photo with AI. Compare the gaze, corners of the mouth, and face shape with the original to see if the person still looks like themselves.';
+  const h1 = 'AI Photo Restoration';
+  return {
+    title,
+    description,
+    canonical,
+    h1,
+    jsonLd: jsonGraph([
+      { '@type': 'WebPage', '@id': `${canonical}#webpage`, url: canonical, name: title, description },
+      { '@type': 'WebApplication', url: canonical, name: h1, applicationCategory: 'MultimediaApplication', operatingSystem: 'Web', description },
+      breadcrumb([{ name: 'Home', item: absoluteUrl('/') }, { name: h1, item: canonical }])
+    ])
+  };
+}
+
 export const RESTORE_PHOTO_GUIDE_HEADING = 'How to use RestorePhoto';
 
 export function restorePhotoGuideMeta(): PageMeta {
