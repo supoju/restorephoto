@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import worker, { createApp } from '../src/index.js';
 import { handleSiteEvents } from '../src/site-events.js';
 import { fixture } from './r10-sql-fixture.mjs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { DatabaseSync } from 'node:sqlite';
+import siteWorker from '../../site-worker/src/index.js';
 
 const origin = 'https://isolated.test';
 const endpoint = `${origin}/api/_site/events`;
@@ -16,6 +19,80 @@ function setup(t) {
   const env = { fpr_db: repo.db, PUBLIC_ORIGIN: origin, IP_HASH_HMAC_SECRET: 'isolated-test-only' };
   return { db, repo, one, env, send: (value, headers) => worker.fetch(post(value, headers), env) };
 }
+
+test('ordered migrations initialize an empty database and preserve 0018 rows through 0019', t => {
+  const directory = new URL('../migrations/', import.meta.url);
+  const names = readdirSync(directory).filter(name => name.endsWith('.sql')).sort();
+  const contract = '0019_shipsite_events_contract.sql';
+  assert.equal(names[names.indexOf(contract) - 1], '0018_shipsite_events.sql');
+  for (const populated of [false, true]) {
+    const db = new DatabaseSync(':memory:');
+    t.after(() => db.close());
+    for (const name of names) {
+      if (name === contract && populated) {
+        const insert = db.prepare('INSERT INTO shipsite_events(id,name,path,props,occurred_at,sid) VALUES(?,?,?,?,?,?)');
+        insert.run('evt_0123456789abcdef', 'task_start', '/', '{"retry":true}', '2026-01-02T03:04:05.678Z', '0123456789abcdef');
+        insert.run('evt_1123456789abcdef', 'export', '/', '{"lane":"cloud"}', '1700000000000', '');
+        insert.run('evt_2123456789abcdef', 'page_view', '/pricing', 'malformed', '2026-01-01 00:00:00', '');
+      }
+      db.exec('BEGIN;\n' + readFileSync(new URL(name, directory), 'utf8') + '\nCOMMIT;');
+    }
+    const columns = db.prepare('PRAGMA table_info(shipsite_events)').all();
+    assert.deepEqual(columns.map(c => c.name), ['id', 'name', 'path', 'props', 'occurred_at', 'sid']);
+    assert.ok(columns.every(c => c.type === 'TEXT'));
+    assert.equal(columns[0].pk, 1);
+    const rows = db.prepare('SELECT * FROM shipsite_events ORDER BY id').all();
+    assert.equal(rows.length, populated ? 3 : 0);
+    for (const row of rows) {
+      assert.equal(typeof JSON.parse(row.props), 'object');
+      assert.equal(new Date(row.occurred_at).toISOString(), row.occurred_at);
+    }
+    if (populated) {
+      assert.equal(rows[0].sid, '0123456789abcdef');
+      assert.equal(rows[0].props, '{"retry":true}');
+      assert.equal(rows[0].occurred_at, '2026-01-02T03:04:05.678Z');
+      assert.equal(rows[1].occurred_at, '2023-11-14T22:13:20.000Z');
+      assert.equal(rows[2].props, '{}');
+      assert.equal(db.prepare('SELECT props FROM shipsite_events_0019_originals WHERE id=?').get(rows[2].id).props, 'malformed');
+    }
+    assert.equal(db.prepare('PRAGMA foreign_key_check').all().length, 0);
+  }
+});
+
+test('both site bindings deliver exactly once to their existing API D1 contract without network access', async t => {
+  const network = t.mock.method(globalThis, 'fetch', () => { throw new Error('unexpected external fetch'); });
+  for (const [suffix, host, service, database, flags] of [
+    ['', 'https://restorephoto-staging.syaoyong.workers.dev', 'restorephoto-staging-api', 'restorephoto-staging-db', { staging_hold: 'true', public_indexing: 'false' }],
+    ['.production', 'https://restorephoto.org', 'restorephoto-api', 'restorephoto-prod-db', { public_indexing: 'true' }]
+  ]) {
+    const config = readFileSync(new URL(`../wrangler${suffix}.toml`, import.meta.url), 'utf8');
+    const site = readFileSync(new URL(`../../site-worker/wrangler${suffix}.toml`, import.meta.url), 'utf8');
+    assert.ok(config.includes(`name = "${service}"`));
+    assert.ok(site.includes(`service = "${service}"`));
+    assert.equal(config.match(/\[\[d1_databases\]\]/g)?.length, 1);
+    assert.ok(config.includes('binding = "fpr_db"'));
+    assert.ok(config.includes(`database_name = "${database}"`));
+    assert.ok(config.includes('migrations_dir = "migrations"'));
+    assert.ok(config.includes(`PUBLIC_ORIGIN = "${host}"`));
+    const { env, one } = setup(t);
+    let calls = 0;
+    const API = { fetch(request) { calls++; return worker.fetch(request, { ...env, PUBLIC_ORIGIN: host }); } };
+    const deliver = name => siteWorker.fetch(new Request(`${host}/api/_site/events`, {
+      method: 'POST', headers: { origin: host, 'sec-fetch-site': 'same-origin', 'content-type': 'application/json', 'x-shipsite-qa-visit': 'isolated-fixture' },
+      body: JSON.stringify({ name, path: '/', props: { lane: 'cloud' }, sid: '' })
+    }), { ...flags, API });
+    assert.equal((await deliver('task_start')).status, 200);
+    assert.equal(calls, 1);
+    assert.equal((await deliver('checkout_completed')).status, 400);
+    assert.equal(calls, 2);
+    assert.equal(one('SELECT count(*) AS n FROM shipsite_events').n, 1);
+    const row = one('SELECT id, name, path, props, occurred_at, sid FROM shipsite_events');
+    assert.equal(row.name, 'task_start');
+    assert.deepEqual(JSON.parse(row.props), { lane: 'cloud', probe: 1 });
+    assert.equal(row.sid, '');
+  }
+  assert.equal(network.mock.callCount(), 0);
+});
 
 test('public runtime accepts a single aggregate beacon without authentication and strips identifiers', async t => {
   const { send, one } = setup(t);

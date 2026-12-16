@@ -85,19 +85,22 @@ function analyticsSources(tags) {
   const images = [];
   if (tags?.ga4 || tags?.gtm) {
     scripts.push('https://www.googletagmanager.com');
-    connections.push('https://www.googletagmanager.com', 'https://*.google-analytics.com', 'https://analytics.google.com', 'https://region1.analytics.google.com');
-    images.push('https://www.googletagmanager.com', 'https://*.google-analytics.com');
+    const collectors = ['https://www.google-analytics.com', 'https://region1.google-analytics.com', 'https://analytics.google.com', 'https://region1.analytics.google.com'];
+    connections.push('https://www.googletagmanager.com', ...collectors);
+    images.push('https://www.googletagmanager.com', ...collectors);
   }
   if (tags?.clarity) {
-    scripts.push('https://*.clarity.ms');
-    connections.push('https://*.clarity.ms', 'https://c.bing.com');
-    images.push('https://*.clarity.ms', 'https://c.bing.com');
+    scripts.push('https://www.clarity.ms', 'https://scripts.clarity.ms');
+    // Clarity selects a regional collector at runtime. Restrict its wildcard
+    // to the vendor's collection domain, never executable script sources.
+    connections.push('https://www.clarity.ms', 'https://c.clarity.ms', 'https://*.clarity.ms', 'https://c.bing.com');
+    images.push('https://c.clarity.ms', 'https://*.clarity.ms', 'https://c.bing.com');
   }
   if (tags?.cloudflare) {
     scripts.push('https://static.cloudflareinsights.com');
     connections.push('https://cloudflareinsights.com');
   }
-  if (tags?.plausible?.src) {
+  if (tags?.plausible?.src && tags.plausible.domain) {
     try {
       const url = new URL(tags.plausible.src);
       if (url.protocol === 'https:' && !url.username && !url.password && /^[a-z0-9.-]+$/i.test(url.hostname)) {

@@ -25,7 +25,7 @@ test('anonymous entrance is sent once across remounts without leaking URL values
  installAnalytics()();installAnalytics()();
  expect(window.fetch).toHaveBeenCalledTimes(1);
  const [url,init]=win.fetch.mock.calls[0];expect(url).toBe('/api/_site/events');
- expect(init).toEqual(expect.objectContaining({method:'POST',mode:'same-origin',redirect:'error',keepalive:true,credentials:'omit'}));
+ expect(init).toEqual(expect.objectContaining({method:'POST',mode:'same-origin',redirect:'error',keepalive:true,credentials:'omit',referrerPolicy:'origin'}));
  expect(JSON.parse(init.body)).toEqual({name:'page_view',path:'/pricing',sid:'',props:{entrance:true,referrer:'www.google.com',utm_source:'chatgpt.com'}});
  expect(win.__shipsiteEvents).toEqual([{name:'page_view',path:'/pricing',at:expect.any(String)}]);
  expect(sessionStorage.length).toBe(0);expect(localStorage.length).toBe(0);

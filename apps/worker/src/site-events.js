@@ -9,7 +9,9 @@ const CAMPAIGN = /^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,79}$/;
 const MAX_BODY = 8192;
 const RATE_LIMIT = 120;
 const encoder = new TextEncoder();
-const localRateSecret = crypto.getRandomValues(new Uint8Array(32));
+// Workers disallow random generation during global-scope initialization.
+// Lazily initialize the isolate fallback only inside a request.
+let localRateSecret;
 const codeKeys = new Set(['reason', 'stage', 'where', 'offer_id', 'plan_id', 'plan', 'product', 'capability', 'operation', 'format', 'file_format', 'mode', 'location', 'destination', 'restoration_type', 'download_stage', 'auth_method', 'signup_location', 'tool_name']);
 const numberKeys = new Set(['duration_ms', 'retry_count', 'input_size', 'above_the_fold_time', 'megapixels']);
 const jobNumbers = new Set(['ms', 'dur_s', 'kbps', 'megapixels', 'width', 'height', 'input_mp']);
@@ -83,6 +85,7 @@ function cleanProps(name, input, sid, headers) {
     if (key === 'moment' && MOMENTS.has(value)) props.moment = value;
     if (key === 'variant' && typeof value === 'string' && value.length <= 120 && /^[a-z0-9_.-]+:[a-z0-9_.-]+(?:,[a-z0-9_.-]+:[a-z0-9_.-]+)*$/.test(value)) props.variant = value;
     if (key === 'input_format' && ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'].includes(value)) props.input_format = value;
+    if (key === 'lane' && jobEnums.lane.includes(value)) props.lane = value;
     if (!entrance || typeof value !== 'string') continue;
     if (key === 'referrer' && value.length <= 253 && /^(?:[a-z0-9-]+\.)+[a-z]{2,63}$/i.test(value)) props.referrer = value.toLowerCase();
     if (['utm_source', 'utm_medium', 'utm_campaign'].includes(key) && CAMPAIGN.test(value) && !/[0-9a-f]{16,}/i.test(value)) props[key] = value;
@@ -95,7 +98,8 @@ async function admit(store, request, secret, now) {
   const windowStart = Math.floor(now / 60000);
   const qa = request.headers.get('x-shipsite-qa-visit');
   const principal = qa !== null ? `qa:${qa.slice(0, 128)}` : `ip:${request.headers.get('cf-connecting-ip') || 'unknown'}`;
-  const key = await crypto.subtle.importKey('raw', secret ? encoder.encode(secret) : localRateSecret, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const material = secret ? encoder.encode(secret) : (localRateSecret ??= crypto.getRandomValues(new Uint8Array(32)));
+  const key = await crypto.subtle.importKey('raw', material, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   const digest = await crypto.subtle.sign('HMAC', key, encoder.encode(`site-events:${windowStart}:${principal}`));
   const bucket = hex(new Uint8Array(digest));
   const result = await store.run(`INSERT INTO shipsite_event_rate_windows(bucket, window_start, attempts) VALUES(?,?,1)
@@ -157,7 +161,7 @@ export async function handleSiteEvents(request, { store, ipHashSecret, now, publ
       VALUES(?,?,?,?,?,?) ON CONFLICT(id) DO NOTHING`, id, body.name, body.path, serialized, new Date(timestamp).toISOString(), sid);
     if (result?.success === false || !Number.isInteger(result?.meta?.changes)) return reply(503, 'DURABLE_ROUTE_UNAVAILABLE');
     if (result.meta.changes === 0) {
-      const prior = await store.first('SELECT name, path, props, sid FROM shipsite_events WHERE id=?', id);
+      const prior = await store.first('SELECT id, name, path, props, occurred_at, sid FROM shipsite_events WHERE id=?', id);
       if (!prior) return reply(503, 'DURABLE_ROUTE_UNAVAILABLE');
       if (prior.name !== body.name || prior.path !== body.path || prior.props !== serialized || prior.sid !== sid) return reply(409, 'IDEMPOTENCY_CONFLICT');
     }
