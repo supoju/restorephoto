@@ -277,8 +277,10 @@ test('production home permits configured analytics scripts and collection withou
   }));
   const scripts = directives.get('script-src');
   const connections = directives.get('connect-src');
-  for (const source of ["'self'", 'https://www.googletagmanager.com', 'https://*.clarity.ms', 'https://static.cloudflareinsights.com', plausible]) assert.ok(scripts.includes(source), source);
-  for (const source of ["'self'", 'https://*.google-analytics.com', 'https://*.clarity.ms', 'https://cloudflareinsights.com', plausible]) assert.ok(connections.includes(source), source);
+  for (const source of ["'self'", 'https://www.googletagmanager.com', 'https://www.clarity.ms', 'https://scripts.clarity.ms', 'https://static.cloudflareinsights.com', plausible]) assert.ok(scripts.includes(source), source);
+  for (const source of ["'self'", 'https://www.google-analytics.com', 'https://region1.google-analytics.com', 'https://www.googletagmanager.com', 'https://*.clarity.ms', 'https://cloudflareinsights.com', plausible]) assert.ok(connections.includes(source), source);
+  assert.ok(!scripts.some(source => source.includes('*')));
+  assert.ok(!connections.includes('https://*.google-analytics.com'));
   assert.ok(!scripts.includes('https://cloudflareinsights.com'));
   assert.ok(!connections.includes('https://static.cloudflareinsights.com'));
   for (const source of ['*', 'https:', "'unsafe-inline'", "'unsafe-eval'"]) {
@@ -325,7 +327,9 @@ test('production extends existing CSP without losing unrelated restrictions or i
   assert.ok(sources('connect-src').includes('https://api.example.org'));
   assert.ok(sources('connect-src').includes('https://cloudflareinsights.com'));
   assert.ok(sources('img-src').includes("'self'"));
-  assert.ok(sources('img-src').includes('https://*.google-analytics.com'));
+  assert.ok(sources('img-src').includes('https://www.google-analytics.com'));
+  assert.ok(sources('img-src').includes('https://region1.google-analytics.com'));
+  assert.ok(sources('img-src').includes('https://c.clarity.ms'));
   assert.deepEqual(sources('default-src'), ["'self'"]);
   assert.deepEqual(sources('object-src'), ["'none'"]);
   assert.deepEqual(sources('frame-ancestors'), ["'none'"]);

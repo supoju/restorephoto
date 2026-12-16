@@ -5,7 +5,7 @@ import { CATALOG_TIERS } from '@/lib/pricing-copy';
 import type siteConfig from '../../../../lib/site-config.json';
 
 export const GA_CONSENT_KEY = 'restorephoto-ga4-consent-v2';
-const PATHS = ['/examples','/guides','/guides/restorephoto','/how-to-unblur-a-photo','/restore-blurry-face-photo','/restore-old-family-photos','/guides/how-to-scan-old-photos','/guides/how-to-restore-old-photos','/tools/crop-rotate-photo','/restore-scratched-photos','/restore-faded-photos','/restore-old-wedding-photos','/','/pricing','/about','/faq','/privacy','/terms','/refund','/cookies','/contact','/auth/complete'];
+const PATHS = ['/examples','/guides','/guides/restorephoto','/how-to-unblur-a-photo','/ai-photo-restoration','/photo-quality-enhancer','/restore-blurry-face-photo','/restore-old-family-photos','/guides/how-to-scan-old-photos','/guides/how-to-restore-old-photos','/tools/crop-rotate-photo','/restore-scratched-photos','/restore-faded-photos','/restore-old-wedding-photos','/','/pricing','/about','/faq','/privacy','/terms','/refund','/cookies','/contact','/auth/complete'];
 const EVENTS = ['page_view','impression','cta_click','photo_upload_success','photo_flow_cancelled','tool_start','tool_submit','tool_complete','tool_error','tool_retry','result_download','signup_start','signup_complete','upgrade_click','checkout_start','checkout_error','billing_portal_open','task_start','task_complete','task_error','export','tool_job'];
 export type AnalyticsEvent = string;
 const ERROR_CODES = ['NETWORK_ERROR','BAD_RESPONSE','STATUS_UNCONFIRMED','UPLOAD_TOO_LARGE','EMPTY_FILE','UNSUPPORTED_MEDIA_TYPE','UPLOAD_REJECTED','NORMALIZER_INPUT_LIMIT','NORMALIZATION_CONSENT_REQUIRED','PROCESSING_UNAVAILABLE','INSUFFICIENT_CREDITS','TRIAL_EXHAUSTED','ASSET_EXPIRED','DOWNLOAD_FAILED','AUTH_REQUIRED','SESSION_REQUIRED','PROVIDER_ERROR','PROVIDER_TIMEOUT','MODERATION_REJECTED','OUTPUT_MODERATION_REJECTED'];
@@ -93,8 +93,13 @@ function claim(key:string) {
   return true;
 }
 function enabled() {
-  return process.env.NEXT_PUBLIC_BUILD_ENV === 'production' && typeof window !== 'undefined' &&
-    typeof document !== 'undefined' && w().navigator.globalPrivacyControl !== true && safePath() !== '/404' && !safePath().startsWith('/auth/');
+  if (typeof window === 'undefined' || typeof document === 'undefined') return false;
+  // The staging site has an isolated API binding for this endpoint only.
+  // Never send from arbitrary previews or enable third-party SDKs there.
+  const production = process.env.NEXT_PUBLIC_BUILD_ENV === 'production';
+  const staging = location.origin === 'https://restorephoto-staging.syaoyong.workers.dev';
+  return (production || staging) && w().navigator.globalPrivacyControl !== true &&
+    safePath() !== '/404' && !safePath().startsWith('/auth/');
 }
 function pageProps() {
   const referrer = coarseReferrer(document.referrer);
@@ -114,8 +119,10 @@ function post(name:string, props:Record<string,unknown>) {
     }
     if (typeof window.fetch !== 'function') return false;
     // No authenticated API wrapper: a 401 must never replay this POST.
+    // An origin-only referrer retains the browser's same-origin POST Origin
+    // without forwarding page queries, fragments or authorization codes.
     void window.fetch('/api/_site/events',{method:'POST',mode:'same-origin',redirect:'error',credentials:'omit',
-      referrerPolicy:'no-referrer',keepalive:true,headers:{'content-type':'application/json'},body:payload}).catch(() => {});
+      referrerPolicy:'origin',keepalive:true,headers:{'content-type':'application/json'},body:payload}).catch(() => {});
     return true;
   } catch { return false; }
 }
@@ -143,6 +150,7 @@ export function track(event:AnalyticsEvent,input:Record<string,unknown>={},onceK
   const props = event === 'page_view' ? pageProps() : safeParams(event,input);
   if (onceKey && !claim(`${event}:${onceKey}`)) return false;
   const sent = siteEvent && post(event,props);
+  if (process.env.NEXT_PUBLIC_BUILD_ENV !== 'production') return sent;
   const ga = google(event,props);
   const plausible = trackPlausibleFlow(event,{...input,...props});
   if (siteEvent && w().__fprClarityActive && typeof w().clarity === 'function') {
@@ -169,7 +177,7 @@ export function createJobMeasurement(lane:'device'|'cloud') {
     track('tool_job',{...facts,next:action});
   }
   function start(mime?:string,retry=false,pixels?:number) {
-    if (!enabled()) return;
+    if (!enabled() || started !== null) return;
     next(retry ? 'retry' : 'another');
     started = Date.now();
     format = mime?.split('/')[1];
@@ -221,6 +229,7 @@ export function installAnalytics() {
     track('page_view');
     if (hasAnalyticsConsent() && w().__fprGaReady) w().__fprGaPageSent = true;
   }
+  if (process.env.NEXT_PUBLIC_BUILD_ENV !== 'production') return () => {};
   let observer:IntersectionObserver | null = null;
   const impression = () => {
     if (w().__fprGaImpressionSent || document.visibilityState !== 'visible') return;
