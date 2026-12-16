@@ -2,7 +2,7 @@ import siteConfig from '../../../lib/site-config.json' with { type: 'json' };
 
 // RestorePhoto site edge: the sole production indexing release layer.
 // Static HTML remains noindex. Only the explicit string flag, canonical HTTPS
-// origin, nine public paths, and a successful HTML response permit indexing.
+// origin, registered public paths, and a successful HTML response permit indexing.
 // API forwarding takes precedence and preserves the original Request and every
 // response field except X-Robots-Tag. No external proxy or CORS fallback.
 // Canonical site redirects, dynamic robots/sitemap, and hard HTML 404s run before
@@ -47,7 +47,8 @@ function addHtmlSecurityHeaders(headers) {
  * override the staging hold.
  */
 const UNBLUR_GUIDE = '/how-to-unblur-a-photo';
-const PUBLIC_PATHS = ['/', '/pricing/', '/about/', '/contact/', '/privacy/', '/terms/', '/refund/', '/cookies/', '/faq/', '/examples/', '/guides/', UNBLUR_GUIDE, '/restore-blurry-face-photo/', '/restore-old-family-photos/', '/guides/how-to-scan-old-photos/', '/guides/how-to-restore-old-photos/', '/guides/restorephoto/', '/tools/crop-rotate-photo/', '/restore-scratched-photos/', '/restore-faded-photos/', '/restore-old-wedding-photos/'];
+const AI_PHOTO_RESTORATION = '/ai-photo-restoration';
+const PUBLIC_PATHS = ['/', '/pricing/', '/about/', '/contact/', '/privacy/', '/terms/', '/refund/', '/cookies/', '/faq/', '/examples/', '/guides/', UNBLUR_GUIDE, AI_PHOTO_RESTORATION, '/restore-blurry-face-photo/', '/restore-old-family-photos/', '/guides/how-to-scan-old-photos/', '/guides/how-to-restore-old-photos/', '/guides/restorephoto/', '/tools/crop-rotate-photo/', '/restore-scratched-photos/', '/restore-faded-photos/', '/restore-old-wedding-photos/'];
 const HTML_PATHS = new Set([...PUBLIC_PATHS, '/auth/complete/']);
 const ORIGIN = 'https://restorephoto.org';
 const PRODUCTION_HOSTS = new Set(['restorephoto.org', 'www.restorephoto.org']);
@@ -294,12 +295,12 @@ export default {
       return request.method === 'HEAD' ? new Response(null, response) : response;
     };
     if (['/404', '/404.html', '/404/'].includes(path)) return notFound();
-    // The guide has a slashless public canonical, but its prerendered asset
-    // is a directory index. Resolve it internally to avoid an ASSETS redirect.
+    // Slashless HTML canonicals still use prerendered directory indexes.
+    // Resolve them internally to avoid an ASSETS redirect.
     let assetRequest = request;
-    if (path === UNBLUR_GUIDE) {
+    if (HTML_PATHS.has(path) && !path.endsWith('/')) {
       const assetUrl = new URL(url);
-      assetUrl.pathname = `${UNBLUR_GUIDE}/`;
+      assetUrl.pathname = `${path}/`;
       assetRequest = new Request(assetUrl, request);
     }
     const assetResponse = await env.ASSETS.fetch(assetRequest);

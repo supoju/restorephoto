@@ -21,6 +21,7 @@ import { HomePage } from '@/pages/Home';
 import { GrowthPage } from '@/pages/Growth';
 import { RestorePhotoGuide } from '@/pages/RestorePhotoGuide';
 import { HowToUnblurPhoto } from '@/pages/HowToUnblurPhoto';
+import { AiPhotoRestoration } from '@/pages/AiPhotoRestoration';
 import { ScenarioPage } from '@/pages/Scenario';
 import { scenarioMeta } from '@/lib/scenario-content';
 import { growthMeta } from '@/lib/growth-content';
@@ -38,6 +39,7 @@ import {
   homeMeta,
   restorePhotoGuideMeta,
   howToUnblurPhotoMeta,
+  aiPhotoRestorationMeta,
   pricingMeta,
   privacyMeta,
   termsMeta,
@@ -66,6 +68,7 @@ const ROUTES: Record<string, RouteRender> = {
   '/guides': { meta: growthMeta('/guides'), body: () => <GrowthPage path="/guides" />, robots: 'noindex,follow' },
   '/guides/restorephoto': { meta: restorePhotoGuideMeta(), body: () => <RestorePhotoGuide />, robots: 'noindex,follow' },
   '/how-to-unblur-a-photo': { meta: howToUnblurPhotoMeta(), body: () => <HowToUnblurPhoto />, robots: 'noindex,follow' },
+  '/ai-photo-restoration': { meta: aiPhotoRestorationMeta(), body: () => <AiPhotoRestoration />, robots: 'noindex,follow' },
   '/restore-blurry-face-photo': { meta: growthMeta('/restore-blurry-face-photo'), body: () => <GrowthPage path="/restore-blurry-face-photo" />, robots: 'noindex,follow' },
   '/restore-old-family-photos': { meta: growthMeta('/restore-old-family-photos'), body: () => <GrowthPage path="/restore-old-family-photos" />, robots: 'noindex,follow' },
   '/guides/how-to-scan-old-photos': { meta: growthMeta('/guides/how-to-scan-old-photos'), body: () => <GrowthPage path="/guides/how-to-scan-old-photos" />, robots: 'noindex,follow' },
