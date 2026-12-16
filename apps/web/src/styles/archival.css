@@ -912,6 +912,49 @@ body {
  .cookie-banner { padding:12px 16px; }
  .cookie-banner .cookie-actions { gap:8px; }
 }
+/* Keep the unblur guide's introduction and steps on one reading axis. */
+.how-to-unblur-photo .growth-hero,
+.how-to-unblur-photo .growth-copy {
+  max-width: 42rem;
+  margin-inline: auto;
+  overflow-wrap: anywhere;
+}
+.how-to-unblur-photo .growth-hero { padding-bottom: var(--archival-space-md); }
+.how-to-unblur-photo .growth-hero nav { margin-bottom: var(--archival-space-sm); }
+.how-to-unblur-photo .growth-hero nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  max-width: 100%;
+}
+.how-to-unblur-photo .growth-copy {
+  border-top: 1px solid var(--archival-border-outline-variant);
+  scroll-margin-top: 160px;
+}
+.how-to-unblur-photo :is(h1, h2) { text-wrap: balance; }
+.how-to-unblur-photo .growth-copy li + li { margin-top: var(--archival-space-md); }
+.how-to-unblur-photo .growth-copy li::marker {
+  color: var(--archival-accent-coral-soft);
+  font-weight: 600;
+}
+.how-to-unblur-photo a:focus-visible {
+  outline: 2px solid var(--archival-accent-coral-soft);
+  outline-offset: var(--archival-space-xs);
+}
+@media (max-width: 600px) {
+  .how-to-unblur-photo .growth-copy h2 { font-size: 1.5rem; }
+  .how-to-unblur-photo .growth-copy { line-height: 1.65; }
+  .how-to-unblur-photo .growth-jump {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--archival-space-sm);
+  }
+  .how-to-unblur-photo .growth-jump a {
+    justify-content: center;
+    padding-inline: var(--archival-space-sm);
+    text-align: center;
+  }
+}
 /* Private old-photo model comparison, never a live uploader. */
 .old-photo-preview { padding-top:24px; margin:32px auto; border-top:1px solid #594133; scroll-margin-top:160px; }
 .preview-notice { padding:24px; border:1px solid #97775f; border-radius:12px; background:#281e17; line-height:1.65; }

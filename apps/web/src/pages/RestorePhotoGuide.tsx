@@ -18,6 +18,7 @@ export function OldPhotoRestorationGuide() {
         <h2 id="old-photo-prepare">1. Protect and digitize the original</h2>
         <p>The safest way to restore old photos is to work on a digital copy, not the paper. Use a flatbed scanner for a loose, stable print. If a photo is stuck in an album, don’t peel it off or press the binding flat. If the page can be supported safely, photograph it from directly above in even, indirect light without flash. Keep the entire print in frame and put the original back in safe storage. See the <a href="/guides/how-to-scan-old-photos/">guide to scanning old photos</a> for more preparation tips.</p>
         <p>Before uploading, open the digital copy and check for glare from lights or windows. Zoom in to make sure faces and fine details look sharp, then check all four edges for accidental cropping. If glare hides details, the copy is blurry, or part of the print is cut off, scan or photograph it again.</p>
+        <p>If the new copy still looks soft, see <a href="/how-to-unblur-a-photo">how to unblur a photo</a> to tell a scanning problem from motion blur, missed focus or compression before you sharpen it.</p>
       </section>
       <section className="growth-copy" aria-labelledby="old-photo-copy">
         <h2 id="old-photo-copy">2. Make a separate working copy</h2>

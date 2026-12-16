@@ -10,6 +10,7 @@ import { Layout } from '@/components/Layout';
 import { HomePage } from '@/pages/Home';
 import { GrowthPage } from '@/pages/Growth';
 import { RestorePhotoGuide } from '@/pages/RestorePhotoGuide';
+import { HowToUnblurPhoto } from '@/pages/HowToUnblurPhoto';
 import { ScenarioPage } from '@/pages/Scenario';
 import { scenarioMeta } from '@/lib/scenario-content';
 import { growthMeta } from '@/lib/growth-content';
@@ -26,6 +27,7 @@ import { PhotoPreparationPage } from '@/pages/PhotoPreparation';
 import {
   homeMeta,
   restorePhotoGuideMeta,
+  howToUnblurPhotoMeta,
   pricingMeta,
   privacyMeta,
   termsMeta,
@@ -54,6 +56,7 @@ const ROUTES: Record<string, RouteDef> = {
   '/examples': { body: () => <GrowthPage path="/examples" />, jsonLd: growthMeta('/examples').jsonLd },
   '/guides': { body: () => <GrowthPage path="/guides" />, jsonLd: growthMeta('/guides').jsonLd },
   '/guides/restorephoto': { body: () => <RestorePhotoGuide />, jsonLd: restorePhotoGuideMeta().jsonLd },
+  '/how-to-unblur-a-photo': { body: () => <HowToUnblurPhoto />, jsonLd: howToUnblurPhotoMeta().jsonLd },
   '/restore-blurry-face-photo': { body: () => <GrowthPage path="/restore-blurry-face-photo" />, jsonLd: growthMeta('/restore-blurry-face-photo').jsonLd },
   '/restore-old-family-photos': { body: () => <GrowthPage path="/restore-old-family-photos" />, jsonLd: growthMeta('/restore-old-family-photos').jsonLd },
   '/guides/how-to-scan-old-photos': { body: () => <GrowthPage path="/guides/how-to-scan-old-photos" />, jsonLd: growthMeta('/guides/how-to-scan-old-photos').jsonLd },
