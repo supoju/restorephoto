@@ -67,6 +67,50 @@ test('error aliases and unknown HTML are hard 404 even with an ASSETS SPA fallba
   }
 });
 
+test('unblur guide retains its canonical and content while indexing follows the production gate', async () => {
+  const route = '/how-to-unblur-a-photo';
+  const canonical = `https://restorephoto.org${route}`;
+  const guide = `<!doctype html><html><head><title>How to Unblur a Photo | RestorePhoto</title><link rel="canonical" href="${canonical}"><meta name="robots" content="noindex,follow"></head><body><article class="growth-page how-to-unblur-photo"><h1>How to Unblur a Photo</h1><section id="motion-blur"><h2>Trailing or doubled edges: motion blur</h2></section><section id="missed-focus"><a href="/restore-blurry-face-photo/">try Face Enhancer for a blurry portrait</a></section></article></body></html>`;
+  for (const [origin, flags, directive] of [
+    ['https://restorephoto.org', { public_indexing: 'true' }, 'index,follow'],
+    ['https://restorephoto-staging.syaoyong.workers.dev', { public_indexing: 'false', staging_hold: 'true' }, 'noindex,follow'],
+    ['https://preview.workers.dev', { public_indexing: 'true' }, 'noindex,follow'],
+    ['https://restorephoto.org', { public_indexing: 'true', staging_hold: 'true' }, 'noindex,follow']
+  ]) {
+    for (const exactOnly of [false, true]) {
+      const ASSETS = { async fetch(req) {
+        const path = new URL(req.url).pathname;
+        if (exactOnly && path === `${route}/`) return new Response(null, { status: 404 });
+        assert.equal(path, exactOnly ? `${route}/index.html` : `${route}/`);
+        return new Response(guide, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=0, must-revalidate', 'x-robots-tag': 'noindex,follow', etag: '"static-guide"' } });
+      } };
+      const res = await worker.fetch(new Request(`${origin}${route}`), { ...flags, ASSETS });
+      assert.equal(res.status, 200);
+      assert.equal(res.headers.get('x-robots-tag'), directive);
+      assert.equal(res.headers.get('cache-control'), 'public, max-age=0, must-revalidate');
+      assert.equal(res.headers.get('etag'), null);
+      const dom = new JSDOM(await res.text());
+      const doc = dom.window.document;
+      assert.equal(doc.title, 'How to Unblur a Photo | RestorePhoto');
+      assert.equal(doc.querySelector('article.how-to-unblur-photo h1').textContent, 'How to Unblur a Photo');
+      assert.equal(doc.querySelector('#motion-blur h2').textContent, 'Trailing or doubled edges: motion blur');
+      assert.equal(doc.querySelector('#missed-focus a').getAttribute('href'), '/restore-blurry-face-photo/');
+      assert.deepEqual([...doc.querySelectorAll('link[rel="canonical"]')].map(n => n.href), [canonical]);
+      assert.deepEqual([...doc.querySelectorAll('meta[name="robots"]')].map(n => n.content), [directive]);
+      dom.window.close();
+    }
+    for (const status of [404, 503]) {
+      const res = await worker.fetch(new Request(`${origin}${route}`), { ...flags, ASSETS: assets(html, status) });
+      assert.equal(res.status, status);
+      assert.equal(res.headers.get('cache-control'), 'no-store');
+      assert.match(res.headers.get('x-robots-tag'), /^noindex/);
+      const dom = new JSDOM(await res.text());
+      assert.match(dom.window.document.querySelector('meta[name="robots"]').content, /^noindex/);
+      dom.window.close();
+    }
+  }
+});
+
 test('known HTML failures stay failclosed and resource MIME/cache/security stay intact', async () => {
   for (const status of [404, 500, 503]) {
     const res = await worker.fetch(new Request('https://restorephoto.org/pricing/'), { public_indexing: 'true', ASSETS: assets(html, status) });
