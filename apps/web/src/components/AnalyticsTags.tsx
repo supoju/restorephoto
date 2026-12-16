@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from 'react';
-import type siteConfig from '../../../../lib/site-config.json';
+import type SiteConfig from '../../../../lib/site-config.json';
 import { configurePlausible, installClarityConsent } from '@/lib/analytics-head';
 import { gaPageConfig } from '@/lib/analytics';
 
@@ -10,7 +10,7 @@ type Tags = {
   clarity?: string;
   gtm?: string;
   cloudflare?: string;
-  plausible?: { src: string; domain: string };
+  plausible?: { src?: string; domain?: string };
 };
 type Clarity = ((...args: unknown[]) => void) & { q?: IArguments[] };
 type AnalyticsWindow = Window & {
@@ -22,10 +22,11 @@ type AnalyticsWindow = Window & {
 export function AnalyticsTags() {
   useEffect(() => {
     if (process.env.NEXT_PUBLIC_BUILD_ENV !== 'production') return;
-    // The conditional require is eliminated from isolated client builds.
-    const analyticsTags: Tags | undefined = (require('../../../../lib/site-config.json') as typeof siteConfig).analyticsTags;
+    // Keep the settings out of isolated bundles by reading them after the build gate.
+    const siteConfig = require('../../../../lib/site-config.json') as typeof SiteConfig;
+    const analyticsTags: Tags | undefined = siteConfig.analyticsTags;
     if (!analyticsTags) return;
-    const { ga4, clarity, gtm, plausible } = analyticsTags;
+    const { ga4, clarity, gtm, cloudflare, plausible } = analyticsTags;
     const w = window as AnalyticsWindow;
     const loaded = (vendor: keyof Tags, src: string) =>
       Boolean(document.head.querySelector(`script[data-site-analytics="${vendor}"]`)) ||
@@ -80,11 +81,11 @@ export function AnalyticsTags() {
       }
     }
 
-    if (analyticsTags.cloudflare) {
+    if (cloudflare) {
       const src = 'https://static.cloudflareinsights.com/beacon.min.js';
       if (!loaded('cloudflare', src)) {
         const script = create('cloudflare', src);
-        script.setAttribute('data-cf-beacon', JSON.stringify({ token: analyticsTags.cloudflare }));
+        script.setAttribute('data-cf-beacon', JSON.stringify({ token: cloudflare }));
         document.head.appendChild(script);
       }
     }
