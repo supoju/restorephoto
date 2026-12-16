@@ -54,8 +54,8 @@ const PRODUCTION_HOSTS = new Set(['restorephoto.org', 'www.restorephoto.org']);
 
 // Match the production Wrangler routes AND its explicit runtime flag. Never
 // infer the environment from a binding's presence or forwarded request headers.
-// A staging hold overrides a conflicting production flag. No isolated preview
-// binding is declared, so preview and unknown hosts must fail closed.
+// A staging hold overrides a conflicting production flag. Staging has its own
+// service binding and may forward only the explicitly gated event endpoint.
 function canForwardToProduction(url, env) {
   return (url.protocol === 'https:' || url.protocol === 'http:')
     && PRODUCTION_HOSTS.has(url.host)
@@ -63,8 +63,18 @@ function canForwardToProduction(url, env) {
     && env.staging_hold === undefined;
 }
 
+function canForwardStagingEvent(request, url, env) {
+  // Exact staging site origin and both standalone Wrangler flags are required.
+  // Never use request headers, an external URL or a production fallback.
+  return request.method === 'POST'
+    && url.pathname === '/api/_site/events'
+    && url.origin === 'https://restorephoto-staging.syaoyong.workers.dev'
+    && env.staging_hold === 'true'
+    && env.public_indexing === 'false';
+}
+
 function publicIndexing(url, env) {
-  return env.public_indexing === 'true' && url.origin === ORIGIN;
+  return env.public_indexing === 'true' && env.staging_hold === undefined && url.origin === ORIGIN;
 }
 
 function analyticsSources(tags) {
@@ -73,13 +83,13 @@ function analyticsSources(tags) {
   const images = [];
   if (tags?.ga4 || tags?.gtm) {
     scripts.push('https://www.googletagmanager.com');
-    connections.push('https://www.googletagmanager.com', 'https://*.google-analytics.com');
+    connections.push('https://www.googletagmanager.com', 'https://*.google-analytics.com', 'https://analytics.google.com', 'https://region1.analytics.google.com');
     images.push('https://www.googletagmanager.com', 'https://*.google-analytics.com');
   }
   if (tags?.clarity) {
     scripts.push('https://*.clarity.ms');
-    connections.push('https://*.clarity.ms');
-    images.push('https://*.clarity.ms');
+    connections.push('https://*.clarity.ms', 'https://c.bing.com');
+    images.push('https://*.clarity.ms', 'https://c.bing.com');
   }
   if (tags?.cloudflare) {
     scripts.push('https://static.cloudflareinsights.com');
@@ -224,7 +234,8 @@ export default {
     //    serving assets. Never fall back to a network URL or static HTML.
     //    Authorized requests retain their original method, headers and body.
     if (isApiPath(path)) {
-      if (!canForwardToProduction(url, env) || typeof env.API?.fetch !== 'function') {
+      const authorized = canForwardToProduction(url, env) || canForwardStagingEvent(request, url, env);
+      if (!authorized || typeof env.API?.fetch !== 'function') {
         return new Response(
           JSON.stringify({ error: { code: 'API_BINDING_UNAVAILABLE', message: 'Service binding is not configured' } }),
           { status: 503, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'X-Robots-Tag': 'noindex' } }

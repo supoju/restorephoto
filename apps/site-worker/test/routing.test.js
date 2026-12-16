@@ -188,6 +188,44 @@ test('production API root and subpaths forward exactly once with method, query, 
   }
 });
 
+test('only the configured staging event POST can use the isolated staging service', async t => {
+  const staging = 'https://restorephoto-staging.syaoyong.workers.dev';
+  const config = await readFile(new URL('../wrangler.toml', import.meta.url), 'utf8');
+  const production = await readFile(new URL('../wrangler.production.toml', import.meta.url), 'utf8');
+  assert.match(config, /binding = "API"\s+service = "restorephoto-staging-api"/);
+  assert.match(production, /binding = "API"\s+service = "restorephoto-api"/);
+  const network = t.mock.method(globalThis, 'fetch', () => { throw new Error('no network fallback'); });
+  const value = { name: 'task_start', path: '/', props: { probe: 1 }, sid: '' };
+  const request = new Request(`${staging}/api/_site/events`, { method: 'POST', headers: { origin: staging, 'content-type': 'application/json' }, body: JSON.stringify(value) });
+  let calls = 0;
+  const env = { staging_hold: 'true', public_indexing: 'false', API: { async fetch(actual) {
+    calls++;
+    assert.equal(actual, request);
+    assert.deepEqual(await actual.json(), value);
+    return Response.json({ ok: true }, { headers: { 'cache-control': 'no-store' } });
+  } } };
+  const response = await worker.fetch(request, env);
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { ok: true });
+  assert.equal(response.headers.get('x-robots-tag'), 'noindex');
+  assert.equal(response.headers.get('cache-control'), 'no-store');
+  for (const [url, flags, method] of [
+    [`${staging}/api/_site/events`, { public_indexing: 'true' }, 'POST'],
+    [`${staging}/api/_site/events`, { staging_hold: undefined }, 'POST'],
+    [`${staging}/api/_site/events`, { API: undefined }, 'POST'],
+    [`${staging}/api/_site/events`, {}, 'GET'],
+    [`${staging}/api/session/start`, {}, 'POST'],
+    [`${staging}/api/uploads/prepare`, {}, 'POST'],
+    ['https://preview.workers.dev/api/_site/events', {}, 'POST'],
+    ['https://restorephoto.org/api/_site/events', {}, 'POST']
+  ]) {
+    const refused = await worker.fetch(new Request(url, { method }), { ...env, ...flags });
+    assert.equal(refused.status, 503, url);
+  }
+  assert.equal(calls, 1);
+  assert.equal(network.mock.callCount(), 0);
+});
+
 test('production enables exact string flag without enabling preview endpoints', async () => {
   const config = await readFile(new URL('../wrangler.production.toml', import.meta.url), 'utf8');
   for (const line of ['public_indexing = "true"', 'workers_dev = false', 'preview_urls = false', 'run_worker_first = true', 'not_found_handling = "none"']) assert.ok(config.includes(line), line);

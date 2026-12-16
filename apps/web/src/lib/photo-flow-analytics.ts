@@ -4,6 +4,11 @@ import {generateIdempotencyKey} from '@/lib/api-client';
 export const PLAUSIBLE_FLOW_CONSENT_KEY='restorephoto-plausible-flow-consent-v1';
 export const FLOW_SCHEMA:Record<string,Record<string,string[]>>={
  tool_start:{},tool_submit:{},photo_upload_success:{},tool_complete:{},
+ task_start:{lane:['device','cloud']},task_complete:{lane:['device','cloud']},
+ task_error:{lane:['device','cloud'],reason:['unsupported_format','file_too_large','empty_file','upload_rejected','timeout','rate_limited','provider_error','result_unavailable','network_error','invalid_response','moderation_rejected','auth_required','quota_exhausted','service_unavailable','unknown']},
+ export:{lane:['device','cloud'],file_format:['jpg','jpeg','png','webp']},
+ cta_click:{moment:['wait','limit','result','export','return','page']},
+ tool_job:{lane:['device','cloud'],outcome:['ok','error','stopped'],next:['play','download','adjust','retry','another','leave']},
  result_download:{download_stage:['clicked']},
  tool_error:{stage:['validation','upload','processing','result_fetch','download'],reason:['unsupported_format','file_too_large','empty_file','upload_rejected','timeout','rate_limited','provider_error','result_unavailable','network_error','invalid_response','moderation_rejected','auth_required','quota_exhausted','service_unavailable','unknown']},
  photo_flow_cancelled:{stage:['upload','processing']},

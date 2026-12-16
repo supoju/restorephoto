@@ -26,6 +26,7 @@ export function installClarityConsent(w: Window & { clarity?: (...args: unknown[
   };
   const stop = () => {
     stopped = true;
+    (w as Window & { __fprClarityActive?: boolean }).__fprClarityActive = false;
     revision++;
     if (started && w.clarity) {
       w.clarity('consentv2', { ad_Storage: 'denied', analytics_Storage: 'denied' });
@@ -42,6 +43,7 @@ export function installClarityConsent(w: Window & { clarity?: (...args: unknown[
     } catch { return; }
     started = true;
     load();
+    (w as Window & { __fprClarityActive?: boolean }).__fprClarityActive = true;
   };
   const sync = () => {
     if ((navigator as Navigator & { globalPrivacyControl?: boolean }).globalPrivacyControl === true) stop();
