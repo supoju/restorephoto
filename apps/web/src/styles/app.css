@@ -1244,6 +1244,41 @@ button.hero-cta-primary[aria-disabled="true"] {
 .home-restoration .restoration-hero .upload-tool-resume,.home-restoration .restoration-hero .restoration-quote{text-align:left}
 @media(max-width:600px){.home-restoration .restoration-hero .archival-upload-card{padding:14px 12px}.home-restoration .home-photo-actions .archival-hero-cta{width:100%}.home-restoration .home-photo-preview img{max-height:220px}}
 .home-archival #restore-photo{scroll-margin-top:90px}
+
+/* AI Photo Restoration: keep the shared picker above the likeness checklist. */
+.ai-photo-restoration .ai-restoration-intro {
+  max-width: 54ch;
+  margin: 0 auto 12px;
+  color: var(--archival-text-primary);
+  font-size: 17px;
+  line-height: 1.5;
+  text-wrap: balance;
+}
+.ai-photo-restoration .ai-restoration-formats {
+  margin: 12px 0 0;
+  color: var(--archival-text-muted);
+  font-size: 14px;
+}
+.ai-photo-restoration .archival-how > li,
+.ai-photo-restoration .upload-tool,
+.ai-photo-restoration .upload-tool-actions > * {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.ai-photo-restoration .upload-tool-actions > * {
+  white-space: normal;
+}
+@media (max-width: 800px) {
+  .ai-photo-restoration .ai-restoration-intro { font-size: 15px; margin-bottom: 8px; }
+  .ai-photo-restoration .home-shell > .archival-section { padding: 28px 0; }
+  .ai-photo-restoration .archival-how > li { padding: 16px; }
+}
+@media (max-width: 360px) {
+  .archival-shell[data-current-path="/ai-photo-restoration"] .site-header-inner { padding-inline: 10px; }
+  .archival-shell[data-current-path="/ai-photo-restoration"] .site-nav-list { flex-wrap: wrap; }
+  .archival-shell[data-current-path="/ai-photo-restoration"] .nav-top-item { min-width: max-content; }
+}
 @media(max-width:899px){.home-archival .photo-example-gallery{order:-1}.home-archival #restore-photo{scroll-margin-top:140px}}
 .home-archival .upload-tool-processing{border:1px solid #59413c;border-radius:10px;padding:10px 14px;margin:12px 0}
 .home-archival .upload-tool-processing label{display:flex;align-items:center;gap:8px;min-height:44px;flex-wrap:wrap}
