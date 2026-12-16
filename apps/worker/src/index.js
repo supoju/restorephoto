@@ -2,6 +2,7 @@ import { ALL_CREDIT_PLAN_CATALOG, RESTORATION_PLAN_CATALOG, PAID_PROCESSING_LONG
 export { FalCodeFormerAdapter, FalAdapterError, createDeterministicMockTransport, mapFalError, mapFalState, FAL_CODEFORMER_INPUT_FIELDS } from './fal-codeformer.js';
 import { FalCodeFormerAdapter } from './fal-codeformer.js';
 import { D1Repository, STRIPE_PROCESSING_LEASE_SECONDS } from './store/d1.js';
+import { handleSiteEvents } from './site-events.js';
 import { enqueueJob } from './queue/producer.js';
 import { protectiveGuard as runtimeProtectiveGuard } from './protective-guard.js';
 import { R2PrivateStore } from './store/r2.js';
@@ -428,6 +429,11 @@ export function createApp({ store = new MemoryStore(), providerEnabled = false, 
   async function fetch(request) {
     const rid = request.headers.get('x-request-id') || crypto.randomUUID();
     const url = new URL(request.url); const path = url.pathname.replace(/^\/api/, '');
+    // Measurement has no dependency on a sign-in session or provider readiness.
+    // runtimeComponents supplies the environment's existing fpr_db repository.
+    if (url.pathname === '/api/_site/events') {
+      return handleSiteEvents(request, { store, ipHashSecret, now, publicOrigin: googleEnv.PUBLIC_ORIGIN });
+    }
     if (request.method === 'GET' && (url.pathname === '/healthz' || url.pathname === '/api/healthz')) return json({ ok: true });
     if (request.method === 'GET' && url.pathname === '/api/public-catalog') {
       const budgetAvailable = operatingPolicy === undefined || Boolean(operatingPolicy && await store.operatingSalesAvailable?.(operatingPolicy,24));
