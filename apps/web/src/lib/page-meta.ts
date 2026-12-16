@@ -206,6 +206,23 @@ export function aiPhotoRestorationMeta(): PageMeta {
   };
 }
 
+export function photoQualityEnhancerMeta(): PageMeta {
+  const canonical = absoluteUrl('/photo-quality-enhancer');
+  const h1 = 'Photo Quality Enhancer';
+  const title = `${h1} – Choose the Right Tool | ${BRAND}`;
+  const description = 'Preview your photo and choose Old Photo Restoration if the whole photo looks faded, or Face Enhancer if a recognizable face looks blurry.';
+  return {
+    title,
+    description,
+    canonical,
+    h1,
+    jsonLd: jsonGraph([
+      { '@type': 'WebPage', '@id': canonical, url: canonical, name: title, description },
+      breadcrumb([{ name: 'Home', item: absoluteUrl('/') }, { name: h1, item: canonical }])
+    ])
+  };
+}
+
 export function howToUnblurPhotoMeta(): PageMeta {
   const canonical = absoluteUrl('/how-to-unblur-a-photo');
   const h1 = 'How to Unblur a Photo';
