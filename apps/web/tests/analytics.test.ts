@@ -5,9 +5,43 @@ import {AnalyticsTags} from '@/components/AnalyticsTags';
 import siteConfig from '../../../lib/site-config.json';
 const oldBuildEnv=process.env.NEXT_PUBLIC_BUILD_ENV;
 const win=window as any;
+const originalFetch=window.fetch;
+beforeEach(()=>{window.fetch=jest.fn(async()=>({ok:true,status:202}) as Response);delete win.__fprSitePageSent;delete win.__shipsiteEvents;});
+afterEach(()=>{window.fetch=originalFetch;delete win.__fprSitePageSent;delete win.__shipsiteEvents;});
 beforeEach(()=>{win.__fprAnalyticsTest=true;process.env.NEXT_PUBLIC_BUILD_ENV='production';localStorage.clear();sessionStorage.clear();for(const k of ['__fprGaReady','__fprGaInitialized','__fprGaPageSent','__fprGaImpressionSent','dataLayer','gtag'])delete win[k];document.querySelectorAll('[data-site-analytics]').forEach(e=>e.remove());history.replaceState({},'', '/');Object.defineProperty(document,'referrer',{value:'https://www.google.com/search?q=private',configurable:true});Object.defineProperty(navigator,'globalPrivacyControl',{value:false,configurable:true});});
 afterEach(()=>{delete win.__fprAnalyticsTest;document.querySelectorAll('[data-site-analytics]').forEach(e=>e.remove());delete win.plausible;if(oldBuildEnv===undefined)delete process.env.NEXT_PUBLIC_BUILD_ENV;else process.env.NEXT_PUBLIC_BUILD_ENV=oldBuildEnv;});
 function ready(){localStorage.setItem(GA_CONSENT_KEY,'granted');win.__fprGaReady=true;win.gtag=jest.fn();}
+test.each(['preview','staging','',undefined])('isolated build %s has no event delivery or backend request',env=>{
+ if(env===undefined)delete process.env.NEXT_PUBLIC_BUILD_ENV;else process.env.NEXT_PUBLIC_BUILD_ENV=env;
+ ready();win.plausible=jest.fn();render(createElement(AnalyticsTags));const dispose=installAnalytics();
+ expect(trackEvent('task_start',{lane:'cloud'})).toBe(false);
+ expect(trackEvent('export',{lane:'device'})).toBe(false);
+ expect(window.fetch).not.toHaveBeenCalled();expect(win.__shipsiteEvents).toBeUndefined();
+ expect(win.gtag).not.toHaveBeenCalled();expect(win.plausible).not.toHaveBeenCalled();
+ expect(document.querySelectorAll('[data-site-analytics]')).toHaveLength(0);dispose();
+});
+test('anonymous entrance is sent once across remounts without leaking URL values',()=>{
+ history.replaceState({},'','/pricing/?utm_source=chatgpt.com&code=secret&email=private@example.com#private');
+ installAnalytics()();installAnalytics()();
+ expect(window.fetch).toHaveBeenCalledTimes(1);
+ const [url,init]=win.fetch.mock.calls[0];expect(url).toBe('/api/_site/events');
+ expect(init).toEqual(expect.objectContaining({method:'POST',mode:'same-origin',redirect:'error',keepalive:true,credentials:'omit'}));
+ expect(JSON.parse(init.body)).toEqual({name:'page_view',path:'/pricing',sid:'',props:{entrance:true,referrer:'www.google.com',utm_source:'chatgpt.com'}});
+ expect(win.__shipsiteEvents).toEqual([{name:'page_view',path:'/pricing',at:expect.any(String)}]);
+ expect(sessionStorage.length).toBe(0);expect(localStorage.length).toBe(0);
+});
+test('one keyed occurrence produces one POST even on a rejected transport',()=>{
+ win.fetch.mockRejectedValue(new Error('offline'));
+ const input={lane:'cloud',reason:'timeout',filename:'private.png',sid:'private',attempt_id:'secret',ref:'private'};
+ trackEvent('task_error',input,'isolated-job');trackEvent('task_error',input,'isolated-job');
+ expect(window.fetch).toHaveBeenCalledTimes(1);
+ expect(JSON.parse(win.fetch.mock.calls[0][1].body)).toEqual({name:'task_error',path:'/',sid:'',props:{lane:'cloud',reason:'timeout'}});
+ trackEvent('task_error',input,'another-job');expect(window.fetch).toHaveBeenCalledTimes(2);
+});
+test('the browser cannot report verified payment or checkout outcomes',()=>{
+ for(const name of ['purchase','refund','checkout_started','checkout_completed'])expect(trackEvent(name)).toBe(false);
+ expect(window.fetch).not.toHaveBeenCalled();
+});
 test('a preview build does not send GA events',()=>{process.env.NEXT_PUBLIC_BUILD_ENV='preview';expect(gaConfigured()).toBe(false);ready();expect(trackEvent('tool_start',{input_type:'file'})).toBe(false);expect(win.gtag).not.toHaveBeenCalled();});
 test('the tag loads with collection disabled until opt-in; withdrawal stops further events',()=>{render(createElement(AnalyticsTags));const cleanup=installAnalytics();const flag=`ga-disable-${siteConfig.analyticsTags.ga4}`;expect(document.querySelector('[data-site-analytics="ga4"]')).not.toBeNull();expect(win[flag]).toBe(true);expect(trackEvent('tool_start')).toBe(false);setAnalyticsConsent(true);expect(win.dataLayer.filter((a:any)=>a[0]==='event'&&a[1]==='page_view')).toHaveLength(1);setAnalyticsConsent(false);expect(trackEvent('tool_start')).toBe(false);expect(win[flag]).toBe(true);cleanup();});
 test('page_view is emitted once even if the controller is remounted',()=>{render(createElement(AnalyticsTags));localStorage.setItem(GA_CONSENT_KEY,'granted');installAnalytics()();installAnalytics()();expect(win.dataLayer.filter((a:any)=>a[0]==='event'&&a[1]==='page_view')).toHaveLength(1);});

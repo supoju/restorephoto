@@ -24,7 +24,7 @@
 // docs/compliance/stage-12b-r3-owner-decision-sync.md.
 
 import * as React from 'react';
-import {trackEvent} from '@/lib/analytics';
+import {createJobMeasurement, trackEvent} from '@/lib/analytics';
 import {flowReason, recordHomeRestorationStarted, recordHomeResult} from '@/lib/photo-flow-analytics';
 import { PRODUCT_FACTS } from '@/lib/product-facts';
 import { labelForCta } from '@/lib/cta-labels';
@@ -346,6 +346,8 @@ export function UploadTool({
   }, [live.view, live.jobId, simulatedState]);
   const mounted = React.useRef(true);
   const telemetry = React.useRef({startedAt:0,retries:0,selection:0,resumed:false});
+  const measurement = React.useMemo(() => createJobMeasurement('cloud'), []);
+  const measuredJob = React.useRef<string | null>(null);
   const flowId = React.useRef(generateIdempotencyKey());
   const recordHomeJob = React.useCallback((event: 'home_result_displayed' | 'home_result_not_displayed', jobId: string, reason?: string) => {
     if (trackHomeFlow && !simulatedState && mounted.current) recordHomeResult(event, jobId, reason);
@@ -356,7 +358,13 @@ export function UploadTool({
     }
   };
   const failed=(stage:string,code:unknown,id=live.jobId||flowId.current)=>{
-    trackEvent('tool_error',{stage,reason:flowReason(code)},`failed:${stage}:${id}`);
+    const reason = flowReason(code);
+    if (stage === 'processing' || stage === 'result_fetch') {
+      if (measuredJob.current === id) measurement.finish('error',reason);
+    } else if (stage === 'validation' || stage === 'upload') {
+      trackEvent('task_error',{stage,reason,lane:'cloud'},`failed:${stage}:${id}`);
+    }
+    trackEvent('tool_error',{stage,reason,error_code:code},`failed:${stage}:${id}`);
   };
   React.useEffect(()=>{
     if(simulatedState)return;
@@ -394,8 +402,8 @@ export function UploadTool({
     const url = live.downloadUrl;
     setLive(previous => previous.view === 'comparison' && previous.jobId === live.jobId && previous.downloadUrl === url && previous.visibleResultUrl !== url
       ? { ...previous, visibleResultUrl: url } : previous);
+    if (measuredJob.current !== live.jobId || !measurement.finish('ok')) return;
     recordHomeJob('home_result_displayed', live.jobId);
-    trackEvent('tool_complete',{resumed:telemetry.current.resumed,...(telemetry.current.startedAt?{duration_ms:Date.now()-telemetry.current.startedAt}:{})},`complete:${live.jobId}`);
   };
 
   const inputId = React.useId();
@@ -547,9 +555,10 @@ export function UploadTool({
       setIssue(null);
       return;
     }
+    if (!restored) measurement.next('another');
+    measuredJob.current = null;
     flowId.current=generateIdempotencyKey();
     telemetry.current={startedAt:0,retries:0,selection:telemetry.current.selection+1,resumed:false};
-    if (!restored) trackEvent('tool_start',{input_type:'file',input_size:file.size,input_format:file.type});
     setFileName(file.name);
     setDeletedNotice(false);
     setSelectedFile(file);
@@ -1067,7 +1076,8 @@ export function UploadTool({
     confirmLock.current=true;
     try {
     telemetry.current.startedAt=Date.now();
-    trackEvent('tool_submit',{input_size:selectedFile?.size,mode},`submit:${quote.quote_id}`);
+    measuredJob.current = quote.quote_id;
+    measurement.start(selectedFile?.type);
     setQuoteConfirming(true);
     rememberPending(null);
     setLive((previous) => ({ ...previous, view: 'submitting' }));
@@ -1082,6 +1092,7 @@ export function UploadTool({
     const job = result.body as R12Job | null;
     if (!job || !validJobId(job.job_id)) { setLive({ ...initialLiveState, view: 'unknown', errorMessage: UNKNOWN_RESULT }); return; }
     rememberPending(job.job_id);
+    measuredJob.current = job.job_id;
     recordHomeStart(job);
     showJob(job);
     } finally { confirmLock.current=false; }
@@ -1205,7 +1216,8 @@ export function UploadTool({
       downloadExpiresAt: body.expires_at ?? null,
       downloadNeverDebits: body.debit_outcome === 'zero'
     }));
-    trackEvent('result_download',{download_stage:'clicked'},`download:${jobId}`);
+    measurement.next('download');
+    trackEvent('export',{lane:'cloud'});
     // Best-effort: open the signed URL in a new tab. The signed URL is
     // a same-origin R2 signed URL; opening in a new tab keeps the
     // comparison view intact.
@@ -1222,6 +1234,7 @@ export function UploadTool({
     setCheckedRecords(null);
     setCheckNotice(null);
     if (localPhotoFlow) discardHandoff();
+    if (measuredJob.current !== job.job_id) measuredJob.current = null;
     telemetry.current.resumed=true;telemetry.current.startedAt=0;
     // A file currently selected in the upload form is not evidence that it
     // belongs to this saved job. Never present an unrelated image as before.
@@ -1242,7 +1255,9 @@ export function UploadTool({
     mutationLock.current = true;
     if(action==='retry'){
       rememberPending(job.job_id);
-      trackEvent('tool_retry',{retry_count:++telemetry.current.retries});
+      telemetry.current.retries++;
+      measuredJob.current = job.job_id;
+      measurement.start(selectedFile?.type,true);
     }
     setActionBusy(true);
     const result = await withSession(resolveFetcher(apiFetcher), `/api/jobs/${job.job_id}${action === 'delete' ? '' : `/${action}`}`, {
@@ -1256,9 +1271,13 @@ export function UploadTool({
     setActionBusy(false);
     if (result.kind !== 'ok') {
       const next = mapErrorToLive(result);
+      if (action === 'retry' && next.view !== 'unknown') measurement.finish('error',flowReason(next.errorCode));
       setLive({...next, jobId:job.job_id}); return;
     }
-    if(action==='cancel')trackEvent('photo_flow_cancelled',{stage:'processing'},`cancel:${job.job_id}`);
+    if(action==='cancel') {
+      if (measuredJob.current === job.job_id) measurement.finish('stopped');
+      trackEvent('photo_flow_cancelled',{stage:'processing'},`cancel:${job.job_id}`);
+    }
     if (action === 'delete') {
       if (live.jobId === job.job_id) recordHomeJob('home_result_not_displayed', job.job_id, 'result_unavailable');
       setResumeJobs(items => items.filter(item => item.job_id !== job.job_id));
@@ -1270,7 +1289,10 @@ export function UploadTool({
     if (!next || !validJobId(next.job_id) || typeof next.state !== 'string') {
       setLive({...initialLiveState,view:'unknown',jobId:job.job_id}); return;
     }
-    if (action === 'retry') recordHomeStart(next, true);
+    if (action === 'retry') {
+      measuredJob.current = next.job_id;
+      recordHomeStart(next, true);
+    }
     setResumeJobs((items) => items.map((item) => item.job_id === job.job_id ? next : item).filter((item) => item.state !== 'deleted'));
     resumeJob(next);
   };
@@ -1344,6 +1366,7 @@ export function UploadTool({
             type="button"
             className="upload-tool-cta upload-tool-cta-secondary"
             data-testid="upload-download"
+            data-shipsite-export=""
             onClick={() => void requestDownload()}
           >
             Download result
@@ -1354,7 +1377,7 @@ export function UploadTool({
         {live.errorMessage && <p role="status">{live.errorMessage}</p>}
         {!live.downloadUrl && !live.errorMessage && <p role="status">Loading your result preview…</p>}
         {live.downloadUrl && (
-          <div className="upload-tool-comparison">
+          <div className="upload-tool-comparison" onClick={() => measurement.next('play')}>
           {originalPreview ? <figure><img src={originalPreview} alt="Original photo" style={{ maxWidth: '100%', height: 'auto' }} /><figcaption>Original — available only in this browser session.</figcaption></figure> : <p>Your original photo is not available in this browser session. Compare this result with the original you saved on your device.</p>}
           <figure className="upload-tool-result"><img key={live.downloadUrl} src={live.downloadUrl} onLoad={e=>resultVisible(e.currentTarget)} onError={() => {
             setLive(previous => previous.jobId === live.jobId && previous.downloadUrl === live.downloadUrl
@@ -1367,7 +1390,7 @@ export function UploadTool({
         {live.downloadUrl && (
           <p className="upload-tool-download" aria-live="polite">
             Download your result. Downloading the same available result again uses no extra restorations.{' '}
-            <a href={live.downloadUrl} onClick={()=>trackEvent('result_download',{download_stage:'clicked'},`download:${live.jobId}`)} rel="noopener noreferrer" target="_blank">
+            <a href={live.downloadUrl} data-shipsite-export="" onClick={()=>{measurement.next('download');trackEvent('export',{lane:'cloud'});}} rel="noopener noreferrer" target="_blank">
               Open result
             </a>{' '}
 

@@ -1,6 +1,7 @@
 import * as React from 'react';
 import {canvasBlob,checkDimensions,clampRect,cropDimensions,imageHeaderDimensions,Rect,Dimensions} from '@/lib/local-photo-editor';
 import {UploadTool} from '@/components/UploadTool';
+import {createJobMeasurement,trackEvent} from '@/lib/analytics';
 
 type Source={file:File;url:string;image:HTMLImageElement;width:number;height:number};
 type Output={file:File;url:string;width:number;height:number};
@@ -16,6 +17,7 @@ function paint(c:HTMLCanvasElement,s:Source,r:Rect,rotation:number,jpeg=false,pr
  x.drawImage(s.image,r.x,r.y,r.width,r.height,-r.width/2,-r.height/2,r.width,r.height);
 }
 export function LocalPhotoEditor(){
+ const measurement=React.useMemo(()=>createJobMeasurement('device'),[]);
  const input=React.useRef<HTMLInputElement>(null),frame=React.useRef<HTMLDivElement>(null),preview=React.useRef<HTMLCanvasElement>(null);
  const source=React.useRef<Source|null>(null),outputRef=React.useRef<Output|null>(null),revision=React.useRef(0),loadingRevision=React.useRef(0);
  const drag=React.useRef<{x:number;y:number;pointer:number}|null>(null),exports=React.useRef(new Set<HTMLCanvasElement>());
@@ -29,6 +31,7 @@ export function LocalPhotoEditor(){
  const reset=()=>{loadingRevision.current++;clearOutput();clearSource();setRect(EMPTY);setRotation(0);setBusy(false);setError(null);if(input.current)input.current.value='';};
  const choose=async(e:React.ChangeEvent<HTMLInputElement>)=>{
   const next=e.target.files?.[0];if(!next)return;
+  measurement.next('another');
   // Synchronous stop precedes all private DOM and programmatic handoffs.
   window.dispatchEvent(new Event('restorephoto:private-preview'));
   const ticket=++loadingRevision.current;clearOutput();clearSource();setBusy(true);setError(null);let url:string|null=null;
@@ -41,17 +44,18 @@ export function LocalPhotoEditor(){
   }catch(err){if(url)URL.revokeObjectURL(url);if(ticket===loadingRevision.current)setError(err instanceof Error?err.message:'This photo could not be opened. Choose a smaller copy or another format.');}
   finally{if(ticket===loadingRevision.current)setBusy(false);}
  };
- const edit=(r:Rect)=>{if(!s)return;clearOutput();setError(null);setRect(clampRect(r,s));};
- const rotate=()=>{clearOutput();setError(null);setRotation(v=>(v+90)%360);};
+ const edit=(r:Rect)=>{if(!s)return;measurement.next('adjust');clearOutput();setError(null);setRect(clampRect(r,s));};
+ const rotate=()=>{measurement.next('adjust');clearOutput();setError(null);setRotation(v=>(v+90)%360);};
  const point=(e:React.PointerEvent)=>{const b=frame.current!.getBoundingClientRect();return {x:Math.max(0,Math.min(s!.width,(e.clientX-b.left)/b.width*s!.width)),y:Math.max(0,Math.min(s!.height,(e.clientY-b.top)/b.height*s!.height))};};
  const pointerDown=(e:React.PointerEvent<HTMLDivElement>)=>{if(!s||busy||e.button!==0)return;e.preventDefault();const p=point(e);drag.current={...p,pointer:e.pointerId};e.currentTarget.setPointerCapture(e.pointerId);edit({x:Math.floor(p.x),y:Math.floor(p.y),width:1,height:1});};
  const pointerMove=(e:React.PointerEvent<HTMLDivElement>)=>{const start=drag.current;if(!s||!start||start.pointer!==e.pointerId)return;const p=point(e);edit({x:Math.floor(Math.min(start.x,p.x)),y:Math.floor(Math.min(start.y,p.y)),width:Math.max(1,Math.round(Math.abs(p.x-start.x))),height:Math.max(1,Math.round(Math.abs(p.y-start.y)))});};
  const exportCopy=async(type:'image/png'|'image/jpeg')=>{
   if(!s||busy)return;clearOutput();const ticket=revision.current;setBusy(true);setError(null);const c=document.createElement('canvas');exports.current.add(c);
+  measurement.start(s.file.type,Boolean(output),s.width*s.height);
   try{paint(c,s,rect,rotation,type==='image/jpeg');const blob=await canvasBlob(c,type);if(ticket!==revision.current)return;
    const file=new File([blob],`photo-prepared.${type==='image/png'?'png':'jpg'}`,{type:blob.type});const out={file,url:URL.createObjectURL(file),...cropDimensions(rect,rotation)};
-   outputRef.current=out;setOutput(out);
-  }catch(err){if(ticket===revision.current)setError(err instanceof Error?err.message:'Export failed. Reset or choose a smaller working copy.');}
+   outputRef.current=out;setOutput(out);measurement.finish('ok');
+  }catch(err){if(ticket===revision.current){measurement.finish('error','provider_error');setError(err instanceof Error?err.message:'Export failed. Reset or choose a smaller working copy.');}}
   finally{c.width=1;c.height=1;exports.current.delete(c);if(ticket===revision.current)setBusy(false);}
  };
  const out=cropDimensions(rect,rotation);
@@ -75,7 +79,7 @@ export function LocalPhotoEditor(){
    <p>PNG keeps transparency. JPEG uses a white background and lossy compression. Exporting does not recover missing image detail.</p>
   </>}
   {(s||error||busy)&&<button type="button" className="local-reset" onClick={reset}>Reset and choose another</button>}
-  {output&&<section className="local-export" aria-label="Exported local copy"><p>Your edited copy is ready. Download it before leaving or signing in.</p><a className="growth-cta" href={output.url} download={output.file.name}>Download edited copy</a><p>AI enhancement is optional and sends a photo to our processing services only after the usual upload and confirmation steps.</p><button type="button" onClick={()=>{window.dispatchEvent(new Event('restorephoto:private-preview'));setHandoff(output.file);}}>Use this copy for AI enhancement</button></section>}
+  {output&&<section className="local-export" aria-label="Exported local copy"><p>Your edited copy is ready. Download it before leaving or signing in.</p><a className="growth-cta" href={output.url} download={output.file.name} onClick={()=>{measurement.next('download');trackEvent('export',{lane:'device',file_format:output.file.type==='image/png'?'png':'jpeg'});}}>Download edited copy</a><p>AI enhancement is optional and sends a photo to our processing services only after the usual upload and confirmation steps.</p><button type="button" onClick={()=>{window.dispatchEvent(new Event('restorephoto:private-preview'));setHandoff(output.file);}}>Use this copy for AI enhancement</button></section>}
   {handoff&&<section id="restore-photo" className="local-ai-handoff"><h2>Optional AI enhancement</h2><p>No restoration has started. Review your copy and the cost below. If you need to sign in, your copy is saved in this browser for up to 10 minutes.</p><UploadTool initialFile={handoff}/></section>}
  </section>;
 }
