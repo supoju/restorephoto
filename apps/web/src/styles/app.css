@@ -1244,6 +1244,47 @@ button.hero-cta-primary[aria-disabled="true"] {
 .home-restoration .restoration-hero .upload-tool-resume,.home-restoration .restoration-hero .restoration-quote{text-align:left}
 @media(max-width:600px){.home-restoration .restoration-hero .archival-upload-card{padding:14px 12px}.home-restoration .home-photo-actions .archival-hero-cta{width:100%}.home-restoration .home-photo-preview img{max-height:220px}}
 .home-archival #restore-photo{scroll-margin-top:90px}
+
+/* AI photo restoration: compact picker followed by the likeness checklist. */
+.ai-photo-restoration .restoration-hero .ai-restoration-intro {
+  max-width: 52ch;
+  margin: 0 auto 12px;
+  color: var(--archival-text-on-surface-variant);
+  font-size: clamp(16px, 1.5vw, 18px);
+  line-height: 1.5;
+  text-wrap: balance;
+}
+.ai-photo-restoration .restoration-hero .archival-upload-card > *,
+.ai-photo-restoration .restoration-hero .upload-tool-actions > * {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.ai-photo-restoration .ai-likeness-review .archival-how {
+  margin-block: 24px;
+}
+.ai-photo-restoration .ai-likeness-review .archival-how li {
+  min-width: 0;
+  border-color: var(--archival-border-outline-variant);
+}
+.ai-photo-restoration .ai-likeness-review .archival-how h3 {
+  margin-top: 0;
+  color: var(--archival-accent-coral-soft);
+}
+.ai-photo-restoration .ai-likeness-review .archival-how p,
+.ai-photo-restoration .archival-section > p:last-child {
+  margin-bottom: 0;
+}
+.ai-photo-restoration .ai-restoration-care a {
+  color: var(--archival-accent-coral-soft);
+}
+@media (max-width: 600px) {
+  .ai-photo-restoration .home-shell > .archival-section { padding-block: 24px; }
+  .ai-photo-restoration .ai-likeness-review .archival-how li { padding: 16px; }
+  .ai-photo-restoration .restoration-hero .home-photo-preview img {
+    max-height: min(220px, 26vh);
+  }
+}
 @media(max-width:899px){.home-archival .photo-example-gallery{order:-1}.home-archival #restore-photo{scroll-margin-top:140px}}
 .home-archival .upload-tool-processing{border:1px solid #59413c;border-radius:10px;padding:10px 14px;margin:12px 0}
 .home-archival .upload-tool-processing label{display:flex;align-items:center;gap:8px;min-height:44px;flex-wrap:wrap}
