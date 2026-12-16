@@ -174,6 +174,27 @@ export function homeMeta(): PageMeta {
   };
 }
 
+export const PHOTO_QUALITY_ENHANCER_HEADING = 'Photo Quality Enhancer';
+
+export function photoQualityEnhancerMeta(): PageMeta {
+  const canonical = absoluteUrl('/photo-quality-enhancer');
+  const title = `Photo Quality Enhancer – Choose the Right Tool | ${BRAND}`;
+  const description = 'Preview your photo and choose the right tool: Old Photo Restoration for a faded whole photo or Face Enhancer for a blurry face. Compare before you download.';
+  return {
+    title,
+    description,
+    canonical,
+    h1: PHOTO_QUALITY_ENHANCER_HEADING,
+    jsonLd: jsonGraph([
+      { '@type': 'WebPage', '@id': canonical, url: canonical, name: title, description },
+      breadcrumb([
+        { name: 'Home', item: absoluteUrl('/') },
+        { name: PHOTO_QUALITY_ENHANCER_HEADING, item: canonical }
+      ])
+    ])
+  };
+}
+
 export const RESTORE_PHOTO_GUIDE_HEADING = 'How to use RestorePhoto';
 
 export function restorePhotoGuideMeta(): PageMeta {

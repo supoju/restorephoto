@@ -25,6 +25,7 @@ export function OldPhotoRestorationGuide() {
       </section>
       <section className="growth-copy" aria-labelledby="old-photo-modes">
         <h2 id="old-photo-modes">3. Choose a repair that matches the problem</h2>
+        <p>Not sure whether the whole photo is faded or just a face looks blurry? Open the <a href="/photo-quality-enhancer">Photo Quality Enhancer</a> to preview your working copy and choose between the two tools.</p>
         <ul>
           <li><strong>Face Enhancer:</strong> Try this when a recognizable face is soft or blurry but the rest of the picture is in good shape. Use the <a href="/restore-blurry-face-photo/">blurry-face guide</a> to see what to check in the result.</li>
           <li><strong>Old Photo Restoration:</strong> Choose this when the whole photo has faded or when scratches or creases affect more than just the face. For a group portrait, the <a href="/restore-old-family-photos/">family photo guide</a> explains how to review each person separately.</li>
@@ -50,6 +51,7 @@ export function RestorePhotoGuide() {
         <nav className="growth-jump" aria-label="Restoration tools">
           <a href="/">Old Photo Restoration</a>
           <a href="/restore-blurry-face-photo/#restore-photo">Face Enhancer</a>
+          <a href="/photo-quality-enhancer">Photo Quality Enhancer</a>
         </nav>
         <p>Choose <strong>Old Photo Restoration</strong> when fading or visible damage affects the whole picture. Choose <strong>Face Enhancer</strong> when the photo is otherwise in good shape and you mainly want clearer detail on a recognizable face.</p>
       </header>
