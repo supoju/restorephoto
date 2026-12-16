@@ -47,6 +47,18 @@ test.each(['preview', 'staging', '', undefined])('does not load any tags in buil
   expect(window.fetch).not.toHaveBeenCalled();
 });
 
+test('a single configured vendor does not initialize any other service', () => {
+  config.analyticsTags = {gtm:'GTM-ONLY'};
+  const layer = w.dataLayer = [{event:'existing'}];
+  render(<AnalyticsTags />);
+  expect(tags()).toHaveLength(1);
+  expect(tag('gtm')?.src).toBe('https://www.googletagmanager.com/gtm.js?id=GTM-ONLY');
+  expect(w.dataLayer).toBe(layer);
+  expect(layer[0]).toEqual({event:'existing'});
+  expect(w.gtag).toBeUndefined();
+  expect(w.clarity).toBeUndefined();
+});
+
 test('absent keys produce no tags or bootstraps', () => {
   config.analyticsTags = {};
   render(<AnalyticsTags />);
@@ -73,5 +85,11 @@ test('production uses the config values and remounts do not duplicate scripts or
   expect(w.dataLayer.filter((entry: any) => entry[0] === 'js')).toHaveLength(1);
   expect(w.dataLayer.filter((entry: any) => entry[0] === 'config').map((entry: any) => entry[1])).toEqual(['G-TEST12345']);
   expect(w.dataLayer.filter((entry: any) => entry.event === 'gtm.js')).toEqual([{ 'gtm.start': expect.any(Number), event: 'gtm.js' }]);
-  expect(w.clarity.q).toHaveLength(1);
+  expect(w.clarity.q.filter((entry: IArguments) => entry[0] === 'start')).toHaveLength(1);
+  expect(w.dataLayer.filter((entry: any) => entry[0] === 'config').map((entry: IArguments) => Array.from(entry))).toEqual([['config','G-TEST12345']]);
+  const js = w.dataLayer.findIndex((entry: any) => entry[0] === 'js');
+  const configIndex = w.dataLayer.findIndex((entry: any) => entry[0] === 'config');
+  const container = w.dataLayer.findIndex((entry: any) => entry.event === 'gtm.js');
+  expect(js).toBeLessThan(configIndex);
+  expect(configIndex).toBeLessThan(container);
 });

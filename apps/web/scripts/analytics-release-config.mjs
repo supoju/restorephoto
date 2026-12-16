@@ -10,7 +10,7 @@ export function validateProductionAnalytics(tags, env = process.env) {
       typeof tags.ga4 !== 'string' || !/^G-[A-Z0-9]+$/.test(tags.ga4) ||
       typeof tags.clarity !== 'string' || !/^[a-z0-9]+$/i.test(tags.clarity) ||
       typeof tags.cloudflare !== 'string' || !/^[a-f0-9]{32}$/i.test(tags.cloudflare) ||
-      (tags.gtm !== undefined && (typeof tags.gtm !== 'string' || !/^GTM-[A-Z0-9]+$/.test(tags.gtm))) ||
+      typeof tags.gtm !== 'string' || !/^GTM-[A-Z0-9]+$/.test(tags.gtm) ||
       tags.plausible?.domain !== 'restorephoto.org' ||
       tags.plausible?.src !== 'https://plausible.shipsolo.io/js/script.js') {
     throw new Error('Invalid or incomplete production analytics settings in lib/site-config.json');
