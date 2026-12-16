@@ -5,7 +5,7 @@
 // checked-in TS artifact drift, or pin drift aborts the build with a
 // non-zero exit code (Stage 09E §5.2).
 import { spawn } from 'node:child_process';
-import { stat } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 
@@ -40,11 +40,26 @@ for (const relativePath of [
   'index.html', '404.html', 'auth/complete/index.html',
   'privacy/index.html', 'terms/index.html', 'refund/index.html',
   'cookies/index.html', 'about/index.html', 'contact/index.html',
-  'pricing/index.html', 'build/client.js', 'build/styles.css'
+  'pricing/index.html', 'how-to-unblur-a-photo/index.html',
+  'restore-blurry-face-photo/index.html', 'build/client.js', 'build/styles.css'
 ]) {
   const output = await stat(resolve(staticRoot, relativePath));
   if (!output.isFile() || output.size === 0) {
     throw new Error(`build: invalid Worker asset dist-static/${relativePath}`);
   }
+}
+// An existing HTML file can still be a homepage fallback or an incomplete
+// guide. Check the actual Worker asset, not just the SSR route registry.
+const guidePath = '/how-to-unblur-a-photo';
+const guideHtml = await readFile(resolve(staticRoot, guidePath.slice(1), 'index.html'), 'utf8');
+const guideMain = guideHtml.match(/<main\b[^>]*>([\s\S]*?)<\/main>/)?.[1] ?? '';
+if (!guideHtml.includes('<title>How to Unblur a Photo | RestorePhoto</title>') ||
+    !guideHtml.includes(`<link rel="canonical" href="https://restorephoto.org${guidePath}">`) ||
+    !guideHtml.includes(`data-current-path="${guidePath}"`) ||
+    !guideMain.includes('<h1>How to Unblur a Photo</h1>') ||
+    !['motion-blur', 'missed-focus', 'compression', 'scan-quality', 'unblur-compare-heading']
+      .every(id => guideMain.includes(`id="${id}"`)) ||
+    !guideMain.includes('href="/restore-blurry-face-photo/"')) {
+  throw new Error(`build: incomplete or incorrect guide in dist-static${guidePath}/index.html`);
 }
 console.log('build OK: dist-static is ready');

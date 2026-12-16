@@ -33,7 +33,14 @@ function expectGuide(html: string) {
   expect(main).toMatch(/focus/i);
   expect(main).toMatch(/compression|compressed/i);
   expect(main).toMatch(/scan/i);
-  expect(main).toMatch(/href="\/restore-blurry-face-photo\/?(?:#[^"]*)?"/);
+  expect(main).toContain('<article class="growth-page how-to-unblur-photo">');
+  expect(main).toContain('Keep the original untouched.');
+  expect(main).toContain('Compare at the original size before saving');
+  expect(main).toContain('new filename');
+  expect(main).toContain('<a href="/restore-blurry-face-photo/">try Face Enhancer for a blurry portrait</a>');
+  expect(main).not.toContain('data-testid="upload-tool"');
+  expect(html).toContain('<div id="app">');
+  expect(html).toContain('<script src="/build/client.js" defer></script>');
   // Static documents stay on the shared preview hold. The Worker releases
   // both the HTML directive and HTTP header on the gated production origin.
   expect(html.match(/<meta name="robots"[^>]*>/g)).toEqual([
@@ -45,11 +52,23 @@ test('guide SSR and trailing-slash alias render the same independent page', () =
   const html = render(route);
   expectGuide(html);
   expect(render(`${route}/`)).toBe(html);
+  expect(render(`${route}-missing`)).toContain('<title>404');
+  expect(render('/')).not.toContain('<h1>How to Unblur a Photo</h1>');
 });
 
 test('prerender emits the guide body and its single canonical sitemap entry', async () => {
   const html = await readFile(path.join(staticRoot, route.slice(1), 'index.html'), 'utf8');
   expectGuide(html);
+  // Compare the complete article, not just a few keywords that could also
+  // appear in a navigation link, a fallback page or a truncated guide.
+  const article = (document: string) => document.match(/<article\b[^>]*>[\s\S]*?<\/article>/)?.[0];
+  const expectedArticle = article(render(route));
+  expect(expectedArticle).toBeDefined();
+  expect(article(html)).toBe(expectedArticle);
+  const tool = await readFile(path.join(staticRoot, 'restore-blurry-face-photo', 'index.html'), 'utf8');
+  expect(tool).toContain('<h1>Restore Blurry Face Photos</h1>');
+  expect(tool).toContain('id="restore-photo"');
+  expect(tool).toContain('data-testid="upload-tool"');
   const sitemap = await readFile(path.join(staticRoot, 'sitemap.xml'), 'utf8');
   const locations = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]);
   expect(locations.filter(url => url.replace(/\/$/, '') === canonical)).toEqual([canonical]);
