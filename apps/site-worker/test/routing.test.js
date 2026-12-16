@@ -118,6 +118,84 @@ test('direct navigation, footer navigation and refresh resolve the actual preren
   assert.equal(JSDOM.fragment(await missing.text()).querySelector('h1')?.textContent, 'Page not found');
 });
 
+test('registered guides recover exact prerendered indexes on directory misses without a home fallback', async () => {
+  const origin = 'https://restorephoto.org';
+  const cache = 'public, max-age=0, must-revalidate';
+  const fixtures = new Map([
+    ['/how-to-unblur-a-photo/index.html', '<!doctype html><html><head><title>How to Unblur a Photo | RestorePhoto</title><link rel="canonical" href="https://restorephoto.org/how-to-unblur-a-photo"></head><body><article class="growth-page how-to-unblur-photo"><h1>How to Unblur a Photo</h1><p>Keep the original untouched.</p><h2>Trailing or doubled edges: motion blur</h2><a href="/restore-blurry-face-photo/">try Face Enhancer for a blurry portrait</a></article></body></html>'],
+    ['/guides/restorephoto/index.html', '<html><head><title>How to Use RestorePhoto | Quick Start</title></head><body><h1>How to use RestorePhoto</h1></body></html>'],
+    ['/index.html', '<html><body><h1>Restore old photos</h1></body></html>']
+  ]);
+  for (const route of ['/how-to-unblur-a-photo', '/guides/restorephoto/']) {
+    const directory = route.endsWith('/') ? route : `${route}/`;
+    const file = `${directory}index.html`;
+    for (const [method, query] of [['GET', ''], ['GET', '?source=refresh'], ['HEAD', '']]) {
+      const calls = [];
+      const ASSETS = { async fetch(req) {
+        const url = new URL(req.url);
+        calls.push([req.method, url.pathname, url.search]);
+        const body = fixtures.get(url.pathname);
+        if (!body) return new Response(null, { status: 404, headers: { 'cache-control': 'public, max-age=3600' } });
+        assert.equal(req.redirect, 'manual');
+        return new Response(req.method === 'HEAD' ? null : body, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': cache } });
+      } };
+      const response = await worker.fetch(new Request(`${origin}${route}${query}`, { method }), { public_indexing: 'true', ASSETS });
+      assert.deepEqual(calls, [[method, directory, query], [method, file, query]]);
+      assert.equal(response.status, 200);
+      assert.equal(response.headers.get('location'), null);
+      assert.equal(response.headers.get('cache-control'), cache);
+      const body = await response.text();
+      assert.equal(body, method === 'HEAD' ? '' : fixtures.get(file));
+      if (method === 'GET' && route === '/how-to-unblur-a-photo') {
+        assert.match(body, /<title>How to Unblur a Photo \| RestorePhoto<\/title>/);
+        assert.match(body, /Trailing or doubled edges: motion blur/);
+        assert.ok(body.includes('href="/restore-blurry-face-photo/"'));
+        assert.doesNotMatch(body, /Restore old photos|Page not found/);
+      }
+    }
+  }
+});
+
+test('a missing registered guide stays a non-cacheable 404 until its asset becomes available', async () => {
+  const route = '/how-to-unblur-a-photo';
+  const url = `https://restorephoto.org${route}`;
+  for (const failure of ['missing', 'redirect', 'wrong-mime']) {
+    let available = false;
+    const calls = [];
+    const ASSETS = { async fetch(req) {
+      const path = new URL(req.url).pathname;
+      calls.push(path);
+      if (path === `${route}/` && available) return new Response('<html><body><h1>How to Unblur a Photo</h1></body></html>', { headers: { 'content-type': 'text/html', 'cache-control': 'public, max-age=0, must-revalidate' } });
+      if (path === `${route}/index.html`) {
+        if (failure === 'redirect') return new Response(null, { status: 308, headers: { location: `${route}/` } });
+        if (failure === 'wrong-mime') return new Response('not HTML', { headers: { 'content-type': 'application/json' } });
+      }
+      if (path === '/404.html') return new Response('<html><body>Page not found</body></html>', { headers: { 'content-type': 'text/html', 'cache-control': 'public, max-age=3600', 'cdn-cache-control': 'max-age=3600', 'cloudflare-cdn-cache-control': 'max-age=3600' } });
+      return new Response(null, { status: 404 });
+    } };
+    const env = { public_indexing: 'true', ASSETS };
+    const missing = await worker.fetch(new Request(url), env);
+    assert.deepEqual(calls, [`${route}/`, `${route}/index.html`, '/404.html']);
+    assert.equal(missing.status, 404);
+    assert.equal(missing.headers.get('location'), null);
+    assert.equal(missing.headers.get('cache-control'), 'no-store');
+    assert.equal(missing.headers.get('cdn-cache-control'), null);
+    assert.equal(missing.headers.get('cloudflare-cdn-cache-control'), null);
+    assert.equal(missing.headers.get('x-robots-tag'), 'noindex,noarchive');
+    assert.match(await missing.text(), /Page not found/);
+    available = true;
+    calls.length = 0;
+    const refreshed = await worker.fetch(new Request(url), env);
+    assert.deepEqual(calls, [`${route}/`]);
+    assert.equal(refreshed.status, 200);
+    assert.match(await refreshed.text(), /How to Unblur a Photo/);
+    calls.length = 0;
+    const unknown = await worker.fetch(new Request(`${url}-missing`), env);
+    assert.equal(unknown.status, 404);
+    assert.deepEqual(calls, [`${route}-missing`, '/404.html']);
+  }
+});
+
 test('unblur guide aliases converge to the slashless canonical without changing the face tool', async () => {
   const route = '/how-to-unblur-a-photo';
   const env = { ASSETS: { fetch() { throw new Error('redirect must precede ASSETS'); } } };
