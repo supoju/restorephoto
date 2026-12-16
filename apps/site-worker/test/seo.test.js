@@ -51,6 +51,35 @@ test('dynamic robots and sitemap share the environment gate, never block renderi
   }
 });
 
+test('enhancer keeps its slashless canonical and releases indexing only on production', async () => {
+  const path = '/photo-quality-enhancer';
+  const canonical = `https://restorephoto.org${path}`;
+  const page = `<!doctype html><html><head><title>Photo Quality Enhancer</title><link rel="canonical" href="${canonical}"><meta name="robots" content="noindex,follow"></head><body><h1>Photo Quality Enhancer</h1><input type="file"></body></html>`;
+  for (const [host, flag, expected] of [
+    ['restorephoto.org', 'true', 'index,follow'],
+    ['restorephoto.org', 'false', 'noindex,follow'],
+    ['preview.workers.dev', 'true', 'noindex,follow'],
+    ['preview.workers.dev', 'false', 'noindex,follow']
+  ]) {
+    const env = { public_indexing: flag, ASSETS: { async fetch(request) {
+      assert.equal(new URL(request.url).pathname, `${path}/`);
+      return assets(page).fetch();
+    } } };
+    const response = await worker.fetch(new Request(`https://${host}${path}`), env);
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('location'), null);
+    assert.equal(response.headers.get('x-robots-tag'), expected);
+    const dom = new JSDOM(await response.text());
+    const doc = dom.window.document;
+    assert.equal(doc.querySelectorAll('meta[name="robots"]').length, 1);
+    assert.equal(doc.querySelector('meta[name="robots"]').content, expected);
+    assert.equal(doc.querySelector('link[rel="canonical"]').href, canonical);
+    assert.equal(doc.querySelector('h1').textContent, 'Photo Quality Enhancer');
+    assert.ok(doc.querySelector('input[type="file"]'));
+    dom.window.close();
+  }
+});
+
 test('error aliases and unknown HTML are hard 404 even with an ASSETS SPA fallback', async () => {
   for (const path of ['/404', '/404.html', '/404/', '/missing', '/missing.html', '/account', '/history']) {
     for (const fallbackStatus of [200, 404, 307]) {
@@ -83,7 +112,7 @@ test('known HTML failures stay failclosed and resource MIME/cache/security stay 
   }
 });
 
-const paths = ['/', '/pricing/', '/about/', '/contact/', '/privacy/', '/terms/', '/refund/', '/cookies/', '/faq/', '/examples/', '/guides/', '/restore-blurry-face-photo/', '/restore-old-family-photos/', '/guides/how-to-scan-old-photos/', '/guides/how-to-restore-old-photos/', '/guides/restorephoto/', '/tools/crop-rotate-photo/', '/restore-scratched-photos/', '/restore-faded-photos/', '/restore-old-wedding-photos/'];
+const paths = ['/', '/pricing/', '/about/', '/contact/', '/privacy/', '/terms/', '/refund/', '/cookies/', '/faq/', '/examples/', '/guides/', '/restore-blurry-face-photo/', '/restore-old-family-photos/', '/guides/how-to-scan-old-photos/', '/guides/how-to-restore-old-photos/', '/guides/restorephoto/', '/tools/crop-rotate-photo/', '/restore-scratched-photos/', '/restore-faded-photos/', '/restore-old-wedding-photos/', '/photo-quality-enhancer'];
 const html = '<!doctype html><html><head><link rel="canonical" href="https://restorephoto.org/"><meta name="robots" content="noindex,follow"><meta name="ROBOTS" content="none"><meta name="googlebot" content="noindex"><script>const sample = \'<meta name="robots" content="script-data">\';</script><meta name="google-site-verification" content="keep"></head><body><h1>Page</h1></body></html>';
 function assets(body = html, status = 200) { return { fetch: async () => new Response(body, { status, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=0, must-revalidate', 'etag': '"static"' } }) }; }
 

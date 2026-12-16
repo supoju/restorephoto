@@ -8,6 +8,7 @@
 //   dist-static/
 //     index.html                      <- /
 //     pricing/index.html              <- /pricing/
+//     photo-quality-enhancer/index.html <- /photo-quality-enhancer (Worker maps the directory internally)
 //     privacy/index.html              <- /privacy/
 //     terms/index.html                <- /terms/
 //     refund/index.html               <- /refund/
@@ -145,9 +146,11 @@ for (const k of serverKeys) {
   if (isAcceptedPath(k)) accepted.add(k);
   else console.error(`prerender: server registry claims ${k} but render() returns 404 shell; dropping from prerender`);
 }
-if (!accepted.has('/')) {
-  console.error('prerender: root / missing from accepted routes; aborting');
-  process.exit(2);
+for (const required of ['/', '/photo-quality-enhancer']) {
+  if (!accepted.has(required)) {
+    console.error(`prerender: ${required} missing from accepted routes; aborting`);
+    process.exit(2);
+  }
 }
 
 // 4. Wipe and recreate dist-static/ deterministically. We delete the

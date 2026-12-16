@@ -23,8 +23,10 @@ import { FaqPage } from '@/pages/Faq';
 import { CookiesPage } from '@/pages/Cookies';
 import { AuthCompletionPage } from '@/pages/AuthCompletion';
 import { PhotoPreparationPage } from '@/pages/PhotoPreparation';
+import { PhotoQualityEnhancerPage } from '@/pages/PhotoQualityEnhancer';
 import {
   homeMeta,
+  photoQualityEnhancerMeta,
   restorePhotoGuideMeta,
   pricingMeta,
   privacyMeta,
@@ -47,6 +49,7 @@ function normalizePath(p: string): string {
 }
 
 const ROUTES: Record<string, RouteDef> = {
+  '/photo-quality-enhancer': { body: () => <PhotoQualityEnhancerPage />, jsonLd: photoQualityEnhancerMeta().jsonLd },
   '/restore-scratched-photos': { body: () => <ScenarioPage path="/restore-scratched-photos" />, jsonLd: scenarioMeta('/restore-scratched-photos').jsonLd },
   '/restore-faded-photos': { body: () => <ScenarioPage path="/restore-faded-photos" />, jsonLd: scenarioMeta('/restore-faded-photos').jsonLd },
   '/restore-old-wedding-photos': { body: () => <ScenarioPage path="/restore-old-wedding-photos" />, jsonLd: scenarioMeta('/restore-old-wedding-photos').jsonLd },

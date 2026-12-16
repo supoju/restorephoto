@@ -2,7 +2,7 @@ import siteConfig from '../../../lib/site-config.json' with { type: 'json' };
 
 // RestorePhoto site edge: the sole production indexing release layer.
 // Static HTML remains noindex. Only the explicit string flag, canonical HTTPS
-// origin, nine public paths, and a successful HTML response permit indexing.
+// origin, an explicitly public path, and a successful HTML response permit indexing.
 // API forwarding takes precedence and preserves the original Request and every
 // response field except X-Robots-Tag. No external proxy or CORS fallback.
 // Canonical site redirects, dynamic robots/sitemap, and hard HTML 404s run before
@@ -46,8 +46,14 @@ function addHtmlSecurityHeaders(headers) {
  * Existing X-Robots-Tag is replaced so a stale prerendered header cannot
  * override the staging hold.
  */
-const PUBLIC_PATHS = ['/', '/pricing/', '/about/', '/contact/', '/privacy/', '/terms/', '/refund/', '/cookies/', '/faq/', '/examples/', '/guides/', '/restore-blurry-face-photo/', '/restore-old-family-photos/', '/guides/how-to-scan-old-photos/', '/guides/how-to-restore-old-photos/', '/guides/restorephoto/', '/tools/crop-rotate-photo/', '/restore-scratched-photos/', '/restore-faded-photos/', '/restore-old-wedding-photos/'];
+const PUBLIC_PATHS = ['/', '/pricing/', '/about/', '/contact/', '/privacy/', '/terms/', '/refund/', '/cookies/', '/faq/', '/examples/', '/guides/', '/restore-blurry-face-photo/', '/restore-old-family-photos/', '/guides/how-to-scan-old-photos/', '/guides/how-to-restore-old-photos/', '/guides/restorephoto/', '/tools/crop-rotate-photo/', '/restore-scratched-photos/', '/restore-faded-photos/', '/restore-old-wedding-photos/', '/photo-quality-enhancer'];
 const HTML_PATHS = new Set([...PUBLIC_PATHS, '/auth/complete/']);
+
+// Prerender writes directory indexes. Keep slashless public canonicals separate
+// from the directory URLs required by Static Assets' auto-trailing-slash mode.
+function htmlAssetPath(route) {
+  return route.endsWith('/') ? route : `${route}/`;
+}
 const ORIGIN = 'https://restorephoto.org';
 const PRODUCTION_HOSTS = new Set(['restorephoto.org', 'www.restorephoto.org']);
 
@@ -243,7 +249,11 @@ export default {
       target.host = 'restorephoto.org';
     }
     for (const route of HTML_PATHS) {
-      if (path === `${route}index.html` || (route !== '/' && path === route.slice(0, -1))) target.pathname = route;
+      const directory = htmlAssetPath(route);
+      if (path === directory || path === `${directory}index.html` || (route !== '/' && path === directory.slice(0, -1))) {
+        target.pathname = route;
+        break;
+      }
     }
     if (target.href !== url.href) {
       const location = target.origin === url.origin ? target.pathname + target.search : target.href;
@@ -281,7 +291,10 @@ export default {
       return request.method === 'HEAD' ? new Response(null, response) : response;
     };
     if (['/404', '/404.html', '/404/'].includes(path)) return notFound();
-    const assetResponse = await env.ASSETS.fetch(request);
+    const assetPath = HTML_PATHS.has(path) ? htmlAssetPath(path) : path;
+    const assetUrl = new URL(url);
+    assetUrl.pathname = assetPath;
+    const assetResponse = await env.ASSETS.fetch(assetPath === path ? request : new Request(assetUrl, request));
 
     const requestAccept = (request.headers.get('accept') || '').toLowerCase();
     const wantsHtml = requestAccept.includes('text/html') || requestAccept === '*/*' || requestAccept === '';
