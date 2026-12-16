@@ -1,5 +1,5 @@
 const oldBuildEnv=process.env.NEXT_PUBLIC_BUILD_ENV;
-import {trackEvent,GA_CONSENT_KEY} from '@/lib/analytics';
+import {trackEvent,GA_CONSENT_KEY,createJobMeasurement} from '@/lib/analytics';
 import {trackPlausibleFlow,PLAUSIBLE_FLOW_CONSENT_KEY} from '@/lib/photo-flow-analytics';
 const win=window as any;
 const originalFetch=window.fetch;
@@ -19,6 +19,26 @@ test.each(['preview','staging',''])('isolated build %s blocks both transports de
  expect(window.fetch).not.toHaveBeenCalled();
  expect(sessionStorage.getItem('fpr-plausible-flow:home_result_displayed:preview-result')).toBeNull();
 });
+test('a real job reports one start, one outcome and one subsequent action without replay',()=>{
+ const job=createJobMeasurement('cloud');
+ expect(job.finish('ok')).toBe(false);
+ job.start('image/jpeg',false,3000000);
+ job.start('image/jpeg',false,3000000);
+ expect(job.finish('ok')).toBe(true);
+ expect(job.finish('ok')).toBe(false);
+ job.next('download');
+ job.next('leave');
+ trackEvent('export',{lane:'cloud',file_format:'png'});
+ const requests=win.fetch.mock.calls.map(([url,init]:[string,RequestInit])=>{
+  expect(url).toBe('/api/_site/events');
+  expect(init.method).toBe('POST');
+  return JSON.parse(init.body as string);
+ });
+ expect(requests.map((v:any)=>v.name)).toEqual(['task_start','task_complete','tool_job','export']);
+ expect(requests[2].props).toEqual({next:'download',outcome:'ok',lane:'cloud',ms:expect.any(Number),fmt:'jpeg',megapixels:3});
+ expect(requests.every((v:any)=>v.sid===''&&v.path==='/')).toBe(true);
+});
+
 test('business event reaches Plausible independently of GA configuration, once with local-only key',()=>{
  delete process.env.GA4_MEASUREMENT_ID;
  expect(trackEvent('tool_complete',{},'complete:private-task')).toBe(true);
