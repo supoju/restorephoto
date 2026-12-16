@@ -144,6 +144,14 @@ function productionCsp(policy) {
 // never regex-replace HTML (which could corrupt script strings or verification).
 function htmlRobots(response, directive, production = false) {
   const headers = addHtmlSecurityHeaders(withoutContentLength(response.headers));
+  // Never let an upstream asset error outlive a corrected deployment.
+  // Successful pages retain the normal Static Assets revalidation policy.
+  if (response.status >= 400) {
+    headers.set('Cache-Control', 'no-store');
+    headers.delete('CDN-Cache-Control');
+    headers.delete('Cloudflare-CDN-Cache-Control');
+    headers.delete('Expires');
+  }
   if (production) {
     const policy = productionCsp(headers.get('Content-Security-Policy') || '');
     if (policy) headers.set('Content-Security-Policy', policy);
@@ -307,12 +315,27 @@ export default {
       assetUrl.pathname = `${path}/`;
       assetRequest = new Request(assetUrl, request);
     }
-    const assetResponse = await env.ASSETS.fetch(assetRequest);
+    let assetResponse = await env.ASSETS.fetch(assetRequest);
+    // Prerender writes <route>/index.html. Prefer Wrangler's directory lookup,
+    // but allow an exact-file lookup if the binding misses that directory.
+    // Never probe unknown paths, substitute the home page, or follow an alias
+    // redirect back to the public canonical URL.
+    if (assetResponse.status === 404 && path !== '/' && HTML_PATHS.has(path)
+      && (request.method === 'GET' || request.method === 'HEAD')) {
+      const indexUrl = new URL(assetRequest.url);
+      indexUrl.pathname += 'index.html';
+      const indexRequest = new Request(indexUrl, assetRequest);
+      const indexResponse = await env.ASSETS.fetch(new Request(indexRequest, { redirect: 'manual' }));
+      if (indexResponse.status === 200 && !indexResponse.redirected
+        && (indexResponse.headers.get('content-type') || '').toLowerCase().startsWith('text/html')) {
+        assetResponse = indexResponse;
+      }
+    }
 
     const requestAccept = (request.headers.get('accept') || '').toLowerCase();
     const wantsHtml = requestAccept.includes('text/html') || requestAccept === '*/*' || requestAccept === '';
     const isHtml = (assetResponse.headers.get('content-type') || '').toLowerCase().startsWith('text/html');
-    if ((assetResponse.status === 404 && (wantsHtml || isHtml)) || (isHtml && !HTML_PATHS.has(path))) return notFound();
+    if ((assetResponse.status === 404 && (HTML_PATHS.has(path) || wantsHtml || isHtml)) || (isHtml && !HTML_PATHS.has(path))) return notFound();
 
     // 4. For known asset extensions, force the canonical asset MIME so a
     //    misconfigured upstream Content-Type cannot shadow the nosniff gate.

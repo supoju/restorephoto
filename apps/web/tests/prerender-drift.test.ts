@@ -72,6 +72,12 @@ describe('Stage 11C-FE2 prerender drift', () => {
     const serverKeys = extractRouteKeys(serverSrc);
     const clientKeys = extractRouteKeys(clientSrc);
     expect(serverKeys).toEqual(clientKeys);
+    // Equality alone does not catch a guide removed from both registries.
+    expect(serverKeys).toEqual(expect.arrayContaining([
+      '/how-to-unblur-a-photo',
+      '/restore-blurry-face-photo',
+      '/guides/how-to-restore-old-photos'
+    ]));
   });
 
   it('every prerendered route has a matching index.html at /<route>/index.html', async () => {
