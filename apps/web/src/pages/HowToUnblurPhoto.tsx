@@ -9,7 +9,7 @@ export function HowToUnblurPhoto() {
         </nav>
         <p className="photo-eyebrow">RestorePhoto · Practical photo guide</p>
         <h1>How to Unblur a Photo</h1>
-        <p>Keep the original untouched. Choose the sharpest full-resolution file or scan you have and make a working copy. Look closely at the edges to find the cause of the blur. Fix the source problem first, then try a little sharpening on the copy. Compare it with the original at 100% zoom before saving.</p>
+        <p><strong>Keep the original untouched.</strong> Make a working copy of your sharpest full-resolution photo. Check the edges for streaks, soft outlines or blocks. Fix the cause first, then try light sharpening on the copy. Compare both versions at 100% zoom before saving.</p>
         <p>Sharpening increases contrast along existing edges. It can make an outline easier to see, but it cannot bring back detail the camera never captured.</p>
         <nav className="growth-jump" aria-label="Choose the closest visual clue">
           <a href="#motion-blur">Trailing edges</a>
