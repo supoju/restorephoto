@@ -125,10 +125,9 @@ async function copyDir(src, dst) {
   }
 }
 
-// 3. Build the deterministic registry by exercising render(). We start
-//    from the server registry keys and probe each one; if render() doesn't
-//    accept it, we drop it from the prerender plan and the drift test will
-//    surface the disagreement.
+// 3. Probe every registered route before replacing the previous output.
+//    A registered route returning the 404 shell must fail the build rather
+//    than silently disappear from the assets published to the Worker.
 const serverKeys = await readServerRegistryKeys();
 const clientKeys = await readClientRegistryKeys();
 const drift = {
@@ -142,8 +141,10 @@ if (drift.serverOnly.length || drift.clientOnly.length) {
 
 const accepted = new Set();
 for (const k of serverKeys) {
-  if (isAcceptedPath(k)) accepted.add(k);
-  else console.error(`prerender: server registry claims ${k} but render() returns 404 shell; dropping from prerender`);
+  if (!isAcceptedPath(k)) {
+    throw new Error(`prerender: registered route ${k} returned the 404 shell`);
+  }
+  accepted.add(k);
 }
 if (!accepted.has('/')) {
   console.error('prerender: root / missing from accepted routes; aborting');
