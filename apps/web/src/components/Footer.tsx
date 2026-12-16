@@ -28,6 +28,7 @@ export function Footer({ year = 2026 }: FooterProps) {
             <li><a href="/examples/">Examples</a></li>
             <li><a href="/guides/">Guides</a></li>
             <li><a href="/ai-photo-restoration">AI Photo Restoration</a></li>
+            <li><a href="/photo-quality-enhancer">Photo Quality Enhancer</a></li>
             <li><a href="/restore-blurry-face-photo/">Blurry face photos</a></li>
             <li><a href="/restore-old-family-photos/">Family photo restoration</a></li>
           </ul>

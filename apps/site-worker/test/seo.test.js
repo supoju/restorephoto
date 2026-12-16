@@ -52,7 +52,7 @@ test('dynamic robots and sitemap share the environment gate, never block renderi
 });
 
 test('error aliases and unknown HTML are hard 404 even with an ASSETS SPA fallback', async () => {
-  for (const path of ['/404', '/404.html', '/404/', '/missing', '/missing.html', '/account', '/history']) {
+  for (const path of ['/404', '/404.html', '/404/', '/missing', '/missing.html', '/account', '/history', '/photo-quality-enhancer-missing']) {
     for (const fallbackStatus of [200, 404, 307]) {
       const env = { public_indexing: 'true', ASSETS: { fetch: async (req) => new Response(html, { status: fallbackStatus, headers: { 'content-type': 'text/html', location: '/404', 'cache-control': 'public, max-age=3600' } }) } };
       const res = await worker.fetch(new Request(`https://restorephoto.org${path}`), env);
@@ -83,7 +83,7 @@ test('known HTML failures stay failclosed and resource MIME/cache/security stay 
   }
 });
 
-const paths = ['/', '/pricing/', '/about/', '/contact/', '/privacy/', '/terms/', '/refund/', '/cookies/', '/faq/', '/examples/', '/guides/', '/how-to-unblur-a-photo', '/ai-photo-restoration', '/restore-blurry-face-photo/', '/restore-old-family-photos/', '/guides/how-to-scan-old-photos/', '/guides/how-to-restore-old-photos/', '/guides/restorephoto/', '/tools/crop-rotate-photo/', '/restore-scratched-photos/', '/restore-faded-photos/', '/restore-old-wedding-photos/'];
+const paths = ['/', '/pricing/', '/about/', '/contact/', '/privacy/', '/terms/', '/refund/', '/cookies/', '/faq/', '/examples/', '/guides/', '/how-to-unblur-a-photo', '/ai-photo-restoration', '/photo-quality-enhancer', '/restore-blurry-face-photo/', '/restore-old-family-photos/', '/guides/how-to-scan-old-photos/', '/guides/how-to-restore-old-photos/', '/guides/restorephoto/', '/tools/crop-rotate-photo/', '/restore-scratched-photos/', '/restore-faded-photos/', '/restore-old-wedding-photos/'];
 const html = '<!doctype html><html><head><link rel="canonical" href="https://restorephoto.org/"><meta name="robots" content="noindex,follow"><meta name="ROBOTS" content="none"><meta name="googlebot" content="noindex"><script>const sample = \'<meta name="robots" content="script-data">\';</script><meta name="google-site-verification" content="keep"></head><body><h1>Page</h1></body></html>';
 function assets(body = html, status = 200) { return { fetch: async () => new Response(body, { status, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=0, must-revalidate', 'etag': '"static"' } }) }; }
 

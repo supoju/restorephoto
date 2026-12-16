@@ -41,11 +41,11 @@ test('slashless unblur guide serves its directory index directly, including refr
   }
 });
 
-test('AI photo restoration serves its own index on GET, refresh and HEAD with slashless aliases', async () => {
+for (const [route, title] of [['/ai-photo-restoration', 'AI Photo Restoration'], ['/photo-quality-enhancer', 'Photo Quality Enhancer']]) {
+  test(`${title} serves its own index on GET, refresh and HEAD with slashless aliases`, async () => {
   const origin = 'https://restorephoto.org';
-  const route = '/ai-photo-restoration';
   const query = '?source=footer';
-  const page = '<html><head><title>AI Photo Restoration</title></head><body><h1>AI Photo Restoration</h1></body></html>';
+  const page = `<html><head><title>${title}</title></head><body><h1>${title}</h1></body></html>`;
   for (const method of ['GET', 'GET', 'HEAD']) {
     const calls = [];
     const response = await worker.fetch(new Request(`${origin}${route}${query}`, { method }), {
@@ -70,7 +70,8 @@ test('AI photo restoration serves its own index on GET, refresh and HEAD with sl
       assert.equal(response.headers.get('x-robots-tag'), null);
     }
   }
-});
+  });
+}
 
 test('unblur guide aliases converge to the slashless canonical without changing the face tool', async () => {
   const route = '/how-to-unblur-a-photo';
