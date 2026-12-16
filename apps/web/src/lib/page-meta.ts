@@ -189,6 +189,20 @@ export function restorePhotoGuideMeta(): PageMeta {
   };
 }
 
+export function howToUnblurPhotoMeta(): PageMeta {
+  const canonical = absoluteUrl('/how-to-unblur-a-photo');
+  const h1 = 'How to Unblur a Photo';
+  const title = `${h1} | ${BRAND}`;
+  const description = 'Learn to spot motion blur, missed focus, compression artifacts and scan problems. Choose what to try first and compare the result with your original at full size.';
+  return {
+    title,
+    description,
+    canonical,
+    h1,
+    jsonLd: jsonGraph([{ '@type': 'WebPage', '@id': canonical, url: canonical, name: title, description }])
+  };
+}
+
 export function pricingMeta(): PageMeta {
   return {
     title: `Photo Restoration Pricing | ${BRAND}`,
