@@ -174,8 +174,9 @@ for (const route of accepted) {
   const html = render(route, { referrerChannel: 'direct' });
   // Canonical and JSON-LD production URLs are metadata, not analytics.
   // Reject executable tracker injection rather than rewriting rendered HTML.
-  if (buildEnv !== 'production' && /<script\b[^>]*(?:data-site-analytics|googletagmanager\.com|google-analytics\.com|clarity\.ms|cloudflareinsights\.com|plausible\.shipsolo\.io)/i.test(html)) {
-    throw new Error(`prerender: analytics script in isolated build at ${route}`);
+  // AnalyticsTags owns all vendor scripts after hydration, including in production.
+  if (/<script\b[^>]*(?:data-site-analytics|data-cf-beacon|data-domain|googletagmanager\.com|google-analytics\.com|clarity\.ms|cloudflareinsights\.com)/i.test(html)) {
+    throw new Error(`prerender: duplicate analytics script in ${buildEnv || 'isolated'} build at ${route}`);
   }
   const outPath = route === '/'
     ? resolve(outDir, 'index.html')

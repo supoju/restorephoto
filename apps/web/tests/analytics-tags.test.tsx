@@ -59,11 +59,29 @@ test('a single configured vendor does not initialize any other service', () => {
   expect(w.clarity).toBeUndefined();
 });
 
-test('absent keys produce no tags or bootstraps', () => {
-  config.analyticsTags = {};
+test.each([undefined, {}, { plausible: {} }, { plausible: { domain: 'example.test' } }, { plausible: { src: 'https://example.test/js/script.js' } }])('absent or incomplete settings produce no tags or bootstraps: %j', settings => {
+  (config as { analyticsTags?: Record<string, unknown> }).analyticsTags = settings;
   render(<AnalyticsTags />);
   expect(tags()).toHaveLength(0);
   expect(w.dataLayer).toBeUndefined();
+  expect(w.gtag).toBeUndefined();
+  expect(w.clarity).toBeUndefined();
+  expect(w.plausible).toBeUndefined();
+});
+
+test('GTM and Cloudflare load independently of optional vendors and survive remounts', () => {
+  config.analyticsTags = { gtm: 'GTM-ONLY', cloudflare: 'test-beacon-token' };
+  const first = render(<React.StrictMode><AnalyticsTags /></React.StrictMode>);
+  first.unmount();
+  render(<AnalyticsTags />);
+  expect(tags()).toHaveLength(2);
+  expect(tag('gtm')?.src).toBe('https://www.googletagmanager.com/gtm.js?id=GTM-ONLY');
+  expect(tag('cloudflare')?.src).toBe('https://static.cloudflareinsights.com/beacon.min.js');
+  expect(tag('cloudflare')?.getAttribute('data-cf-beacon')).toBe(JSON.stringify({ token: 'test-beacon-token' }));
+  expect(w.dataLayer).toEqual([{ 'gtm.start': expect.any(Number), event: 'gtm.js' }]);
+  expect(w.gtag).toBeUndefined();
+  expect(w.clarity).toBeUndefined();
+  expect(w.plausible).toBeUndefined();
 });
 
 test('production uses the config values and remounts do not duplicate scripts or bootstraps', async () => {
