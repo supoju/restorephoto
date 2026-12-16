@@ -288,6 +288,29 @@ test('production home permits configured analytics scripts and collection withou
   assert.ok(!policy.includes(config.analyticsTags.plausible.src));
 });
 
+test('analytics collectors extend only production response directives, never staging or conflicting flags', async () => {
+  const policy = "default-src 'self'; script-src-elem 'self'; connect-src 'none'; img-src 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'";
+  const ASSETS = new FakeAssets(new Map([['/index.html', htmlResponse('<html><head></head></html>', 200, { 'content-security-policy': policy })]]));
+  const production = await worker.fetch(new Request('https://restorephoto.org/'), { ASSETS, public_indexing: 'true' });
+  const directives = production.headers.get('content-security-policy').split('; ').map(v => v.split(/\s+/));
+  const sources = name => directives.find(d => d[0] === name).slice(1);
+  for (const collector of ['https://analytics.google.com', 'https://region1.analytics.google.com', 'https://c.bing.com']) {
+    assert.ok(sources('connect-src').includes(collector));
+    assert.ok(!sources('script-src').includes(collector));
+    assert.ok(!sources('script-src-elem').includes(collector));
+  }
+  assert.ok(sources('img-src').includes('https://c.bing.com'));
+  assert.ok(!sources('connect-src').includes("'none'"));
+  assert.deepEqual(sources('form-action'), ["'self'"]);
+  assert.deepEqual(sources('frame-ancestors'), ["'none'"]);
+  assert.deepEqual(sources('object-src'), ["'none'"]);
+  for (const [origin, flag] of [['https://restorephoto.org', 'true'], ['https://restorephoto-staging.syaoyong.workers.dev', 'false']]) {
+    const held = await worker.fetch(new Request(`${origin}/`), { ASSETS, staging_hold: 'true', public_indexing: flag });
+    assert.equal(held.headers.get('content-security-policy'), policy);
+    assert.equal(held.headers.get('x-robots-tag'), 'noindex,follow');
+  }
+});
+
 test('production extends existing CSP without losing unrelated restrictions or inherited sources', async () => {
   const policy = "default-src 'self'; script-src 'self' 'nonce-abc'; script-src-elem 'self'; connect-src 'self' https://api.example.org; object-src 'none'; frame-ancestors 'none'; base-uri 'self'";
   const assets = new FakeAssets(new Map([['/index.html', htmlResponse('<html></html>', 200, { 'content-security-policy': policy })]]));
