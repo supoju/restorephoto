@@ -8,6 +8,11 @@ compatibility_date = "2026-08-21"
 workers_dev = false
 preview_urls = false
 
+# Workers Builds prerenders the frontend before invoking Wrangler. Reject an
+# incomplete release if either registered slashless page was dropped by SSR.
+[build]
+command = "node -e \"const fs = require('node:fs'); for (const route of ['photo-quality-enhancer', 'how-to-unblur-a-photo']) { const file = '../web/dist-static/' + route + '/index.html'; const asset = fs.statSync(file); if (!asset.isFile() || asset.size === 0) throw new Error('Invalid production asset: ' + file); }\""
+
 [assets]
 directory = "../web/dist-static"
 binding = "ASSETS"
