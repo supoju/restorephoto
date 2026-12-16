@@ -41,6 +41,37 @@ test('slashless unblur guide serves its directory index directly, including refr
   }
 });
 
+test('AI photo restoration serves its own index on GET, refresh and HEAD with slashless aliases', async () => {
+  const origin = 'https://restorephoto.org';
+  const route = '/ai-photo-restoration';
+  const query = '?source=footer';
+  const page = '<html><head><title>AI Photo Restoration</title></head><body><h1>AI Photo Restoration</h1></body></html>';
+  for (const method of ['GET', 'GET', 'HEAD']) {
+    const calls = [];
+    const response = await worker.fetch(new Request(`${origin}${route}${query}`, { method }), {
+      public_indexing: 'true',
+      ASSETS: { async fetch(req) {
+        calls.push([req.method, req.url]);
+        return new Response(method === 'HEAD' ? null : page, { headers: { 'content-type': 'text/html; charset=utf-8' } });
+      } }
+    });
+    assert.deepEqual(calls, [[method, `${origin}${route}/${query}`]]);
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('location'), null);
+    assert.equal(await response.text(), method === 'HEAD' ? '' : page);
+  }
+  for (const alias of [`${route}/`, `${route}/index.html`]) {
+    for (const from of [origin, 'http://www.restorephoto.org']) {
+      const response = await worker.fetch(new Request(`${from}${alias}${query}`), {
+        ASSETS: { fetch() { throw new Error('redirect must precede ASSETS'); } }
+      });
+      assert.equal(response.status, 308);
+      assert.equal(new URL(response.headers.get('location'), from).href, `${origin}${route}${query}`);
+      assert.equal(response.headers.get('x-robots-tag'), null);
+    }
+  }
+});
+
 test('unblur guide aliases converge to the slashless canonical without changing the face tool', async () => {
   const route = '/how-to-unblur-a-photo';
   const env = { ASSETS: { fetch() { throw new Error('redirect must precede ASSETS'); } } };
