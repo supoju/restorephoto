@@ -19,6 +19,44 @@ test('known aliases and production www/http converge in one 308 with query prese
   }
 });
 
+test('slashless unblur guide serves its directory index directly, including refresh and HEAD', async () => {
+  const origin = 'https://restorephoto.org';
+  const route = '/how-to-unblur-a-photo';
+  const query = '?utm_source=guide';
+  const guide = '<html><head><title>How to Unblur a Photo</title></head><body><h1>How to Unblur a Photo</h1></body></html>';
+  for (const method of ['GET', 'GET', 'HEAD']) {
+    const calls = [];
+    const response = await worker.fetch(new Request(`${origin}${route}${query}`, { method }), {
+      public_indexing: 'true',
+      ASSETS: { async fetch(req) {
+        calls.push([req.method, req.url]);
+        const body = new URL(req.url).pathname === `${route}/` ? guide : '<html>Home fallback</html>';
+        return new Response(method === 'HEAD' ? null : body, { headers: { 'content-type': 'text/html; charset=utf-8' } });
+      } }
+    });
+    assert.deepEqual(calls, [[method, `${origin}${route}/${query}`]]);
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('location'), null);
+    assert.equal(await response.text(), method === 'HEAD' ? '' : guide);
+  }
+});
+
+test('unblur guide aliases converge to the slashless canonical without changing the face tool', async () => {
+  const route = '/how-to-unblur-a-photo';
+  const env = { ASSETS: { fetch() { throw new Error('redirect must precede ASSETS'); } } };
+  for (const [from, to] of [[`${route}/`, route], [`${route}/index.html`, route], ['/restore-blurry-face-photo', '/restore-blurry-face-photo/']]) {
+    for (const origin of ['https://restorephoto.org', 'http://www.restorephoto.org']) {
+      const res = await worker.fetch(new Request(`${origin}${from}?source=test`), env);
+      assert.equal(res.status, 308);
+      assert.equal(new URL(res.headers.get('location'), origin).href, `https://restorephoto.org${to}?source=test`);
+    }
+  }
+  const truncated = await worker.fetch(new Request('https://restorephoto.org/how-to-unblur-a-phot'), {
+    ASSETS: { fetch: async () => new Response('<html>Not found</html>', { status: 404, headers: { 'content-type': 'text/html' } }) }
+  });
+  assert.equal(truncated.status, 404);
+});
+
 test('API precedes redirects; original Request and every response field except robots survive', async () => {
   for (const path of ['/api', '/api/', '/api/upload', '/api/oauth/callback?state=a%2Bb']) {
     for (const status of [200, 201, 302, 401, 500]) {
