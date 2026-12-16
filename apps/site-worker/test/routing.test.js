@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { JSDOM } from '../../web/node_modules/jsdom/lib/api.js';
 import worker from '../src/index.js';
 const paths = ['/', '/pricing/', '/about/', '/contact/', '/privacy/', '/terms/', '/refund/', '/cookies/', '/faq/', '/auth/complete/'];
 
@@ -72,6 +73,50 @@ for (const [route, title] of [['/ai-photo-restoration', 'AI Photo Restoration'],
   }
   });
 }
+
+test('direct navigation, footer navigation and refresh resolve the actual prerendered enhancer index', async () => {
+  const origin = 'https://restorephoto.org';
+  const route = '/photo-quality-enhancer';
+  const guide = '/how-to-unblur-a-photo';
+  const root = new URL('../../web/dist-static/', import.meta.url);
+  const files = new Map();
+  for (const file of ['index.html', 'photo-quality-enhancer/index.html', 'how-to-unblur-a-photo/index.html', '404.html']) {
+    files.set(`/${file}`, await readFile(new URL(file, root), 'utf8'));
+  }
+  const env = {
+    public_indexing: 'true',
+    ASSETS: { async fetch(request) {
+      const { pathname } = new URL(request.url);
+      const key = pathname.endsWith('/') ? `${pathname}index.html` : pathname;
+      if (!files.has(key)) return new Response('Not found', { status: 404 });
+      return new Response(files.get(key), { headers: { 'content-type': 'text/html; charset=utf-8' } });
+    } }
+  };
+  const get = (path, headers = {}) => worker.fetch(new Request(`${origin}${path}`, { headers }), env);
+  const home = await get('/');
+  assert.equal(home.status, 200);
+  const footer = JSDOM.fragment(await home.text()).querySelector(`footer a[href="${route}"]`);
+  assert.equal(footer?.textContent, 'Photo Quality Enhancer');
+  for (const [path, headers] of [[route, {}], [footer.getAttribute('href'), { referer: `${origin}/` }], [route, { 'cache-control': 'no-cache' }]]) {
+    const response = await get(path, headers);
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('location'), null);
+    const html = await response.text();
+    assert.equal(html, files.get(`${route}/index.html`));
+    const page = JSDOM.fragment(html);
+    assert.equal(page.querySelector('main h1')?.textContent, 'Photo Quality Enhancer');
+    assert.equal(page.querySelectorAll('main .photo-quality-enhancer .quality-workspace input[type="file"]').length, 1);
+    assert.ok(page.querySelector('.quality-workspace [data-testid="upload-picker"]:not([disabled])'));
+  }
+  const guideResponse = await get(guide);
+  assert.equal(guideResponse.status, 200);
+  assert.equal(JSDOM.fragment(await guideResponse.text()).querySelector('main h1')?.textContent, 'How to Unblur a Photo');
+  assert.equal((await get(`${route}-missing`)).status, 404);
+  files.delete(`${route}/index.html`);
+  const missing = await get(route);
+  assert.equal(missing.status, 404);
+  assert.equal(JSDOM.fragment(await missing.text()).querySelector('h1')?.textContent, 'Page not found');
+});
 
 test('unblur guide aliases converge to the slashless canonical without changing the face tool', async () => {
   const route = '/how-to-unblur-a-photo';
