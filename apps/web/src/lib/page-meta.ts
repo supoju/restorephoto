@@ -189,6 +189,23 @@ export function restorePhotoGuideMeta(): PageMeta {
   };
 }
 
+export function aiPhotoRestorationMeta(): PageMeta {
+  const canonical = absoluteUrl('/ai-photo-restoration');
+  const h1 = 'AI Photo Restoration';
+  const title = `${h1} – Does It Still Look Like Them? | ${BRAND}`;
+  const description = 'Restore an old photo with AI. Compare the gaze, corners of the mouth and face shape with the original to see if the person still looks like themselves.';
+  return {
+    title,
+    description,
+    canonical,
+    h1,
+    jsonLd: jsonGraph([
+      { '@type': 'WebPage', '@id': canonical, url: canonical, name: title, description },
+      breadcrumb([{ name: 'Home', item: absoluteUrl('/') }, { name: h1, item: canonical }])
+    ])
+  };
+}
+
 export function howToUnblurPhotoMeta(): PageMeta {
   const canonical = absoluteUrl('/how-to-unblur-a-photo');
   const h1 = 'How to Unblur a Photo';
