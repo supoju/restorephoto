@@ -48,7 +48,8 @@ function addHtmlSecurityHeaders(headers) {
  */
 const UNBLUR_GUIDE = '/how-to-unblur-a-photo';
 const AI_PHOTO_RESTORATION = '/ai-photo-restoration';
-const PUBLIC_PATHS = ['/', '/pricing/', '/about/', '/contact/', '/privacy/', '/terms/', '/refund/', '/cookies/', '/faq/', '/examples/', '/guides/', UNBLUR_GUIDE, AI_PHOTO_RESTORATION, '/restore-blurry-face-photo/', '/restore-old-family-photos/', '/guides/how-to-scan-old-photos/', '/guides/how-to-restore-old-photos/', '/guides/restorephoto/', '/tools/crop-rotate-photo/', '/restore-scratched-photos/', '/restore-faded-photos/', '/restore-old-wedding-photos/'];
+const PHOTO_QUALITY_ENHANCER = '/photo-quality-enhancer';
+const PUBLIC_PATHS = ['/', '/pricing/', '/about/', '/contact/', '/privacy/', '/terms/', '/refund/', '/cookies/', '/faq/', '/examples/', '/guides/', UNBLUR_GUIDE, AI_PHOTO_RESTORATION, PHOTO_QUALITY_ENHANCER, '/restore-blurry-face-photo/', '/restore-old-family-photos/', '/guides/how-to-scan-old-photos/', '/guides/how-to-restore-old-photos/', '/guides/restorephoto/', '/tools/crop-rotate-photo/', '/restore-scratched-photos/', '/restore-faded-photos/', '/restore-old-wedding-photos/'];
 const HTML_PATHS = new Set([...PUBLIC_PATHS, '/auth/complete/']);
 const ORIGIN = 'https://restorephoto.org';
 const PRODUCTION_HOSTS = new Set(['restorephoto.org', 'www.restorephoto.org']);
