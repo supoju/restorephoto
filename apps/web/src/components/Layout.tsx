@@ -27,13 +27,13 @@ export interface LayoutProps {
 export function Layout({ currentPath, children }: LayoutProps) {
   return (
     <div className="site-shell archival-shell" data-current-path={currentPath}>
+      <AnalyticsTags />
       <Header currentPath={currentPath} />
       <main id="main" className="site-main" role="main">
         {['/about','/faq','/privacy','/terms','/refund','/cookies','/contact'].includes(currentPath.replace(/\/$/,''))&&<div className="page-primary-action"><a className="growth-cta" data-primary-action="page-task" href={currentPath.startsWith('/contact')?'#contact-form-h2':'/#restore-photo'}>{currentPath.startsWith('/contact')?'Contact support':'Upload a photo to enhance'}</a></div>}
         {children}
       </main>
       <Footer />
-      <AnalyticsTags />
       <AnalyticsConsent />
       {/*
         Per-page JSON-LD is emitted ONCE in the <head> by entry-server.tsx

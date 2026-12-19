@@ -3,7 +3,7 @@
 import { useEffect } from 'react';
 import type SiteConfig from '../../../../lib/site-config.json';
 import { configurePlausible, installClarityConsent } from '@/lib/analytics-head';
-import { gaPageConfig } from '@/lib/analytics';
+import { GA_CONSENT_KEY, gaPageConfig, safePath } from '@/lib/analytics';
 
 type Tags = {
   ga4?: string;
@@ -24,22 +24,23 @@ export function AnalyticsTags() {
     if (process.env.NEXT_PUBLIC_BUILD_ENV !== 'production') return;
     // Keep the settings out of isolated bundles by reading them after the build gate.
     const siteConfig = require('../../../../lib/site-config.json') as typeof SiteConfig;
-    const analyticsTags: Tags | undefined = siteConfig.analyticsTags;
-    if (!analyticsTags) return;
-    const { ga4, clarity, gtm, cloudflare, plausible } = analyticsTags;
+    const configured: Tags | undefined = siteConfig.analyticsTags;
+    // Public production fallback only. Never write back to site settings.
+    const analyticsTags: Tags = { ...configured, gtm: configured?.gtm || 'GTM-5NXZC99N' };
+    const { ga4, clarity, cloudflare, plausible } = analyticsTags;
     const w = window as AnalyticsWindow;
     const loaded = (vendor: keyof Tags, src: string) =>
       Boolean(document.head.querySelector(`script[data-site-analytics="${vendor}"]`)) ||
       Array.from(document.scripts).some(script => script.src === src);
     const create = (vendor: keyof Tags, src: string) => {
-      const script = document.createElement('script');
+      const script = document.createElement("script");
       script.src = src;
       script.async = true;
       script.dataset.siteAnalytics = vendor;
       return script;
     };
 
-    if (ga4 || gtm) w.dataLayer = w.dataLayer || [];
+    if (ga4) w.dataLayer = w.dataLayer || [];
     if (ga4) {
       const src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(ga4)}`;
       if (!loaded('ga4', src)) {
@@ -73,13 +74,24 @@ export function AnalyticsTags() {
       }
     }
 
-    if (gtm) {
-      const src = `https://www.googletagmanager.com/gtm.js?id=${encodeURIComponent(gtm)}`;
-      if (!loaded('gtm', src)) {
-        w.dataLayer!.push({ 'gtm.start': Date.now(), event: 'gtm.js' });
-        document.head.appendChild(create('gtm', src));
-      }
-    }
+    const syncGtm = () => {
+      if (!analyticsTags.gtm || !['restorephoto.org', 'www.restorephoto.org'].includes(location.hostname)) return;
+      if (safePath() === '/404' || safePath().startsWith('/auth/')) return;
+      if ((navigator as Navigator & { globalPrivacyControl?: boolean }).globalPrivacyControl === true) return;
+      try {
+        if (localStorage.getItem(GA_CONSENT_KEY) !== 'granted') return;
+      } catch { return; }
+      const src = `https://www.googletagmanager.com/gtm.js?id=${encodeURIComponent(analyticsTags.gtm)}`;
+      if (loaded('gtm', src)) return;
+      (w.dataLayer ||= []).push({ 'gtm.start': Date.now(), event: 'gtm.js' });
+      document.head.appendChild(create('gtm', src));
+    };
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === GA_CONSENT_KEY || event.key === null) syncGtm();
+    };
+    syncGtm();
+    window.addEventListener('fpr:ga-consent', syncGtm);
+    window.addEventListener('storage', onStorage);
 
     if (cloudflare) {
       const src = 'https://static.cloudflareinsights.com/beacon.min.js';
@@ -95,6 +107,10 @@ export function AnalyticsTags() {
       script.setAttribute('data-domain', plausible.domain);
       document.head.appendChild(script);
     }
+    return () => {
+      window.removeEventListener('fpr:ga-consent', syncGtm);
+      window.removeEventListener('storage', onStorage);
+    };
   }, []);
   return null;
 }
