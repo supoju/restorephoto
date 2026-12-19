@@ -429,10 +429,12 @@ export function createApp({ store = new MemoryStore(), providerEnabled = false, 
   async function fetch(request) {
     const rid = request.headers.get('x-request-id') || crypto.randomUUID();
     const url = new URL(request.url); const path = url.pathname.replace(/^\/api/, '');
-    // Measurement has no dependency on a sign-in session or provider readiness.
-    // runtimeComponents supplies the environment's existing fpr_db repository.
+    // Measurement is public and independent of the business repository. Only
+    // an explicit event binding may receive events or rate-counter writes.
     if (url.pathname === '/api/_site/events') {
-      return handleSiteEvents(request, { store, ipHashSecret, now, publicOrigin: googleEnv.PUBLIC_ORIGIN });
+      const db = bindings.DB;
+      const eventStore = typeof db?.prepare === 'function' ? new D1Repository(db) : null;
+      return handleSiteEvents(request, { store: eventStore, ipHashSecret, now, publicOrigin: googleEnv.PUBLIC_ORIGIN });
     }
     if (request.method === 'GET' && (url.pathname === '/healthz' || url.pathname === '/api/healthz')) return json({ ok: true });
     if (request.method === 'GET' && url.pathname === '/api/public-catalog') {
@@ -1137,6 +1139,16 @@ export function createCloudflareRuntime(env = {}, dependencies = {}) {
   return {
     providerEnabled: Boolean(initial.provider),
     async fetch(request, _env = env, ctx) {
+      if (new URL(request.url).pathname === '/api/_site/events') {
+        // PUBLIC_ORIGIN is supplied by the deployment, never by request headers.
+        // Missing or cross-environment configuration must not select a store.
+        const db = env.PUBLIC_ORIGIN && env.DB !== env.BILLING_DB && env.DB !== env.PREVIEW_DB
+          ? env.DB : null;
+        return createApp({
+          bindings: { DB: db }, googleEnv: { PUBLIC_ORIGIN: env.PUBLIC_ORIGIN },
+          ipHashSecret: env.IP_HASH_HMAC_SECRET || '', now: dependencies.now ?? Date.now
+        }).fetch(request);
+      }
       const guard = runtimeProtectiveGuard(env);
       if (request.method === 'GET' && new URL(request.url).pathname === '/api/safety-status') return json(guard);
       const components = env.PUBLIC_ORIGIN ? initial : runtimeComponents(env, dependencies, new URL(request.url).origin);
