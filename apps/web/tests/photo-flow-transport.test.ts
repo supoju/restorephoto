@@ -8,7 +8,7 @@ afterEach(()=>{window.fetch=originalFetch;});
 beforeEach(()=>{process.env.NEXT_PUBLIC_BUILD_ENV='production';localStorage.clear();sessionStorage.clear();win.plausible=jest.fn();win.__fprAnalyticsTest=true;win.__fprGaReady=false;localStorage.setItem(GA_CONSENT_KEY,'granted');localStorage.setItem('restorephoto-plausible-flow-consent-v1','granted');history.replaceState({},'','/');});
 afterEach(()=>{delete win.plausible;delete win.__fprAnalyticsTest;delete win.gtag;if(oldBuildEnv===undefined)delete process.env.NEXT_PUBLIC_BUILD_ENV;else process.env.NEXT_PUBLIC_BUILD_ENV=oldBuildEnv;});
 
-test.each(['preview','staging',''])('isolated build %s blocks both transports despite consent and test marker',env=>{
+test.each(['staging',''])('isolated build %s blocks both transports despite consent and test marker',env=>{
  process.env.NEXT_PUBLIC_BUILD_ENV=env;
  win.gtag=jest.fn();win.__fprGaReady=true;
  expect(trackEvent('tool_complete',{},'preview-attempt')).toBe(false);
@@ -18,6 +18,20 @@ test.each(['preview','staging',''])('isolated build %s blocks both transports de
  expect(trackEvent('task_complete',{duration_ms:123},'preview-completion')).toBe(false);
  expect(window.fetch).not.toHaveBeenCalled();
  expect(sessionStorage.getItem('fpr-plausible-flow:home_result_displayed:preview-result')).toBeNull();
+});
+test('preview sends only first-party job events, even with vendor consent and a test marker',()=>{
+ process.env.NEXT_PUBLIC_BUILD_ENV='preview';win.gtag=jest.fn();win.__fprGaReady=true;
+ const job=createJobMeasurement('cloud');job.start('image/png');job.finish('error','timeout');job.next('retry');
+ expect(trackPlausibleFlow('home_result_displayed',{})).toBe(false);
+ expect(win.gtag).not.toHaveBeenCalled();expect(win.plausible).not.toHaveBeenCalled();
+ const bodies=win.fetch.mock.calls.map(([url,init]:[string,RequestInit])=>{
+  expect(url).toBe('/api/_site/events');expect(init.method).toBe('POST');
+  return JSON.parse(init.body as string);
+ });
+ expect(bodies.map((v:any)=>v.name)).toEqual(['task_start','task_error','tool_job']);
+ expect(bodies[1].props).toEqual({lane:'cloud',reason:'timeout'});
+ expect(bodies[2].props).toEqual({lane:'cloud',outcome:'error',reason:'timeout',fmt:'png',ms:expect.any(Number),next:'retry'});
+ expect(bodies.every((v:any)=>v.sid==='')).toBe(true);
 });
 test('a real job reports one start, one outcome and one subsequent action without replay',()=>{
  const job=createJobMeasurement('cloud');

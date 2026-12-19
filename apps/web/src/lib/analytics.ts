@@ -6,11 +6,11 @@ import type siteConfig from '../../../../lib/site-config.json';
 
 export const GA_CONSENT_KEY = 'restorephoto-ga4-consent-v2';
 const PATHS = ['/examples','/guides','/guides/restorephoto','/how-to-unblur-a-photo','/ai-photo-restoration','/photo-quality-enhancer','/restore-blurry-face-photo','/restore-old-family-photos','/guides/how-to-scan-old-photos','/guides/how-to-restore-old-photos','/tools/crop-rotate-photo','/restore-scratched-photos','/restore-faded-photos','/restore-old-wedding-photos','/','/pricing','/about','/faq','/privacy','/terms','/refund','/cookies','/contact','/auth/complete'];
-const EVENTS = ['page_view','impression','cta_click','photo_upload_success','photo_flow_cancelled','tool_start','tool_submit','tool_complete','tool_error','tool_retry','result_download','signup_start','signup_complete','upgrade_click','checkout_start','checkout_error','billing_portal_open','task_start','task_complete','task_error','export','tool_job'];
+const EVENTS = ['page_view','home_visit','impression','cta_click','photo_upload_success','photo_flow_cancelled','tool_start','tool_submit','tool_complete','tool_error','tool_retry','result_download','signup_start','signup_complete','upgrade_click','checkout_start','checkout_error','billing_portal_open','task_start','task_complete','task_error','export','tool_job'];
 export type AnalyticsEvent = string;
 const ERROR_CODES = ['NETWORK_ERROR','BAD_RESPONSE','STATUS_UNCONFIRMED','UPLOAD_TOO_LARGE','EMPTY_FILE','UNSUPPORTED_MEDIA_TYPE','UPLOAD_REJECTED','NORMALIZER_INPUT_LIMIT','NORMALIZATION_CONSENT_REQUIRED','PROCESSING_UNAVAILABLE','INSUFFICIENT_CREDITS','TRIAL_EXHAUSTED','ASSET_EXPIRED','DOWNLOAD_FAILED','AUTH_REQUIRED','SESSION_REQUIRED','PROVIDER_ERROR','PROVIDER_TIMEOUT','MODERATION_REJECTED','OUTPUT_MODERATION_REJECTED'];
 const SCHEMA: Record<string,string[]> = {
-  page_view:[], impression:['above_the_fold_time'], cta_click:['location','destination','moment','offer_id'],
+  page_view:[], home_visit:[], impression:['above_the_fold_time'], cta_click:['location','destination','moment','offer_id'],
   tool_start:['input_type','input_size','input_format'], tool_submit:['input_size','mode'],
   tool_complete:['duration_ms','resumed'], tool_error:['error_code','error_message','stage'],
   tool_retry:['retry_count'], result_download:['file_format','download_stage'],
@@ -94,11 +94,12 @@ function claim(key:string) {
 }
 function enabled() {
   if (typeof window === 'undefined' || typeof document === 'undefined') return false;
-  // The staging site has an isolated API binding for this endpoint only.
-  // Never send from arbitrary previews or enable third-party SDKs there.
+  // Explicit previews report only to their own same-origin Worker. No vendor SDKs.
   const production = process.env.NEXT_PUBLIC_BUILD_ENV === 'production';
+  const preview = process.env.NEXT_PUBLIC_BUILD_ENV === 'preview' &&
+    !['restorephoto.org','www.restorephoto.org'].includes(location.hostname);
   const staging = location.origin === 'https://restorephoto-staging.syaoyong.workers.dev';
-  return (production || staging) && w().navigator.globalPrivacyControl !== true &&
+  return (production || preview || staging) && w().navigator.globalPrivacyControl !== true &&
     safePath() !== '/404' && !safePath().startsWith('/auth/');
 }
 function pageProps() {
@@ -142,14 +143,17 @@ function google(event:string,props:Record<string,unknown>) {
     return true;
   } catch { return false; }
 }
-const SITE_EVENTS = new Set(['page_view','task_start','task_complete','task_error','export','cta_click','tool_job']);
+const SITE_EVENTS = new Set(['page_view','home_visit','task_start','task_complete','task_error','export','cta_click','tool_job']);
 export function track(event:AnalyticsEvent,input:Record<string,unknown>={},onceKey?:string):boolean {
   if (!enabled() || !EVENTS.includes(event)) return false;
   const siteEvent = SITE_EVENTS.has(event);
   if (!siteEvent && analyticsTestMode() === null) return false;
-  const props = event === 'page_view' ? pageProps() : safeParams(event,input);
+  if (event === 'home_visit' && safePath() !== '/') return false;
+  const props: Record<string,unknown> = event === 'page_view' ? pageProps() : safeParams(event,input);
   if (onceKey && !claim(`${event}:${onceKey}`)) return false;
-  const sent = siteEvent && post(event,props);
+  // Preserve explicit QA marking without forwarding arbitrary caller properties.
+  const siteProps = input.probe === 1 || input.probe === true ? {...props,probe:1} : props;
+  const sent = siteEvent && post(event,siteProps);
   if (process.env.NEXT_PUBLIC_BUILD_ENV !== 'production') return sent;
   const ga = google(event,props);
   const plausible = trackPlausibleFlow(event,{...input,...props});
