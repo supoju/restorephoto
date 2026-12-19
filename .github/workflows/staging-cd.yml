@@ -29,6 +29,38 @@ jobs:
         with:
           python-version: '3.11'
 
+      - name: Validate isolated event database targets and migrations
+        shell: bash
+        run: |
+          python - <<'PY'
+          import tomllib
+          from pathlib import Path
+
+          targets = (
+              ('wrangler.toml', 'restorephoto-staging-api', 'restorephoto-staging-db', '816f5e42-d07d-40a7-854a-4af7e7fde52d'),
+              ('wrangler.production.toml', 'restorephoto-api', 'restorephoto-prod-db', 'd2ccc912-c063-464b-a71d-b187e1b2d6ca'),
+          )
+          required = ['0018_shipsite_events.sql', '0019_shipsite_events_contract.sql']
+          for filename, service, database, database_id in targets:
+              site = tomllib.loads((Path('apps/site-worker') / filename).read_text())
+              api = tomllib.loads((Path('apps/worker') / filename).read_text())
+              services = [s['service'] for s in site['services'] if s['binding'] == 'API']
+              if services != [service] or api['name'] != service:
+                  raise SystemExit(f'{filename}: unexpected event API service target')
+              bindings = [db for db in api.get('d1_databases', []) if db['binding'] == 'fpr_db']
+              if len(bindings) != 1:
+                  raise SystemExit(f'{filename}: expected one authorized fpr_db binding')
+              db = bindings[0]
+              if (db['database_name'], db['database_id']) != (database, database_id):
+                  raise SystemExit(f'{filename}: unauthorized event database target')
+              if db.get('migrations_dir') != 'migrations':
+                  raise SystemExit(f'{filename}: unexpected event migration directory')
+              directory = Path('apps/worker') / db['migrations_dir']
+              manifest = sorted(p.name for p in directory.glob('*.sql') if p.is_file())
+              if [name for name in manifest if name.startswith(('0018_', '0019_'))] != required:
+                  raise SystemExit(f'{filename}: missing or ambiguous event migration sequence')
+          PY
+
       - name: Install offline image QA dependencies
         run: python -m pip install -r scripts/requirements-ci.txt
 
