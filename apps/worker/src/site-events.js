@@ -1,6 +1,6 @@
 import siteConfig from '../../../lib/site-config.json' with { type: 'json' };
 
-const SERVER_ONLY = new Set(['purchase', 'refund', 'checkout_started', 'checkout_completed', 'checkout_error']);
+const SERVER_ONLY = new Set(['purchase', 'refund', 'paid_task', 'checkout_started', 'checkout_completed', 'checkout_error', 'checkout_expired', 'payment_failed']);
 const MOMENTS = new Set(['wait', 'limit', 'result', 'export', 'return', 'page']);
 const EVENT_ID = /^evt_[0-9a-f]{16}$/;
 const SESSION_ID = /^[0-9a-f]{16}$/;

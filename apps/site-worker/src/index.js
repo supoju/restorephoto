@@ -112,7 +112,14 @@ function analyticsSources(tags) {
   return { 'script-src': scripts, 'script-src-elem': scripts, 'connect-src': connections, 'img-src': images };
 }
 
-const ANALYTICS_SOURCES = analyticsSources(siteConfig.analyticsTags);
+// The production loader is static: its CSP must not depend on a settings API.
+const ANALYTICS_SOURCES = analyticsSources({
+  ...siteConfig.analyticsTags,
+  gtm: siteConfig.analyticsTags?.gtm || 'GTM-5NXZC99N'
+});
+// Keep same-origin event delivery available even under an upstream
+// connect-src 'none'. No additional third-party connection is implied.
+ANALYTICS_SOURCES['connect-src'].unshift("'self'");
 
 function productionCsp(policy) {
   // Each policy is enforced independently. Preserve existing sources, including
