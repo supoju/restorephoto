@@ -303,6 +303,12 @@ test('analytics collectors extend only production response directives, never sta
   }
   assert.ok(sources('img-src').includes('https://c.bing.com'));
   assert.ok(!sources('connect-src').includes("'none'"));
+  assert.ok(sources('connect-src').includes("'self'"));
+  for (const directive of ['script-src', 'script-src-elem', 'connect-src', 'img-src']) {
+    assert.ok(sources(directive).includes('https://www.googletagmanager.com'), directive);
+  }
+  assert.ok(sources('connect-src').includes('https://www.google-analytics.com'));
+  assert.ok(!sources('script-src').includes('https://www.google-analytics.com'));
   assert.deepEqual(sources('form-action'), ["'self'"]);
   assert.deepEqual(sources('frame-ancestors'), ["'none'"]);
   assert.deepEqual(sources('object-src'), ["'none'"]);

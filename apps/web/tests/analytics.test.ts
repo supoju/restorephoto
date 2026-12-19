@@ -11,12 +11,24 @@ afterEach(()=>{window.fetch=originalFetch;delete win.__fprSitePageSent;delete wi
 beforeEach(()=>{win.__fprAnalyticsTest=true;process.env.NEXT_PUBLIC_BUILD_ENV='production';localStorage.clear();sessionStorage.clear();for(const k of ['__fprGaReady','__fprGaInitialized','__fprGaPageSent','__fprGaImpressionSent','dataLayer','gtag'])delete win[k];document.querySelectorAll('[data-site-analytics]').forEach(e=>e.remove());history.replaceState({},'', '/');Object.defineProperty(document,'referrer',{value:'https://www.google.com/search?q=private',configurable:true});Object.defineProperty(navigator,'globalPrivacyControl',{value:false,configurable:true});});
 afterEach(()=>{delete win.__fprAnalyticsTest;document.querySelectorAll('[data-site-analytics]').forEach(e=>e.remove());delete win.plausible;if(oldBuildEnv===undefined)delete process.env.NEXT_PUBLIC_BUILD_ENV;else process.env.NEXT_PUBLIC_BUILD_ENV=oldBuildEnv;});
 function ready(){localStorage.setItem(GA_CONSENT_KEY,'granted');win.__fprGaReady=true;win.gtag=jest.fn();}
-test.each(['preview','staging','',undefined])('isolated build %s has no event delivery or backend request',env=>{
+test.each(['staging','',undefined])('isolated build %s has no event delivery or backend request',env=>{
  if(env===undefined)delete process.env.NEXT_PUBLIC_BUILD_ENV;else process.env.NEXT_PUBLIC_BUILD_ENV=env;
  ready();win.plausible=jest.fn();render(createElement(AnalyticsTags));const dispose=installAnalytics();
  expect(trackEvent('task_start',{lane:'cloud'})).toBe(false);
  expect(trackEvent('export',{lane:'device'})).toBe(false);
  expect(window.fetch).not.toHaveBeenCalled();expect(win.__shipsiteEvents).toBeUndefined();
+ expect(win.gtag).not.toHaveBeenCalled();expect(win.plausible).not.toHaveBeenCalled();
+ expect(document.querySelectorAll('[data-site-analytics]')).toHaveLength(0);dispose();
+});
+test('explicit preview delivers anonymous events to its own Worker without activating vendors',()=>{
+ process.env.NEXT_PUBLIC_BUILD_ENV='preview';ready();win.plausible=jest.fn();
+ render(createElement(AnalyticsTags));const dispose=installAnalytics();
+ expect(trackEvent('task_start',{lane:'cloud'})).toBe(true);
+ expect(trackEvent('export',{lane:'device'})).toBe(true);
+ expect(win.fetch.mock.calls.map(([url,init]:[string,RequestInit])=>{
+  expect(url).toBe('/api/_site/events');expect(init.credentials).toBe('omit');
+  return JSON.parse(init.body as string).name;
+ })).toEqual(['page_view','task_start','export']);
  expect(win.gtag).not.toHaveBeenCalled();expect(win.plausible).not.toHaveBeenCalled();
  expect(document.querySelectorAll('[data-site-analytics]')).toHaveLength(0);dispose();
 });
@@ -37,6 +49,28 @@ test('one keyed occurrence produces one POST even on a rejected transport',()=>{
  expect(window.fetch).toHaveBeenCalledTimes(1);
  expect(JSON.parse(win.fetch.mock.calls[0][1].body)).toEqual({name:'task_error',path:'/',sid:'',props:{lane:'cloud',reason:'timeout'}});
  trackEvent('task_error',input,'another-job');expect(window.fetch).toHaveBeenCalledTimes(2);
+});
+test('home visit uses the shared anonymous transport once without a vendor or saved consent',()=>{
+ history.replaceState({},'','/?code=private&email=private@example.com');
+ const input={filename:'private.png',account_id:'private',sid:'private',attempt_id:'private'};
+ expect(trackEvent('home_visit',input,'home')).toBe(true);
+ expect(trackEvent('home_visit',input,'home')).toBe(false);
+ expect(window.fetch).toHaveBeenCalledTimes(1);
+ expect(JSON.parse(win.fetch.mock.calls[0][1].body)).toEqual({name:'home_visit',path:'/',props:{},sid:''});
+ expect(win.__shipsiteEvents).toEqual([{name:'home_visit',path:'/',at:expect.any(String)}]);
+ expect(localStorage.length).toBe(0);expect(sessionStorage.length).toBe(0);
+ history.replaceState({},'','/pricing/');
+ expect(trackEvent('home_visit')).toBe(false);
+});
+test('QA probe is preserved without forwarding identifiers or arbitrary caller data',()=>{
+ trackEvent('task_start',{lane:'cloud',retry:true,probe:1,attempt_id:'private',ref:'private'});
+ expect(JSON.parse(win.fetch.mock.calls[0][1].body)).toEqual({name:'task_start',path:'/',props:{lane:'cloud',retry:true,probe:1},sid:''});
+});
+test('GPC also blocks anonymous homepage and task delivery',()=>{
+ Object.defineProperty(navigator,'globalPrivacyControl',{value:true,configurable:true});
+ installAnalytics()();
+ expect(trackEvent('home_visit')).toBe(false);expect(trackEvent('task_start')).toBe(false);
+ expect(window.fetch).not.toHaveBeenCalled();expect(win.__shipsiteEvents).toBeUndefined();
 });
 test('the browser cannot report verified payment or checkout outcomes',()=>{
  for(const name of ['purchase','refund','checkout_started','checkout_completed'])expect(trackEvent(name)).toBe(false);

@@ -2,7 +2,7 @@ import * as React from 'react';
 import {ToolCreditGuide} from '@/components/ToolCreditGuide';
 import {ScenarioLinks} from '@/components/ScenarioLinks';
 import { UploadTool } from '@/components/UploadTool';
-import { trackPlausibleFlow } from '@/lib/photo-flow-analytics';
+import { track } from '@/lib/analytics';
 import { FAQ_HOME } from '@/lib/page-meta';
 import { PRODUCT_FACTS } from '@/lib/product-facts';
 import { OLD_PHOTO_EXAMPLES } from '@/lib/old-photo-demos';
@@ -11,11 +11,9 @@ import { PhotoComparison } from '@/components/PhotoComparison';
 export { RESTORATION_EXAMPLES } from '@/lib/restoration-examples';
 export function HomePage() { return <HomeBody />; }
 export function HomeBody() {
-  const visitRecorded = React.useRef(false);
   React.useEffect(() => {
-    if (visitRecorded.current) return;
-    visitRecorded.current = true;
-    trackPlausibleFlow('home_visit', {});
+    // One homepage occurrence per document, including StrictMode remounts.
+    track('home_visit', {}, 'home');
   }, []);
   return <div className="home-archival home-restoration"><div className="home-shell">
     <section className="restoration-hero" aria-labelledby="hero-h1" data-block="hero">
