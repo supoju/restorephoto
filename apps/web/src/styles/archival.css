@@ -1121,6 +1121,33 @@ body {
   text-align: center;
   cursor: pointer;
 }
+/* Homepage only: emphasize the initial picker, not subsequent repair actions. */
+.archival-shell[data-current-path="/"] .restoration-hero .upload-tool[data-selected="false"] .home-photo-actions {
+  gap: 16px;
+  padding-block: 8px;
+}
+.archival-shell[data-current-path="/"] .restoration-hero .upload-tool[data-selected="false"] .home-photo-actions > [data-primary-action="upload"] {
+  width: 100%;
+  min-height: 88px;
+  padding: 20px clamp(16px, 4vw, 32px);
+  background: #ff8064;
+  font-size: clamp(24px, 2vw, 28px);
+  font-weight: 800;
+}
+.archival-shell[data-current-path="/"] .restoration-hero .upload-tool[data-selected="false"] .home-photo-actions > [data-primary-action="upload"]:enabled:hover {
+  background: var(--archival-accent-coral-soft);
+  opacity: 1;
+}
+@media (max-height: 740px) {
+  .archival-shell[data-current-path="/"] .restoration-hero .upload-tool[data-selected="false"] .home-photo-actions {
+    gap: 10px;
+    padding-block: 8px 4px;
+  }
+  .archival-shell[data-current-path="/"] .restoration-hero .upload-tool[data-selected="false"] .home-photo-actions > [data-primary-action="upload"] {
+    min-height: 80px;
+    padding-block: 16px;
+  }
+}
 :is(.home-restoration .restoration-hero, .tool-workspace-input) .upload-tool .upload-tool-actions > a[href^="/contact"] {
   display: inline-flex;
   align-items: center;
