@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "status": "unverified",
+  "archive": {
+    "institution": null,
+    "catalogId": null,
+    "workTitle": null,
+    "creator": null,
+    "workDate": null,
+    "itemUrl": null,
+    "digitalImageUrl": null,
+    "sourceType": null,
+    "synthetic": null,
+    "artificiallyDegraded": null,
+    "rightsStatement": null,
+    "rightsUrl": null,
+    "publicDomainBasis": null,
+    "editingBasis": null,
+    "publicDisplayBasis": null,
+    "attributionRequirement": null,
+    "attribution": null,
+    "verifiedOn": null
+  },
+  "files": {
+    "archiveOriginal": {"file": null, "sha256": null},
+    "faceInput": {"file": null, "sha256": null},
+    "faceOutput": {"file": null, "sha256": null},
+    "archiveEvidence": {"file": null, "sha256": null},
+    "faceReceipt": {"file": null, "sha256": null},
+    "zeroCostReceipt": {"file": null, "sha256": null}
+  },
+  "review": {
+    "archiveIdentityConfirmed": null,
+    "rightsConfirmed": null,
+    "editingPermitted": null,
+    "publicDisplayPermitted": null,
+    "originalUnaltered": null,
+    "samePortraitAndFraming": null,
+    "actualFaceRunConfirmed": null,
+    "zeroCostConfirmed": null,
+    "publicCreditApproved": null,
+    "reviewedOn": null
+  }
+}
