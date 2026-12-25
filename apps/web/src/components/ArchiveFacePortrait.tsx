@@ -3,6 +3,8 @@ import { PhotoComparison } from '@/components/PhotoComparison';
 import { UploadTool, type FaceExampleHandle } from '@/components/UploadTool';
 import { canvasBlob, clampRect, cropDimensions, imageHeaderDimensions, type Rect } from '@/lib/local-photo-editor';
 import { validateUpload } from '@/lib/upload-validation';
+import archiveManifest from '../../public/assets/examples/archive-face-portrait/manifest.json';
+import { RESTORATION_EXAMPLES, EXAMPLE_NOTES } from '@/lib/restoration-examples';
 
 /** Populated only by the reviewed archive import. No default or remote image. */
 export interface ArchiveFacePortraitData {
@@ -54,6 +56,83 @@ export function isVerifiedArchivePortrait(data: ArchiveFacePortraitData | null |
     data.before.width * data.after.height === data.after.width * data.before.height;
 }
 
+// The importer publishes only the safe image pair, credit and catalog URL.
+// Public JSON cannot authorize publication or supply editorial observations.
+// Keep receipt contents, account identifiers and private provenance out of both bundles.
+interface ArchiveRelease {
+  portrait: ArchiveFacePortraitData;
+  institution: string;
+  catalogId: string;
+  publicDomainBasis: string;
+  editingBasis: string;
+  displayBasis: string;
+  archiveEvidenceSha256: string;
+  faceReceiptSha256: string;
+  zeroCostReceiptSha256: string;
+  actualFaceRunVerified: true;
+  zeroCostVerified: true;
+  observations: {
+    beforeSha256: string;
+    afterSha256: string;
+    eyes: string;
+    mouthCorners: string;
+  };
+  approval: {
+    path: '/restore-blurry-face-photo/';
+    beforeSha256: string;
+    afterSha256: string;
+    mobile320x568EvidenceSha256: string;
+    desktopEvidenceSha256: string;
+    publicationAuthorized: true;
+  };
+}
+
+// Shipsite may pin a reviewed public release record here only after checking the
+// importer evidence, both browser reports and explicit publication authorization.
+// Neither a manifest update nor a URL/runtime flag can opt the page in.
+const reviewedRelease: ArchiveRelease | null = null;
+const digestValid = (value: unknown): value is string => text(value) && /^[a-f0-9]{64}$/.test(value) && !/^([a-f0-9])\1{63}$/.test(value);
+const reviewedText = (value: unknown): value is string => text(value) && value === value.trim() &&
+  !/^(?:unknown|unverified|pending|tbd|todo|none|null|n\/a|placeholder)$/i.test(value);
+
+export function matchesArchiveManifest(manifest: unknown, portrait: ArchiveFacePortraitData): boolean {
+  if (!manifest || typeof manifest !== 'object' || Array.isArray(manifest) || !isVerifiedArchivePortrait(portrait)) return false;
+  const m = manifest as Record<string, unknown>;
+  const keys = ['schemaVersion', 'available', 'width', 'height', 'sourceUrl', 'attribution', 'before', 'beforeSha256', 'after', 'afterSha256'];
+  if (Object.keys(m).length !== keys.length || !keys.every(key => Object.prototype.hasOwnProperty.call(m, key)) ||
+      m.schemaVersion !== 1 || m.available !== true || m.sourceUrl !== portrait.sourceUrl || m.attribution !== portrait.attribution ||
+      m.width !== portrait.before.width || m.height !== portrait.before.height || portrait.before.width < 32 || portrait.before.height < 32) return false;
+  const scale = portrait.after.width / portrait.before.width;
+  if ((scale !== 1 && scale !== 2) || portrait.after.height !== portrait.before.height * scale) return false;
+  return (['before', 'after'] as const).every(side => {
+    const asset = portrait[side];
+    return digestValid(asset.sha256) && m[`${side}Sha256`] === asset.sha256 && m[side] === asset.src &&
+      asset.src === `/assets/examples/archive-face-portrait/${side}-${asset.sha256}.png`;
+  });
+}
+
+function resolveRelease(manifest: unknown, release: ArchiveRelease | null): ArchiveFacePortraitData | null {
+  if (!release || !matchesArchiveManifest(manifest, release.portrait)) return null;
+  const { portrait, observations, approval } = release;
+  if (!observations || !approval || release.actualFaceRunVerified !== true || release.zeroCostVerified !== true ||
+      approval.publicationAuthorized !== true || approval.path !== '/restore-blurry-face-photo/' ||
+      ![release.institution, release.catalogId, release.publicDomainBasis, release.editingBasis, release.displayBasis,
+        portrait.title, portrait.attribution, portrait.rightsLabel, portrait.before.alt, portrait.after.alt,
+        observations.eyes, observations.mouthCorners].every(reviewedText)) return null;
+  const evidence = [release.archiveEvidenceSha256, release.faceReceiptSha256, release.zeroCostReceiptSha256,
+    approval.mobile320x568EvidenceSha256, approval.desktopEvidenceSha256];
+  if (!evidence.every(digestValid) || new Set(evidence).size !== evidence.length ||
+      observations.beforeSha256 !== portrait.before.sha256 || observations.afterSha256 !== portrait.after.sha256 ||
+      approval.beforeSha256 !== portrait.before.sha256 || approval.afterSha256 !== portrait.after.sha256 ||
+      observations.eyes !== portrait.eyes || observations.mouthCorners !== portrait.mouthCorners ||
+      observations.eyes === observations.mouthCorners) return null;
+  return portrait;
+}
+
+export function releasedArchivePortrait(): ArchiveFacePortraitData | null {
+  return resolveRelease(archiveManifest, reviewedRelease);
+}
+
 async function readAsset(asset: ArchivePortraitAsset, signal: AbortSignal): Promise<File> {
   const response = await fetch(asset.src, { method: 'GET', mode: 'same-origin', credentials: 'omit', redirect: 'error', signal });
   if (!response.ok || response.redirected) throw new Error('Asset unavailable');
@@ -86,6 +165,7 @@ export function ArchiveFacePortrait({ data }: { data?: ArchiveFacePortraitData |
 function VerifiedPortrait({ data }: { data: ArchiveFacePortraitData }) {
   const tool = React.useRef<FaceExampleHandle>(null);
   const [pair, setPair] = React.useState<Pair | null>(null);
+  const [unavailable, setUnavailable] = React.useState(false);
   const [notice, setNotice] = React.useState('');
   const titleId = React.useId();
   const detailsId = React.useId();
@@ -93,7 +173,11 @@ function VerifiedPortrait({ data }: { data: ArchiveFacePortraitData }) {
   React.useEffect(() => {
     const controller = new AbortController();
     const urls: string[] = [];
-    const timer = window.setTimeout(() => controller.abort(), 20000);
+    let active = true;
+    const timer = window.setTimeout(() => {
+      controller.abort();
+      if (active) setUnavailable(true);
+    }, 20000);
     void (async () => {
       try {
         const [original, result] = await Promise.all([readAsset(before, controller.signal), readAsset(after, controller.signal)]);
@@ -103,10 +187,12 @@ function VerifiedPortrait({ data }: { data: ArchiveFacePortraitData }) {
         setPair({ original, before: urls[0], after: urls[1] });
       } catch {
         controller.abort();
-        // An incomplete pair must never become a demonstration.
+        // Keep the current upload mounted even if a published asset is missing or stale.
+        if (active) setUnavailable(true);
       } finally { window.clearTimeout(timer); }
     })();
     return () => {
+      active = false;
       controller.abort();
       window.clearTimeout(timer);
       urls.forEach(url => URL.revokeObjectURL(url));
@@ -124,15 +210,23 @@ function VerifiedPortrait({ data }: { data: ArchiveFacePortraitData }) {
   };
 
   return <div className="archive-face-portrait" style={{ minWidth: 0, maxWidth: '100%', overflowWrap: 'anywhere' }}>
-    <section id="restore-photo" className="tool-workspace-input" aria-label="Face photo restorer" style={{ scrollMarginTop: 110, minWidth: 0 }}>
+    <section id="restore-photo" className="tool-workspace-input" tabIndex={-1} aria-label="Face photo restorer" style={{ scrollMarginTop: 110, minWidth: 0 }}>
       <UploadTool restorationType="face" faceExampleRef={tool} renderFaceEditor={(file, apply, disabled) =>
         <PortraitEditor key={`${file.name}:${file.lastModified}:${file.size}`} file={file} apply={apply} disabled={disabled} />
       } />
       <p className="tool-workspace-footnote">Choosing a photo does not start processing. Review the details before confirming.</p>
     </section>
-    {pair && <>
+    {unavailable && <aside className="tool-workspace-demo" aria-label="Face enhancement example">
+      <p className="photo-eyebrow">FACE ENHANCEMENT · BEFORE &amp; AFTER</p>
+      <PhotoComparison example={{ ...RESTORATION_EXAMPLES[0], caption: 'Synthetic portrait; actual corresponding face-enhancement output. Not a customer photo.', note: EXAMPLE_NOTES[RESTORATION_EXAMPLES[0].id] }} />
+      <p className="tool-workspace-footnote">Your result may differ.</p>
+    </aside>}
+    {pair && !unavailable && <>
       <section className="growth-copy" aria-labelledby={titleId} style={{ minWidth: 0, maxWidth: '100%' }}>
         <h2 id={titleId}>A portrait, seen more clearly</h2>
+        <button className="growth-cta" type="button" onClick={load} aria-controls="restore-photo">Load the original portrait</button>
+        <p>Crop or rotate a copy in the tool above. Loading the portrait does not use your allowance.</p>
+        <p role="status" aria-live="polite">{notice}</p>
         <div style={{ width: '100%', maxWidth: 640, minWidth: 0, marginInline: 'auto' }}>
           <PhotoComparison staticPair={{ beforeAlt: before.alt, afterAlt: after.alt }} example={{
             id: data.id, title: data.title, base: '', before: pair.before, after: pair.after,
@@ -140,10 +234,7 @@ function VerifiedPortrait({ data }: { data: ArchiveFacePortraitData }) {
             caption: 'Before shows the original portrait. After shows face enhancement applied to that same photograph.'
           }} />
         </div>
-        <p><a href={data.sourceUrl} rel="noopener noreferrer">{data.attribution}</a> · <a href={data.rightsUrl} rel="noopener noreferrer">{data.rightsLabel}</a></p>
-        <button className="growth-cta" type="button" onClick={load} style={{ minHeight: 44, maxWidth: '100%', whiteSpace: 'normal' }}>Load the original portrait</button>
-        <p>Loading the portrait does not use your allowance. You can edit the copy or replace it with your own photo.</p>
-        <p role="status" aria-live="polite">{notice}</p>
+        <p className="archive-portrait-credit">Source: <a href={data.sourceUrl} rel="noopener noreferrer">{data.attribution}</a> · <a href={data.rightsUrl} rel="noopener noreferrer">{data.rightsLabel}</a></p>
       </section>
       <section className="growth-copy" aria-labelledby={detailsId}>
         <h2 id={detailsId}>What changed around the eyes and mouth?</h2>
