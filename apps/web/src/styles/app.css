@@ -1376,6 +1376,84 @@ button.hero-cta-primary[aria-disabled="true"] {
   .photo-quality-enhancer .quality-workspace .restoration-quote { padding:12px; }
 }
 
+/* Only the approved blurry-face portrait uses this compact, single-picker layout. */
+.growth-page.growth-archive-face { padding-top: 0; min-width: 0; }
+.growth-page.growth-archive-face > .growth-hero {
+  padding-block: 16px 12px;
+  margin-block: 0;
+  min-height: 0;
+  gap: 8px;
+}
+.growth-archive-face > .growth-hero nav { margin-block: 0 8px; }
+.growth-archive-face > .growth-hero h1 {
+  font-size: clamp(30px, 4.5vw, 52px);
+  line-height: 1.08;
+  margin: 0 0 8px;
+  text-wrap: balance;
+}
+.growth-archive-face > .growth-hero > p {
+  margin-block: 0;
+  max-width: 56ch;
+  font-size: 16px;
+  line-height: 1.4;
+}
+.growth-archive-face .archive-face-portrait > .tool-workspace-input {
+  width: min(100%, 760px);
+  margin: 0 auto;
+  padding: 0;
+}
+.growth-archive-face .archive-face-portrait .upload-tool {
+  padding: 16px;
+  margin-top: 0;
+  min-width: 0;
+}
+.growth-archive-face .archive-face-portrait .upload-tool-form,
+.growth-archive-face .archive-face-portrait .upload-tool-actions > * {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.growth-archive-face .upload-tool-input[hidden] { display: none; }
+.growth-archive-face .archive-face-portrait .upload-tool-picker,
+.growth-archive-face .archive-face-portrait button.growth-cta,
+.growth-archive-face .archive-portrait-editor button {
+  min-height: 44px;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.growth-archive-face .archive-face-portrait .upload-tool-picker {
+  display: block;
+  width: 100%;
+  margin: 0 0 8px;
+  padding: 14px 16px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--archival-accent-coral);
+  color: var(--archival-surface-container-lowest);
+  font-size: 18px;
+  font-weight: 600;
+}
+.growth-archive-face .archive-face-portrait button:focus-visible,
+.growth-archive-face .archive-portrait-editor summary:focus-visible {
+  outline: 3px solid var(--archival-accent-coral-soft);
+  outline-offset: 3px;
+}
+.growth-archive-face .archive-face-portrait button:disabled { cursor: not-allowed; opacity: .65; }
+.growth-archive-face .archive-portrait-credit { font-size: 14px; line-height: 1.5; }
+.growth-archive-face .archive-face-portrait .growth-copy > [role='status']:empty { margin: 0; }
+.growth-archive-face .archive-portrait-editor canvas { margin: 8px auto; }
+.growth-archive-face .archive-portrait-editor fieldset { max-width: 100%; }
+@media (max-width: 480px) {
+  .growth-page.growth-archive-face > .growth-hero { padding-block: 8px; gap: 4px; }
+  .growth-archive-face > .growth-hero nav { font-size: 13px; margin-bottom: 4px; }
+  .growth-archive-face > .growth-hero h1 { font-size: 28px; margin-bottom: 4px; }
+  .growth-archive-face > .growth-hero > p { font-size: 15px; line-height: 1.35; }
+  .growth-archive-face .archive-face-portrait .upload-tool { padding: 10px; }
+  .growth-archive-face .archive-face-portrait .upload-tool-picker { padding: 12px; }
+}
+
 /* AI photo restoration: compact picker followed by the likeness checklist. */
 .ai-photo-restoration .restoration-hero .ai-restoration-intro {
   max-width: 52ch;
