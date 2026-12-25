@@ -52,7 +52,15 @@ import {
   ApiFetchResult
 } from '@/lib/api-client';
 
+export interface FaceExampleHandle {
+  /** Synchronous selection only. A busy tool or a private selection always wins. */
+  loadOriginal: (file: File) => 'loaded' | 'selected' | 'blocked';
+}
+
 export interface UploadToolProps {
+  /** Opt-in archive workspace only; never used by ordinary initialFile handoffs. */
+  faceExampleRef?: React.Ref<FaceExampleHandle>;
+  renderFaceEditor?: (file: File, apply: (copy: File) => boolean, disabled: boolean) => React.ReactNode;
   restorationType?: 'face' | 'old_photo';
   pickerPlacement?: 'inline' | 'hero';
   /** Enable the same-photo repair selector in the quality enhancer workspace. */
@@ -263,6 +271,8 @@ export function UploadTool({
   showDevBlock = false,
   apiFetcher,
   initialFile,
+  faceExampleRef,
+  renderFaceEditor,
   restorationType: defaultType = 'face',
   pickerPlacement = 'inline',
   qualityEnhancer = false,
@@ -273,6 +283,10 @@ export function UploadTool({
   const [fileName, setFileName] = React.useState(null as string | null);
   // The native input is reset after picking so the same file can be selected again.
   const [selectedFile, setSelectedFile] = React.useState<File | null>(null);
+  const exampleEnabled = !!faceExampleRef && !simulatedState && !initialFile && defaultType === 'face' && pickerPlacement === 'inline' && !qualityEnhancer;
+  const exampleSelection = React.useRef<File | null>(null);
+  const exampleOriginal = React.useRef<File | null>(null);
+  const isExample = !!selectedFile && selectedFile === exampleSelection.current;
   const localPhotoFlow = pickerPlacement === 'hero' && !simulatedState;
   const qualityFlow = qualityEnhancer && localPhotoFlow;
   // A recovered handoff and a deliberate tool choice both belong to this selection.
@@ -532,7 +546,17 @@ export function UploadTool({
       setHandoffNotice('Browser storage is unavailable. Check your storage settings before signing in.');
     }
   };
-  const selectFile = (file: File | null | undefined, restored?: { ticket: PhotoTicket; mode: 'face' | 'old_photo' }) => {
+  const selectFile = (file: File | null | undefined, restored?: { ticket: PhotoTicket; mode: 'face' | 'old_photo' }, archiveOriginal?: File) => {
+    const leavingExample = !!exampleSelection.current;
+    exampleSelection.current = archiveOriginal && file ? file : null;
+    exampleOriginal.current = archiveOriginal ?? null;
+    if (archiveOriginal || leavingExample) {
+      setLive(initialLiveState);
+      setUpgradeOpen(false);
+      setHandoffNotice(null);
+      setNeedsLogin(false);
+      setMode('free');
+    }
     if (localPhotoFlow) {
       if (!restored) discardHandoff();
       else {
@@ -577,6 +601,10 @@ export function UploadTool({
   const onChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.currentTarget.files?.[0];
     if (saving.current) return;
+    if (exampleEnabled) {
+      e.currentTarget.value = '';
+      if (!file || live.view !== 'upload' || prepareLock.current || confirmLock.current || mutationLock.current || statusLock.current) return;
+    }
     if (localPhotoFlow) {
       e.currentTarget.value = '';
       // Dismissing the native replacement dialog keeps the current selection.
@@ -587,6 +615,35 @@ export function UploadTool({
   React.useEffect(() => {
     if (initialFile && !restoringStatus.current && live.view === 'upload' && !prepareLock.current && !mutationLock.current) { selectFile(initialFile); setResizeConsent(false); }
   }, [initialFile]);
+
+  // Capture the rendered revision as well as checking synchronous locks. A late
+  // editor callback cannot replace a newer file, even before React re-renders.
+  const exampleRevision = preparationVersion.current;
+  const canSelectExample = () => exampleEnabled && mounted.current && live.view === 'upload' &&
+    exampleRevision === preparationVersion.current && !saving.current && !returning.current &&
+    !restoringStatus.current && !prepareLock.current && !confirmLock.current &&
+    !mutationLock.current && !statusLock.current && !preparing && !actionBusy && handoff === 'idle';
+  React.useImperativeHandle(faceExampleRef, () => ({
+    loadOriginal(file: File): 'loaded' | 'selected' | 'blocked' {
+      if (!canSelectExample() || !file.name || detectFileIssue(file, maxBytes, allowedMime)) return 'blocked';
+      if (selectedFile) {
+        if (!isExample || exampleOriginal.current !== file) return 'blocked';
+        inputRef.current?.closest('.upload-tool')?.scrollIntoView?.({block:'center'});
+        inputRef.current?.closest('form')?.querySelector<HTMLButtonElement>('.upload-tool-picker')?.focus({preventScroll:true});
+        return 'selected';
+      }
+      selectFile(file, undefined, file);
+      inputRef.current?.closest('form')?.querySelector<HTMLButtonElement>('.upload-tool-picker')?.focus({preventScroll:true});
+      return 'loaded';
+    }
+  }));
+  const applyExampleEdit = (copy: File) => {
+    const original = exampleOriginal.current;
+    if (!canSelectExample() || !original || !isExample || selectedFile !== exampleSelection.current ||
+        !copy.name || detectFileIssue(copy, maxBytes, allowedMime)) return false;
+    selectFile(copy, undefined, original);
+    return true;
+  };
 
   // The handoff only fills this form. Session verification is started by the
   // existing preview effect, never by a redirect parameter or stored identity.
@@ -930,6 +987,8 @@ export function UploadTool({
 
   // Reset file input when the user clicks "Try another photo".
   const reset = () => {
+    exampleSelection.current = null;
+    exampleOriginal.current = null;
     ++pollVersion.current;
     restoringStatus.current = false;
     forgetPending();
@@ -1010,6 +1069,10 @@ export function UploadTool({
       }
       setLive({...initialLiveState,view:'unknown',jobId:validJobId(currentQuota.free.held_job_id) ? currentQuota.free.held_job_id : null,errorMessage:UNKNOWN_RESULT});return;
     }
+    if (isExample && (restorationType !== 'face' || currentQuota.free.available !== true)) {
+      setLive({...initialLiveState, errorMessage:'A free restoration is not available for this example. No credits were used. You can still edit the portrait or choose your own photo.'});
+      return;
+    }
     const selectedMode:'free'|'paid'=currentQuota.free.available?'free':'paid';
     const cost=restorationType==='old_photo'?4:1;
     const spendable=currentQuota.balances_by_version.find(b=>b.catalog_version===R12_CATALOG_VERSION)?.spendable??0;
@@ -1049,6 +1112,9 @@ export function UploadTool({
         return;
       }
       if (['INSUFFICIENT_CREDITS','TRIAL_EXHAUSTED'].includes(submitResult.envelope?.error_code||'')) {
+        if (isExample) {
+          setLive({...initialLiveState,errorMessage:'Free restoration is unavailable for this portrait. No paid restoration was started.'});return;
+        }
         setLive(initialLiveState);setUpgradeOpen(true);return;
       }
       if (submitResult.status===401 || submitResult.envelope?.error_code==='ACCOUNT_REQUIRED') {
@@ -1075,6 +1141,9 @@ export function UploadTool({
       setLive({ ...initialLiveState, errorMessage: 'We could not verify the photo details. Upload again to request a new review.' });
       return;
     }
+    if (isExample && (quote.mode !== 'free' || quote.restoration_type !== 'face' || quote.cost_credits !== 0)) {
+      setLive({...initialLiveState,errorMessage:'A free face enhancement could not be verified. No restoration was started.'});return;
+    }
     trackEvent('photo_upload_success',{},`upload:${quote.quote_id}`);
     setLive({ ...initialLiveState, view: 'quote', quote });
     } finally { prepareLock.current=false;if(mounted.current)setPreparing(false); }
@@ -1083,6 +1152,7 @@ export function UploadTool({
   const confirmQuote = async () => {
     const quote = live.quote;
     if (!quote || !submitAllowed || confirmLock.current || mutationLock.current || statusLock.current || restoringStatus.current) return;
+    if (isExample && (quote.mode !== 'free' || quote.restoration_type !== 'face' || quote.cost_credits !== 0 || selectedFile !== exampleSelection.current)) return;
     if (quote.resized && !quote.resize_consent) {
       if (!resizeConsent) return;
       // A resize approval changes the prepare request. Never submit the
@@ -1256,6 +1326,8 @@ export function UploadTool({
     telemetry.current.resumed=true;telemetry.current.startedAt=0;
     // A file currently selected in the upload form is not evidence that it
     // belongs to this saved job. Never present an unrelated image as before.
+    exampleSelection.current = null;
+    exampleOriginal.current = null;
     preparationVersion.current++;
     setLocalCheck('idle');
     setPhotoSession('unknown');
@@ -1448,6 +1520,7 @@ export function UploadTool({
   return (
     <section className="upload-tool" data-testid="upload-tool" data-view="upload" data-restoration-type={restorationType} data-selected={String(!!selectedFile)}>
       {deletedNotice && <p role="status">Photo deletion requested. This result is no longer available here. Your payment and usage records are retained separately.</p>}
+      {isExample && selectedFile && renderFaceEditor?.(selectedFile, applyExampleEdit, preparing || actionBusy || checkingStatus || handoffBusy)}
       <form className="upload-tool-form" onSubmit={onSubmit} noValidate>
         {!localPhotoFlow && (pickerPlacement==='inline'||selectedFile)&&<button type="button" className="upload-tool-picker" data-testid="upload-picker" disabled={preparing || handoffBusy} onClick={()=>inputRef.current?.click()}>{selectedFile?'Change photo':restorationType==='old_photo'?'Upload an old photo':'Upload a photo'}</button>}
         <input
@@ -1462,6 +1535,12 @@ export function UploadTool({
           accept={allowedMime.join(',')}
           onChange={onChange}
         />
+        {exampleEnabled && selectedFile && <button type="button" className="upload-tool-link" disabled={preparing || actionBusy || checkingStatus || handoffBusy} onClick={() => {
+          if (!canSelectExample()) return;
+          reset();
+          setHandoffNotice(null);
+          inputRef.current?.closest('form')?.querySelector<HTMLButtonElement>('.upload-tool-picker')?.focus();
+        }}>Clear photo</button>}
         {(!localPhotoFlow || selectedFile) && <p className="upload-tool-helper">{PRODUCT_FACTS.upload}</p>}
         {localPhotoFlow && (selectedFile || handoffNotice) && <div className="home-photo-preview" data-clarity-mask="true">
           <div role="status" aria-live="polite" aria-atomic="true">
@@ -1490,7 +1569,7 @@ export function UploadTool({
         {selectedFile && !issue && (!localPhotoFlow || localCheck === 'passed') && <div className="home-photo-notes" id={`${inputId}-instructions`}>
           <p className="photo-free-note">{PRODUCT_FACTS.freeLogin}</p>
           <p className="photo-free-note">{PRODUCT_FACTS.freeCycle} Daily availability applies.</p>
-          <p className="upload-tool-cost-note">{restorationType==='old_photo'?'Old Photo Restoration: 4 credits per successful paid photo.':'Face Enhancer: 1 credit per successful paid photo.'} Your available free photo is applied automatically.</p>
+          <p className="upload-tool-cost-note">{isExample ? 'This example will not use paid credits.' : <>{restorationType==='old_photo'?'Old Photo Restoration: 4 credits per successful paid photo.':'Face Enhancer: 1 credit per successful paid photo.'} Your available free photo is applied automatically.</>}</p>
           <p className="photo-free-note">Photos above 4,096 pixels on the longest side are resized proportionally. Smaller photos keep their actual input dimensions. Review the details before you confirm.</p>
         </div>}
         {live.errorCode === 'NORMALIZATION_CONSENT_REQUIRED' && <div className="upload-tool-consent" role="status"><p>{live.errorMessage}</p>{live.resizeProposal && <p>Proposed processing size: {live.resizeProposal.width} × {live.resizeProposal.height} px.</p>}<label><input type="checkbox" checked={resizeConsent} onChange={(event) => setResizeConsent(event.target.checked)} /> I agree to proportional resizing to the processing dimensions shown above.</label><p>Continue to prepare your photo. No restoration has started yet.</p></div>}
@@ -1571,14 +1650,22 @@ export function UploadTool({
         </div> : <div className="upload-tool-actions">
           <button
             type={needsLogin?'button':'submit'}
-            onClick={needsLogin ? () => void signInWithPhoto() : undefined}
+            onClick={needsLogin ? () => {
+              if (isExample) {
+                // A stored handoff does not carry the archive-only free restriction.
+                // Never transfer an example into an unrestricted upload session.
+                setHandoffNotice('Sign in using the account menu, then load the portrait again to check your free allowance.');
+                return;
+              }
+              void signInWithPhoto();
+            } : undefined}
             className="upload-tool-cta"
             data-testid="upload-cta"
             disabled={submitDisabled}
             aria-disabled={submitDisabled}
             aria-describedby={selectedFile && !issue ? `${inputId}-instructions` : undefined}
           >
-            {handoffBusy ? 'Saving in this browser…' : needsLogin?'Sign in with Google to continue':preparing?'Checking your photo…':ctaLabel}
+            {handoffBusy ? 'Saving in this browser…' : needsLogin?(isExample?'How to sign in for this portrait':'Sign in with Google to continue'):preparing?'Checking your photo…':isExample?'Review free face enhancement':ctaLabel}
           </button>
           <a href="/pricing/" className="upload-tool-link">View plans</a>
         </div>}
