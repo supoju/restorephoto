@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { JSDOM } from '../../web/node_modules/jsdom/lib/api.js';
 import worker from '../src/index.js';
 
@@ -51,8 +52,37 @@ test('dynamic robots and sitemap share the environment gate, never block renderi
   }
 });
 
+test('enhancer aliases lead to one indexable prerendered canonical and never enter the sitemap', async () => {
+  const origin = 'https://restorephoto.org';
+  const canonical = `${origin}/photo-quality-enhancer`;
+  const page = await readFile(new URL('../../web/dist-static/photo-quality-enhancer/index.html', import.meta.url), 'utf8');
+  const env = { public_indexing: 'true', ASSETS: assets(page) };
+  const sitemap = await worker.fetch(new Request(`${origin}/sitemap.xml`), env);
+  const xml = new JSDOM(await sitemap.text(), { contentType: 'application/xml' });
+  const locations = [...xml.window.document.querySelectorAll('loc')].map(node => node.textContent);
+  assert.deepEqual(locations.filter(url => url.includes('/photo-enhancer') || url.includes('/photo-quality-enhancer')), [canonical]);
+  xml.window.close();
+  for (const alias of ['/photo-enhancer', '/photo-enhancer/']) {
+    const redirect = await worker.fetch(new Request(`${origin}${alias}?utm_source=search`), env);
+    assert.equal(redirect.status, 308);
+    const target = new URL(redirect.headers.get('location'), origin);
+    assert.equal(target.href, `${canonical}?utm_source=search`);
+    const response = await worker.fetch(new Request(target), env);
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('location'), null);
+    assert.equal(response.headers.get('x-robots-tag'), 'index,follow');
+    const dom = new JSDOM(await response.text());
+    const doc = dom.window.document;
+    assert.deepEqual([...doc.querySelectorAll('link[rel="canonical"]')].map(node => node.href), [canonical]);
+    assert.deepEqual([...doc.querySelectorAll('meta[name="robots"]')].map(node => node.content), ['index,follow']);
+    assert.equal(doc.querySelector('main h1')?.textContent, 'Photo Quality Enhancer');
+    assert.equal(doc.querySelectorAll('main .quality-workspace input[type="file"]').length, 1);
+    dom.window.close();
+  }
+});
+
 test('error aliases and unknown HTML are hard 404 even with an ASSETS SPA fallback', async () => {
-  for (const path of ['/404', '/404.html', '/404/', '/missing', '/missing.html', '/account', '/history', '/photo-quality-enhancer-missing']) {
+  for (const path of ['/404', '/404.html', '/404/', '/missing', '/missing.html', '/account', '/history', '/photo-quality-enhancer-missing', '/photo-enhancer-missing', '/photo-enhancer/other']) {
     for (const fallbackStatus of [200, 404, 307]) {
       const env = { public_indexing: 'true', ASSETS: { fetch: async (req) => new Response(html, { status: fallbackStatus, headers: { 'content-type': 'text/html', location: '/404', 'cache-control': 'public, max-age=3600' } }) } };
       const res = await worker.fetch(new Request(`https://restorephoto.org${path}`), env);

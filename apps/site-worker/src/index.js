@@ -278,6 +278,10 @@ export default {
       const directory = route.endsWith('/') ? route : `${route}/`;
       if (path === `${directory}index.html` || path === directory || path === directory.slice(0, -1)) target.pathname = route;
     }
+    // Resolve both search aliases alongside host normalization in a single redirect.
+    if (path === '/photo-enhancer' || path === '/photo-enhancer/') {
+      target.pathname = PHOTO_QUALITY_ENHANCER;
+    }
     if (target.href !== url.href) {
       const location = target.origin === url.origin ? target.pathname + target.search : target.href;
       // Redirect aliases are intentionally excluded in favor of their canonical

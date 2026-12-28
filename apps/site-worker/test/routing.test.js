@@ -74,6 +74,37 @@ for (const [route, title] of [['/ai-photo-restoration', 'AI Photo Restoration'],
   });
 }
 
+test('both photo enhancer search aliases redirect once to the existing tool and preserve the query', async () => {
+  const origin = 'https://restorephoto.org';
+  const route = '/photo-quality-enhancer';
+  const page = await readFile(new URL('../../web/dist-static/photo-quality-enhancer/index.html', import.meta.url), 'utf8');
+  for (const alias of ['/photo-enhancer', '/photo-enhancer/']) {
+    for (const from of [origin, 'http://www.restorephoto.org', 'https://preview.workers.dev']) {
+      const destination = from === 'https://preview.workers.dev' ? from : origin;
+      for (const [method, query] of [['GET', ''], ['GET', '?utm_source=search&next=%2Fpricing%2F&tag=a&tag=b'], ['HEAD', '?source=refresh']]) {
+        const redirect = await worker.fetch(new Request(`${from}${alias}${query}`, { method }), {
+          ASSETS: { fetch() { throw new Error('aliases must redirect before asset lookup'); } }
+        });
+        assert.equal(redirect.status, 308);
+        assert.equal(redirect.headers.get('x-robots-tag'), null);
+        const location = redirect.headers.get('location');
+        assert.equal(location, `${from === destination ? '' : destination}${route}${query}`);
+        const response = await worker.fetch(new Request(new URL(location, from), { method }), {
+          public_indexing: 'true',
+          ASSETS: { async fetch(req) {
+            assert.equal(req.url, `${destination}${route}/${query}`);
+            assert.equal(req.method, method);
+            return new Response(method === 'HEAD' ? null : page, { headers: { 'content-type': 'text/html; charset=utf-8' } });
+          } }
+        });
+        assert.equal(response.status, 200);
+        assert.equal(response.headers.get('location'), null);
+        assert.equal(await response.text(), method === 'HEAD' ? '' : page);
+      }
+    }
+  }
+});
+
 test('direct navigation, footer navigation and refresh resolve the actual prerendered enhancer index', async () => {
   const origin = 'https://restorephoto.org';
   const route = '/photo-quality-enhancer';
@@ -106,7 +137,11 @@ test('direct navigation, footer navigation and refresh resolve the actual preren
     const page = JSDOM.fragment(html);
     assert.equal(page.querySelector('main h1')?.textContent, 'Photo Quality Enhancer');
     assert.equal(page.querySelectorAll('main .photo-quality-enhancer .quality-workspace input[type="file"]').length, 1);
-    assert.ok(page.querySelector('.quality-workspace [data-testid="upload-picker"]:not([disabled])'));
+    const workspace = page.querySelector('main .photo-quality-enhancer #restore-photo.quality-workspace');
+    assert.ok(workspace, 'The enhancer must expose the linked photo workspace');
+    const pickers = [...workspace.querySelectorAll('button')].filter(button => /Choose a photo/i.test(button.textContent));
+    assert.equal(pickers.length, 1, 'The workspace must render one Choose a photo button');
+    assert.ok(page.querySelector('.quality-care a[href="#restore-photo"]'), 'The comparison guide must link to the existing workspace');
   }
   const guideResponse = await get(guide);
   assert.equal(guideResponse.status, 200);
