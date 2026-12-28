@@ -137,7 +137,11 @@ test('direct navigation, footer navigation and refresh resolve the actual preren
     const page = JSDOM.fragment(html);
     assert.equal(page.querySelector('main h1')?.textContent, 'Photo Quality Enhancer');
     assert.equal(page.querySelectorAll('main .photo-quality-enhancer .quality-workspace input[type="file"]').length, 1);
-    assert.ok(page.querySelector('.quality-workspace [data-testid="upload-picker"]:not([disabled])'));
+    const workspace = page.querySelector('main .photo-quality-enhancer #restore-photo.quality-workspace');
+    assert.ok(workspace, 'The enhancer must expose the linked photo workspace');
+    const pickers = [...workspace.querySelectorAll('button')].filter(button => /Choose a photo/i.test(button.textContent));
+    assert.equal(pickers.length, 1, 'The workspace must render one Choose a photo button');
+    assert.ok(page.querySelector('.quality-care a[href="#restore-photo"]'), 'The comparison guide must link to the existing workspace');
   }
   const guideResponse = await get(guide);
   assert.equal(guideResponse.status, 200);
