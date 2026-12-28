@@ -66,7 +66,7 @@ test('the sitemap contains exactly one direct production URL for the enhancer', 
     sitemap.getElementsByTagNameNS('http://www.sitemaps.org/schemas/sitemap/0.9', 'loc'),
     node => node.textContent?.trim() || ''
   );
-  expect(locations.filter(location => location.includes(path))).toEqual([canonical]);
+  expect(locations.filter(location => location.includes(path) || location.includes('/photo-enhancer'))).toEqual([canonical]);
   expect(locations).toEqual(expect.arrayContaining([
     'https://restorephoto.org/guides/how-to-restore-old-photos/',
     'https://restorephoto.org/how-to-unblur-a-photo',

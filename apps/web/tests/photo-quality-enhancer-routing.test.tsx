@@ -31,6 +31,14 @@ function checkEnhancer(html: string) {
   expect(picker?.hasAttribute('disabled')).toBe(false);
   expect(page?.textContent).toContain('The whole photo looks faded');
   expect(page?.textContent).toContain('Only the face looks soft');
+  const care = page?.querySelector('.quality-care');
+  expect(care?.textContent).toMatch(/original photo and a compressed copy/i);
+  expect(care?.textContent).toContain('100% zoom');
+  expect(care?.textContent).toMatch(/eyes.*hair.*text.*background edges/i);
+  expect(care?.textContent).toContain('start with the clearer original');
+  expect(care?.textContent).toContain('Neither tool can reliably recover the exact details lost to compression');
+  expect(care?.querySelector('a[href="#restore-photo"]')).not.toBeNull();
+  expect(page?.querySelectorAll('#restore-photo.quality-workspace')).toHaveLength(1);
   expect(doc.querySelector('script[src="/build/client.js"][defer]')).not.toBeNull();
   const schema = doc.querySelectorAll('head script[type="application/ld+json"]');
   expect(schema).toHaveLength(1);
@@ -47,7 +55,7 @@ test('the Worker asset contains the enhancer rather than the homepage or a 404 s
   const sitemap = new DOMParser().parseFromString(xml, 'application/xml');
   expect(sitemap.querySelector('parsererror')).toBeNull();
   const urls = Array.from(sitemap.getElementsByTagNameNS('http://www.sitemaps.org/schemas/sitemap/0.9', 'loc'), node => node.textContent?.trim());
-  expect(urls.filter(url => url?.includes(route))).toEqual([canonical]);
+  expect(urls.filter(url => url?.includes(route) || url?.includes('/photo-enhancer'))).toEqual([canonical]);
   const home = new DOMParser().parseFromString(readFileSync(resolve(output, 'index.html'), 'utf8'), 'text/html');
   expect(home.querySelector(`footer a[href="${route}"]`)).not.toBeNull();
 });

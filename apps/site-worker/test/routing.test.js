@@ -74,6 +74,37 @@ for (const [route, title] of [['/ai-photo-restoration', 'AI Photo Restoration'],
   });
 }
 
+test('both photo enhancer search aliases redirect once to the existing tool and preserve the query', async () => {
+  const origin = 'https://restorephoto.org';
+  const route = '/photo-quality-enhancer';
+  const page = await readFile(new URL('../../web/dist-static/photo-quality-enhancer/index.html', import.meta.url), 'utf8');
+  for (const alias of ['/photo-enhancer', '/photo-enhancer/']) {
+    for (const from of [origin, 'http://www.restorephoto.org', 'https://preview.workers.dev']) {
+      const destination = from === 'https://preview.workers.dev' ? from : origin;
+      for (const [method, query] of [['GET', ''], ['GET', '?utm_source=search&next=%2Fpricing%2F&tag=a&tag=b'], ['HEAD', '?source=refresh']]) {
+        const redirect = await worker.fetch(new Request(`${from}${alias}${query}`, { method }), {
+          ASSETS: { fetch() { throw new Error('aliases must redirect before asset lookup'); } }
+        });
+        assert.equal(redirect.status, 308);
+        assert.equal(redirect.headers.get('x-robots-tag'), null);
+        const location = redirect.headers.get('location');
+        assert.equal(location, `${from === destination ? '' : destination}${route}${query}`);
+        const response = await worker.fetch(new Request(new URL(location, from), { method }), {
+          public_indexing: 'true',
+          ASSETS: { async fetch(req) {
+            assert.equal(req.url, `${destination}${route}/${query}`);
+            assert.equal(req.method, method);
+            return new Response(method === 'HEAD' ? null : page, { headers: { 'content-type': 'text/html; charset=utf-8' } });
+          } }
+        });
+        assert.equal(response.status, 200);
+        assert.equal(response.headers.get('location'), null);
+        assert.equal(await response.text(), method === 'HEAD' ? '' : page);
+      }
+    }
+  }
+});
+
 test('direct navigation, footer navigation and refresh resolve the actual prerendered enhancer index', async () => {
   const origin = 'https://restorephoto.org';
   const route = '/photo-quality-enhancer';
